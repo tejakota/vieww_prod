@@ -1,0 +1,17 @@
+[package]
+name = "character_forge"
+description = "A game character made end to end in vieww: SDF blockout, sculpt, UV unwrap, texture paint, auto-rig, animate, glTF export and render."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+vieww-mesh.workspace = true
+vieww-image.workspace = true
+vieww-3d.workspace = true
+vieww-foundation.workspace = true
+
+[lints]
+workspace = true

@@ -82,7 +82,7 @@ pub use environment::{Background, EnvMap, Environment, Sh9};
 pub use gi::{GiStats, IrradianceVolume};
 #[cfg(feature = "vulkan")]
 pub use gpu::GpuRenderer;
-pub use import::{apply_animation, import_gltf};
+pub use import::{apply_animation, import_gltf, import_gltf_textured};
 pub use math::{Mat4, Quat, Vec3};
 pub use pathtrace::{Accumulator, PathTracer, TraceScene};
 pub use post::{Pass, PostStack, ToneCurve};

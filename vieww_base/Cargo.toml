@@ -63,6 +63,7 @@ members = [
     "examples/film_lab",
     "examples/wright_film",
     "examples/keynote",
+    "examples/character_forge",
     "examples/guide-counter",
     "examples/u",
     "examples/lumen",

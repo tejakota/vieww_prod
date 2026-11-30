@@ -75,10 +75,17 @@
 use std::fmt;
 
 pub mod csg;
+pub mod decimate;
+pub mod geom;
 pub mod gltf;
 pub mod implicit;
 pub mod modifiers;
 pub mod relief;
+pub mod remesh;
+pub mod sculpt;
+pub mod skin;
+pub mod texpaint;
+pub mod uv;
 
 /// A point in three dimensions.
 pub type Point3 = [f32; 3];

@@ -29,9 +29,20 @@
 //!
 //! Skinning and morphing themselves are evaluated by `vieww-3d::skin`.
 //!
-//! Not read, and named so nobody hunts for them: textures and images (a material's `baseColorTexture` index is kept in
-//! [`GltfMaterial::base_color_texture`] for a caller with an image decoder),
-//! cameras, lights (`KHR_lights_punctual`) and every other extension.
+//! | images | embedded images (buffer view or `data:` URI) kept *encoded* in [`Gltf::images`], `textures` → image in [`Gltf::textures`]; a material's `baseColorTexture` index is [`GltfMaterial::base_color_texture`] — decoding is the caller's (`vieww-image`) |
+//!
+//! Not read, and named so nobody hunts for them: samplers (repeat + bilinear
+//! is assumed), cameras, lights (`KHR_lights_punctual`) and every other
+//! extension.
+//!
+//! # What is written
+//!
+//! [`write_glb`] writes a whole [`Gltf`] back out as a binary `.glb`: every
+//! mesh and primitive (positions, normals, UVs, `JOINTS_0`/`WEIGHTS_0`,
+//! morph targets), materials with their base-colour textures and embedded
+//! images, the node hierarchy, skins with inverse bind matrices, and every
+//! animation channel. What [`parse_glb`] reads, [`write_glb`] writes, so an
+//! asset round-trips. [`write_gltf`] remains the one-mesh text shortcut.
 
 use std::fmt;
 
@@ -197,6 +208,14 @@ impl Animation {
     }
 }
 
+/// An image, as stored in the file (still encoded — PNG or JPEG bytes).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct GltfImage {
+    /// `image/png` or `image/jpeg`.
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
 /// A loaded asset.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Gltf {
@@ -208,6 +227,10 @@ pub struct Gltf {
     pub default_scene: Option<usize>,
     pub animations: Vec<Animation>,
     pub skins: Vec<Skin>,
+    /// Embedded images (from a buffer view or a `data:` URI), undecoded.
+    pub images: Vec<GltfImage>,
+    /// Textures: each names the image it samples.
+    pub textures: Vec<Option<usize>>,
 }
 
 /// A node's sampled transform override.
@@ -671,6 +694,33 @@ fn load(
         .collect::<Result<Vec<_>, GltfError>>()?;
     let bufs = Buffers { buffers, views };
 
+    let images = arr(doc, "images")
+        .iter()
+        .map(|im| {
+            let mime = im.get("mimeType").and_then(Json::as_str).unwrap_or("").to_owned();
+            let bytes = if let Some(v) = idx(im, "bufferView") {
+                let &(b, off, len, _) = bufs
+                    .views
+                    .get(v)
+                    .ok_or_else(|| GltfError(format!("image bufferView {v} out of range")))?;
+                bufs.buffers
+                    .get(b)
+                    .and_then(|buf| buf.get(off..off + len))
+                    .ok_or_else(|| GltfError("image bytes past the buffer".into()))?
+                    .to_vec()
+            } else if let Some(uri) = im.get("uri").and_then(Json::as_str) {
+                match uri.split_once(";base64,") {
+                    Some((_, b64)) if uri.starts_with("data:") => base64_decode(b64)?,
+                    _ => resolve(uri).unwrap_or_default(),
+                }
+            } else {
+                Vec::new()
+            };
+            Ok(GltfImage { mime, bytes })
+        })
+        .collect::<Result<Vec<_>, GltfError>>()?;
+    let textures = arr(doc, "textures").iter().map(|t| idx(t, "source")).collect();
+
     let materials = arr(doc, "materials")
         .iter()
         .map(|m| {
@@ -1024,7 +1074,385 @@ fn load(
         scenes,
         default_scene: idx(doc, "scene"),
         animations,
+        images,
+        textures,
     })
+}
+
+/// Accumulates the binary chunk, buffer views and accessors while writing.
+struct BinWriter {
+    bin: Vec<u8>,
+    views: Vec<Json>,
+    accessors: Vec<Json>,
+}
+
+impl BinWriter {
+    fn view(&mut self, bytes: &[u8], target: Option<usize>) -> usize {
+        while !self.bin.len().is_multiple_of(4) {
+            self.bin.push(0);
+        }
+        let mut v = vec![
+            ("buffer", Json::from(0usize)),
+            ("byteOffset", Json::from(self.bin.len())),
+            ("byteLength", Json::from(bytes.len())),
+        ];
+        if let Some(t) = target {
+            v.push(("target", Json::from(t)));
+        }
+        self.bin.extend_from_slice(bytes);
+        self.views.push(Json::object(v));
+        self.views.len() - 1
+    }
+
+    /// An `f32` accessor of `width`-wide elements; `min`/`max` when asked
+    /// (the spec requires them for positions and animation inputs).
+    fn floats(&mut self, data: &[f32], width: usize, ty: &str, bounds: bool, target: Option<usize>) -> usize {
+        let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let view = self.view(&bytes, target);
+        let count = data.len() / width.max(1);
+        let mut a = vec![
+            ("bufferView", Json::from(view)),
+            ("componentType", Json::from(5126usize)),
+            ("count", Json::from(count)),
+            ("type", Json::from(ty)),
+        ];
+        if bounds && count > 0 {
+            let mut lo = vec![f64::INFINITY; width];
+            let mut hi = vec![f64::NEG_INFINITY; width];
+            for e in data.chunks(width) {
+                for k in 0..width {
+                    lo[k] = lo[k].min(f64::from(e[k]));
+                    hi[k] = hi[k].max(f64::from(e[k]));
+                }
+            }
+            a.push(("min", Json::numbers(lo)));
+            a.push(("max", Json::numbers(hi)));
+        }
+        self.accessors.push(Json::object(a));
+        self.accessors.len() - 1
+    }
+
+    fn u16s(&mut self, data: &[u16], ty: &str, count: usize) -> usize {
+        let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let view = self.view(&bytes, Some(34962));
+        self.accessors.push(Json::object([
+            ("bufferView", Json::from(view)),
+            ("componentType", Json::from(5123usize)),
+            ("count", Json::from(count)),
+            ("type", Json::from(ty)),
+        ]));
+        self.accessors.len() - 1
+    }
+
+    fn indices(&mut self, data: &[u32]) -> usize {
+        let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let view = self.view(&bytes, Some(34963));
+        self.accessors.push(Json::object([
+            ("bufferView", Json::from(view)),
+            ("componentType", Json::from(5125usize)),
+            ("count", Json::from(data.len())),
+            ("type", Json::from("SCALAR")),
+        ]));
+        self.accessors.len() - 1
+    }
+}
+
+fn numbers_f32(v: &[f32]) -> Json {
+    Json::numbers(v.iter().map(|x| f64::from(*x)))
+}
+
+/// Write a whole [`Gltf`] as a binary `.glb`: meshes (positions, normals,
+/// UVs, joints/weights, morph targets), materials with base-colour
+/// textures, embedded images, nodes, skins and animations.
+#[must_use]
+#[allow(clippy::too_many_lines)]
+pub fn write_glb(doc: &Gltf) -> Vec<u8> {
+    let mut w = BinWriter {
+        bin: Vec::new(),
+        views: Vec::new(),
+        accessors: Vec::new(),
+    };
+    let flat3 = |v: &[[f32; 3]]| -> Vec<f32> { v.iter().flatten().copied().collect() };
+
+    let meshes: Vec<Json> = doc
+        .meshes
+        .iter()
+        .map(|m| {
+            let prims: Vec<Json> = m
+                .primitives
+                .iter()
+                .map(|p| {
+                    let n = p.mesh.positions.len();
+                    let mut attrs = vec![(
+                        "POSITION",
+                        Json::from(w.floats(&flat3(&p.mesh.positions), 3, "VEC3", true, Some(34962))),
+                    )];
+                    if p.mesh.normals.len() == n && n > 0 {
+                        attrs.push((
+                            "NORMAL",
+                            Json::from(w.floats(&flat3(&p.mesh.normals), 3, "VEC3", false, Some(34962))),
+                        ));
+                    }
+                    if p.mesh.uvs.len() == n && n > 0 {
+                        let uv: Vec<f32> = p.mesh.uvs.iter().flatten().copied().collect();
+                        attrs.push(("TEXCOORD_0", Json::from(w.floats(&uv, 2, "VEC2", false, Some(34962)))));
+                    }
+                    if p.joints.len() == n && p.weights.len() == n && n > 0 {
+                        let j: Vec<u16> = p.joints.iter().flatten().copied().collect();
+                        attrs.push(("JOINTS_0", Json::from(w.u16s(&j, "VEC4", n))));
+                        let wt: Vec<f32> = p.weights.iter().flatten().copied().collect();
+                        attrs.push(("WEIGHTS_0", Json::from(w.floats(&wt, 4, "VEC4", false, Some(34962)))));
+                    }
+                    let mut prim = vec![("attributes", Json::object(attrs))];
+                    if !p.mesh.indices.is_empty() {
+                        prim.push(("indices", Json::from(w.indices(&p.mesh.indices))));
+                    }
+                    if let Some(mi) = p.material {
+                        prim.push(("material", Json::from(mi)));
+                    }
+                    if !p.targets.is_empty() {
+                        let targets: Vec<Json> = p
+                            .targets
+                            .iter()
+                            .map(|t| {
+                                let mut ta = vec![(
+                                    "POSITION",
+                                    Json::from(w.floats(&flat3(&t.positions), 3, "VEC3", true, Some(34962))),
+                                )];
+                                if t.normals.len() == t.positions.len() && !t.normals.is_empty() {
+                                    ta.push((
+                                        "NORMAL",
+                                        Json::from(w.floats(&flat3(&t.normals), 3, "VEC3", false, Some(34962))),
+                                    ));
+                                }
+                                Json::object(ta)
+                            })
+                            .collect();
+                        prim.push(("targets", Json::Array(targets)));
+                    }
+                    Json::object(prim)
+                })
+                .collect();
+            let mut mj = vec![("name", Json::from(m.name.as_str())), ("primitives", Json::Array(prims))];
+            if !m.weights.is_empty() {
+                mj.push(("weights", numbers_f32(&m.weights)));
+            }
+            Json::object(mj)
+        })
+        .collect();
+
+    let materials: Vec<Json> = doc
+        .materials
+        .iter()
+        .map(|m| {
+            let mut pbr = vec![
+                ("baseColorFactor", numbers_f32(&m.base_color)),
+                ("metallicFactor", Json::from(m.metallic)),
+                ("roughnessFactor", Json::from(m.roughness)),
+            ];
+            if let Some(t) = m.base_color_texture {
+                pbr.push(("baseColorTexture", Json::object([("index", Json::from(t))])));
+            }
+            let mut mj = vec![
+                ("name", Json::from(m.name.as_str())),
+                ("pbrMetallicRoughness", Json::object(pbr)),
+                ("doubleSided", Json::from(m.double_sided)),
+            ];
+            if m.emissive != [0.0; 3] {
+                mj.push(("emissiveFactor", numbers_f32(&m.emissive)));
+            }
+            if m.blend {
+                mj.push(("alphaMode", Json::from("BLEND")));
+            }
+            Json::object(mj)
+        })
+        .collect();
+
+    let images: Vec<Json> = doc
+        .images
+        .iter()
+        .map(|im| {
+            let v = w.view(&im.bytes, None);
+            Json::object([("bufferView", Json::from(v)), ("mimeType", Json::from(im.mime.as_str()))])
+        })
+        .collect();
+    let textures: Vec<Json> = doc
+        .textures
+        .iter()
+        .map(|src| {
+            let mut t = vec![("sampler", Json::from(0usize))];
+            if let Some(s) = src {
+                t.push(("source", Json::from(*s)));
+            }
+            Json::object(t)
+        })
+        .collect();
+
+    let nodes: Vec<Json> = doc
+        .nodes
+        .iter()
+        .map(|n| {
+            let mut nj = vec![("name", Json::from(n.name.as_str()))];
+            if let Some(m) = n.mesh {
+                nj.push(("mesh", Json::from(m)));
+            }
+            if let Some(s) = n.skin {
+                nj.push(("skin", Json::from(s)));
+            }
+            if !n.children.is_empty() {
+                nj.push(("children", Json::Array(n.children.iter().map(|c| Json::from(*c)).collect())));
+            }
+            if let Some(m) = &n.matrix {
+                nj.push(("matrix", numbers_f32(m)));
+            } else {
+                if n.translation != [0.0; 3] {
+                    nj.push(("translation", numbers_f32(&n.translation)));
+                }
+                if n.rotation != [0.0, 0.0, 0.0, 1.0] {
+                    nj.push(("rotation", numbers_f32(&n.rotation)));
+                }
+                if n.scale != [1.0; 3] {
+                    nj.push(("scale", numbers_f32(&n.scale)));
+                }
+            }
+            Json::object(nj)
+        })
+        .collect();
+
+    let skins: Vec<Json> = doc
+        .skins
+        .iter()
+        .map(|sk| {
+            let ib: Vec<f32> = sk.inverse_bind.iter().flatten().copied().collect();
+            let mut sj = vec![
+                ("name", Json::from(sk.name.as_str())),
+                ("joints", Json::Array(sk.joints.iter().map(|j| Json::from(*j)).collect())),
+                ("inverseBindMatrices", Json::from(w.floats(&ib, 16, "MAT4", false, None))),
+            ];
+            if let Some(r) = sk.skeleton {
+                sj.push(("skeleton", Json::from(r)));
+            }
+            Json::object(sj)
+        })
+        .collect();
+
+    let animations: Vec<Json> = doc
+        .animations
+        .iter()
+        .map(|a| {
+            let mut samplers = Vec::new();
+            let mut channels = Vec::new();
+            for c in &a.channels {
+                let input = w.floats(&c.times, 1, "SCALAR", true, None);
+                let (path, output) = match c.path {
+                    Path::Translation | Path::Scale => {
+                        let v: Vec<f32> = c.values.iter().flat_map(|q| [q[0], q[1], q[2]]).collect();
+                        (
+                            if c.path == Path::Translation { "translation" } else { "scale" },
+                            w.floats(&v, 3, "VEC3", false, None),
+                        )
+                    }
+                    Path::Rotation => {
+                        let v: Vec<f32> = c.values.iter().flatten().copied().collect();
+                        ("rotation", w.floats(&v, 4, "VEC4", false, None))
+                    }
+                    Path::Weights => ("weights", w.floats(&c.wide, 1, "SCALAR", false, None)),
+                };
+                let interp = match c.interpolation {
+                    Interpolation::Linear => "LINEAR",
+                    Interpolation::Step => "STEP",
+                    Interpolation::CubicSpline => "CUBICSPLINE",
+                };
+                samplers.push(Json::object([
+                    ("input", Json::from(input)),
+                    ("output", Json::from(output)),
+                    ("interpolation", Json::from(interp)),
+                ]));
+                channels.push(Json::object([
+                    ("sampler", Json::from(samplers.len() - 1)),
+                    (
+                        "target",
+                        Json::object([("node", Json::from(c.node)), ("path", Json::from(path))]),
+                    ),
+                ]));
+            }
+            Json::object([
+                ("name", Json::from(a.name.as_str())),
+                ("samplers", Json::Array(samplers)),
+                ("channels", Json::Array(channels)),
+            ])
+        })
+        .collect();
+
+    let scenes: Vec<Json> = if doc.scenes.is_empty() {
+        vec![Json::object([(
+            "nodes",
+            Json::Array(doc.roots().into_iter().map(Json::from).collect()),
+        )])]
+    } else {
+        doc.scenes
+            .iter()
+            .map(|r| Json::object([("nodes", Json::Array(r.iter().map(|n| Json::from(*n)).collect()))]))
+            .collect()
+    };
+
+    while !w.bin.len().is_multiple_of(4) {
+        w.bin.push(0);
+    }
+    let mut top = vec![
+        (
+            "asset",
+            Json::object([("version", Json::from("2.0")), ("generator", Json::from("vieww-mesh"))]),
+        ),
+        ("scene", Json::from(doc.default_scene.unwrap_or(0))),
+        ("scenes", Json::Array(scenes)),
+        ("nodes", Json::Array(nodes)),
+    ];
+    let mut push = |k: &'static str, v: Vec<Json>| {
+        if !v.is_empty() {
+            top.push((k, Json::Array(v)));
+        }
+    };
+    push("meshes", meshes);
+    push("materials", materials);
+    push("skins", skins);
+    push("animations", animations);
+    if !textures.is_empty() {
+        push(
+            "samplers",
+            vec![Json::object([
+                ("magFilter", Json::from(9729usize)),
+                ("minFilter", Json::from(9987usize)),
+                ("wrapS", Json::from(10497usize)),
+                ("wrapT", Json::from(10497usize)),
+            ])],
+        );
+    }
+    push("textures", textures);
+    push("images", images);
+    push("accessors", std::mem::take(&mut w.accessors));
+    push("bufferViews", std::mem::take(&mut w.views));
+    top.push(("buffers", Json::Array(vec![Json::object([("byteLength", Json::from(w.bin.len()))])])));
+
+    let mut json = Json::object(top).to_string().into_bytes();
+    while !json.len().is_multiple_of(4) {
+        json.push(b' ');
+    }
+    let total = 12 + 8 + json.len() + 8 + w.bin.len();
+    let mut out = Vec::with_capacity(total);
+    out.extend_from_slice(b"glTF");
+    out.extend_from_slice(&2u32.to_le_bytes());
+    #[allow(clippy::cast_possible_truncation)]
+    {
+        out.extend_from_slice(&(total as u32).to_le_bytes());
+        out.extend_from_slice(&(json.len() as u32).to_le_bytes());
+        out.extend_from_slice(&0x4E4F_534Au32.to_le_bytes());
+        out.extend_from_slice(&json);
+        out.extend_from_slice(&(w.bin.len() as u32).to_le_bytes());
+        out.extend_from_slice(&0x004E_4942u32.to_le_bytes());
+    }
+    out.extend_from_slice(&w.bin);
+    out
 }
 
 /// Write a minimal `.gltf` (embedded base64 buffer) for one mesh, with an
@@ -1453,5 +1881,125 @@ mod tests {
         let w = g.sample_weights(0, 0.5);
         assert!((w[0].as_ref().unwrap()[0] - 0.5).abs() < 1e-6);
         assert!(w[1].is_none());
+    }
+}
+
+#[cfg(test)]
+mod write_tests {
+    use super::*;
+
+    fn tri_mesh() -> Mesh {
+        Mesh {
+            positions: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 2.0, 0.0]],
+            normals: vec![[0.0, 0.0, 1.0]; 3],
+            uvs: vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]],
+            indices: vec![0, 1, 2],
+        }
+    }
+
+    fn node(name: &str) -> GltfNode {
+        GltfNode {
+            name: name.into(),
+            mesh: None,
+            children: vec![],
+            translation: [0.0; 3],
+            rotation: [0.0, 0.0, 0.0, 1.0],
+            scale: [1.0; 3],
+            matrix: None,
+            skin: None,
+        }
+    }
+
+    #[test]
+    fn a_skinned_textured_animated_asset_round_trips() {
+        let mut root = node("Hips");
+        root.children = vec![1];
+        root.translation = [0.0, 1.0, 0.0];
+        let mut child = node("Spine");
+        child.translation = [0.0, 0.5, 0.0];
+        let mut body = node("Body");
+        body.mesh = Some(0);
+        body.skin = Some(0);
+        let doc = Gltf {
+            meshes: vec![GltfMesh {
+                name: "body".into(),
+                primitives: vec![Primitive {
+                    mesh: tri_mesh(),
+                    material: Some(0),
+                    joints: vec![[0, 1, 0, 0]; 3],
+                    weights: vec![[0.75, 0.25, 0.0, 0.0]; 3],
+                    targets: vec![],
+                }],
+                weights: vec![],
+            }],
+            materials: vec![GltfMaterial {
+                name: "coat".into(),
+                base_color: [0.2, 0.2, 0.25, 1.0],
+                metallic: 0.0,
+                roughness: 0.9,
+                base_color_texture: Some(0),
+                ..GltfMaterial::default()
+            }],
+            nodes: vec![root, child, body],
+            scenes: vec![vec![0, 2]],
+            default_scene: Some(0),
+            animations: vec![Animation {
+                name: "walk".into(),
+                channels: vec![
+                    Channel {
+                        node: 1,
+                        path: Path::Rotation,
+                        interpolation: Interpolation::Linear,
+                        times: vec![0.0, 0.5, 1.0],
+                        values: vec![[0.0, 0.0, 0.0, 1.0], [0.0, 0.0, 0.382_683, 0.923_88], [0.0, 0.0, 0.0, 1.0]],
+                        wide: vec![],
+                        width: 0,
+                    },
+                    Channel {
+                        node: 0,
+                        path: Path::Translation,
+                        interpolation: Interpolation::Step,
+                        times: vec![0.0, 1.0],
+                        values: vec![[0.0, 1.0, 0.0, 0.0], [0.0, 1.05, 0.0, 0.0]],
+                        wide: vec![],
+                        width: 0,
+                    },
+                ],
+            }],
+            skins: vec![Skin {
+                name: "rig".into(),
+                joints: vec![0, 1],
+                inverse_bind: vec![
+                    [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 1.0],
+                    [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.5, 0.0, 1.0],
+                ],
+                skeleton: Some(0),
+            }],
+            images: vec![GltfImage {
+                mime: "image/png".into(),
+                bytes: vec![0x89, b'P', b'N', b'G', 1, 2, 3],
+            }],
+            textures: vec![Some(0)],
+        };
+        let bytes = write_glb(&doc);
+        assert_eq!(&bytes[0..4], b"glTF");
+        assert!(bytes.len().is_multiple_of(4));
+        let back = parse_glb(&bytes).expect("our own output parses");
+        assert_eq!(back.nodes.len(), 3);
+        assert_eq!(back.nodes[0].children, vec![1]);
+        assert_eq!(back.nodes[2].skin, Some(0));
+        assert_eq!(back.skins, doc.skins);
+        let p = &back.meshes[0].primitives[0];
+        assert_eq!(p.mesh.positions, doc.meshes[0].primitives[0].mesh.positions);
+        assert_eq!(p.mesh.uvs, doc.meshes[0].primitives[0].mesh.uvs);
+        assert_eq!(p.joints, doc.meshes[0].primitives[0].joints);
+        assert_eq!(p.weights, doc.meshes[0].primitives[0].weights);
+        assert_eq!(back.materials[0].base_color_texture, Some(0));
+        assert_eq!(back.textures, vec![Some(0)]);
+        assert_eq!(back.images, doc.images);
+        assert_eq!(back.animations[0].channels.len(), 2);
+        assert_eq!(back.animations[0].channels[0].values, doc.animations[0].channels[0].values);
+        assert_eq!(back.animations[0].channels[1].interpolation, Interpolation::Step);
+        assert!((back.animations[0].duration() - 1.0).abs() < 1e-6);
     }
 }

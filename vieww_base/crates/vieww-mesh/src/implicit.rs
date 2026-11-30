@@ -143,6 +143,20 @@ pub enum Sdf {
         b: [f32; 3],
         radius: f32,
     },
+    /// A capsule whose radius tapers from `ra` at `a` to `rb` at `b` —
+    /// limbs, fingers, a coat's flare.
+    RoundCone {
+        a: [f32; 3],
+        b: [f32; 3],
+        ra: f32,
+        rb: f32,
+    },
+    /// An axis-aligned ellipsoid (a bound-corrected approximation of its
+    /// distance, exact on the surface) — heads, chests, skulls.
+    Ellipsoid {
+        center: [f32; 3],
+        radii: [f32; 3],
+    },
     Union(Vec<Sdf>),
     /// Union with polynomial blending over `k`.
     SmoothUnion(Vec<Sdf>, f32),
@@ -153,6 +167,34 @@ pub enum Sdf {
 
 fn len(v: [f32; 3]) -> f32 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
+}
+
+/// Exact distance to a round cone (Quilez).
+fn round_cone(p: [f32; 3], a: [f32; 3], b: [f32; 3], r1: f32, r2: f32) -> f32 {
+    let dt = |u: [f32; 3], v: [f32; 3]| u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    let ba = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    let l2 = dt(ba, ba);
+    if l2 < 1e-12 {
+        return len([p[0] - a[0], p[1] - a[1], p[2] - a[2]]) - r1.max(r2);
+    }
+    let rr = r1 - r2;
+    let a2 = l2 - rr * rr;
+    let il2 = 1.0 / l2;
+    let pa = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+    let y = dt(pa, ba);
+    let z = y - l2;
+    let xv = [pa[0] * l2 - ba[0] * y, pa[1] * l2 - ba[1] * y, pa[2] * l2 - ba[2] * y];
+    let x2 = dt(xv, xv);
+    let y2 = y * y * l2;
+    let z2 = z * z * l2;
+    let k = rr.signum() * rr * rr * x2;
+    if z.signum() * a2 * z2 > k {
+        return (x2 + z2).sqrt() * il2 - r2;
+    }
+    if y.signum() * a2 * y2 < k {
+        return (x2 + y2).sqrt() * il2 - r1;
+    }
+    ((x2 * a2 * il2).sqrt() + y * rr) * il2 - r1
 }
 
 /// Quilez' polynomial smooth minimum.
@@ -198,6 +240,17 @@ impl Field for Sdf {
                     / (ba[0] * ba[0] + ba[1] * ba[1] + ba[2] * ba[2]).max(1e-12))
                 .clamp(0.0, 1.0);
                 len([pa[0] - ba[0] * h, pa[1] - ba[1] * h, pa[2] - ba[2] * h]) - radius
+            }
+            Self::RoundCone { a, b, ra, rb } => round_cone(p, *a, *b, *ra, *rb),
+            Self::Ellipsoid { center, radii } => {
+                let q = [p[0] - center[0], p[1] - center[1], p[2] - center[2]];
+                let k0 = len([q[0] / radii[0], q[1] / radii[1], q[2] / radii[2]]);
+                let k1 = len([
+                    q[0] / (radii[0] * radii[0]),
+                    q[1] / (radii[1] * radii[1]),
+                    q[2] / (radii[2] * radii[2]),
+                ]);
+                if k1 > 1e-12 { k0 * (k0 - 1.0) / k1 } else { -radii[0].min(radii[1]).min(radii[2]) }
             }
             Self::Union(v) => v.iter().map(|s| s.value(p)).fold(f32::INFINITY, f32::min),
             Self::SmoothUnion(v, k) => v

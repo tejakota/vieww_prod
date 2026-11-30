@@ -14,10 +14,10 @@ use vieww_mesh::gltf::Gltf;
 
 use crate::geometry::bounding_sphere;
 use crate::math::{Mat4, Quat, Vec3};
-use crate::scene::{Content, Material, Node, NodeId, Rgb, Scene};
+use crate::scene::{Content, Material, Node, NodeId, Rgb, Scene, Texture};
 use crate::skin::SkinnedMesh;
 
-fn material(g: &Gltf, index: Option<usize>) -> Material {
+fn material(g: &Gltf, index: Option<usize>, textures: &[Option<Texture>]) -> Material {
     let Some(m) = index.and_then(|i| g.materials.get(i)) else {
         return Material::standard(Color::rgb(200, 200, 200), 0.0, 0.8);
     };
@@ -25,6 +25,13 @@ fn material(g: &Gltf, index: Option<usize>) -> Material {
     out.color = Rgb::new(m.base_color[0], m.base_color[1], m.base_color[2]);
     out.emissive = Rgb::new(m.emissive[0], m.emissive[1], m.emissive[2]);
     out.double_sided = m.double_sided;
+    if let Some(t) = m
+        .base_color_texture
+        .and_then(|t| textures.get(t))
+        .and_then(Clone::clone)
+    {
+        out.map = Some(t);
+    }
     if m.blend {
         out.opacity = m.base_color[3];
     }
@@ -81,8 +88,23 @@ fn decompose(m: &[f32; 16]) -> (Vec3, Quat, Vec3) {
 }
 
 /// Add the default scene of `g` under `parent`; returns the scene node for
-/// each glTF node (indexed like `g.nodes`).
+/// each glTF node (indexed like `g.nodes`). Materials keep their colour
+/// factors; for base-colour textures use [`import_gltf_textured`].
 pub fn import_gltf(scene: &mut Scene, g: &Gltf, parent: Option<NodeId>) -> Vec<Option<NodeId>> {
+    import_gltf_textured(scene, g, parent, &[])
+}
+
+/// [`import_gltf`], with the asset's textures decoded by the caller
+/// (`textures[i]` is glTF texture `i`, e.g. from `vieww-image` decoding
+/// [`Gltf::images`](vieww_mesh::gltf::Gltf::images)): materials with a
+/// `baseColorTexture` get it as their [`Material::map`], multiplied by the
+/// base-colour factor as glTF specifies.
+pub fn import_gltf_textured(
+    scene: &mut Scene,
+    g: &Gltf,
+    parent: Option<NodeId>,
+    textures: &[Option<Texture>],
+) -> Vec<Option<NodeId>> {
     let mut ids = vec![None; g.nodes.len()];
     // Skinned/morphing primitives wait for every joint node to exist.
     let mut deferred: Vec<(NodeId, usize, usize, usize)> = Vec::new();
@@ -116,7 +138,7 @@ pub fn import_gltf(scene: &mut Scene, g: &Gltf, parent: Option<NodeId>) -> Vec<O
                         &format!("{name}/prim{k}"),
                         Content::Mesh {
                             mesh: Arc::new(p.mesh.clone()),
-                            material: Arc::new(material(g, p.material)),
+                            material: Arc::new(material(g, p.material, textures)),
                             bounds,
                         },
                     ),
@@ -150,7 +172,7 @@ pub fn import_gltf(scene: &mut Scene, g: &Gltf, parent: Option<NodeId>) -> Vec<O
         }
         scene.node_mut(prim).content = Content::Skinned {
             skin: Arc::new(skin),
-            material: Arc::new(material(g, p.material)),
+            material: Arc::new(material(g, p.material, textures)),
             morph_weights: gm.weights.clone(),
         };
     }
