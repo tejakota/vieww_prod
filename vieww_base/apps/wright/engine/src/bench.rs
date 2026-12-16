@@ -119,7 +119,7 @@ pub fn run(project_dir: &Path, runs: u32) -> Result<Report, String> {
             project_dir,
             FireOptions {
                 trigger: Trigger::Bench,
-                approver: Box::new(crate::approve::AutoApprove),
+                approver: Box::new(crate::approve::YesApprover),
                 listeners: Vec::new(),
                 config: None,
                 allow_private_network: false,

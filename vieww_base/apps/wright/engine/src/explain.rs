@@ -237,15 +237,29 @@ fn who(e: &Event) -> &str {
     e.agent.as_deref().unwrap_or("Wright")
 }
 
-fn first_sentence(s: &str) -> String {
+/// The first sentence of a note: up to the first line break, or the
+/// first full stop that ENDS a sentence — one followed by whitespace or
+/// the end of the text. A dot inside a token ("$0.0062", "v1.2",
+/// "build-notes.md") is not a full stop.
+pub(crate) fn first_sentence(s: &str) -> String {
     let t = s.trim();
     if t.is_empty() {
         return String::new();
     }
-    match t.find(['.', '\n']) {
-        Some(i) if i > 3 => t[..=i].trim_end().to_string(),
-        _ => t.lines().next().unwrap_or("").trim_end().to_string(),
+    let mut chars = t.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        match c {
+            '\n' => return t[..i].trim_end().to_string(),
+            '.' if i > 3 => {
+                let ends = chars.peek().is_none_or(|&(_, next)| next.is_whitespace());
+                if ends {
+                    return t[..=i].trim_end().to_string();
+                }
+            }
+            _ => {}
+        }
     }
+    t.trim_end().to_string()
 }
 
 fn short_time(ms: u64) -> String {
@@ -269,5 +283,28 @@ mod tests {
         assert_eq!(first_sentence("Two lines\nsecond line"), "Two lines");
         assert_eq!(first_sentence("It worked. Then more."), "It worked.");
         assert_eq!(first_sentence(""), "");
+    }
+
+    #[test]
+    fn a_dot_inside_a_number_or_name_is_not_a_full_stop() {
+        // `wright explain` once printed "done in 2 turn(s), $0." and
+        // "cached — free (saved ~$0." — the money cut at its decimal point.
+        assert_eq!(
+            first_sentence("done in 2 turn(s), $0.0062"),
+            "done in 2 turn(s), $0.0062"
+        );
+        assert_eq!(
+            first_sentence("cached — free (saved ~$0.0021 from run 1)"),
+            "cached — free (saved ~$0.0021 from run 1)"
+        );
+        assert_eq!(
+            first_sentence("Writing build-notes.md. Then the tests."),
+            "Writing build-notes.md."
+        );
+        assert_eq!(
+            first_sentence("Upgraded to v1.2 today"),
+            "Upgraded to v1.2 today"
+        );
+        assert_eq!(first_sentence("Cost $0.50.\nMore"), "Cost $0.50.");
     }
 }

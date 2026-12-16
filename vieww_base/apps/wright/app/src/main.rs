@@ -65,6 +65,11 @@
 fn main() {
     use wright::cmd;
 
+    // Wright's home holds the kill switch, the signing key and every
+    // store: it is made private (0700) before anything writes under it,
+    // so no later `create_dir_all` can make it with the default mode.
+    let _ = wright_runtime::config::ensure_wright_home();
+
     // Office machines first, before any thread exists: the config's `env`
     // lines (proxies, mirrors) and its extra certificate authorities
     // (`tls ca-file`) go into this process's environment, so every

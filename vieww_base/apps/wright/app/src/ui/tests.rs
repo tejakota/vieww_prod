@@ -723,6 +723,41 @@ deliverable kind=\"message\" {{ check \"the hook got a hello\" }}\nmodels {{ tie
         r.report.contains("verified"),
         "the report ends in a verdict"
     );
+    let result = s.result.get().unwrap();
+    let card = vieww::debug_tree(super::thread::result_card(&ui, &ui.pal(), &s, &result));
+    assert!(
+        card.contains("Delivered and verified") && card.contains("Receipt verified"),
+        "a receipt that verifies earns the word"
+    );
+
+    // The card says "verified" only while the receipt does. Edit one byte
+    // of the signed event log, re-read the receipt, and the green word
+    // must go — the card and the overlay may never disagree.
+    let run = result.run;
+    let log = wright_runtime::store::Store::open(&s.project)
+        .unwrap()
+        .run_dir(run)
+        .join("events.jsonl");
+    let mut bytes = std::fs::read(&log).unwrap();
+    let last = bytes.len() - 2;
+    bytes[last] ^= 0x01;
+    std::fs::write(&log, &bytes).unwrap();
+    s.receipt.set(super::session::load_receipt(&s.project, run));
+    assert!(!s.receipt.get().unwrap().ok, "the edited log fails verify");
+    let card = vieww::debug_tree(super::thread::result_card(&ui, &ui.pal(), &s, &result));
+    assert!(
+        !card.contains("Delivered and verified"),
+        "a receipt that fails never sits under 'verified'"
+    );
+    assert!(
+        card.contains("does NOT verify") && card.contains("Receipt NOT verified"),
+        "the card says the receipt fails"
+    );
+    // Put the byte back: the rest of this test reads a good receipt.
+    bytes[last] ^= 0x01;
+    std::fs::write(&log, &bytes).unwrap();
+    s.receipt.set(super::session::load_receipt(&s.project, run));
+    assert!(s.receipt.get().unwrap().ok);
 
     // Over the page, it draws its own words — on the MOUNTED tree, not a
     // rebuild: the frame itself must change when the overlay rises
@@ -954,7 +989,9 @@ fn scrolling_moves_the_page_as_one_piece() {
     // — each line of text snapping on its own — moves whole glyph rows,
     // which is tens of levels across many pixels.
     let same = |x: &[u8], y: &[u8]| x.iter().zip(y).all(|(p, q)| p.abs_diff(*q) <= 1);
-    for y in 140..700 {
+    // Below the scroll area's top fade: the fade is fixed to the window
+    // (that is its job), so the rows under it are not supposed to move.
+    for y in (140 + super::kit::TOP_FADE as usize)..700 {
         assert!(
             same(&row(&a, y + 1), &row(&b, y)),
             "row {y} of the page did not move by exactly one pixel"
@@ -1686,5 +1723,65 @@ fn wr01_a_5000_message_thread_mounts_a_screenful_and_scrolls_in_budget() {
     assert!(
         mean < Duration::from_micros(16_700),
         "mean {mean:?} per scrolled frame"
+    );
+}
+
+#[test]
+fn scrolled_content_fades_under_the_top_edge_instead_of_being_sliced() {
+    // The stopped page once showed "Run 2" sliced in half right under
+    // the stop banner, and the session page a stray hairline of the
+    // request's bubble at the top: content scrolled up under the edge was
+    // cut by a hard line. Now it fades into the page there.
+    let _home = home_lock();
+    let home = temp("fade");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let size = Size::new(1280.0, 800.0);
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    let p = ui.pal();
+    let loud = Color::rgb(255, 0, 255);
+    let state = super::kit::ScrollState::new(driver.elements().runtime());
+    let tall: Vec<WidgetNode> = (0..40)
+        .map(|_| Container::new().height(100.0).color(loud).into())
+        .collect();
+    let body: WidgetNode = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .children(tall)
+        .into();
+    driver.set_root(super::kit::scroll_area(&ui, &state, body));
+    let mut frame = 0u64;
+    settle_frames(&mut driver, &ui, &mut frame);
+    let pixel = |bytes: &[u8], x: usize, y: usize| {
+        let i = (y * 1280 + x) * 4;
+        (bytes[i], bytes[i + 1], bytes[i + 2])
+    };
+
+    // At the top nothing is under the edge: the content starts there.
+    let at_top = frame_bytes(&mut driver);
+    assert_eq!(pixel(&at_top, 640, 1), (255, 0, 255), "unscrolled: no fade");
+
+    // Scrolled: the very top row is the page, not a slice of content...
+    state.offset.set(250.0);
+    settle_frames(&mut driver, &ui, &mut frame);
+    let scrolled = frame_bytes(&mut driver);
+    let (r, g, b) = pixel(&scrolled, 640, 0);
+    let ground = (p.ground.r, p.ground.g, p.ground.b);
+    let near = |a: u8, b: u8| (a as i32 - b as i32).abs() <= 12;
+    assert!(
+        near(r, ground.0) && near(g, ground.1) && near(b, ground.2),
+        "the top edge shows the page ({ground:?}), got {:?}",
+        (r, g, b)
+    );
+    // ...and below the fade the content is untouched.
+    let below = super::kit::TOP_FADE as usize + 12;
+    assert_eq!(
+        pixel(&scrolled, 640, below),
+        (255, 0, 255),
+        "content below the fade is drawn as is"
     );
 }

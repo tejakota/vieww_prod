@@ -135,6 +135,9 @@ pub struct Pending {
     pub agent: String,
     pub tool: &'static ToolSpec,
     pub reason: String,
+    /// This ask is the Rule of Two's (ADR-024): the agent holds all three
+    /// legs. Only a person may answer it — never a blanket `--yes`.
+    pub rule_of_two: bool,
     est_cost_micro_usd: u64,
     grants: PermissionSet,
 }
@@ -302,6 +305,7 @@ impl Gate {
                     "'{agent}' holds private data, untrusted input and an outbound channel at once — the Rule of Two. It wants to use '{}': {}",
                     tool.name, tool.summary
                 ),
+                rule_of_two: true,
                 est_cost_micro_usd,
                 grants: grant.permissions,
             });
@@ -312,6 +316,7 @@ impl Gate {
                 agent: agent.into(),
                 tool,
                 reason: format!("'{agent}' wants to use '{}': {}", tool.name, tool.summary),
+                rule_of_two: false,
                 est_cost_micro_usd,
                 grants: grant.permissions,
             });

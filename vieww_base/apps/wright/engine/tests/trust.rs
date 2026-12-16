@@ -454,6 +454,71 @@ deliverable kind=\"report\" { check \"the file exists\" }\n",
 }
 
 #[test]
+fn yes_does_not_answer_the_rule_of_two() {
+    // `wright run --yes` once approved the Rule-of-Two ask by itself
+    // ("asking via auto-approve (--yes)" → approved): the flag stood in
+    // for the person the README promises is asked anyway. Now --yes
+    // declines that one ask, says why, and nothing is sent or applied.
+    let (home_dir, _) = mock_env();
+    let _ = &home_dir;
+    let stub_dir = home("worker-stub-yes");
+    let stub = stub_dir.join("fake-claude-yes.sh");
+    std::fs::write(&stub, "#!/bin/sh\necho '# Summary' > artifacts/digest.md\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let dir = project(
+        "worker-yes",
+        "meta { name \"worker-yes\" }\n\
+intent { summary \"a worker does it\" confirmed \"v1\" }\n\
+agent Coder { goal \"write the digest file\" worker \"fake-claude-yes\" out \"digest.md\" approval \"before-send\" permissions files-read=true files-write=true spawn=true network=true }\n\
+models { tier cheap prefer=\"mock-1\" }
+deliverable kind=\"report\" { check \"the file exists\" }\n",
+    );
+    std::fs::create_dir_all(dir.join("artifacts")).unwrap();
+    let mut cfg = config("");
+    cfg.workers.push(wright_runtime::config::WorkerEntry {
+        name: "fake-claude-yes".into(),
+        command: stub.to_string_lossy().to_string(),
+        args: Vec::new(),
+        timeout_secs: 30,
+        env: vec![("TOKEN".into(), "plain".into())],
+    });
+    let summary = fire(
+        &dir,
+        FireOptions {
+            reproducible: false,
+            trigger: Trigger::Manual,
+            approver: Box::new(wright_engine::approve::YesApprover),
+            listeners: Vec::new(),
+            config: Some(cfg),
+            allow_private_network: true,
+            browser_loopback: false,
+            resume: None,
+            no_cache: false,
+        },
+    )
+    .unwrap();
+    assert!(
+        !summary.ok,
+        "--yes may not carry a Rule-of-Two step: {summary:?}"
+    );
+    assert!(
+        summary
+            .headline
+            .contains("--yes does not answer a Rule-of-Two ask"),
+        "the run says why, not 'a person declined': {}",
+        summary.headline
+    );
+    assert!(
+        !dir.join("artifacts").join("digest.md").exists(),
+        "nothing may be applied"
+    );
+}
+
+#[test]
 fn a_worker_plan_without_an_approval_is_refused_by_the_rule_of_two() {
     let bp = wright_core::blueprint::parse::blueprint(
         "meta { name \"w\" }\n\
@@ -547,12 +612,14 @@ fn the_interviewer_hands_coding_to_an_installed_worker() {
     for w in cfg.workers.iter_mut() {
         w.command = "/no/such/agent".into(); // none of the presets here
     }
+    // Installed AND signed in: an installed worker with no sign-in is
+    // not offered (it could only fail with "not logged in").
     cfg.workers.push(wright_runtime::config::WorkerEntry {
         name: "fake-codex".into(),
         command: stub.to_string_lossy().to_string(),
         args: Vec::new(),
         timeout_secs: 30,
-        env: Vec::new(),
+        env: vec![("TOKEN".into(), "plain".into())],
     });
     let dir = home("interview-project");
     let mut io = wright_engine::interview::Scripted {

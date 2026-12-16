@@ -13,7 +13,7 @@ use wright_core::confirm;
 use wright_core::convention;
 use wright_core::events::{Event, EventKind, RunId};
 use wright_core::wire::json;
-use wright_engine::approve::{Approver, AutoApprove, AutoDeny, StoreApprover, TerminalApprover};
+use wright_engine::approve::{Approver, AutoDeny, StoreApprover, TerminalApprover, YesApprover};
 use wright_engine::interview::{self, InterviewIo};
 use wright_engine::{fire, FireOptions, TaskStatus, Trigger};
 use wright_runtime::config::{wright_home, Config};
@@ -241,7 +241,8 @@ pub fn plan(args: &[String]) -> i32 {
 
 fn approver_for(flags: &[&str], dir: &Path) -> Box<dyn Approver> {
     if flags.contains(&"--yes") {
-        Box::new(AutoApprove)
+        // Not a blanket yes: Rule-of-Two asks still need a person.
+        Box::new(YesApprover)
     } else if flags.contains(&"--headless") {
         match Store::open(dir) {
             Ok(store) => Box::new(StoreApprover {
@@ -276,7 +277,7 @@ fn report(summary: &wright_engine::RunSummary) {
 
 // ── trust: verify, explain, handoff, bench, recipes, mcp-hash ─────
 
-/// `wright verify [run|receipt|dir]` — five checks, one verdict (ADR-025).
+/// `wright verify [run|receipt|dir]` — seven checks, one verdict (ADR-025).
 pub fn verify(args: &[String]) -> i32 {
     let (pos, _) = split(args);
     // Keys the person checked with the signer themselves, for this call.
@@ -2127,9 +2128,7 @@ pub fn doctor(args: &[String]) -> i32 {
     let home = wright_home();
     line(
         "wright home",
-        std::fs::create_dir_all(&home)
-            .map(|_| home.display().to_string())
-            .map_err(|e| format!("{}: {e}", home.display())),
+        wright_runtime::config::ensure_wright_home().map(|_| home.display().to_string()),
     );
     line(
         "blueprint machine",
@@ -2304,6 +2303,15 @@ pub fn doctor(args: &[String]) -> i32 {
                     },
                 };
                 println!("    provider {:<10} {:<36} {key}", p.name, p.base_url);
+            }
+            // Workers: ready means installed AND signed in. Only ready
+            // ones are offered to the Interviewer, so say which and why.
+            for w in &cfg.workers {
+                let state = match wright_tools::worker::readiness(w) {
+                    Ok(p) => format!("ready ({})", p.display()),
+                    Err(why) => why,
+                };
+                println!("    worker   {:<10} {state}", w.name);
             }
         }
         Err(e) => line("config", Err(e)),

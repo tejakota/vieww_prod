@@ -1490,7 +1490,7 @@ fn organization(ui: &Ui, p: &Pal) -> WidgetNode {
         }
     }
     rows.push(divider(p));
-    rows.push(section(p, "Every receipt on this computer", "Each run of every project here and every scheduled one, through all six checks: signature and signer, the event log, artifacts, inputs, the plan, and the agents' identities."));
+    rows.push(section(p, "Every receipt on this computer", "Each run of every project here and every scheduled one, through all seven checks: signature and signer, the event log, artifacts, inputs, the plan, the agents' identities, and the sampling settings."));
     let go = f.clone();
     rows.push(row(
         space::M,

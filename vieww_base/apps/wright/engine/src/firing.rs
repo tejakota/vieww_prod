@@ -894,6 +894,7 @@ fn run_worker_step(
                     entry_command(env, worker_name),
                     prompt.chars().take(1200).collect::<String>()
                 ),
+                rule_of_two: pending.rule_of_two,
             };
             env.spine.note(
                 EventKind::ApprovalRequested,
@@ -915,7 +916,10 @@ fn run_worker_step(
                 },
             );
             if !approved {
-                let why = format!("a person declined handing this step to {worker_name}; nothing was sent and nothing changed");
+                let why = match env.approver.declined_note(&ask) {
+                    Some(note) => format!("{note} Nothing was sent and nothing changed."),
+                    None => format!("a person declined handing this step to {worker_name}; nothing was sent and nothing changed"),
+                };
                 env.spine.note(EventKind::AgentFailed, me, why.clone());
                 return (task.id, TaskStatus::Failed(why));
             }
@@ -997,12 +1001,10 @@ fn entry_command(env: &FiringEnv, worker_name: &str) -> String {
         .unwrap_or_else(|| worker_name.to_string())
 }
 
+/// One sentence-splitting rule for the whole engine (see
+/// `explain::first_sentence`): a dot inside "$0.0062" is not a full stop.
 fn first_sentence_of(s: &str) -> String {
-    let t = s.trim();
-    match t.find(['.', '\n']) {
-        Some(i) if i > 3 => t[..=i].to_string(),
-        _ => t.lines().next().unwrap_or("").to_string(),
-    }
+    crate::explain::first_sentence(s)
 }
 
 /// Run (or skip, or restore) one task. Returns its id and status.

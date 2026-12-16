@@ -483,6 +483,42 @@ fn program_dirs(program: &Path) -> Vec<PathBuf> {
     dirs
 }
 
+/// Why a worker with no `env` usually cannot sign in, and the line that fixes it.
+fn no_sign_in(entry: &WorkerEntry, program: &Path) -> String {
+    format!(
+        "the worker '{name}' is installed ({path}) but has no sign-in configured: it runs inside a sandboxed copy with that copy as its HOME, \
+so the login it keeps in your home folder is not visible to it. Give it a key in config.kdl, e.g. \
+`worker \"{name}\" command=\"{cmd}\" env=\"<ITS_API_KEY_VARIABLE>=keychain:wright/<name>\"`, then `wright secret set keychain:wright/<name>`.",
+        name = entry.name,
+        path = program.display(),
+        cmd = entry.command,
+    )
+}
+
+/// Can this worker run on this machine right now? Its program must be
+/// installed AND it must have a sign-in that resolves — the same two
+/// things the step itself checks first. The Interviewer offers only
+/// ready workers, and `wright doctor` prints this for each one.
+/// Returns the program's path when ready, or the reason in words.
+pub fn readiness(entry: &WorkerEntry) -> Result<PathBuf, String> {
+    let program = resolve_command(&entry.command)
+        .map_err(|e| format!("not installed: `{}` {e}", entry.command))?;
+    if entry.env.is_empty() {
+        return Err(no_sign_in(entry, &program));
+    }
+    for (k, v) in &entry.env {
+        if v.starts_with("keychain:") {
+            wright_runtime::secrets::resolve(v).map_err(|e| {
+                format!(
+                    "installed ({}), but its sign-in {k} is not set up: {e}",
+                    program.display()
+                )
+            })?;
+        }
+    }
+    Ok(program)
+}
+
 /// The worker's own sign-in environment: `keychain:` values resolved now,
 /// plain values as written. A missing key stops the step with the
 /// command that fixes it.
@@ -795,11 +831,21 @@ pub(crate) fn kill_group(child: &mut std::process::Child) {
 }
 
 fn worker_failed(entry: &WorkerEntry, output: &str) -> ToolError {
-    ToolError::Failed(format!(
+    let mut msg = format!(
         "the worker '{}' exited with an error. Nothing was applied.\nIts last words: {}",
         entry.name,
         tail(output, 600)
-    ))
+    );
+    // The usual cause, said plainly: with no sign-in configured, the
+    // worker only has the login it keeps in your home folder — and it
+    // runs with the sandboxed copy as its HOME, so it cannot see that.
+    if entry.env.is_empty() {
+        if let Ok(program) = resolve_command(&entry.command) {
+            msg.push_str("\nWhy, most likely: ");
+            msg.push_str(&no_sign_in(entry, &program));
+        }
+    }
+    ToolError::Failed(msg)
 }
 
 /// True when `rel` (project-relative, `/`-separated) is inside one of the
@@ -1277,6 +1323,55 @@ mod tests {
             std::fs::read_to_string(project.join("x.txt")).unwrap(),
             "original\n"
         );
+    }
+
+    #[test]
+    fn a_worker_with_no_sign_in_says_why_it_failed() {
+        // The `claude-code` step once failed with only "Not logged in ·
+        // Please run /login": true, but it hid that the worker can never
+        // see the login in the person's home (its HOME is the copy).
+        let project = tmp_project("no-sign-in");
+        let entry = stub(&project, "echo 'Not logged in' >&2; exit 1");
+        assert!(entry.env.is_empty());
+        let ctx = ctx_for(&project, entry, &[]);
+        let permit = permit_for(&project, "W");
+        let err = run(&permit, &input("write code"), &ctx)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("Not logged in"), "its own words stay: {err}");
+        assert!(
+            err.contains("no sign-in configured"),
+            "the cause is named: {err}"
+        );
+        assert!(
+            err.contains("env=\""),
+            "and the config line that fixes it: {err}"
+        );
+    }
+
+    #[test]
+    fn a_worker_is_ready_only_when_installed_and_signed_in() {
+        let project = tmp_project("ready");
+        let mut entry = stub(&project, "exit 0");
+        let not_signed = readiness(&entry).unwrap_err();
+        assert!(not_signed.contains("no sign-in configured"), "{not_signed}");
+
+        entry.env = vec![("TOKEN".into(), "plain".into())];
+        assert!(readiness(&entry).is_ok(), "installed + a sign-in is ready");
+
+        entry.env = vec![(
+            "TOKEN".into(),
+            "keychain:wright/surely-not-set-for-this-test".into(),
+        )];
+        let unset = readiness(&entry).unwrap_err();
+        assert!(
+            unset.contains("is not set up"),
+            "a missing key is named: {unset}"
+        );
+
+        entry.command = "/no/such/worker".into();
+        let missing = readiness(&entry).unwrap_err();
+        assert!(missing.starts_with("not installed"), "{missing}");
     }
 
     #[test]

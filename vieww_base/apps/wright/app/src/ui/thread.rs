@@ -771,19 +771,40 @@ fn approval(
     Stack::new().children(vec![layer(under), dragged]).into()
 }
 
-fn result_card(ui: &Ui, p: &Pal, s: &Session, r: &super::session::ResultView) -> WidgetNode {
+/// `pub(crate)` for the test that holds its words to the receipt.
+pub(crate) fn result_card(
+    ui: &Ui,
+    p: &Pal,
+    s: &Session,
+    r: &super::session::ResultView,
+) -> WidgetNode {
     let (again, engine) = (s.clone(), ui.clone());
     // Exports are newest-first. Reveal the directory containing the latest
     // successful artifact, not the source project; before the first export,
     // keep the familiar project-folder behaviour.
     let folder = folder_to_open(&s.project, &s.exports.get());
-    let (icon, title) = if r.ok {
-        (Glyph::Done.draw(22.0, p.good), "Delivered and verified")
-    } else {
-        (
+    // "Verified" is the receipt's word, not the run's: the title says it
+    // only when `wright verify`'s checks passed for THIS run. A run that
+    // delivered but whose receipt fails (edited after signing, missing,
+    // or for another run) must not wear the green word.
+    let receipt = s.receipt.get();
+    let trust = super::session::receipt_trust(r, receipt.as_ref());
+    let (icon, title) = match (r.ok, trust) {
+        (true, super::session::ReceiptTrust::Verified) => {
+            (Glyph::Done.draw(22.0, p.good), "Delivered and verified")
+        }
+        (true, super::session::ReceiptTrust::Failed) => (
+            Glyph::Failed.draw(22.0, p.bad),
+            "Delivered — but its receipt does NOT verify",
+        ),
+        (true, super::session::ReceiptTrust::Unchecked) => (
+            Glyph::Done.draw(22.0, p.good),
+            "Delivered — receipt not checked yet",
+        ),
+        (false, _) => (
             Glyph::Failed.draw(22.0, p.bad),
             "Stopped — nothing unverified was delivered",
-        )
+        ),
     };
     let mut chips = vec![];
     if !r.tests.is_empty() {
@@ -801,7 +822,11 @@ fn result_card(ui: &Ui, p: &Pal, s: &Session, r: &super::session::ResultView) ->
         if r.ok { p.good } else { p.bad },
         if r.ok { p.good_soft } else { p.surface2 },
     ));
-    chips.push(pill("Receipt saved", p.muted, p.surface2));
+    chips.push(match trust {
+        super::session::ReceiptTrust::Verified => pill("Receipt verified", p.good, p.good_soft),
+        super::session::ReceiptTrust::Failed => pill("Receipt NOT verified", p.bad, p.surface2),
+        super::session::ReceiptTrust::Unchecked => pill("Receipt saved", p.muted, p.surface2),
+    });
     let made: Vec<WidgetNode> = r
         .artifacts
         .iter()

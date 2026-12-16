@@ -15,7 +15,7 @@
 //! * [`approve`] — how a paused call reaches a human.
 //! * [`spine`] — the event sink every step writes through.
 //! * [`mock`] — an offline model provider for tests and demos.
-//! * [`verify`] — `wright verify`: five checks over a receipt (ADR-025).
+//! * [`verify`] — `wright verify`: seven checks over a receipt (ADR-025).
 //! * [`explain`] — one screen that says what a run did (the memo's
 //!   "explain any run in one screen").
 //! * [`spend`] — cost attributed per agent, model and tool, in the receipt.

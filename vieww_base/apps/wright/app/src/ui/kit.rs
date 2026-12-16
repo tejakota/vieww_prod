@@ -1110,6 +1110,25 @@ pub fn scroll_area(ui: &super::Ui, state: &ScrollState, child: WidgetNode) -> Wi
         if content <= view + 1.0 || view <= 0.0 {
             return body;
         }
+        // Content scrolled up under the top edge fades into the page
+        // instead of being cut by a hard line: a card half under the edge
+        // (or under the stop banner just above it) once read as a drawing
+        // fault — a stray hairline of a bubble, a header sliced in two.
+        let edge: Option<WidgetNode> = (at > 0.5).then(|| {
+            Positioned::new()
+                .left(0.0)
+                .right(0.0)
+                .top(0.0)
+                .child(
+                    IgnorePointer::new().child(
+                        Container::new().height(TOP_FADE).gradient(
+                            Gradient::vertical()
+                                .with_stops(&[(0.0, p.ground), (1.0, p.ground.with_alpha(0))]),
+                        ),
+                    ),
+                )
+                .into()
+        });
         // The thumb: as tall as the window is of the content, never tiny.
         let track = view - 8.0;
         let thumb = (track * view / content).clamp(36.0, track);
@@ -1136,16 +1155,16 @@ pub fn scroll_area(ui: &super::Ui, state: &ScrollState, child: WidgetNode) -> Wi
                     .into()
             }))
             .into();
-        Stack::new()
-            .fit(StackFit::Expand)
-            .children(vec![
-                body,
-                Positioned::new().right(3.0).top(top).child(bar).into(),
-            ])
-            .into()
+        let mut layers = vec![body];
+        layers.extend(edge);
+        layers.push(Positioned::new().right(3.0).top(top).child(bar).into());
+        Stack::new().fit(StackFit::Expand).children(layers).into()
     })
     .into()
 }
+
+/// How tall the fade is where scrolled content meets a scroll area's top.
+pub const TOP_FADE: f32 = 28.0;
 
 // ── keyboard ─────────────────────────────────────────────────────
 

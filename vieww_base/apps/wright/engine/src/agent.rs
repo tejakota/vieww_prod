@@ -565,6 +565,7 @@ impl FiringEnv {
                     tool: tool.into(),
                     reason: pending.reason.clone(),
                     preview,
+                    rule_of_two: pending.rule_of_two,
                 };
                 self.spine.note(
                     EventKind::ApprovalRequested,
@@ -586,6 +587,13 @@ impl FiringEnv {
                     },
                 );
                 if !approved {
+                    if let Some(why) = self.approver.declined_note(&ask) {
+                        self.spine
+                            .note(EventKind::ApprovalResolved, me, why.clone());
+                        return Err(format!(
+                            "DENIED: {why} Do not retry it; finish without it and say so."
+                        ));
+                    }
                     return Err("DENIED: a human declined this action. Do not retry it; finish without it and say so.".into());
                 }
                 let mut budget = self.budget.lock().unwrap_or_else(|p| p.into_inner());

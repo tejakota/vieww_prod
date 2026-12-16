@@ -113,6 +113,9 @@ impl Store {
     /// project, in Wright's own trust domain: a sandboxed agent can
     /// write the project tree, never where its memory lives.
     pub fn open(project_dir: &Path) -> Result<Store, String> {
+        // The default root lives under Wright's home: make that private
+        // first, so creating the store never makes the home world-readable.
+        let _ = crate::config::ensure_wright_home();
         let default = Self::default_root(project_dir);
         let root = crate::team::active(&default).unwrap_or(default);
         Self::open_at(project_dir, &root)

@@ -100,8 +100,10 @@ pub fn hands_on_this_machine(config: &Config) -> String {
     let workers: Vec<String> = config
         .workers
         .iter()
+        // Ready, not merely installed: a worker on PATH with no sign-in
+        // fails its step with "not logged in" — never offer one.
         .filter_map(|w| {
-            wright_tools::worker::resolve_command(&w.command)
+            wright_tools::worker::readiness(w)
                 .ok()
                 .map(|p| format!("- {} (runs {})", w.name, p.display()))
         })
@@ -544,6 +546,15 @@ mod tests {
         let none = hands_on_this_machine(&cfg);
         assert!(none.contains("Never write a `worker` line"), "{none}");
         cfg.workers[0].command = "sh".into(); // on every PATH
+                                              // Installed is not enough: with no sign-in, a worker's step can
+                                              // only fail ("Not logged in"), so it is not offered.
+        cfg.workers[0].env = Vec::new();
+        let unsigned = hands_on_this_machine(&cfg);
+        assert!(
+            unsigned.contains("Never write a `worker` line"),
+            "an installed worker with no sign-in is not offered: {unsigned}"
+        );
+        cfg.workers[0].env = vec![("WORKER_TOKEN".into(), "plain-test-value".into())];
         let one = hands_on_this_machine(&cfg);
         assert!(
             one.contains(&format!("- {} (runs", cfg.workers[0].name)),

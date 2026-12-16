@@ -10,7 +10,7 @@
 //!   plan runs unattended only once an administrator has signed ITS EXACT
 //!   blueprint hash; a changed plan needs a new signature.
 //! * [`fleet_verify`] — every run of every project this machine knows,
-//!   through `wright verify`'s six checks.
+//!   through `wright verify`'s seven checks.
 
 use std::path::{Path, PathBuf};
 

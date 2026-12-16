@@ -76,6 +76,29 @@ pub struct ResultView {
     pub cost: f64,
 }
 
+/// What the window may say about a result's receipt. Only `Verified`
+/// earns the word "verified" on the result card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReceiptTrust {
+    /// `wright verify`'s checks all passed for this very run.
+    Verified,
+    /// The receipt for this run was read and at least one check failed.
+    Failed,
+    /// No receipt for this run has been read (missing, unreadable, or
+    /// loaded for another run).
+    Unchecked,
+}
+
+/// The receipt's verdict for this result, and nothing borrowed from
+/// another run's receipt.
+pub fn receipt_trust(result: &ResultView, receipt: Option<&ReceiptView>) -> ReceiptTrust {
+    match receipt {
+        Some(r) if r.run == result.run && r.ok => ReceiptTrust::Verified,
+        Some(r) if r.run == result.run => ReceiptTrust::Failed,
+        _ => ReceiptTrust::Unchecked,
+    }
+}
+
 /// The receipt's own words, as `wright verify` reads them: every check,
 /// its verdict and its sentence. Loaded beside the result so "trust is
 /// one glance away" is a place in the window, not a trip to the CLI.
@@ -269,11 +292,26 @@ pub fn load_plan(project: &Path) -> Option<PlanView> {
     })
 }
 
-/// The receipt, in `wright verify`'s words — the same six checks the
+/// The receipt, in `wright verify`'s words — the same seven checks the
 /// CLI prints, run over the same store, so the window and the terminal
 /// can never disagree about what the evidence says.
 pub fn load_receipt(project: &Path, run: RunId) -> Option<ReceiptView> {
-    let v = wright_engine::verify::project_run(project, Some(run)).ok()?;
+    // A receipt that cannot even be read is a failed check, not an
+    // absent one: the window says so instead of staying quiet.
+    let v = match wright_engine::verify::project_run(project, Some(run)) {
+        Ok(v) => v,
+        Err(e) => {
+            let note = format!("the receipt could not be read: {e}");
+            return Some(ReceiptView {
+                run,
+                ok: false,
+                report: format!(
+                    "[FAILED] receipt: {note}\n\nNOT verified: at least one check failed."
+                ),
+                checks: vec![("receipt".to_string(), false, note)],
+            });
+        }
+    };
     let report = v.report();
     Some(ReceiptView {
         run: v.run.unwrap_or(run),

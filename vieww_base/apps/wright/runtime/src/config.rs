@@ -58,7 +58,7 @@
 //! Without a config file, [`Config::builtin`] knows the public endpoints
 //! of the major providers. Keys are always `keychain:` references.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use wright_core::blueprint::parse::{parse_doc, KdlValue};
 
@@ -436,6 +436,34 @@ pub fn wright_home() -> PathBuf {
     PathBuf::from(home).join(".wright")
 }
 
+/// Create Wright's home if it does not exist yet — private (0700 on
+/// Unix) from its first moment. The kill switch, the signing key and
+/// every project's store live under it, so other accounts must not be
+/// able to write there; `wright doctor` checks exactly this. An
+/// existing directory is left as the person set it (doctor names a
+/// loose mode; Wright does not chmod what it did not create).
+pub fn ensure_wright_home() -> Result<PathBuf, String> {
+    let home = wright_home();
+    create_private_dir(&home)?;
+    Ok(home)
+}
+
+/// `create_dir_all`, but every directory it creates is 0700 on Unix.
+/// A directory that already exists is not touched.
+pub fn create_private_dir(dir: &Path) -> Result<(), String> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    b.create(dir).map_err(|e| format!("{}: {e}", dir.display()))
+}
+
 impl Config {
     /// Public endpoints of the major providers. Prices are list prices
     /// at the time of writing — override them in config.kdl. The four
@@ -459,17 +487,26 @@ impl Config {
                 },
             )
         };
-        let worker = |name: &str, command: &str, args: &str| WorkerEntry {
-            name: name.into(),
-            command: command.into(),
-            args: if args.is_empty() {
-                Vec::new()
-            } else {
-                args.split(',').map(|s| s.to_string()).collect()
-            },
-            timeout_secs: 900,
-            env: Vec::new(),
-        };
+        // A worker runs with its sandboxed copy as HOME, so the login a
+        // CLI keeps in the person's home is never visible to it: the
+        // built-in workers whose key variable is well known sign in with
+        // the same keychain key the matching provider uses. The others
+        // need an `env=` line in config.kdl before they are offered.
+        let worker =
+            |name: &str, command: &str, args: &str, sign_in: &[(&str, &str)]| WorkerEntry {
+                name: name.into(),
+                command: command.into(),
+                args: if args.is_empty() {
+                    Vec::new()
+                } else {
+                    args.split(',').map(|s| s.to_string()).collect()
+                },
+                timeout_secs: 900,
+                env: sign_in
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), v.to_string()))
+                    .collect(),
+            };
         Config {
             providers: vec![
                 p(
@@ -528,10 +565,20 @@ impl Config {
             interview_model: "claude-sonnet-5-5".into(),
             voice_model: crate::local::SPEECH_MODEL.into(),
             workers: vec![
-                worker("claude-code", "claude", "--print"),
-                worker("codex", "codex", "exec"),
-                worker("kimi-code", "kimi", "code"),
-                worker("zcode", "zcode", "--headless"),
+                worker(
+                    "claude-code",
+                    "claude",
+                    "--print",
+                    &[("ANTHROPIC_API_KEY", "keychain:wright/anthropic")],
+                ),
+                worker(
+                    "codex",
+                    "codex",
+                    "exec",
+                    &[("OPENAI_API_KEY", "keychain:wright/openai")],
+                ),
+                worker("kimi-code", "kimi", "code", &[]),
+                worker("zcode", "zcode", "--headless", &[]),
             ],
             mcp_servers: Vec::new(),
             builtin_fallback: Some(true),
@@ -912,6 +959,38 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_new_wright_home_is_private_from_its_first_moment() {
+        // `wright doctor` on a fresh machine once failed its own kill
+        // switch check: Wright made ~/.wright with the default 0755, then
+        // told the person to chmod 700 it.
+        use std::os::unix::fs::PermissionsExt;
+        let base = std::env::temp_dir().join(format!("wright-home-mode-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let home = base.join(".wright");
+        create_private_dir(&home).unwrap();
+        let mode = std::fs::metadata(&home).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o700, "a fresh home is 0700, not {mode:o}");
+        // Subdirectories made later under a private home stay unreachable
+        // to others because their parent is.
+        std::fs::create_dir_all(home.join("projects/x")).unwrap();
+        assert_eq!(
+            std::fs::metadata(&home).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        // An existing directory is the person's: left as they set it.
+        let theirs = base.join("theirs");
+        std::fs::create_dir_all(&theirs).unwrap();
+        std::fs::set_permissions(&theirs, std::fs::Permissions::from_mode(0o750)).unwrap();
+        create_private_dir(&theirs).unwrap();
+        assert_eq!(
+            std::fs::metadata(&theirs).unwrap().permissions().mode() & 0o777,
+            0o750
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn settings_written_by_the_app_read_back_the_same() {

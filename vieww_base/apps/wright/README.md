@@ -13,7 +13,7 @@ affected work runs again.
 > Working name. *Wright* (Old English: maker): you write it, agents wright it,
 > the artifact is wrought. See `docs/DECISIONS.md` ADR-008.
 
-## Status: v1.0.1 — trust before reach, recipes at the end — the receipt in the window
+## Status: v1.0.2 — trust before reach, recipes at the end — the receipt in the window
 
 | Area | v1.0.2 | Notes |
 |---|---|---|
