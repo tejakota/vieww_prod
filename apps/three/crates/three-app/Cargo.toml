@@ -17,6 +17,53 @@ path = "src/lib.rs"
 name = "three-app"
 path = "src/main.rs"
 
+# Read by `cargo apk`, ignored by every other build. The rebuild dropped
+# this stanza along with the old `examples/social-app` crate it lived in,
+# and the first Android build after it died with
+# `Error: Platform `30` is not installed`: without the sdk table below,
+# cargo-apk falls back to its default min_sdk_version = 30, and the runner
+# installs only platforms;android-34 (ci/kinds/mobile-app/android.toml).
+# The package name matches ci.toml's bundle_id; the portrait activity and
+# the launcher + Test Lab filters mirror vavlt and upxcale — the shell's
+# farm::from_launch path (shell.rs) needs the TEST_LOOP filter.
+[package.metadata.android]
+package = "dev.three.app"
+apk_name = "three"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+# vieww's platform crate targets API 24; nothing in this app needs newer.
+min_sdk_version = 24
+target_sdk_version = 34
+
+[package.metadata.android.application]
+label = "3"
+theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+
+# No `uses_permission` yet: the capture runs on the simulated phone until
+# the ARCore device adapter lands (capture.rs, docs/DEVICE-ADAPTERS.md).
+# The camera permission returns with it — the manifest declares, the
+# adapter asks.
+
+[package.metadata.android.application.activity]
+orientation = "portrait"
+config_changes = "orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout|density"
+
+# The launcher entry, spelled out: naming any intent filter replaces
+# cargo-apk's default one.
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+# Firebase Test Lab's Game Loop launch (CI-01): scenario 1 CPU, 2 GPU. The
+# app plays vieww_platform_winit::farm's scenario and exits; any other
+# launch is unaffected.
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["com.google.intent.action.TEST_LOOP"]
+categories = ["android.intent.category.DEFAULT"]
+[[package.metadata.android.application.activity.intent_filter.data]]
+mime_type = "application/javascript"
+
 [dependencies]
 three-core.workspace = true
 three-format.workspace = true
