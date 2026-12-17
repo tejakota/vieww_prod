@@ -1,0 +1,255 @@
+>>> bash ci/certify/release-check.sh target/release-gate/windows-cpu/studio
+Thu Dec 17 17:38:50 CUT 2026
+release-check: platform=windows  out=target/release-gate/windows-cpu/studio
+release-check: building release binaries once (used by every run below)…
+[1m[92m   Compiling[0m tree-sitter-language v0.1.8
+[1m[92m   Compiling[0m indexmap v2.14.2
+[1m[92m   Compiling[0m zmij v1.0.23
+[1m[92m   Compiling[0m serde_core v1.0.229
+[1m[92m   Compiling[0m serde_json v1.0.151
+[1m[92m   Compiling[0m memchr v2.8.3
+[1m[92m   Compiling[0m itoa v1.0.18
+[1m[92m   Compiling[0m naga-types v30.0.1
+[1m[92m   Compiling[0m naga v30.0.1
+[1m[92m   Compiling[0m regex-syntax v0.8.11
+[1m[92m   Compiling[0m aho-corasick v1.1.5
+[1m[92m   Compiling[0m tree-sitter v0.26.13
+[1m[92m   Compiling[0m regex-automata v0.4.18
+[1m[92m   Compiling[0m tree-sitter-yaml v0.7.2
+[1m[92m   Compiling[0m tree-sitter-rust v0.24.2
+[1m[92m   Compiling[0m tree-sitter-md v0.5.3
+[1m[92m   Compiling[0m tree-sitter-json v0.24.8
+[1m[92m   Compiling[0m tree-sitter-toml-ng v0.7.0
+[1m[92m   Compiling[0m regex v1.13.1
+[1m[92m   Compiling[0m streaming-iterator v0.1.9
+[1m[92m   Compiling[0m viewwstudio v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\apps\viewwstudio)
+[1m[92m   Compiling[0m vieww-shaders v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-shaders)
+[1m[92m   Compiling[0m vieww v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww)
+[1m[92m   Compiling[0m vieww-platform-web-dom v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-platform-web-dom)
+[1m[92m   Compiling[0m vieww-hal v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-hal)
+[1m[92m   Compiling[0m vieww-say-codegen v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-say-codegen)
+[1m[92m   Compiling[0m vieww-platform-winit v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-platform-winit)
+[1m[92m   Compiling[0m vieww-hardware v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-hardware)
+[1m[92m   Compiling[0m vieww-test-harness v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-test-harness)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 1m 47s
+release-check: release_check -> release_check-dark-normal
+release_check: 187 screenshots, 2 warnings, 0 frame errors — target/release-gate/windows-cpu/studio/release_check-dark-normal\manifest.json
+release-check: release_check -> release_check-light-normal
+release_check: 187 screenshots, 2 warnings, 0 frame errors — target/release-gate/windows-cpu/studio/release_check-light-normal\light-manifest.json
+release-check: release_check -> release_check-dark-small
+release_check: 187 screenshots, 2 warnings, 0 frame errors — target/release-gate/windows-cpu/studio/release_check-dark-small\small-manifest.json
+release-check: tour -> tour-dark-normal
+target/release-gate/windows-cpu/studio/tour-dark-normal\00-render.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\01-welcome.png — 608 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\02-open-folder-picker.png — 616 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\03-explorer.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\04-command-palette.png — 615 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\05-palette-search.png — 606 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\06-go-to-file.png — 607 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\07-menu-file.png — 615 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\08-menu-edit.png — 627 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\08-menu-go.png — 619 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\09-menu-view.png — 627 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\10-menu-render.png — 615 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\11-menu-build.png — 607 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\12-menu-help.png — 605 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\13-find.png — 613 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\14-replace.png — 620 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\15-view-search.png — 623 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\16-view-snippets.png — 584 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\17-view-problems.png — 564 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\17-view-learn.png — 576 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\18-view-inspector.png — 565 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\18-view-docs.png — 572 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\19-view-toolchain.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\19-toolchain-paths.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\20-view-source.png — 564 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\21-view-export.png — 564 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\22-view-tokens.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\23-view-settings.png — 585 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\24-panel-output.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\25-panel-run.png — 607 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\26-panel-tasks.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\26-panel-rustc.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\26-panel-timings.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\27-preview-android.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\28-preview-desktop.png — 594 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\29-preview-landscape.png — 605 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\30-right-inspector.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\31-zen.png — 517 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\32-about.png — 612 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\33-shortcuts.png — 631 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\34-many-tabs.png — 417 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\35-unsaved-quit.png — 424 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\36-new-file-prompt.png — 433 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\37-context-menu.png — 427 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\38-light-theme.png — 424 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\39-toolchain-light.png — 411 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\40-new-project.png — 438 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\42-palette-commands.png — 451 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\43-palette-commands-scrolled.png — 455 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\44-palette-symbols.png — 446 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\45-build-error.png — 436 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\46-completion.png — 436 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\55-save-as.png — 287 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\54-no-file-open.png — 153 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\51-preview-hidden.png — 559 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\52-panel-collapsed.png — 600 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\53-both-hidden.png — 557 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\49-dirty-quit.png — 614 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\50-dirty-tab.png — 608 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\47-sidebar-narrow.png — 608 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\48-devices.png — 580 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\41-no-folder.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\56-live-caution.png — 609 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\57-live-preview.png — 618 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\58-live-missing.png — 609 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\59-safe-area-off.png — 598 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\60-landscape-no-device.png — 603 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-tab.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-activity-bar.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-activity-tooltip.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-file-row.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-menu-item.png — 616 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-panel-tab.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-dark-normal\hover-icon-button.png — 603 shapes
+
+no layout overflowed in any picture.
+release-check: tour -> tour-light-normal
+target/release-gate/windows-cpu/studio/tour-light-normal\00-render.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\01-welcome.png — 608 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\02-open-folder-picker.png — 616 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\03-explorer.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\04-command-palette.png — 615 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\05-palette-search.png — 606 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\06-go-to-file.png — 607 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\07-menu-file.png — 615 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\08-menu-edit.png — 627 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\08-menu-go.png — 619 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\09-menu-view.png — 627 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\10-menu-render.png — 615 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\11-menu-build.png — 607 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\12-menu-help.png — 605 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\13-find.png — 613 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\14-replace.png — 620 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\15-view-search.png — 623 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\16-view-snippets.png — 584 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\17-view-problems.png — 564 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\17-view-learn.png — 576 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\18-view-inspector.png — 565 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\18-view-docs.png — 572 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\19-view-toolchain.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\19-toolchain-paths.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\20-view-source.png — 564 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\21-view-export.png — 564 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\22-view-tokens.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\23-view-settings.png — 585 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\24-panel-output.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\25-panel-run.png — 607 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\26-panel-tasks.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\26-panel-rustc.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\26-panel-timings.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\27-preview-android.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\28-preview-desktop.png — 594 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\29-preview-landscape.png — 605 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\30-right-inspector.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\31-zen.png — 517 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\32-about.png — 612 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\33-shortcuts.png — 631 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\34-many-tabs.png — 417 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\35-unsaved-quit.png — 424 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\36-new-file-prompt.png — 433 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\37-context-menu.png — 427 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\38-light-theme.png — 424 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\39-toolchain-light.png — 411 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\40-new-project.png — 438 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\42-palette-commands.png — 451 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\43-palette-commands-scrolled.png — 455 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\44-palette-symbols.png — 446 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\45-build-error.png — 436 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\46-completion.png — 436 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\55-save-as.png — 287 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\54-no-file-open.png — 153 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\51-preview-hidden.png — 559 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\52-panel-collapsed.png — 600 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\53-both-hidden.png — 557 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\49-dirty-quit.png — 614 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\50-dirty-tab.png — 608 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\47-sidebar-narrow.png — 608 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\48-devices.png — 580 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\41-no-folder.png — 611 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\56-live-caution.png — 609 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\57-live-preview.png — 618 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\58-live-missing.png — 609 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\59-safe-area-off.png — 598 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\60-landscape-no-device.png — 603 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-tab.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-activity-bar.png — 604 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-activity-tooltip.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-file-row.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-menu-item.png — 616 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-panel-tab.png — 602 shapes
+target/release-gate/windows-cpu/studio/tour-light-normal\hover-icon-button.png — 603 shapes
+
+no layout overflowed in any picture.
+release-check: walkthrough -> walkthrough-dark-normal
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\01-opened.png — 602 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\02-welcome.png — 608 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\03-rendered.png — 602 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\04-error-and-stale-frame.png — 614 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\05-fixed-again.png — 604 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\06-panel-taller.png — 604 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\07-panel-collapsed.png — 602 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\08-note-dismissed.png — 601 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\08b-preview-narrow.png — 599 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\09a-live-missing.png — 608 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\09b-live-file-created.png — 446 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\09c-live-caution.png — 444 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\10-live-home.png — 453 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\09e-live-edited.png — 457 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\11-live-detail.png — 455 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\12-lesson-rendered.png — 295 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\13-toolchain-top.png — 330 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\14-toolchain-paths.png — 327 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\15-toolchain-narrow.png — 325 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\16-export.png — 283 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\17-devices.png — 255 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\18-android.png — 280 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\19-settings.png — 304 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\20-delete-a-file.png — 334 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\21-delete-the-workspace.png — 330 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\22-palette.png — 351 shapes
+target/release-gate/windows-cpu/studio/walkthrough-dark-normal\23-other-theme.png — 324 shapes
+release-check: walkthrough -> walkthrough-light-normal
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-01-opened.png — 602 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-02-welcome.png — 608 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-03-rendered.png — 602 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-04-error-and-stale-frame.png — 614 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-05-fixed-again.png — 604 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-06-panel-taller.png — 604 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-07-panel-collapsed.png — 602 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-08-note-dismissed.png — 601 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-08b-preview-narrow.png — 599 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-09a-live-missing.png — 608 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-09b-live-file-created.png — 446 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-09c-live-caution.png — 444 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-10-live-home.png — 453 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-09e-live-edited.png — 457 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-11-live-detail.png — 455 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-12-lesson-rendered.png — 295 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-13-toolchain-top.png — 330 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-14-toolchain-paths.png — 327 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-15-toolchain-narrow.png — 325 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-16-export.png — 283 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-17-devices.png — 255 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-18-android.png — 280 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-19-settings.png — 304 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-20-delete-a-file.png — 334 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-21-delete-the-workspace.png — 330 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-22-palette.png — 351 shapes
+target/release-gate/windows-cpu/studio/walkthrough-light-normal\light-23-other-theme.png — 324 shapes
+release-check: building target/release-gate/windows-cpu/studio/index.html…
+release-check-report: wrote target\release-gate\windows-cpu\studio\index.html
+
+release-check: PASS — open target/release-gate/windows-cpu/studio/index.html
+exit=0

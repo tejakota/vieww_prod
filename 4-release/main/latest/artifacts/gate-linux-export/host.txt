@@ -1,0 +1,16 @@
+os=linux
+mode=cpu
+date=20261217T133911Z
+machine=runnervm5g69j
+arch=x86_64
+os_version=Ubuntu 26.04.1 LTS
+cpu=AMD EPYC 9V74 80-Core Processor
+gpu=
+display_server=
+vulkan=not found (vulkaninfo missing)
+rustc=rustc 1.98.1 (48a229cea 2026-09-01)
+cargo=cargo 1.98.1 (797e8a9bc 2026-08-05)
+toolchain_pinned=1.98.1
+version=0.1.0
+git_rev=bc70cb159f2c7a70f63b9e9c68e403691473897d
+disk_free_gb=98

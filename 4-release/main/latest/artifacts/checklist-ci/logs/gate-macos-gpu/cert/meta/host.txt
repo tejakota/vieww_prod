@@ -1,0 +1,17 @@
+date=Thu Dec 17 13:59:03 UTC 2026
+hostname=sjc20-bb712-617d20ca-4336-47da-8db7-f3402b76573c-7E3E7AA6DF43.local
+platform=macos
+os=Darwin sjc20-bb712-617d20ca-4336-47da-8db7-f3402b76573c-7E3E7AA6DF43.local 25.6.0 Darwin Kernel Version 25.6.0: Mon Oct 12 00:39:04 PDT 2026; root:xnu-12377.161.15.701.48~2/RELEASE_ARM64_VMAPPLE arm64
+macos_version=26.7.3
+cpu=Apple M1 (Virtual)
+no_gpu=0
+require_real_gpu=1
+arch=arm64
+rust=rustc 1.98.1 (48a229cea 2026-09-01)
+cargo=cargo 1.98.1 (797e8a9bc 2026-08-05)
+toolchain_file=1.98.1
+display=
+wayland=
+vulkaninfo=/opt/homebrew/bin/vulkaninfo
+vulkan_device=Apple Paravirtual device
+strict=0

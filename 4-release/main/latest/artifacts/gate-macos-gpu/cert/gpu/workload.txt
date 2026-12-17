@@ -1,0 +1,37 @@
+>>> cargo run --release -p test-gpu-work -- target/release-gate/macos-gpu/cert/gpu/workload
+[1m[92m Downloading[0m crates ...
+[1m[92m  Downloaded[0m color_quant v1.1.0
+[1m[92m  Downloaded[0m gif v0.14.2
+[1m[92m  Downloaded[0m weezl v0.1.12
+[1m[92m   Compiling[0m bytemuck v1.25.2
+[1m[92m   Compiling[0m ttf-parser v0.25.1
+[1m[92m   Compiling[0m weezl v0.1.12
+[1m[92m   Compiling[0m font-types v0.12.5
+[1m[92m   Compiling[0m read-fonts v0.41.0
+[1m[92m   Compiling[0m color_quant v1.1.0
+[1m[92m   Compiling[0m gif v0.14.2
+[1m[92m   Compiling[0m skrifa v0.44.0
+[1m[92m   Compiling[0m vieww-paint v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-paint)
+[1m[92m   Compiling[0m vieww-gpu v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gpu)
+[1m[92m   Compiling[0m vieww-hal v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hal)
+[1m[92m   Compiling[0m test-gpu-work v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-gpu-work)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 36.10s
+[1m[92m     Running[0m `target/release/test-gpu-work target/release-gate/macos-gpu/cert/gpu/workload`
+adapter.name=Apple Paravirtual device
+adapter.type=INTEGRATED_GPU
+adapter.backend=vulkan
+frames=24
+changed_from_first=24
+mean_triangles=42.000
+mean_draw_calls=11.000
+mean_offscreen_steps=5.000
+gpu_render_mean_ms=31.467
+gpu_render_worst_ms=291.397
+parity_tolerance=8
+parity_worst_fraction=0.02155
+parity_worst_channel_diff=211
+unsupported_gpu_commands=0
+gif=target/release-gate/macos-gpu/cert/gpu/workload/gpu-scene.gif
+Error: "GPU/CPU parity: 2.16% of a frame differs by more than 8"
+exit=1
+seconds=40

@@ -1,0 +1,18 @@
+version=0.1.0
+git_rev=bc70cb159f2c7a70f63b9e9c68e403691473897d
+git_dirty=12
+built=2026-12-17T18:23:37Z
+host_os=windows
+host=MINGW64_NT-10.0-26100 runnervm8z2it 3.6.12-d25c02bd.x86_64 2026-11-13 15:51 UTC x86_64 Msys
+rustc=rustc 1.98.1 (48a229cea 2026-09-01)
+cargo=cargo 1.98.1 (797e8a9bc 2026-08-05)
+toolchain_file=1.98.1
+signing=UNSIGNED: viewwstudio-windows-x86_64.msi 
+source_date_epoch=1797511521
+reproducible=partial (framework binaries: checked nightly by ci/release/repro-check.sh; installers: SOURCE_DATE_EPOCH honoured, bundled toolchain paths not normalised)
+sbom=viewwstudio.cdx.json (CycloneDX 1.5)
+# artifacts
+5607a9fd4da5b69e37caab1227549b75987b4f9f512d584facf477efed159268  viewwstudio-windows-x86_64-symbols.tar.gz
+890b02fcaa79398616c3f822908151ee746fb3649870e3039a8d6a04ce261368  viewwstudio-windows-x86_64.zip
+e40f2016921d1ec52453d476ff80bd1c03d1594d04e498357b215514d2448c86  viewwstudio-windows-x86_64.msi
+0003ca30bd2b4c51f5e6c9a40fde4b8b0b682ea5177f612dcf4f930846719a4f  viewwstudio.cdx.json

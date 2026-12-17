@@ -1,0 +1,57 @@
+>>> cargo run --release -p fixtures -- target\release-gate\windows-cpu\cert\visual\fixtures
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running `target\release\fixtures.exe 'target\release-gate\windows-cpu\cert\visual\fixtures'`
+
+fixture                                 size    cmds      best     worst    us/cmd      fps  what it covers
+----------------------------------------------------------------------------------------------------------------------------------------
+00-fills                            840x560      384     4.49ms     5.46ms      11.7        4  384 plain fills — the control
+00-fills-rounded                    840x560      384     2.31ms     2.70ms       6.0        7  the same fills, rounded — cost of curves
+00-fills-gradient                   840x560      384     3.24ms     3.77ms       8.4        5  the same fills, gradient-shaded — cost of shading
+00-fills-rrect-clip                 840x560      384     3.68ms     4.33ms       9.6        5  the same fills under ONE rounded clip
+00-fills-nested-clips               840x560      384     3.42ms     4.06ms       8.9        5  the same fills, three clips deep
+00-strokes                          840x560      384    13.02ms    13.31ms      33.9        1  stroke expansion: joins, caps
+00-curves                           840x560      384     9.79ms     9.93ms      25.5        2  open cubics — the flattener's real workload
+00-shadows                          840x560      768     4.52ms     5.01ms       5.9        4  384 blurred shadow masks
+00-layers-flat                      840x560     1152     2.51ms     3.07ms       2.2        7  384 sibling isolated layers
+00-layers-nested                    840x560       74    15.74ms    16.82ms     212.6        1  24 layers deep — compositor depth
+00-blend-modes                      840x560       71     3.70ms     4.28ms      52.1        5  12 blend modes over one backdrop
+00-blurs                            840x560       24     2.71ms     3.11ms     112.9        6  blur at five sigmas, incl. bounds
+00-transforms                       840x560       97     2.51ms     2.72ms      25.9        7  96 rotated + scaled boxes
+10-icon-grid                        840x560       46     1.71ms     2.03ms      37.1       10  120 vector icons, four sizes
+10-icon-strokes                     840x560       46     3.06ms     3.40ms      66.6        5  stroked line-art icons at small sizes
+11-typography                       840x560       11     1.71ms     1.92ms     155.7       10  a type scale, real glyph outlines
+11-code-block                       840x560       56     1.59ms     1.70ms      28.4       10  syntax-coloured code — many small runs
+12-avatar                           840x560       18     4.62ms     4.75ms     256.8        4  one complex layered vector portrait
+12-avatar-wall                      840x560      362     6.66ms     6.93ms      18.4        3  24 of them, clipped to circles
+20-settings                         840x560       45     2.36ms     2.69ms      52.5        7  a settings form: rows, switches, chrome
+21-dashboard                        840x560       39     3.02ms     3.30ms      77.5        6  cards, charts, elevation, gradients
+22-editor                          1366x679      129     4.02ms     5.07ms      31.2        4  an IDE shell: sidebar, code, panels
+23-editor-glass                    1366x679      149     9.11ms     9.49ms      61.1        2  the same, with blur, shadows and overlays
+----------------------------------------------------------------------------------------------------------------------------------------
+23 fixtures, 109.5 ms of rendering in total
+drawn across the gallery: 4178 shapes, 2743 glyphs, 449 layers, 394 shadows (0 commands culled)
+every fixture renders inside a 60 Hz frame budget
+no fixture's layout overflows
+
+motion                frames       mean      worst   moving   stall  what it covers
+----------------------------------------------------------------------------------------------------------------------
+30-fade-in                24     1.97ms     5.52ms     23/23       0  opacity 0 -> 1: the simplest reveal
+31-stagger                24     1.97ms     2.76ms     15/23       0  five rows revealing in sequence
+32-splash                 24     1.88ms     2.44ms     21/23       2  a launch splash: scale, rise, fade out
+33-sheet                  24     6.44ms    10.74ms     14/23       0  a modal sheet over a blurred backdrop
+34-spinner                24     1.55ms     3.26ms     23/23       0  a continuous sweep — transforms every frame
+35-shared-element         24     6.10ms    10.10ms     23/23       0  a card expanding into a detail view — the hard transition
+36-morph                  24     2.53ms     3.83ms     23/23       0  one vector path morphing into another, stroked and filled
+
+interaction                       damage  full frame    retained  speed-up  identical?
+------------------------------------------------------------------------------------------------
+light row 4                        8.01%      3.31ms      0.83ms      4.0x  yes
+move the light to row 9           16.03%      3.25ms      1.01ms      3.2x  yes
+clear the selection                8.01%      3.24ms      0.77ms      4.2x  yes
+nothing changes at all            -0.00%      3.30ms      0.53ms      6.2x  yes
+glass: highlight moves             0.72%      9.52ms      4.38ms      2.2x  yes  within 60Hz
+glass: highlight clears            0.72%      8.97ms      4.60ms      1.9x  yes  within 60Hz
+
+wrote 23 PNGs to target\release-gate\windows-cpu\cert\visual\fixtures
+exit=0
+seconds=5

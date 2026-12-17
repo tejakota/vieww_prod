@@ -1,0 +1,20 @@
+export-check: compile/desktop-rust PASS 
+export-check: compile/android-rust PASS 
+export-check: compile/ios-rust SKIPPED rustup target add aarch64-apple-ios (for this project's toolchain)
+export-check: compile/ios-sim-rust SKIPPED rustup target add aarch64-apple-ios-sim (for this project's toolchain)
+export-check: compile/windows-rust SKIPPED rustup target add x86_64-pc-windows-gnu (for this project's toolchain)
+export-check: compile/web-rust PASS 
+export-check: compile/desktop-say PASS 
+export-check: compile/android-say PASS 
+export-check: compile/ios-say SKIPPED rustup target add aarch64-apple-ios (for this project's toolchain)
+export-check: compile/ios-sim-say SKIPPED rustup target add aarch64-apple-ios-sim (for this project's toolchain)
+export-check: compile/windows-say SKIPPED rustup target add x86_64-pc-windows-gnu (for this project's toolchain)
+export-check: compile/web-say PASS 
+export-check: export/desktop PASS D:\a\_temp\vieww-export-check-20261217T134235Z\exportcheck-rust\target\export\exportcheck-rust.exe (7942144 bytes)
+export-check: export/mac-app REFUSED a .app holds a macOS binary, and only Apple's toolchain produces one — this is Apple's rule rather than a gap somebody could install
+export-check: export/deb REFUSED a .deb holds a Linux binary, and this machine is not the one to put it in — build it from the Linux machine that will run it
+export-check: export/windows PASS D:\a\_temp\vieww-export-check-20261217T134235Z\exportcheck-rust\target\export\exportcheck-rust.exe (7942144 bytes)
+export-check: export/web REFUSED wasm-bindgen is missing — install it with: `cargo install wasm-bindgen-cli --version <the one in Cargo.lock>`
+export-check: export/android PASS D:\a\_temp\vieww-export-check-20261217T134235Z\exportcheck-rust\target\export\exportcheck-rust.apk (3150945 bytes)
+export-check: export/ios-sim REFUSED Apple's toolchain runs only on macOS, so no iOS build is possible on this machine
+export-check: export/ios-ipa REFUSED Apple's toolchain runs only on macOS, so no iOS build is possible on this machine

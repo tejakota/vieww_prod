@@ -1,0 +1,135 @@
+>>> cargo run --release -p fixtures -- target/release-gate/macos-gpu/cert/gpu/census-out --census --receipt target/release-gate/macos-gpu/cert/gpu/census-out/receipt.json --shadow target/release-gate/macos-gpu/cert/gpu/census-out/shadow.jsonl
+[1m[92m Downloading[0m crates ...
+[1m[92m  Downloaded[0m zune-core v0.5.3
+[1m[92m  Downloaded[0m byteorder-lite v0.1.0
+[1m[92m  Downloaded[0m zune-jpeg v0.5.15
+[1m[92m  Downloaded[0m moxcms v0.8.1
+[1m[92m  Downloaded[0m image v0.25.10
+[1m[92m  Downloaded[0m pxfm v0.1.30
+[1m[92m   Compiling[0m num-traits v0.2.19
+[1m[92m   Compiling[0m vieww-animation v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+[1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+[1m[92m   Compiling[0m zune-core v0.5.3
+[1m[92m   Compiling[0m pxfm v0.1.30
+[1m[92m   Compiling[0m euclid v0.22.14
+[1m[92m   Compiling[0m vieww-widget v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+[1m[92m   Compiling[0m lyon_geom v1.0.19
+[1m[92m   Compiling[0m lyon_path v1.0.19
+[1m[92m   Compiling[0m moxcms v0.8.1
+[1m[92m   Compiling[0m vieww-gestures v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gestures)
+[1m[92m   Compiling[0m zune-jpeg v0.5.15
+[1m[92m   Compiling[0m byteorder-lite v0.1.0
+[1m[92m   Compiling[0m vieww-audio v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+[1m[92m   Compiling[0m lyon_tessellation v1.0.22
+[1m[92m   Compiling[0m image v0.25.10
+[1m[92m   Compiling[0m vieww-element v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+[1m[92m   Compiling[0m vieww-scene v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scene)
+[1m[92m   Compiling[0m vieww-image v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
+[1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+[1m[92m   Compiling[0m vieww-video v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-video)
+[1m[92m   Compiling[0m vieww-render-graph v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-graph)
+[1m[92m   Compiling[0m vieww-asset v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-asset)
+[1m[92m   Compiling[0m vieww-render v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+[1m[92m   Compiling[0m vieww-gpu v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gpu)
+[1m[92m   Compiling[0m vieww-effects v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-effects)
+[1m[92m   Compiling[0m vieww-embed v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-embed)
+[1m[92m   Compiling[0m vieww-spatial v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-spatial)
+[1m[92m   Compiling[0m vieww-network v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
+[1m[92m   Compiling[0m vieww-mesh v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
+[1m[92m   Compiling[0m vieww-physics v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
+[1m[92m   Compiling[0m fixtures v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/examples/fixtures)
+[1m[92m   Compiling[0m vieww v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)
+[1m[92m   Compiling[0m vieww-hal v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hal)
+[1m[92m   Compiling[0m vieww-render-planner v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-planner)
+[1m[92m    Finished[0m `release` profile [optimized] target(s) in 1m 24s
+[1m[92m     Running[0m `target/release/fixtures target/release-gate/macos-gpu/cert/gpu/census-out --census --receipt target/release-gate/macos-gpu/cert/gpu/census-out/receipt.json --shadow target/release-gate/macos-gpu/cert/gpu/census-out/shadow.jsonl`
+
+=== vieww GPU coverage census ===
+
+device   : Apple Paravirtual device [INTEGRATED_GPU] via vulkan
+fixtures : 23
+diffs to : target/release-gate/macos-gpu/cert/gpu/census-out
+
+fixture                          cmds     plans     tris  draws      cpu      gpu  maxdiff  interior
+--------------------------------------------------------------------------------------------------------------------------
+00-fills                          384  COMPLETE      768      1   1.92ms   5.58ms        0         0
+00-fills-rounded                  384  COMPLETE      768      1   1.21ms   5.69ms       32         0
+00-fills-gradient                 384  COMPLETE      768      1   2.23ms   5.33ms       13         0
+00-fills-rrect-clip               384  COMPLETE      768      1   2.17ms   5.19ms        1         0
+00-fills-nested-clips             384  COMPLETE      768      1   2.01ms   5.55ms        1         0
+00-strokes                        384  COMPLETE      768      1   8.04ms   4.98ms        1         0
+00-curves                         384  COMPLETE      768      1   6.32ms   5.52ms        1         0
+00-shadows                        768  COMPLETE     1536    768   5.44ms   5.89ms        7         0
+00-layers-flat                   1152  COMPLETE      768    384   1.36ms 133.57ms        8         0
+00-layers-nested                   74  COMPLETE       52     25   7.34ms  14.27ms        8         4
+00-blend-modes                     71  COMPLETE      244     23   2.32ms  10.19ms       48         0
+00-blurs                           24  COMPLETE       46      9   1.75ms  11.11ms       39         0
+00-transforms                      97  COMPLETE      194      1   1.56ms   6.78ms       14         0
+10-icon-grid                       46  COMPLETE      148      1   1.54ms   6.98ms        1         0
+10-icon-strokes                    46  COMPLETE      160      1   2.64ms   6.24ms        1         0
+11-typography                      11  COMPLETE      936      1   0.99ms   5.66ms        1         0
+11-code-block                      56  COMPLETE      598      1   0.94ms   6.45ms        1         0
+12-avatar                          18  COMPLETE       32      4   3.40ms   6.40ms       30         0
+12-avatar-wall                    362  COMPLETE      674     49   5.83ms  20.19ms       33         0
+20-settings                        45  COMPLETE      580     18   1.20ms   5.94ms       62         0
+21-dashboard                       39  COMPLETE      224      1   1.90ms   9.47ms       29         0
+22-editor                         129  COMPLETE     1356      1   3.49ms  12.06ms       64         2
+23-editor-glass                   149  COMPLETE     1686      4   6.58ms  15.43ms       26         0
+
+--- coverage ---------------------------------------------------------------
+23 of 23 fixtures plan complete today (100%).
+
+kind              screens   sole blocker     commands
+------------------------------------------------------
+
+Greedy fix order — screens complete after each gap is closed:
+
+--- parity against the CPU oracle ------------------------------------------
+23 fixtures rendered on both.
+  whole image, edges included : worst channel 64/255, 141930 channels over 1/255
+                                context only — two rasterizers differ on every
+                                antialiased edge, by design and by documentation
+  interiors only, the verdict : 2 of 23 fixtures have any mismatch
+  beyond the geometry-edge band: 0 of 23 fixtures (> 8, > 2 px from any reference step)
+
+VERDICT: PASS for compositing; KNOWN GAP for geometry edge antialiasing.
+Every strict-rule mismatch is within 2 px of a transition in the reference —
+the GPU fills geometry without edge AA. Strict counts, for tracking that gap:
+  00-layers-nested                      4 px
+  22-editor                             2 px
+
+--- timing (GPU column includes full readback; see the module doc) ---------
+over all 23 complete fixtures:
+  cpu 72.18ms   gpu 314.47ms   ratio 0.23x
+over the 21 that also pass interior parity — the only trustworthy number:
+  cpu 61.34ms   gpu 288.13ms   ratio 0.21x
+
+  fixture                             cpu      gpu    ratio  interior
+  00-strokes                       8.04ms   4.98ms    1.61x         0
+  00-curves                        6.32ms   5.52ms    1.15x         0
+  00-shadows                       5.44ms   5.89ms    0.92x         0
+  12-avatar                        3.40ms   6.40ms    0.53x         0
+  00-layers-nested                 7.34ms  14.27ms    0.51x         4
+  23-editor-glass                  6.58ms  15.43ms    0.43x         0
+  10-icon-strokes                  2.64ms   6.24ms    0.42x         0
+  00-fills-rrect-clip              2.17ms   5.19ms    0.42x         0
+  00-fills-gradient                2.23ms   5.33ms    0.42x         0
+  00-fills-nested-clips            2.01ms   5.55ms    0.36x         0
+  00-fills                         1.92ms   5.58ms    0.34x         0
+  22-editor                        3.49ms  12.06ms    0.29x         2
+  12-avatar-wall                   5.83ms  20.19ms    0.29x         0
+  00-transforms                    1.56ms   6.78ms    0.23x         0
+  00-blend-modes                   2.32ms  10.19ms    0.23x         0
+  10-icon-grid                     1.54ms   6.98ms    0.22x         0
+  00-fills-rounded                 1.21ms   5.69ms    0.21x         0
+  20-settings                      1.20ms   5.94ms    0.20x         0
+  21-dashboard                     1.90ms   9.47ms    0.20x         0
+  11-typography                    0.99ms   5.66ms    0.18x         0
+  00-blurs                         1.75ms  11.11ms    0.16x         0
+  11-code-block                    0.94ms   6.45ms    0.15x         0
+  00-layers-flat                   1.36ms 133.57ms    0.01x         0
+shadow   : 23 frames planned -> target/release-gate/macos-gpu/cert/gpu/census-out/shadow.jsonl
+shadow   : planned as DESKTOP_DISCRETE; planner agreed with the executor that ran on 20 of 0 frames
+receipt  : target/release-gate/macos-gpu/cert/gpu/census-out/receipt.json
+exit=0
+seconds=90

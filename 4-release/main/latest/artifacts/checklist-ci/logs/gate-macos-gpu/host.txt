@@ -1,0 +1,17 @@
+os=macos
+mode=gpu
+date=20261217T135901Z
+machine=sjc20-bb712-617d20ca-4336-47da-8db7-f3402b76573c-7E3E7AA6DF43.local
+arch=arm64
+os_version=macOS 26.7.3
+cpu=Apple M1 (Virtual)
+gpu=
+vulkan_apiVersion=1.4.357
+vulkan_deviceName=Apple Paravirtual device
+vulkan_driverInfo=1.4.2
+rustc=rustc 1.98.1 (48a229cea 2026-09-01)
+cargo=cargo 1.98.1 (797e8a9bc 2026-08-05)
+toolchain_pinned=1.98.1
+version=0.1.0
+git_rev=bc70cb159f2c7a70f63b9e9c68e403691473897d
+disk_free_gb=100

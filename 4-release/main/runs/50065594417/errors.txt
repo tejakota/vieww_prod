@@ -1,0 +1,1363 @@
+-----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.1463830Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.1464120Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.1464390Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.1464660Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.1464970Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.1465260Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4486700Z ##[group]Installed versions
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4608620Z (node:1512) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4610700Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4611950Z Successfully set up CPython (3.12.10)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4613400Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4753120Z ##[group]Run brew list python@3.12 >/dev/null 2>&1 || brew install python@3.12
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4753740Z [36;1mbrew list python@3.12 >/dev/null 2>&1 || brew install python@3.12[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4754130Z [36;1m[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4754430Z [36;1mPY="$(brew --prefix python@3.12)/bin/python3.12"[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4754950Z [36;1m[ -x "$PY" ] || *** echo "::error::no python3.12 at $PY"; exit 1; ***[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4755460Z [36;1m"$PY" -c 'import tomllib' || *** echo "::error::$PY has no tomllib"; exit 1; ***[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4755910Z [36;1m[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4756270Z [36;1m# Our own bin dir, so `python3` means 3.12 without relying on where[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4756760Z [36;1m# Homebrew puts its unversioned symlinks for a keg-only formula.[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4757150Z [36;1mmkdir -p "$RUNNER_TEMP/pybin"[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:06.4757490Z [36;1mln -sf "$PY" "$RUNNER_TEMP/pybin/python3"[0m
+-----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.8999520Z   WINDOWS_CERT_PFX: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.8999740Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9000520Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9000810Z   WRIGHT_SECRET_MACOS_P12: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9001050Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9001370Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9001700Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9001970Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9002220Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9002500Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9002850Z   CI_PY: /Users/runner/hostedtoolcache/Python/3.12.10/arm64/bin/python
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9003240Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9080790Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9107080Z ##[group]Run bail() ***
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9107340Z [36;1mbail() ***[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9107610Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9107910Z [36;1m  exit 1[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9108100Z [36;1m***[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9108480Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9109000Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:58:19.9109420Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
+-----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:01.1058500Z The mock ICD files have been installed in
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:01.1061890Z   /opt/homebrew/opt/vulkan-tools/lib/mock_icd
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:01.1062620Z You can use them with the Vulkan Loader by setting
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:01.1063300Z   export VK_ICD_FILENAMES=/opt/homebrew/opt/vulkan-tools/lib/mock_icd/VkICD_mock_icd.json
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:01.1231510Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:01.1398960Z ##[group]Release gate
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:03.0836200Z gate: disk before: target=0.0GB free=100.6GB
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:03.1401160Z gate: cleared old build trees: target=0.0GB free=100.6GB
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T13:59:03.2070900Z ==> G1.3 certification (gpu)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:49.3258330Z     FAIL: G1.3 (see target/release-gate/macos-gpu/logs/G1.3.txt)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:49.3286580Z       | desktop/suite                SKIPPED(VIEWW_CERT_NO_DESKTOP=1)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:49.3290660Z       | gate/gpu-unsupported-zero    PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:49.3291510Z       | gate/census-all-complete     PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:49.3292040Z       | gate/census-no-flat-region-mismatch PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:49.9729830Z gate: disk after: target=0.0GB free=100.3GB, evidence 2.3M
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1751660Z wrote target/release-gate/macos-gpu/CHECKLIST.md: 4 passed, 2 failed, 169 open
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1788700Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1901890Z PRE.1  at least 10 GB free for target/             PASS(100 GB free)                                                                  host.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1925040Z G0.3   rustc matches rust-toolchain.toml (1.98.1)  PASS                                                                               host.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1935650Z G1.3   certification (gpu)                         FAIL(exit=1)                                                                       logs/G1.3.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1942110Z G1.4   GPU device class                            PASS(virtual GPU: Apple Paravirtual device; pixels are evidence, timings are not)  cert/quality/stages.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1946140Z G1.5   Vulkan compositor pixel parity (17 tests)   FAIL(exit=101)                                                                     cert/quality/stages.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.1951190Z G1.6   GPU census: every fixture plans complete    PASS                                                                               cert/quality/stages.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2048800Z G1.10  desktop suite (real windows)                SKIPPED(VIEWW_CERT_NO_DESKTOP=1)                                                   cert/quality/stages.txt
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2062830Z G1.11  D3D12 backend                               N/A(BUILD-ONLY: no ScenePlan executor; not claimed)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2064080Z G1.12  Metal backend                               N/A(BUILD-ONLY: no ScenePlan executor; not claimed)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2082500Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2083070Z AUTOMATED VERDICT: FAIL
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2083530Z checklist: target/release-gate/macos-gpu/CHECKLIST.md
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2087040Z evidence:  target/release-gate/macos-gpu
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2091700Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2272280Z ##[error]Release gate failed (exit 1)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2315280Z ##[group]Failures with logs
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2805140Z 2 failed row(s)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2884980Z ## Failures, with logs
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2885580Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2885880Z ### `macos-gpu`
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2886680Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2909600Z #### ❌ G1.3 — certification (gpu)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2911510Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2915500Z `FAIL(exit=1)`
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2916070Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2919220Z <details><summary>errors in logs/G1.3.txt</summary>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2919840Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2925850Z ```text
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2930580Z FAILED: gpu/vulkan-suite (see target/release-gate/macos-gpu/cert/gpu/vulkan-suite.txt)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2931940Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2932640Z     FAILED: gpu/workload (see target/release-gate/macos-gpu/cert/gpu/workload.txt)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2933720Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2933910Z FAILED=1
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2938480Z ```
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2938940Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2943210Z </details>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2943910Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2945250Z <details><summary>end of logs/G1.3.txt</summary>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2945960Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2946320Z ```text
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2949110Z … 8 earlier lines omitted
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2950780Z     FAILED: gpu/workload (see target/release-gate/macos-gpu/cert/gpu/workload.txt)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2953030Z >>> cargo run --release -p fixtures -- target/release-gate/macos-gpu/cert/gpu/census-out --census --receipt target/release-gate/macos-gpu/cert/gpu/census-out/receipt.json --shadow target/release-gate/macos-gpu/cert/gpu/census-out/shadow.jsonl
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2965050Z     skipped: desktop/suite — VIEWW_CERT_NO_DESKTOP=1
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2965970Z Vieww macos certification
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2969550Z ===========================
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2970940Z COMPLETE=false (skipped stages: 1)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2975710Z FAILED=1
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2977940Z git_rev=bc70cb159f2c7a70f63b9e9c68e403691473897d
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2979990Z git_dirty=0
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2980460Z source_digest=git-tree:f98359c213f24fa014fde0f3dd15789584bafb0f
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2980800Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.2981580Z gpu/hal-build                PASS
+-----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3000340Z gpu/census                   PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3000800Z desktop/suite                SKIPPED(VIEWW_CERT_NO_DESKTOP=1)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3001280Z gate/gpu-unsupported-zero    PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3001670Z gate/census-all-complete     PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3008730Z gate/census-no-flat-region-mismatch PASS
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3014320Z exit=1
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3017330Z ```
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3020570Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3021950Z </details>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3024640Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3026590Z - certification stage **gpu/vulkan-suite**: `FAIL(exit=101)`
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3027110Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3027800Z <details><summary>errors in cert/gpu/vulkan-suite.txt</summary>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3028240Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3030200Z ```text
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3031640Z test gpu_time_is_split_by_the_kind_of_work_that_spent_it ... FAILED
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3031930Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3032070Z failures:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3032250Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3032480Z ---- gpu_time_is_split_by_the_kind_of_work_that_spent_it stdout ----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3032800Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3033310Z thread 'gpu_time_is_split_by_the_kind_of_work_that_spent_it' (42332) panicked at crates/vieww-hal/tests/vulkan_damage.rs:585:5:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3035340Z GpuPassTimes *** draw: 0ns, layers: 0ns, filters: 0ns, shadows: 0ns, blit: 0ns ***
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3036080Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3036430Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3036430Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3036510Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3036640Z failures:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3036830Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3037140Z test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.37s
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3037600Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3037880Z error: test failed, to rerun pass `-p vieww-hal --test vulkan_damage`
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3038450Z exit=101
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3038860Z seconds=137
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3039110Z ```
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3039270Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3039480Z </details>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3039640Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3039860Z <details><summary>end of cert/gpu/vulkan-suite.txt</summary>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3040160Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3040290Z ```text
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3040940Z … 66 earlier lines omitted
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3044900Z test a_blur_inside_a_blur_matches_a_full_redraw_under_partial_damage ... ok
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3045650Z test a_damaged_frame_is_the_full_frame_through_blurs_shadows_and_blends ... ok
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3046260Z test a_new_clear_colour_or_size_redraws_everything ... ok
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3047420Z test a_partially_damaged_backdrop_blur_matches_a_full_redraw ... ok
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3048040Z test gpu_time_is_split_by_the_kind_of_work_that_spent_it ... FAILED
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3052380Z test overlapping_damage_rectangles_draw_each_pixel_once ... ok
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3053190Z test pixels_outside_the_damage_are_last_frames ... ok
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3053500Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3053660Z failures:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3053850Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3054100Z ---- gpu_time_is_split_by_the_kind_of_work_that_spent_it stdout ----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3057910Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3058390Z thread 'gpu_time_is_split_by_the_kind_of_work_that_spent_it' (42332) panicked at crates/vieww-hal/tests/vulkan_damage.rs:585:5:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3059410Z GpuPassTimes *** draw: 0ns, layers: 0ns, filters: 0ns, shadows: 0ns, blit: 0ns ***
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3060180Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3063400Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3063400Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3063600Z failures:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3064070Z     gpu_time_is_split_by_the_kind_of_work_that_spent_it
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3064350Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3064770Z test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.37s
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3065310Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3068180Z error: test failed, to rerun pass `-p vieww-hal --test vulkan_damage`
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3071840Z exit=101
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3072220Z seconds=137
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3072620Z ```
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3072780Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3073030Z </details>
+-----
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3079940Z adapter.name=Apple Paravirtual device
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3080900Z adapter.type=INTEGRATED_GPU
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3081320Z adapter.backend=vulkan
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3081740Z frames=24
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3082090Z changed_from_first=24
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3082410Z mean_triangles=42.000
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3082790Z mean_draw_calls=11.000
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3083020Z mean_offscreen_steps=5.000
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3083350Z gpu_render_mean_ms=31.467
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3083740Z gpu_render_worst_ms=291.397
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3084090Z parity_tolerance=8
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3084410Z parity_worst_fraction=0.02155
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3084750Z parity_worst_channel_diff=211
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3085120Z unsupported_gpu_commands=0
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3085500Z gif=target/release-gate/macos-gpu/cert/gpu/workload/gpu-scene.gif
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3086040Z Error: "GPU/CPU parity: 2.16% of a frame differs by more than 8"
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3086500Z exit=1
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3086780Z seconds=40
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3087060Z ```
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3087250Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3087370Z </details>
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3087530Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3087940Z #### ❌ G1.5 — Vulkan compositor pixel parity (17 tests)
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3088250Z 
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3088380Z `FAIL(exit=101)`
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3089170Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3153330Z ##[group]mark: upload gate-$*** matrix.id ***
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3316380Z ##[endgroup]
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.3848100Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.4420930Z ##[group]Run actions/upload-artifact@v4
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.4421260Z with:
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.4421490Z   name: gate-macos-gpu
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.4421760Z   path: vieww_base/target/release-gate/macos-gpu
+phase-1 / vieww · gate (macos-gpu)	log	2026-12-17T14:08:50.4422060Z   if-no-files-found: warn
+-----
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.6319107Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.6319344Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.6319566Z   CI_PART: main
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.6319730Z ##[endgroup]
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.6825258Z ##[group]rustup toolchain install
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.7172452Z info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.9624600Z info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:46.9626008Z info: downloading 6 components
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.0795330Z info: the active toolchain `1.98.1-x86_64-unknown-linux-gnu` has been installed
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.0795812Z info: it's active because: overridden by '/home/runner/work/vieww_prod/vieww_prod/vieww_base/rust-toolchain.toml'
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.1024243Z ##[endgroup]
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.1030659Z ##[group]bash ci/release/publish-check.sh
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.1936871Z publish-check: NOT publishable:
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.1937756Z   ci/release/publish-order.txt is stale: run ci/release/publish-check.sh --order
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.1990618Z ##[endgroup]
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2012661Z ##[error]bash ci/release/publish-check.sh failed (exit 1)
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2104998Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2242823Z Post job cleanup.
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2870316Z [command]/usr/bin/git version
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2908570Z git version 2.56.1
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2936443Z Temporarily overriding HOME='/home/runner/work/_temp/d266c199-8da2-4183-a0ba-0b77af2a6e8f' before making global git config changes
+phase-1 / vieww · crates-check	log	2026-12-17T13:37:56.2937944Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4635211Z  systemctl restart hosted-compute-agent.service
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4635550Z 
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4635755Z No containers need to be restarted.
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4635961Z 
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4636212Z No user sessions are running outdated binaries.
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4636505Z 
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:41.4636882Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.0960761Z ##[endgroup]
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.0966143Z ##[group]rustup toolchain install
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.1013521Z info: using existing install for 1.98.1-x86_64-unknown-linux-gnu
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.1149326Z info: the active toolchain `1.98.1-x86_64-unknown-linux-gnu` has been installed
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.1150047Z info: it's active because: overridden by '/home/runner/work/vieww_prod/vieww_prod/vieww_base/rust-toolchain.toml'
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.1159619Z ##[endgroup]
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.1164990Z ##[group]vieww new, outside the checkout
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.1922595Z     Updating crates.io index
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.2961555Z error: cannot update the lock file /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock because --locked was passed to prevent this
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.2962566Z help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.2992300Z ##[endgroup]
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.3009595Z ##[error]vieww new, outside the checkout failed (exit 101)
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.3087001Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.3333311Z Post job cleanup.
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.3988611Z [command]/usr/bin/git version
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.4019421Z git version 2.56.1
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.4048466Z Temporarily overriding HOME='/home/runner/work/_temp/7977fc25-d152-45ab-8344-79e9df35c2fa' before making global git config changes
+phase-1 / vieww · crates-scaffold-external	log	2026-12-17T13:38:42.4049523Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:21.9902142Z No containers need to be restarted.
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:21.9902387Z 
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:21.9902690Z No user sessions are running outdated binaries.
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:21.9902965Z 
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:21.9903215Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.7904273Z ##[endgroup]
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.7910974Z ##[group]rustup toolchain install
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.7962175Z info: using existing install for 1.98.1-x86_64-unknown-linux-gnu
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.8116908Z info: the active toolchain `1.98.1-x86_64-unknown-linux-gnu` has been installed
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.8117897Z info: it's active because: overridden by '/home/runner/work/vieww_prod/vieww_prod/vieww_base/rust-toolchain.toml'
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.8132173Z ##[endgroup]
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.8138360Z ##[group]bash ci/release/publish-check.sh --verify
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.9028393Z publish-check: NOT publishable:
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.9029145Z   ci/release/publish-order.txt is stale: run ci/release/publish-check.sh --order
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.9087883Z ##[endgroup]
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.9115653Z ##[error]bash ci/release/publish-check.sh --verify failed (exit 1)
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.9205776Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:22.9490376Z Post job cleanup.
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:23.0182764Z [command]/usr/bin/git version
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:23.0217447Z git version 2.56.1
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:23.0245519Z Temporarily overriding HOME='/home/runner/work/_temp/6c08710b-802b-435d-b9ae-aa99be14498b' before making global git config changes
+phase-1 / vieww · crates-verify	log	2026-12-17T13:38:23.0246673Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3282631Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3282822Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3283007Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3283213Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3283448Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3283665Z   CI_PART: main
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3283826Z ##[endgroup]
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.3743822Z ##[group]rustup toolchain install
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.4637348Z info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.7766392Z info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+phase-1 / vieww · repro	log	2026-12-17T13:37:48.7768667Z info: downloading 6 components
+phase-1 / vieww · repro	log	2026-12-17T13:37:57.5678377Z info: the active toolchain `1.98.1-x86_64-unknown-linux-gnu` has been installed
+phase-1 / vieww · repro	log	2026-12-17T13:37:57.5678967Z info: it's active because: overridden by '/home/runner/work/vieww_prod/vieww_prod/vieww_base/rust-toolchain.toml'
+phase-1 / vieww · repro	log	2026-12-17T13:37:57.5959489Z ##[endgroup]
+phase-1 / vieww · repro	log	2026-12-17T13:37:57.5965101Z ##[group]bash ci/release/repro-check.sh feature-rectangle
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.3440696Z error: cannot update the lock file /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock because --locked was passed to prevent this
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.3441605Z help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.3576598Z ##[endgroup]
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.3593200Z ##[error]bash ci/release/repro-check.sh feature-rectangle failed (exit 101)
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.3674562Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.4126144Z Post job cleanup.
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.4662864Z [command]/usr/bin/git version
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.4692740Z git version 2.56.1
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.4717611Z Temporarily overriding HOME='/home/runner/work/_temp/46faea4c-9db1-43b1-9a91-18828d4c92df' before making global git config changes
+phase-1 / vieww · repro	log	2026-12-17T13:37:58.4718648Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0932532Z   File "/home/runner/work/vieww_prod/vieww_prod/vieww_base/ci/release/sbom.py", line 114, in main
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0933317Z     meta = metadata(a.manifest)
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0934101Z   File "/home/runner/work/vieww_prod/vieww_prod/vieww_base/ci/release/sbom.py", line 29, in metadata
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0934889Z     out = subprocess.run(
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0935294Z           ~~~~~~~~~~~~~~^
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0936249Z         ["cargo", "metadata", "--format-version", "1", "--locked", "--manifest-path", manifest],
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0937122Z         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0937664Z     ...<2 lines>...
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0938044Z         text=True,
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0938721Z         ^^^^^^^^^^
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0939074Z     ).stdout
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0939407Z     ^
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0939882Z   File "/usr/lib/python3.14/subprocess.py", line 578, in run
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0940537Z     raise CalledProcessError(retcode, process.args,
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0941093Z                              output=stdout, stderr=stderr)
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.0942187Z subprocess.CalledProcessError: Command '['cargo', 'metadata', '--format-version', '1', '--locked', '--manifest-path', 'Cargo.toml']' returned non-zero exit status 101.
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.1078189Z ##[endgroup]
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.1106774Z ##[error]Generate failed (exit 1)
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.1204427Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.1394726Z Post job cleanup.
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.2300095Z [command]/usr/bin/git version
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.2344726Z git version 2.56.1
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.2389150Z Temporarily overriding HOME='/home/runner/work/_temp/ecbd3b22-47a4-47f8-af70-d555447214d7' before making global git config changes
+phase-1 / vieww · sbom	log	2026-12-17T13:38:04.2390691Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8324226Z   WINDOWS_CERT_PFX: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8324507Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8324841Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8325365Z   WRIGHT_SECRET_MACOS_P12: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8325683Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8326019Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8326361Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8326675Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8326990Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8327336Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8327729Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8328113Z ##[endgroup]
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8403526Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8451931Z ##[group]Run bail() ***
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8452305Z [36;1mbail() ***[0m
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8452648Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8453034Z [36;1m  exit 1[0m
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8453303Z [36;1m***[0m
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8453752Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8454394Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:48.8454909Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
+-----
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8358404Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8358746Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8359053Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8359376Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8359719Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8360109Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8360497Z   CI_PART: main
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.8360748Z ##[endgroup]
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:49.9030669Z ##[group]cargo deny (the gate)
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:50.4755709Z info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:50.8469211Z info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:37:50.8471322Z info: downloading 6 components
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:01.5713909Z warn: the missing active toolchain `1.98.1-x86_64-unknown-linux-gnu` has been auto-installed
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:01.5714844Z warn: this might cause rustup commands to take longer time to finish than expected
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:01.5716038Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.5268959Z 2026-12-17 13:38:01 [ERROR] failed to fetch crates:     Updating crates.io index
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.5269926Z error: cannot update the lock file /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock because --locked was passed to prevent this
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.5270882Z help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.5271379Z 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7495807Z 2026-12-17 13:38:01 [ERROR] `cargo metadata` exited with an error: error: cannot update the lock file /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock because --locked was passed to prevent this
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7498096Z help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7498748Z 
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7503792Z ##[endgroup]
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7528882Z ##[error]cargo deny (the gate) failed (exit 1)
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7611752Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.7812000Z Post job cleanup.
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.8682587Z [command]/usr/bin/git version
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.8728261Z git version 2.56.1
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.8768829Z Temporarily overriding HOME='/home/runner/work/_temp/97ee6b53-f177-4640-8646-d81cb140ef38' before making global git config changes
+phase-1 / vieww · advisories (vieww_base)	log	2026-12-17T13:38:02.8770509Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:01.7966802Z 7-light.png
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:01.7967094Z 8-export.png
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:01.7967330Z 9-thinking.png
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:01.7988003Z ##[endgroup]
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:01.7998793Z ##[group]Package (Windows)
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:01.8862547Z wrote D:\a\_temp/icon-256.png
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:05.9461927Z wrote D:/a/vieww_prod/vieww_prod/out/dist/wright.ico
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2724366Z ##[endgroup]
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2738443Z ##[group]Sign (Windows, Authenticode � WR-04)
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2914655Z publish=true
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2915331Z PUBLISH REQUIRES SIGNING: WRIGHT_SECRET_WINDOWS_PFX (base64 certificate) and
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2915843Z WRIGHT_SECRET_WINDOWS_PFX_PASSWORD are not set. Unsigned installers are
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2916272Z SmartScreen bait, and a trust product does not ship them. Set the secrets
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2916637Z or run with publish=false for unsigned artifacts.
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2935563Z ##[endgroup]
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2966392Z ##[error]Sign (Windows, Authenticode � WR-04) failed (exit 1)
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.2972080Z ##[group]mark: upload screens-$*** matrix.name ***
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3148995Z ##[endgroup]
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3297118Z ##[error]Process completed with exit code 1.
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3458817Z ##[group]Run actions/upload-artifact@v4
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3459047Z with:
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3459190Z   name: screens-windows-x64
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3459354Z   path: D:\a\_temp/screens
+phase-1 / wright · installers (windows-x64)	log	2026-12-17T13:41:11.3459516Z   if-no-files-found: warn
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3643290Z [36;1mforeach ($name in $remove_env) ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3643809Z [36;1m  if (Test-Path "Env:$name") *** Remove-Item "Env:\$name" ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3644244Z [36;1m***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3644608Z [36;1mfor ($i=1; $i -le 10; $i++) ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3645057Z [36;1m  $prev_err_action = $ErrorActionPreference[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3645505Z [36;1m  $ErrorActionPreference = "Continue"[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3646017Z [36;1m  & bash --noprofile --norc "$env:GITHUB_ACTION_PATH\main.sh"[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3646504Z [36;1m  $code = $LASTEXITCODE[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3646904Z [36;1m  $ErrorActionPreference = "$prev_err_action"[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3647429Z [36;1m  if (Test-Path "$env:USERPROFILE\.install-action\init") ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3647956Z [36;1m    # If bash started successfully, main.sh creates init file.[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3648515Z [36;1m    Remove-Item "$env:USERPROFILE\.install-action\init" -Force[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3648993Z [36;1m    exit $code[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3649354Z [36;1m  ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3649695Z [36;1m  if ($i -lt 10) ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3650482Z [36;1m    Write-Output "::warning::install-action: installation failed due to bash startup failure (<https://github.com/actions/partner-runner-images/issues/169>); retrying..."[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3651233Z [36;1m  ***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3651760Z [36;1m***[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3652513Z [36;1mWrite-Output "::error::install-action: installation failed due to bash startup failure (<https://github.com/actions/partner-runner-images/issues/169>); this maybe resolved by re-running job"[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3653314Z [36;1mexit 1[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3718126Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '***0***'"
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3718652Z env:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3719660Z   CI_INPUTS: ***"scope": "gate", "rerun": "all", "package": true, "legs": "hosted"***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:40:08.3720535Z   CI_MATRIX: ***"id": "windows-cpu", "os": "windows", "runner": "windows-latest", "mode": "cpu", "hosted": true, "headless": "1", "rows": "G1.1,G1.3,G3.1", "only": "", "export_only": false, "vk_device": ""***
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:35.2817298Z SDK: C:\Android\android-sdk
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:35.2851355Z ##[endgroup]
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:35.2868376Z ##[group]Release gate
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:39.2618773Z gate: disk before: target=0.0GB free=218.5GB
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:39.4682963Z gate: cleared old build trees: target=0.0GB free=218.5GB
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:39.5036205Z ==> G0.2 Cargo.lock is current (--locked)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:39.8316635Z ==> G0.4 release-clean (no patch leftovers, stale evidence, local paths)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:40.5940668Z ==> G0.5 git working tree clean
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:41.3354550Z ==> G0.6 LICENSE present
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:41.4315643Z ==> G0.7 no private keys or credentials in the tree
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:42:41.8424704Z ==> G0.8 cargo deny check all
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:43:43.2920138Z     FAIL: G0.8 (see target/release-gate/windows-cpu/logs/G0.8.txt)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:43:43.4355513Z       | [0m[36m74[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0372[0m",
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:43:43.4356762Z       |    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:43:43.4357430Z       | 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:43:43.4358080Z       | advisories [31mFAILED[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok[0m
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T13:43:43.4476370Z ==> G1.1 ci/vieww checks (fmt, clippy, check, docs, MSRV, tests, fixtures, packaging)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:17:57.9434892Z     FAIL: G1.1 (see target/release-gate/windows-cpu/logs/G1.1.txt)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:17:57.9810860Z       |   - clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:17:57.9816766Z       |   - docs (workspace, broken intra-doc links are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:17:57.9817630Z       |   - licences and advisories (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:17:57.9820956Z       |   - tests (workspace) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:17:57.9821435Z ==> G1.2 ci/vieww platform windows
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T14:18:40.7810591Z ==> G1.3 certification (cpu)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:33:08.0368639Z     FAIL: G1.3 (see target/release-gate/windows-cpu/logs/G1.3.txt)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:33:08.0808436Z       | desktop\suite                SKIPPED(VIEWW_CERT_NO_DESKTOP=1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:33:08.0809192Z       | gate\premium-overflows-zero  PASS
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:33:08.0809799Z       | gate\standard-passed         PASS
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:33:08.0810339Z       | gate\standard-allocations-measured PASS
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:33:11.1277059Z ==> G1.13x feature screenshots captured
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:38:50.4372013Z ==> G2.1 Studio release_check + tour + walkthrough (full, not --quick)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T17:50:17.6549709Z ==> G2.7-G2.11 Studio export route (scaffold, compile, export)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:03:34.7850691Z ==> G3.0 PGO profile trained for this host (gallery byte-identical)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:09:36.2874333Z     FAIL: G3.0 (see target/release-gate/windows-cpu/logs/G3.0.txt)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:09:36.3282494Z       | [1m[93mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:09:36.3283370Z       | [1m[91merror[0m: could not compile `unicode-ident` (lib) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:09:36.3284021Z       | [1m[91merror[0m: could not compile `libm` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:09:36.3284692Z       | [1m[91merror[0m: could not compile `proc-macro2` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:09:36.3718829Z ==> G3.1 installers build (package.sh --installers) + bundle compiles a guest
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:39.9768715Z gate: disk after: target=2.3GB free=215.8GB, evidence 117M
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.0616748Z wrote target\release-gate\windows-cpu\CHECKLIST.md: 20 passed, 3 failed, 150 open
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.0689017Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1553082Z PRE.1   at least 30 GB free for target/                                               PASS(218 GB free)                                                                                                                                                                                  host.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1571910Z G0.1    workspace version                                                             RECORDED(0.1.0) — confirm it is the beta version                                                                                                                                                   host.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1573728Z G0.2    Cargo.lock is current (--locked)                                              PASS                                                                                                                                                                                               logs/G0.2.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1574711Z G0.3    rustc matches rust-toolchain.toml (1.98.1)                                    PASS                                                                                                                                                                                               host.txt
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1600909Z G2.8    Studio export: desktop binary                                                 PASS                                                                                                                                                                                               export/results.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1601846Z G2.9    Studio export: Windows .exe                                                   PASS                                                                                                                                                                                               export/results.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1603625Z G2.10   Studio export: Android .apk (cargo-ndk + Gradle)                              PASS                                                                                                                                                                                               export/results.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1605805Z G2.11   Studio export: iOS simulator .app                                             N/A(macOS only — Apple's toolchain)                                                                                                                                                                
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1606853Z G3.0    PGO profile trained for this host (gallery byte-identical)                    FAIL(exit=101)                                                                                                                                                                                     logs/G3.0.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1607899Z G8.8    release binaries built with the trained profile                               FAIL(pixel check or training)                                                                                                                                                                      logs/G3.0.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1608953Z G3.1    installers build (package.sh --installers) + bundle compiles a guest          PASS                                                                                                                                                                                               logs/G3.1.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1609957Z G8.1    SHA256SUMS generated for every artifact                                       PASS                                                                                                                                                                                               package/SHA256SUMS
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1610970Z G8.2    toolchain + source recorded with the artifacts                                PASS                                                                                                                                                                                               package/MANIFEST.txt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1612007Z G8.7    SBOM (CycloneDX) for the shipped binary                                       PASS                                                                                                                                                                                               package/viewwstudio.cdx.json
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1700866Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1701634Z AUTOMATED VERDICT: FAIL
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1703113Z checklist: target/release-gate/windows-cpu/CHECKLIST.md
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1703821Z evidence:  target/release-gate/windows-cpu
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.1856323Z ##[endgroup]
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.2498434Z ##[error]Release gate failed (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.2604010Z ##[group]Failures with logs
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.3854870Z 5 failed row(s)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4099708Z ## Failures, with logs
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4100037Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4100194Z ### `windows-cpu`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4100422Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4108995Z #### ❌ G0.8 — cargo deny check all
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4183071Z 72 │     "RUSTSEC-2026-0370",
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4183616Z    │      ━━━━━━━━━━━━━━━━━ no crate matched advisory criteria
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4183866Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4184085Z warning[advisory-not-detected]: advisory was not encountered
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4184609Z    ┌─ D:\a\vieww_prod\vieww_prod\vieww_base\deny.toml:73:6
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4185015Z    │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4185921Z 73 │     "RUSTSEC-2026-0371",
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4186575Z    │      ━━━━━━━━━━━━━━━━━ no crate matched advisory criteria
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4187035Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4187253Z warning[advisory-not-detected]: advisory was not encountered
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4188108Z    ┌─ D:\a\vieww_prod\vieww_prod\vieww_base\deny.toml:74:6
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4189427Z    │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4189937Z 74 │     "RUSTSEC-2026-0372",
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4190417Z    │      ━━━━━━━━━━━━━━━━━ no crate matched advisory criteria
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4190815Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4191056Z advisories FAILED, bans ok, licenses ok, sources ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4191614Z exit=1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4192074Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4192269Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4192440Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4192931Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4193389Z #### ❌ G1.1 — ci/vieww checks (fmt, clippy, check, docs, MSRV, tests, fixtures, packaging)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4193899Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4194042Z `FAIL(exit=1)`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4194451Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4194695Z <details><summary>errors in logs/G1.1.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4195039Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4195287Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4195686Z FAILED: formatting (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4195992Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4196210Z error: the loop variable `k` is used to index `p`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4196791Z    --> crates\vieww-mesh\src\geom.rs:460:22
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4197312Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4225196Z 460 |             for k in 0..3 ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4225794Z     |                      ^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4226166Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4226774Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4227239Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4227518Z error: very complex type used. Consider factoring parts into `type` definitions
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4228027Z    --> crates\vieww-mesh\src\sculpt.rs:272:13
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4228368Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4228743Z 272 |     source: Option<(Vec<u32>, Vec<[f32; 2]>, Vec<u32>)>,
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4229169Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4229929Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4230407Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#type_complexity
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4230858Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4231062Z error: the loop variable `k` is used to index `weights`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4231517Z    --> crates\vieww-mesh\src\skin.rs:240:14
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4231909Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4232257Z 240 |     for k in 0..bones.len() ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4232616Z     |              ^^^^^^^^^^^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4233010Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4233530Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4233923Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4234122Z error: the loop variable `s` is only used to index `v`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4234542Z    --> crates\vieww-mesh\src\skin.rs:280:22
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4234867Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4235210Z 280 |             for s in 1..4 ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4235570Z     |                      ^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4235901Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4236383Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4236811Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4236978Z error: the loop variable `k` is used to index `acc`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4237391Z   --> crates\vieww-mesh\src\texpaint.rs:87:38
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4237778Z    |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4238093Z 87 | ...                   for k in 0..4 ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4238439Z    |                                ^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4238789Z    |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4239295Z    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4239709Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4239909Z error: the loop variable `t` is used to index `extra`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4240317Z    --> crates\vieww-mesh\src\texpaint.rs:223:18
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4240642Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4241196Z 223 |         for t in 0..nt ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4241555Z     |                  ^^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4241878Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4242349Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4242792Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4243028Z error: use of `extend` instead of `append` for adding the full range of a second vector
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4243519Z    --> crates\vieww-mesh\src\texpaint.rs:277:17
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4243882Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4244966Z 277 |                 merged.extend(extra[t].drain(..));
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4245423Z     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `merged.append(&mut extra[t])`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4246009Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4246578Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#extend_with_drain
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4247765Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4247985Z error: this function has too many arguments (8/7)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4248409Z    --> crates\vieww-mesh\src\texpaint.rs:316:5
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4248751Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4249061Z 316 | /     pub fn dab(
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4249398Z 317 | |         &self,
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4249738Z 318 | |         tex: &mut Texture,
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4250071Z 319 | |         center: [f32; 3],
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4250296Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4250468Z error: the loop variable `c` is used to index `count`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4250899Z    --> crates\vieww-mesh\src\uv.rs:173:18
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4251254Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4251582Z 173 |         for c in 0..nch as usize ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4251919Z     |                  ^^^^^^^^^^^^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4252255Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4255765Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4256349Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4256644Z error: the loop variable `t` is only used to index `chart`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4257102Z    --> crates\vieww-mesh\src\uv.rs:190:26
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4257453Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4257803Z 190 |                 for t in 0..nt ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4258177Z     |                          ^^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4258522Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4259037Z     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_range_loop
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4259644Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4259993Z error: very complex type used. Consider factoring parts into `type` definitions
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4260657Z    --> crates\vieww-mesh\src\uv.rs:221:24
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4261170Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4266763Z 221 |     let mut charts_uv: Vec<(Vec<u32>, Vec<[f64; 2]>, Vec<usize>)> = Vec::with_capacity(nch);
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4267529Z     |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4268060Z     |
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4271621Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4272069Z … 1957 earlier lines omitted
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4272537Z --- tests (workspace): its diagnostics ---
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4273300Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\android.dll
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4274288Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\android.dll.lib
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4275227Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\android.dll.exp
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4276487Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\android.pdb
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4277379Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\baseline.exe
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4278337Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\baseline.pdb
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4279469Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\snapshot.exe
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4280444Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\snapshot.pdb
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4281378Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\bench.exe
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4282299Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\bench.pdb
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4283267Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\render.exe
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4284206Z warning: output filename collision at D:\a\vieww_prod\vieww_prod\vieww_base\target\debug\examples\render.pdb
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4285190Z test cohort::tests::meminfo_parsing_tolerates_the_kernels_own_spacing ... FAILED
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4286712Z ---- cohort::tests::meminfo_parsing_tolerates_the_kernels_own_spacing stdout ----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4287769Z thread 'cohort::tests::meminfo_parsing_tolerates_the_kernels_own_spacing' (2092) panicked at examples\u\crates\u-ml-runtime\src\cohort.rs:211:9:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4318521Z error: test failed, to rerun pass `-p u-ml-runtime --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4318862Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4319016Z 5 stage(s) failed:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4319362Z   - formatting (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4319796Z   - clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4320321Z   - docs (workspace, broken intra-doc links are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4320769Z   - licences and advisories (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4321140Z   - tests (workspace) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4321481Z exit=1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4321739Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4321927Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4322046Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4322229Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4322374Z Failed stages in `checks`:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4322564Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4322729Z - formatting (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4323127Z - clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4323635Z - docs (workspace, broken intra-doc links are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4324073Z - licences and advisories (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4327839Z - tests (workspace) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4328497Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4328760Z <details><summary>errors in stage: formatting</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4329038Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4329167Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4329516Z     FAILED: formatting (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4329875Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4330022Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4330188Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4330344Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4330662Z <details><summary>errors in stage: clippy (workspace, all targets, warnings are errors)</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4331013Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4331141Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4331495Z error: the loop variable `k` is used to index `p`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4331919Z    --> crates\vieww-mesh\src\geom.rs:460:22
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4332304Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4332664Z 460 |             for k in 0..3 ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4333262Z error: very complex type used. Consider factoring parts into `type` definitions
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4333786Z    --> crates\vieww-mesh\src\sculpt.rs:272:13
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4337569Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4338179Z 272 |     source: Option<(Vec<u32>, Vec<[f32; 2]>, Vec<u32>)>,
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4338790Z error: the loop variable `k` is used to index `weights`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4339655Z    --> crates\vieww-mesh\src\skin.rs:240:14
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4340147Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4340702Z 240 |     for k in 0..bones.len() ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4341119Z error: the loop variable `s` is only used to index `v`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4341559Z    --> crates\vieww-mesh\src\skin.rs:280:22
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4341937Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4342262Z 280 |             for s in 1..4 ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4342702Z error: the loop variable `k` is used to index `acc`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4343257Z   --> crates\vieww-mesh\src\texpaint.rs:87:38
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4343653Z    |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4343999Z 87 | ...                   for k in 0..4 ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4344425Z error: the loop variable `t` is used to index `extra`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4344869Z    --> crates\vieww-mesh\src\texpaint.rs:223:18
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4345230Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4345568Z 223 |         for t in 0..nt ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4346053Z error: use of `extend` instead of `append` for adding the full range of a second vector
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4346876Z    --> crates\vieww-mesh\src\texpaint.rs:277:17
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4347706Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4348175Z 277 |                 merged.extend(extra[t].drain(..));
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4348695Z error: this function has too many arguments (8/7)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4349276Z    --> crates\vieww-mesh\src\texpaint.rs:316:5
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4349788Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4350137Z 316 | /     pub fn dab(
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4350635Z error: the loop variable `c` is used to index `count`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4351072Z    --> crates\vieww-mesh\src\uv.rs:173:18
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4351509Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4351870Z 173 |         for c in 0..nch as usize ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4352323Z error: the loop variable `t` is only used to index `chart`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4352768Z    --> crates\vieww-mesh\src\uv.rs:190:26
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4353144Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4353480Z 190 |                 for t in 0..nt ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4353937Z error: very complex type used. Consider factoring parts into `type` definitions
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4354429Z    --> crates\vieww-mesh\src\uv.rs:221:24
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4354812Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4355281Z 221 |     let mut charts_uv: Vec<(Vec<u32>, Vec<[f64; 2]>, Vec<usize>)> = Vec::with_capacity(nch);
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4355789Z error: redundant redefinition of a binding `chart`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4356218Z    --> crates\vieww-mesh\src\uv.rs:257:5
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4356589Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4356898Z 257 |     let mut chart = chart;
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4357291Z error: could not compile `vieww-mesh` (lib) due to 12 previous errors
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4357802Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4358373Z     Checking vieww-video v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-video)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4359022Z     Checking vieww-spatial v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-spatial)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4359604Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4360115Z     Checking vieww-video v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-video)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4360720Z     Checking vieww-spatial v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-spatial)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4361323Z     Checking vieww-physics v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-physics)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4361916Z error: could not compile `vieww-mesh` (lib test) due to 12 previous errors
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4362493Z     FAILED: clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4362995Z     FAILED: clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4363443Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4363639Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4363778Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4363933Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4364243Z <details><summary>errors in stage: docs (workspace, broken intra-doc links are errors)</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4364782Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4364947Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4365271Z error: unresolved link to `crate::platform_views`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4365758Z  --> crates\vieww-platform-winit\src\platform_views_win32.rs:3:51
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4366190Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4366598Z 3 | //! The Windows counterpart of [`platform_views`](crate::platform_views)'s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4367451Z error: could not document `vieww-platform-winit`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4368209Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4368810Z     Checking u-feedback v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\u\crates\u-feedback)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4369409Z  Documenting u v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\u)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4369902Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4370985Z     Checking u-feedback v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\u\crates\u-feedback)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4371806Z  Documenting u v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\u)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4372597Z  Documenting wright_film v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\wright_film)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4373244Z error: unresolved link to `D3d12Device`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4373674Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4374152Z   = note: the link appears in this line:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4374801Z error: unresolved link to `HalDevice::render_clear_to_pixels`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4375380Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4375765Z   = note: the link appears in this line:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4376366Z error: unresolved link to `D3d12Device::render_mesh_to_pixels`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4376964Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4377407Z   = note: the link appears in this line:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4377911Z error: unresolved link to `self::scene`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4378420Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4378825Z   = note: the link appears in this line:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4379464Z error: unresolved link to `super::D3d12SceneRenderer::render_planned_to_window`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4380114Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4380484Z   = note: the link appears in this line:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4381103Z error: unresolved link to `super::D3d12SceneRenderer::with_queue`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4381664Z   |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4382063Z   = note: the link appears in this line:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4383126Z error: public documentation for `set_memory_trim_frames` links to private item `TARGET_TRIM_FRAMES`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4384090Z    --> crates\vieww-hal\src\d3d12\scene.rs:938:20
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4384639Z     |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4385179Z 938 |     /// default ([`TARGET_TRIM_FRAMES`]) is for a production process; a test
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4385803Z error: could not document `vieww-hal`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4386670Z  Documenting viewwstudio-plugin-example v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\apps\viewwstudio\plugins\example)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4387716Z  Documenting full-showcase v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\full-showcase)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4388602Z  Documenting market-watch v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\examples\market-watch)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4389752Z error: unresolved link to `MidiInput::open_virtual`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4390319Z   --> crates\vieww-audio\src\midi_io.rs:18:35
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4390861Z    |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4391436Z 18 | //! applications to connect to ([`MidiInput::open_virtual`],
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4392101Z error: unresolved link to `MidiOutput::open_virtual`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4392657Z   --> crates\vieww-audio\src\midi_io.rs:19:7
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4394027Z    |
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4394600Z 19 | //! [`MidiOutput::open_virtual`]): a synth announces an input, a controller
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4395313Z error: could not document `vieww-audio`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4395860Z  Documenting vieww-video v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-video)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4396841Z  Documenting vieww-accessibility v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-accessibility)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4397893Z  Documenting vieww-test-harness v0.1.0 (D:\a\vieww_prod\vieww_prod\vieww_base\crates\vieww-test-harness)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4398564Z     FAILED: docs (workspace, broken intra-doc links are errors) (exit 101)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4399072Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4399270Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4399435Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4399698Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4400126Z <details><summary>errors in stage: licences and advisories</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4400461Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4400641Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4401262Z error[vulnerability]: Deserializing RawValue from Map skips JSON validation
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4402122Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:351:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4402537Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4403057Z 351 │ serde_json 1.0.151 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4403686Z error[vulnerability]: Parsing Value from untrusted input can overflow stack
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4404273Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:351:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4404715Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4405691Z 351 │ serde_json 1.0.151 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4406692Z error[vulnerability]: Deserialization of `bool` in a map key can produce non-UTF-8 error message
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4407416Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:351:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4407968Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4408418Z 351 │ serde_json 1.0.151 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4408996Z error[yanked]: detected yanked crate (try `cargo update -p owned_ttf_parser`)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4409560Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:301:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4409966Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4410410Z 301 │ owned_ttf_parser 0.25.1 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4411020Z error[yanked]: detected yanked crate (try `cargo update -p pin-project-lite`)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4411588Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:312:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4412008Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4412470Z 312 │ pin-project-lite 0.2.17 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4413170Z error[yanked]: detected yanked crate (try `cargo update -p serde`)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4413917Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:348:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4414452Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4414915Z 348 │ serde 1.0.229 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4415470Z error[yanked]: detected yanked crate (`cargo update -p serde_core` will most likely not work)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4416062Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:349:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4416472Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4416922Z 349 │ serde_core 1.0.229 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4420993Z error[yanked]: detected yanked crate (try `cargo update -p serde_derive`)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4421657Z     ┌─ D:\a\vieww_prod\vieww_prod\vieww_base/Cargo.lock:350:1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4422148Z     │
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4422682Z 350 │ serde_derive 1.0.229 registry+https://github.com/rust-lang/crates.io-index
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4423363Z advisories FAILED, bans ok, licenses ok, sources ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4423819Z     FAILED: licences and advisories (exit 1)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4424206Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4424373Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4424546Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4424716Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4425227Z <details><summary>errors in stage: tests (workspace)</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4425521Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4425729Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4426226Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4426856Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4427687Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4428280Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4428850Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4429453Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4430145Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4430752Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4431374Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4431921Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4432506Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4433204Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4434049Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4434743Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4435457Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4436060Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4436644Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4437234Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4437826Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4438381Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4438972Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4439574Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4440171Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4440761Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4441317Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4441916Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4442499Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4443137Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4443709Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4444251Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4444826Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4445673Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4446405Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4446992Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4447933Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4448691Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4449290Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4449902Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4450499Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4451140Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4451747Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4452337Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4452921Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4453570Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4454126Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4454726Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4455298Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4455880Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4456472Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4457030Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4457641Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4458240Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4458833Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4459436Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4459990Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4460589Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4461182Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4461780Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4462498Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4463097Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4463877Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4464514Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4465308Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4465959Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4466586Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4467166Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4467756Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4468328Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4469034Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4469588Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4470173Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4470886Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4471794Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4472587Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4473345Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4474175Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4474936Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4475811Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4476682Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4477484Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4478260Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4479023Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4479816Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4480615Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4481415Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4482257Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4483126Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4484012Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4484847Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4485886Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4486709Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4487499Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4488279Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4489063Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4489626Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4490223Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4490817Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4491411Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4491998Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4492555Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4493137Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4493915Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4494541Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4495113Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4495666Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4496921Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.28s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4497527Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4498104Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4498699Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4499334Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4499931Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4500523Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4501107Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4501851Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4502592Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4503387Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4504117Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4504766Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4505923Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4506732Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4507419Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4507657Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4507810Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4507978Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4508373Z #### ❌ G1.3 — certification (cpu)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4508602Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4508786Z `FAIL(exit=1)`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4508963Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4509146Z <details><summary>errors in logs/G1.3.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4509431Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4509568Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4509890Z FAILED: build\fmt
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4510069Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4510259Z     FAILED: tests\workspace
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4510458Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4510586Z FAILED=True
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4513828Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4514066Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4514206Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4514368Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4514599Z <details><summary>end of logs/G1.3.txt</summary>
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4567110Z           Run rustfmt in check mode
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4567520Z   -h, --help
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4567961Z           Print help
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4568151Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4568330Z exit=1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4568672Z seconds=1
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4568970Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4569161Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4574962Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4575313Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4575643Z - certification stage **tests/workspace**: `FAIL(exit=101)`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4575964Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4576249Z <details><summary>errors in cert/tests/workspace.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4576533Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4576719Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4577535Z test cohort::tests::meminfo_parsing_tolerates_the_kernels_own_spacing ... FAILED
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4577951Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4578114Z failures:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4578288Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4583057Z ---- cohort::tests::meminfo_parsing_tolerates_the_kernels_own_spacing stdout ----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4583389Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4583830Z thread 'cohort::tests::meminfo_parsing_tolerates_the_kernels_own_spacing' (1924) panicked at examples\u\crates\u-ml-runtime\src\cohort.rs:211:9:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4584895Z assertion `left == right` failed
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4585596Z   left: None
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4585961Z  right: Some(33566908416)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4586446Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4586754Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4586923Z failures:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4587081Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4587348Z test result: FAILED. 28 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4587707Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4587897Z error: test failed, to rerun pass `-p u-ml-runtime --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4588718Z      Running unittests src\lib.rs (target\debug\deps\u_persona-27d8b117ec572201.exe)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4589170Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4589343Z running 8 tests
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4589930Z test tests::a_correction_supersedes_the_old_reading ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4590579Z test tests::an_explicit_statement_beats_a_weak_inference ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4591214Z test tests::contexts_do_not_average_into_mush ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4591612Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4591984Z test package::tests::no_moltenvk_anywhere_names_every_place_that_was_looked ... FAILED
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4592470Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4592700Z failures:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4592915Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4593318Z ---- package::tests::no_moltenvk_anywhere_names_every_place_that_was_looked stdout ----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4593758Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4594383Z thread 'package::tests::no_moltenvk_anywhere_names_every_place_that_was_looked' (212) panicked at crates\vieww-build\src\package.rs:2257:13:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4595496Z missing /definitely/not/an/sdk/lib in "/definitely/not/an/sdk\\lib ; /brew-a\\lib ; /brew-b\\lib ; /nowhere/app"
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4596396Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4596834Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4596841Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4596846Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4597009Z failures:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4597210Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4597645Z test result: FAILED. 76 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10815.74s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4598094Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4598390Z error: test failed, to rerun pass `-p vieww-build --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4599128Z      Running tests\scaffold_build.rs (target\debug\deps\scaffold_build-7911930f95a4ff2b.exe)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4599581Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4599755Z running 1 test
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4600304Z test a_scaffolded_project_builds has been running for over 60 seconds
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4600932Z test a_scaffolded_project_builds ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4601235Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4601240Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4601751Z error: could not find `Cargo.toml` in `C:\Users\RUNNER~1\AppData\Local\Temp\vieww-cli-dev-fail` or any parent directory
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4602655Z test dev::tests::a_first_build_failure_is_fatal_rather_than_looped ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4603334Z test dev::tests::a_new_file_and_a_deleted_file_are_both_changes ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4607982Z test dev::tests::the_first_poll_after_start_up_is_not_a_rebuild ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4608635Z test tests::a_command_that_cannot_be_spawned_is_a_failure_not_a_panic ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4609218Z test dev::tests::cargo_toml_is_watched_because_dependencies_are_edits ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4609973Z test dev::tests::artifacts_in_target_do_not_look_like_edits ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4610292Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4610659Z error: could not find `Cargo.toml` in `C:\Users\RUNNER~1\AppData\Local\Temp\vieww-cli-cmd-cargo-test` or any parent directory
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4611337Z test tests::cmd_cargo_runs_in_the_given_directory_and_propagates_failure ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4611844Z test tests::a_nonzero_exit_status_is_propagated ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4612091Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4612392Z test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4612769Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4613083Z      Running tests\cli.rs (target\debug\deps\cli-6f25980959496c45.exe)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4613722Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4613942Z thread '<unnamed>' (8596) panicked at src\lib.rs:51:24:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4614361Z on purpose
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4614761Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4615048Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4615283Z thread '<unnamed>' (8936) panicked at src\lib.rs:51:24:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4615705Z on purpose
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4616097Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4616433Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4616863Z test tests::a_newer_signed_manifest_is_ready_and_stages_and_applies ... FAILED
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4617296Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4617426Z failures:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4617580Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4617855Z ---- tests::a_newer_signed_manifest_is_ready_and_stages_and_applies stdout ----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4618170Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4618573Z thread 'tests::a_newer_signed_manifest_is_ready_and_stages_and_applies' (2256) panicked at crates\vieww-update\src\lib.rs:827:14:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4623707Z applies: Io(Os *** code: 5, kind: PermissionDenied, message: "Access is denied." ***)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4624302Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4624662Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4624666Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4624669Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4624810Z failures:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4625027Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4625342Z test result: FAILED. 45 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4625836Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4626133Z error: test failed, to rerun pass `-p vieww-update --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4627003Z      Running unittests src\lib.rs (target\debug\deps\vieww_video-2809d5fda64bcc0e.exe)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4627321Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4627500Z running 63 tests
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4628002Z test comp::tests::a_3d_layer_at_z_zero_under_the_default_camera_renders_as_2d ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4628794Z test comp::tests::a_layer_turned_away_from_a_parallel_light_darkens ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4629247Z test comp::tests::blend_modes ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4629449Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4629779Z … more errors in the full log
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4630098Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4630291Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4630428Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4630693Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4630996Z <details><summary>end of cert/tests/workspace.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4631307Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4631484Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4631889Z … 10951 earlier lines omitted
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4632352Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4632714Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4632855Z    Doc-tests viewwstudio
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4633073Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4633212Z running 1 test
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4633771Z test apps\viewwstudio\src\lib.rs - (line 35) - compile ... ok
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4634045Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4634336Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4634664Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4634801Z    Doc-tests wrightsite
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4635029Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4635171Z running 0 tests
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4635478Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4635795Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4636114Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4636284Z error: 7 targets failed:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4640843Z     `-p u-ml-runtime --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4641186Z     `-p vieww-build --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4641566Z     `-p vieww-update --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4641940Z     `-p viewwstudio --lib`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4642395Z     `-p viewwstudio --test component_library`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4642895Z     `-p viewwstudio --test device_mirror`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4643310Z     `-p viewwstudio --test scaffold_exports`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4643674Z exit=101
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4644807Z seconds=11457
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4645080Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4645253Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4645431Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4645664Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4646117Z #### ❌ G3.0 — PGO profile trained for this host (gallery byte-identical)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4646392Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4646874Z `FAIL(exit=101)`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4647108Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4647727Z <details><summary>errors in logs/G3.0.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4647990Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4648121Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4648718Z error: file `target/pgo/merged.profdata` passed to `-C profile-use` does not exist
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4649079Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4649315Z error: could not compile `quote` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4649837Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4650334Z error: could not compile `unicode-ident` (lib) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4650816Z error: could not compile `libm` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4651362Z error: could not compile `proc-macro2` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4651825Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4651971Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4652123Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4652264Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4652429Z <details><summary>end of logs/G3.0.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4652690Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4652811Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4653121Z >>> bash ci/check/pgo.sh target/pgo
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4653489Z Thu Dec 17 18:03:34 CUT 2026
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4654008Z pgo: stage 1 — the plain release build (the identity reference)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4654485Z     Finished `release` profile [optimized] target(s) in 2m 51s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4654963Z pgo: stage 2 — the instrumented build
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4655393Z     Finished `release` profile [optimized] target(s) in 2m 57s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4655915Z pgo: stage 3 — the training run (the whole fixture gallery)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4656338Z pgo: stage 4 — merging the profile
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4656739Z pgo: stage 5 — the trained build
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4657212Z error: file `target/pgo/merged.profdata` passed to `-C profile-use` does not exist
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4657537Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4657780Z error: could not compile `quote` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4658280Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4658728Z error: could not compile `unicode-ident` (lib) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4659260Z error: could not compile `libm` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4659800Z error: could not compile `proc-macro2` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4660244Z exit=101
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4660516Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4660686Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4660819Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4660998Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4661228Z #### ❌ G8.8 — release binaries built with the trained profile
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4661481Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4661647Z `FAIL(pixel check or training)`
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4661838Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4662034Z <details><summary>errors in logs/G3.0.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4662266Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4662385Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4662794Z error: file `target/pgo/merged.profdata` passed to `-C profile-use` does not exist
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4663128Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4663329Z error: could not compile `quote` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4663816Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4664298Z error: could not compile `unicode-ident` (lib) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4664801Z error: could not compile `libm` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4665343Z error: could not compile `proc-macro2` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4665766Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4665917Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4666080Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4666359Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4666522Z <details><summary>end of logs/G3.0.txt</summary>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4667239Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4667370Z ```text
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4667724Z >>> bash ci/check/pgo.sh target/pgo
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4668134Z Thu Dec 17 18:03:34 CUT 2026
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4668617Z pgo: stage 1 — the plain release build (the identity reference)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4721933Z     Finished `release` profile [optimized] target(s) in 2m 51s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4722575Z pgo: stage 2 — the instrumented build
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4723229Z     Finished `release` profile [optimized] target(s) in 2m 57s
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4723997Z pgo: stage 3 — the training run (the whole fixture gallery)
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4725428Z pgo: stage 4 — merging the profile
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4725910Z pgo: stage 5 — the trained build
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4726510Z error: file `target/pgo/merged.profdata` passed to `-C profile-use` does not exist
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4726933Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4727213Z error: could not compile `quote` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4727729Z warning: build failed, waiting for other jobs to finish...
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4728193Z error: could not compile `unicode-ident` (lib) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4728843Z error: could not compile `libm` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4729411Z error: could not compile `proc-macro2` (build script) due to 1 previous error
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4729997Z exit=101
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4730357Z ```
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4730565Z 
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4730707Z </details>
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:23:40.4731436Z ##[endgroup]
+-----
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4334212Z   target/screenshots/windows-cpu/features/feature-markdown.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4463483Z   target/screenshots/windows-cpu/features/feature-text-box.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4467675Z   target/screenshots/windows-cpu/features/feature-text-display.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4468175Z   target/screenshots/windows-cpu/studio/001-boot-opened.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4471373Z   target/screenshots/windows-cpu/studio/038-commands-TogglePreviewDark.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4471908Z   target/screenshots/windows-cpu/studio/075-commands-ToggleAutoRender.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4475396Z   target/screenshots/windows-cpu/studio/112-commands-ExtractWidget.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4478519Z   target/screenshots/windows-cpu/studio/149-menus-menu-Go.png
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4482359Z ##[endgroup]
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4486221Z ##[group]mark: upload screenshots-$*** matrix.id ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4819002Z ##[endgroup]
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.4838144Z ##[group]mark: upload gate-$*** matrix.id ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.5188600Z ##[endgroup]
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.5202616Z ##[group]mark: upload installers-$*** matrix.id ***
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.5556384Z ##[endgroup]
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:45.7647724Z ##[error]Process completed with exit code 1.
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:46.1666275Z ##[group]Run actions/upload-artifact@v4
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:46.1666975Z with:
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:46.1667234Z   name: screenshots-windows-cpu
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:46.1667532Z   path: vieww_base/target/screenshots/windows-cpu
+phase-1 / vieww · gate (windows-cpu)	log	2026-12-17T18:36:46.1667832Z   if-no-files-found: warn
+-----
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:03.7576830Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:03.7577100Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:03.7577330Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:03.7577580Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:03.7578310Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:03.7578570Z ##[endgroup]
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0244430Z ##[group]Installed versions
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0359050Z (node:1358) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0461100Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0662360Z Successfully set up CPython (3.12.10)
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0663080Z ##[endgroup]
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0775960Z ##[group]Run brew list python@3.12 >/dev/null 2>&1 || brew install python@3.12
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0776610Z [36;1mbrew list python@3.12 >/dev/null 2>&1 || brew install python@3.12[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0777080Z [36;1m[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0777340Z [36;1mPY="$(brew --prefix python@3.12)/bin/python3.12"[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0777860Z [36;1m[ -x "$PY" ] || *** echo "::error::no python3.12 at $PY"; exit 1; ***[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0778340Z [36;1m"$PY" -c 'import tomllib' || *** echo "::error::$PY has no tomllib"; exit 1; ***[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0778740Z [36;1m[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0779040Z [36;1m# Our own bin dir, so `python3` means 3.12 without relying on where[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0779510Z [36;1m# Homebrew puts its unversioned symlinks for a keg-only formula.[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0779950Z [36;1mmkdir -p "$RUNNER_TEMP/pybin"[0m
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T13:58:04.0780280Z [36;1mln -sf "$PY" "$RUNNER_TEMP/pybin/python3"[0m
+-----
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:05.5914280Z 8-export.png
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:05.5915070Z 9-thinking.png
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:05.5916390Z ##[endgroup]
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:05.6064120Z ##[group]Package (macOS)
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:05.6988050Z wrote /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.jBor5NHzHF/icon-1024.png
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:06.2611780Z /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/tmp.jBor5NHzHF/Wright.app: replacing existing signature
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:11.8458440Z created: /Users/runner/work/vieww_prod/vieww_prod/release/Wright-1.0.0-macos-universal.dmg
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2412150Z built /Users/runner/work/vieww_prod/vieww_prod/release/Wright-1.0.0-macos-universal.dmg
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2451820Z ##[endgroup]
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2542640Z ##[group]Sign and notarize (macOS, Developer ID — WR-04)
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2772860Z PUBLISH REQUIRES SIGNING: the WRIGHT_SECRET_MACOS_* secrets (p12, password,
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2774000Z signing identity, notary key, key id, team id) are not set. An un-notarized
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2774620Z dmg is a Gatekeeper warning on first run, and a trust product does not
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2775620Z ship that. Set the secrets or run with publish=false.
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2783330Z ##[endgroup]
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2924870Z ##[error]Sign and notarize (macOS, Developer ID — WR-04) failed (exit 1)
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2973150Z ##[group]mark: upload screens-$*** matrix.name ***
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.2978640Z ##[endgroup]
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.3297520Z ##[error]Process completed with exit code 1.
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.3687400Z ##[group]Run actions/upload-artifact@v4
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.3687730Z with:
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.3687950Z   name: screens-macos-universal
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.3688220Z   path: /Users/runner/work/_temp/screens
+phase-1 / wright · installers (macos-universal)	log	2026-12-17T14:02:13.3688490Z   if-no-files-found: warn
+-----
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9457421Z   WINDOWS_CERT_PFX: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9457590Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9457790Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9457986Z   WRIGHT_SECRET_MACOS_P12: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9458169Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9458368Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9458568Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9458758Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9458946Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9459144Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9459373Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:33.9459598Z ##[endgroup]
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.0567314Z Downloading single artifact
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.0682766Z (node:2303) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.0683603Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.2877419Z ##[error]Unable to download artifact(s): Artifact not found for name: site-mytlabs
+phase-2 / mytlabs · deploy	log	        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.
+phase-2 / mytlabs · deploy	log	        For more information, visit the GitHub Artifacts FAQ: https://github.com/actions/toolkit/blob/main/packages/artifact/docs/faq.md
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.3125194Z Post job cleanup.
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.3723261Z [command]/usr/bin/git version
+phase-2 / mytlabs · deploy	log	2026-12-17T18:38:34.3757930Z git version 2.56.1
+-----
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6901432Z   WINDOWS_CERT_PFX: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6901595Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6901788Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6901973Z   WRIGHT_SECRET_MACOS_P12: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6902149Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6902343Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6902531Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6902709Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6902888Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6903077Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6903297Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.6903508Z ##[endgroup]
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.7875855Z Downloading single artifact
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.7972023Z (node:2216) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.7972802Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:33.9875284Z ##[error]Unable to download artifact(s): Artifact not found for name: site-viewwsite
+phase-2 / viewwsite · deploy	log	        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.
+phase-2 / viewwsite · deploy	log	        For more information, visit the GitHub Artifacts FAQ: https://github.com/actions/toolkit/blob/main/packages/artifact/docs/faq.md
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:34.0094189Z Post job cleanup.
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:34.0677048Z [command]/usr/bin/git version
+phase-2 / viewwsite · deploy	log	2026-12-17T18:38:34.0710808Z git version 2.56.1
+-----
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0833172Z   WINDOWS_CERT_PFX: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0833403Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0833644Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0833877Z   WRIGHT_SECRET_MACOS_P12: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0834124Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0834391Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0834658Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0834906Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0835152Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0835418Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0835711Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.0836010Z ##[endgroup]
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.1981614Z Downloading single artifact
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.2094363Z (node:2268) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.2095301Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.5089735Z ##[error]Unable to download artifact(s): Artifact not found for name: site-wrightsite
+phase-2 / wrightsite · deploy	log	        Please ensure that your artifact is not expired and the artifact was uploaded using a compatible version of toolkit/upload-artifact.
+phase-2 / wrightsite · deploy	log	        For more information, visit the GitHub Artifacts FAQ: https://github.com/actions/toolkit/blob/main/packages/artifact/docs/faq.md
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.5281175Z Post job cleanup.
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.5931661Z [command]/usr/bin/git version
+phase-2 / wrightsite · deploy	log	2026-12-17T18:38:35.5966149Z git version 2.56.1

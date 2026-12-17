@@ -1,0 +1,20 @@
+export-check: compile/desktop-rust PASS 
+export-check: compile/android-rust PASS 
+export-check: compile/ios-rust SKIPPED rustup target add aarch64-apple-ios (for this project's toolchain)
+export-check: compile/ios-sim-rust SKIPPED rustup target add aarch64-apple-ios-sim (for this project's toolchain)
+export-check: compile/windows-rust PASS 
+export-check: compile/web-rust SKIPPED rustup target add wasm32-unknown-unknown (for this project's toolchain)
+export-check: compile/desktop-say PASS 
+export-check: compile/android-say PASS 
+export-check: compile/ios-say SKIPPED rustup target add aarch64-apple-ios (for this project's toolchain)
+export-check: compile/ios-sim-say SKIPPED rustup target add aarch64-apple-ios-sim (for this project's toolchain)
+export-check: compile/windows-say PASS 
+export-check: compile/web-say SKIPPED rustup target add wasm32-unknown-unknown (for this project's toolchain)
+export-check: export/desktop PASS /home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/exportcheck-rust (11213160 bytes)
+export-check: export/mac-app REFUSED a .app holds a macOS binary, and only Apple's toolchain produces one — this is Apple's rule rather than a gap somebody could install
+export-check: export/deb FAIL step 'Package .deb' (dpkg-deb --build --root-owner-group /home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/deb/exportcheck_rust /home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/exportcheck-rust.deb): exit exit status: 2; last lines: dpkg-deb: error: parsing file '/home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/deb/exportcheck_rust/DEBIAN/control' near line 0: |  field name '#' must be followed by colon
+export-check: export/windows PASS /home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/exportcheck-rust.exe (8416768 bytes)
+export-check: export/web REFUSED wasm32-unknown-unknown is missing — install it with: `rustup target add wasm32-unknown-unknown`
+export-check: export/android PASS /home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/exportcheck-rust.apk (3151089 bytes)
+export-check: export/ios-sim REFUSED Apple's toolchain runs only on macOS, so no iOS build is possible on this machine
+export-check: export/ios-ipa REFUSED Apple's toolchain runs only on macOS, so no iOS build is possible on this machine

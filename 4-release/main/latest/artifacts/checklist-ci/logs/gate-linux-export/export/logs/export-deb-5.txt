@@ -1,0 +1,2 @@
+dpkg-deb: error: parsing file '/home/runner/work/_temp/vieww-export-check-20261217T133911Z/exportcheck-rust/target/export/deb/exportcheck_rust/DEBIAN/control' near line 0:
+ field name '#' must be followed by colon
