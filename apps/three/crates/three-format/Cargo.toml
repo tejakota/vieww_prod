@@ -1,8 +1,13 @@
 [package]
 name = "three-format"
+description = "The .3 v2 file: a 3D post's model, atlas, front loop and provenance"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+three-core.workspace = true
+jpeg-encoder.workspace = true
+zune-jpeg.workspace = true
+zstd.workspace = true

@@ -1,8 +1,19 @@
 [package]
 name = "three-cli"
+description = "The 3 command line: simulate a capture, inspect and render .3 posts"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[[bin]]
+name = "three"
+path = "src/main.rs"
+
 [dependencies]
+three-core.workspace = true
+three-sim.workspace = true
+three-recon.workspace = true
+three-capture.workspace = true
+three-format.workspace = true
+three-viewer.workspace = true

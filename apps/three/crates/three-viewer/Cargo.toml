@@ -1,8 +1,10 @@
 [package]
 name = "three-viewer"
+description = "Looking at a 3 post: Blender-style orbit and a renderer with the front loop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+three-core.workspace = true

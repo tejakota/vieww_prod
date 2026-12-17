@@ -12,15 +12,16 @@ members = [
     "crates/three-cli",
 ]
 
-# Everything that builds without a window: `cargo test` checks the capture,
-# reconstruction, format and social layers alone. The viewer and the app
-# draw with Vieww and are selected by name or with `--workspace`.
+# Everything that builds without a window: `cargo test` checks capture,
+# reconstruction, format, viewer and social layers alone. The app draws
+# with Vieww and is selected by name or with `--workspace`.
 default-members = [
     "crates/three-core",
     "crates/three-sim",
     "crates/three-recon",
     "crates/three-capture",
     "crates/three-format",
+    "crates/three-viewer",
     "crates/three-social",
     "crates/three-cli",
 ]
