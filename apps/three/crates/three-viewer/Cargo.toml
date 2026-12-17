@@ -1,0 +1,8 @@
+[package]
+name = "three-viewer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]

@@ -2,38 +2,26 @@
 resolver = "2"
 members = [
     "crates/three-core",
-    "crates/three-format",
+    "crates/three-sim",
+    "crates/three-recon",
     "crates/three-capture",
-    "crates/three-runtime",
-    "crates/three-vieww",
+    "crates/three-format",
+    "crates/three-viewer",
     "crates/three-social",
     "crates/three-app",
     "crates/three-cli",
-    "examples/vieww-integration",
-    "examples/social-app",
 ]
 
-# Everything except the Vieww reference viewer.
-#
-# The `.3` stack is deliberately buildable with no UI framework present: put
-# this checkout anywhere and `cargo test` / `cargo build` work. The viewer is
-# the one member that reaches across to a Vieww checkout, so it is excluded
-# from the *default* selection rather than from the workspace:
-#
-# * `cargo test` / `cargo build`              — the foundation, no Vieww needed.
-# * `cargo test --workspace`                  — everything, viewer included.
-# * `cargo run -p vieww-integration`          — the viewer, selected by name.
-#
-# Selecting it by name works whether or not it is a default member, so the
-# only thing `default-members` changes is what a bare `cargo test` builds.
+# Everything that builds without a window: `cargo test` checks the capture,
+# reconstruction, format and social layers alone. The viewer and the app
+# draw with Vieww and are selected by name or with `--workspace`.
 default-members = [
     "crates/three-core",
-    "crates/three-format",
+    "crates/three-sim",
+    "crates/three-recon",
     "crates/three-capture",
-    "crates/three-runtime",
-    "crates/three-vieww",
+    "crates/three-format",
     "crates/three-social",
-    "crates/three-app",
     "crates/three-cli",
 ]
 
@@ -45,37 +33,26 @@ rust-version = "1.89"
 
 [workspace.dependencies]
 three-core = { path = "crates/three-core", version = "0.1.0" }
-three-format = { path = "crates/three-format", version = "0.1.0" }
+three-sim = { path = "crates/three-sim", version = "0.1.0" }
+three-recon = { path = "crates/three-recon", version = "0.1.0" }
 three-capture = { path = "crates/three-capture", version = "0.1.0" }
-three-reconstruction = { path = "crates/three-reconstruction", version = "0.1.0" }
-three-runtime = { path = "crates/three-runtime", version = "0.1.0" }
-three-vieww = { path = "crates/three-vieww", version = "0.1.0" }
+three-format = { path = "crates/three-format", version = "0.1.0" }
+three-viewer = { path = "crates/three-viewer", version = "0.1.0" }
 three-social = { path = "crates/three-social", version = "0.1.0" }
-three-app = { path = "crates/three-app", version = "0.1.0" }
 
-# The Vieww framework, by path — used only by Vieww application members.
-#
-# The paths point at the in-repo framework checkout — the migrated vieww
-# (vello is gone; vieww_paint::native is the one renderer, presented through
-# vieww-hal's Vulkan swapchain — see vieww_base/docs/RENDERER-MIGRATION.md):
-#
-#     repo/
-#       vieww_base/       <- the framework
-#       apps/three/       <- this workspace
-#
-# `cargo` resolves workspace-relative paths from *this* file, so moving or
-# renaming the Vieww checkout means editing these three lines, nowhere else.
-# Vieww applications are non-default members so a missing checkout breaks
-# nothing else: see `default-members` above and `docs/VIEWW-INTEGRATION.md`.
-#
-# Toolchain note: Vieww's own `rust-toolchain.toml` pins an exact rustc and its
-# dependency tree (cosmic-text, image, ...) requires 1.89+. This workspace's
-# foundation builds on 1.89; building the viewer needs a toolchain new enough
-# for Vieww's tree — `rust-toolchain.toml` at this root pins the one this
-# integration was developed against.
+# The Vieww framework, by path (the in-repo checkout). `vieww-mesh` is
+# std-only geometry (decimation, UV atlases, BVH) that reconstruction
+# reuses; the rest draws the viewer and the app.
 vieww = { path = "../../vieww_base/crates/vieww" }
+vieww-3d = { path = "../../vieww_base/crates/vieww-3d" }
+vieww-mesh = { path = "../../vieww_base/crates/vieww-mesh" }
+vieww-foundation = { path = "../../vieww_base/crates/vieww-foundation" }
 vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
 vieww-test-harness = { path = "../../vieww_base/crates/vieww-test-harness" }
+
+jpeg-encoder = "0.6"
+zune-jpeg = "0.5"
+zstd = "0.13"
 
 # The viewer's per-frame cost is dominated by Vieww's rasterizer and this
 # workspace's projection math, so a debug build inherits the same
@@ -98,7 +75,11 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.vieww-hal]
 opt-level = 2
-[profile.dev.package.three-vieww]
+[profile.dev.package.three-recon]
+opt-level = 3
+[profile.dev.package.three-sim]
+opt-level = 3
+[profile.dev.package.three-viewer]
 opt-level = 3
 
 # >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>

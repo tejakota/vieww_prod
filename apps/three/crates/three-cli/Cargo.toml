@@ -5,12 +5,4 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-[[bin]]
-name = "three"
-path = "src/main.rs"
-
 [dependencies]
-three-core.workspace = true
-three-format.workspace = true
-three-vieww.workspace = true
-three-runtime.workspace = true

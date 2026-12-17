@@ -1,8 +1,9 @@
 [package]
 name = "three-core"
+description = "Shared types for the 3 app: math, cameras, frames, 3D models"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-description = "Core data model and invariants for the .3 temporal 3D format"
+[dependencies]

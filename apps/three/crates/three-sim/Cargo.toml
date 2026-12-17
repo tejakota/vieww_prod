@@ -1,0 +1,10 @@
+[package]
+name = "three-sim"
+description = "A simulated phone filming a synthetic test subject, for testing 3 without a device"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+three-core.workspace = true

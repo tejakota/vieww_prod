@@ -5,4 +5,4 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-description = "Framework-independent social-domain models for the 3 application"
+[dependencies]

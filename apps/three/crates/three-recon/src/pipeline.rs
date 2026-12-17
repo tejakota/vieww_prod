@@ -1,0 +1,559 @@
+//! The reconstruction pipeline, streaming.
+//!
+//! **While capturing** (`push`, every frame): the first capture frame
+//! anchors the subject and finds the floor; every frame after is tracked
+//! against a coarse (1 cm) model with ICP and fused into it. The phone keeps
+//! only what the finish needs: depth for the fine fusion and the sharpest
+//! photo for each viewing direction.
+//!
+//! **When the person taps done** (`finish`): fuse again at 5 mm with the
+//! refined poses, mesh it closed, clean, smooth, simplify, unwrap and paint
+//! it, place the front loop, and frame a home view.
+//!
+//! Model space at the end: metres, +y up, the subject's vertical axis at
+//! x = z = 0, the model's lowest point at y = 0, and the capture's first
+//! view looking from +z — so "yaw 0" is always the front.
+
+use std::f32::consts::{PI, TAU};
+
+use three_core::{
+    CaptureMode, DepthMap, FrontLoop, HomeView, Intrinsics, Mat3, Moment, Pose, Provenance, RgbImage, RgbdFrame, Vec3,
+};
+
+use crate::icp;
+use crate::mesh::{decimate, largest_component, surface_nets, taubin, RawMesh};
+use crate::raster;
+use crate::texture::{bake, TexView, TextureOptions};
+use crate::volume::Volume;
+
+#[derive(Debug, Clone, Copy)]
+pub struct ReconOptions {
+    pub mode: CaptureMode,
+    /// Voxel of the tracking model, metres.
+    pub track_voxel: f32,
+    /// Voxel of the final model, metres.
+    pub fuse_voxel: f32,
+    /// Radius of the vertical cylinder around the subject that is modelled.
+    pub radius: f32,
+    /// How far above the first view's aim point the model may reach.
+    pub above: f32,
+    /// Keep every n-th tracked frame's depth for the final fusion.
+    pub fuse_every: usize,
+    /// Triangle budget of the final mesh.
+    pub triangles: usize,
+    pub atlas_size: u32,
+    /// Azimuth bins (around the subject) for keeping texture photos; two
+    /// elevation bands are kept per bin.
+    pub view_bins: usize,
+}
+
+impl ReconOptions {
+    pub fn new(mode: CaptureMode) -> ReconOptions {
+        ReconOptions {
+            mode,
+            track_voxel: 0.01,
+            fuse_voxel: 0.005,
+            radius: 0.62,
+            above: 0.85,
+            fuse_every: 2,
+            triangles: 60_000,
+            atlas_size: 4096,
+            view_bins: 36,
+        }
+    }
+}
+
+/// What the capture engine tells reconstruction about a frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    /// Part of the front motion clip (the subject may be moving).
+    Loop,
+    /// Part of the 3D capture (the subject holds still).
+    Capture,
+}
+
+/// Per-frame result, for live guidance ("slow down", "lost you").
+#[derive(Debug, Clone, Copy)]
+pub struct FrameReport {
+    pub tracked: bool,
+    pub rmse: f32,
+    pub inliers: usize,
+    /// Camera-to-model after tracking.
+    pub pose: Pose,
+    /// Where the camera is around the subject: azimuth (0 = the front,
+    /// increasing counter-clockwise seen from above) and elevation, radians.
+    pub azimuth: f32,
+    pub elevation: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReconError {
+    /// The first capture frame did not show a subject in the middle.
+    NoSubject,
+    NotEnoughFrames(usize),
+    /// Too many frames could not be tracked.
+    TrackingLost { tracked: usize, total: usize },
+    /// The model came out empty.
+    EmptyModel,
+}
+
+impl std::fmt::Display for ReconError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ReconError::NoSubject => write!(f, "no subject in the middle of the first frame"),
+            ReconError::NotEnoughFrames(n) => write!(f, "only {n} frames were captured"),
+            ReconError::TrackingLost { tracked, total } => {
+                write!(f, "tracking was lost: only {tracked} of {total} frames could be placed")
+            }
+            ReconError::EmptyModel => write!(f, "nothing was reconstructed"),
+        }
+    }
+}
+
+impl std::error::Error for ReconError {}
+
+/// Stages `finish` reports progress for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    Fusing,
+    Meshing,
+    Texturing,
+    Finishing,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Setup {
+    anchor: Vec3,
+    floor_y: f32,
+    top_y: f32,
+}
+
+impl Setup {
+    fn keep(&self, radius: f32) -> impl Fn(Vec3) -> bool + Sync + Copy {
+        let (a, f, t) = (self.anchor, self.floor_y, self.top_y);
+        move |p: Vec3| {
+            let dx = p.x - a.x;
+            let dz = p.z - a.z;
+            dx * dx + dz * dz < radius * radius && p.y > f && p.y < t
+        }
+    }
+}
+
+struct Keep {
+    depth: DepthMap,
+    k: Intrinsics,
+    pose: Pose,
+}
+
+pub struct Reconstructor {
+    pub opts: ReconOptions,
+    setup: Option<Setup>,
+    track: Option<Volume>,
+    /// Subject-to-world for the last two tracked frames (turn-in-place
+    /// predicts the next by constant angular velocity).
+    s_prev: Pose,
+    s_prev2: Pose,
+    first_world: Option<Pose>,
+    fuse: Vec<Keep>,
+    views: Vec<Option<TexView>>,
+    loop_frames: Vec<RgbdFrame>,
+    tracked: usize,
+    total: usize,
+    source: Option<three_core::DepthSource>,
+}
+
+impl Reconstructor {
+    pub fn new(opts: ReconOptions) -> Reconstructor {
+        Reconstructor {
+            opts,
+            setup: None,
+            track: None,
+            s_prev: Pose::IDENTITY,
+            s_prev2: Pose::IDENTITY,
+            first_world: None,
+            fuse: Vec::new(),
+            views: vec![None; opts.view_bins * 2],
+            loop_frames: Vec::new(),
+            tracked: 0,
+            total: 0,
+            source: None,
+        }
+    }
+
+    pub fn tracked_frames(&self) -> usize {
+        self.tracked
+    }
+
+    /// Fraction of azimuth bins with at least one kept photo.
+    pub fn coverage(&self) -> f32 {
+        let b = self.opts.view_bins;
+        let covered = (0..b).filter(|i| self.views[*i].is_some() || self.views[b + *i].is_some()).count();
+        covered as f32 / b as f32
+    }
+
+    /// Where a camera (camera-to-model) sits around the subject.
+    fn az_el(&self, pose: &Pose) -> (f32, f32) {
+        let Some(s) = self.setup else { return (0.0, 0.0) };
+        let d = pose.position() - s.anchor;
+        let az = d.x.atan2(d.z).rem_euclid(TAU);
+        let el = d.y.atan2((d.x * d.x + d.z * d.z).sqrt());
+        (az, el)
+    }
+
+    pub fn push(&mut self, frame: RgbdFrame, role: Role) -> Option<FrameReport> {
+        self.source.get_or_insert(frame.source);
+        if role == Role::Loop {
+            self.loop_frames.push(frame);
+            return None;
+        }
+        self.total += 1;
+        if self.setup.is_none() {
+            let setup = find_setup(&frame, &self.opts)?;
+            self.setup = Some(setup);
+            let r = self.opts.radius;
+            let lo = Vec3::new(setup.anchor.x - r, setup.floor_y, setup.anchor.z - r);
+            let hi = Vec3::new(setup.anchor.x + r, setup.top_y, setup.anchor.z + r);
+            let mut vol = Volume::new(lo, hi, self.opts.track_voxel, self.opts.track_voxel * 3.0);
+            vol.mark_outside(&setup.keep(self.opts.radius));
+            self.track = Some(vol);
+            self.first_world = Some(frame.pose);
+        }
+        let setup = self.setup.expect("set above");
+        let keep = setup.keep(self.opts.radius);
+        // Predict the subject's pose (model-to-world), then the camera
+        // relative to the subject.
+        let s_pred = match self.opts.mode {
+            CaptureMode::WalkAround => self.s_prev,
+            CaptureMode::TurnInPlace => self.s_prev.compose(&self.s_prev2.inverse().compose(&self.s_prev)),
+        };
+        let t_pred = s_pred.inverse().compose(&frame.pose);
+        let (pose, ok, rmse, inliers) = if self.tracked == 0 {
+            (t_pred, true, 0.0, 0)
+        } else {
+            let vol = self.track.as_ref().expect("made with setup");
+            let map = vol.raycast(&t_pred, &frame.depth_k, 1);
+            let r = icp::align(&frame.depth, &frame.depth_k, &map, &t_pred, &t_pred, &keep);
+            (r.pose, r.ok, r.rmse, r.inliers)
+        };
+        let (azimuth, elevation) = self.az_el(&pose);
+        if ok {
+            let vol = self.track.as_mut().expect("made with setup");
+            vol.integrate(&frame.depth, &frame.depth_k, &pose, &keep);
+            let s_new = frame.pose.compose(&pose.inverse());
+            self.s_prev2 = self.s_prev;
+            self.s_prev = s_new;
+            if self.tracked % self.opts.fuse_every == 0 {
+                self.fuse.push(Keep {
+                    depth: frame.depth.clone(),
+                    k: frame.depth_k,
+                    pose,
+                });
+            }
+            self.tracked += 1;
+            // Keep the sharpest photo per viewing direction.
+            let b = self.opts.view_bins;
+            let bin = ((azimuth / TAU * b as f32) as usize).min(b - 1) + if elevation > 0.3 { b } else { 0 };
+            let sharp = frame.color.sharpness();
+            let better = self.views[bin].as_ref().is_none_or(|v| sharp > v.sharpness);
+            if better {
+                self.views[bin] = Some(TexView {
+                    color: frame.color,
+                    k: frame.color_k,
+                    pose,
+                    sharpness: sharp,
+                });
+            }
+        } else {
+            // Not tracked: hold the prediction so the next frame starts
+            // from a sensible place.
+            self.s_prev2 = self.s_prev;
+            self.s_prev = s_pred;
+        }
+        Some(FrameReport {
+            tracked: ok,
+            rmse,
+            inliers,
+            pose,
+            azimuth,
+            elevation,
+        })
+    }
+
+    /// Build the model. `progress(stage, 0..1)` is called along the way.
+    pub fn finish(self, progress: &mut dyn FnMut(Stage, f32)) -> Result<Reconstruction, ReconError> {
+        let setup = self.setup.ok_or(ReconError::NoSubject)?;
+        if self.tracked < 8 {
+            return Err(ReconError::NotEnoughFrames(self.tracked));
+        }
+        if (self.tracked as f32) < 0.6 * self.total as f32 {
+            return Err(ReconError::TrackingLost {
+                tracked: self.tracked,
+                total: self.total,
+            });
+        }
+        let opts = self.opts;
+        let keep = setup.keep(opts.radius);
+        progress(Stage::Fusing, 0.0);
+
+        // Tight box: where the coarse model actually is, plus a margin.
+        let coarse = largest_component(&surface_nets(self.track.as_ref().expect("tracked ⇒ volume")));
+        if coarse.positions.is_empty() {
+            return Err(ReconError::EmptyModel);
+        }
+        let (clo, chi) = coarse.bounds();
+        let m = Vec3::splat(0.03);
+        let lo = (clo - m).max(Vec3::new(setup.anchor.x - opts.radius, setup.floor_y, setup.anchor.z - opts.radius));
+        let hi = (chi + m).min(Vec3::new(setup.anchor.x + opts.radius, setup.top_y, setup.anchor.z + opts.radius));
+        let mut fine = Volume::new(lo, hi, opts.fuse_voxel, opts.fuse_voxel * 3.5);
+        fine.mark_outside(&keep);
+        let n = self.fuse.len();
+        for (i, kf) in self.fuse.iter().enumerate() {
+            fine.integrate(&kf.depth, &kf.k, &kf.pose, &keep);
+            progress(Stage::Fusing, (i + 1) as f32 / n as f32);
+        }
+
+        progress(Stage::Meshing, 0.0);
+        fine.resolve_unknown();
+        let mut mesh = largest_component(&surface_nets(&fine));
+        if mesh.triangle_count() < 100 {
+            return Err(ReconError::EmptyModel);
+        }
+        progress(Stage::Meshing, 0.4);
+        taubin(&mut mesh, 2);
+        // No more triangles than the atlas can paint at ~10 texels a cell.
+        let budget = opts.triangles.min(crate::texture::max_triangles(opts.atlas_size));
+        let mut mesh = decimate(&mesh, budget);
+        progress(Stage::Meshing, 1.0);
+
+        // Normalise: axis to x = z = 0, floor of the model to y = 0, and the
+        // first capture view at +z.
+        let first = self.fuse.first().map(|k| k.pose).unwrap_or(Pose::IDENTITY);
+        let fp = first.position() - setup.anchor;
+        let yaw = fp.x.atan2(fp.z);
+        let (mlo, _) = mesh.bounds();
+        let rot = Mat3::rot_y(-yaw);
+        let norm = Pose::new(rot, Vec3::ZERO).compose(&Pose::new(
+            Mat3::IDENTITY,
+            -Vec3::new(setup.anchor.x, mlo.y, setup.anchor.z),
+        ));
+        for p in &mut mesh.positions {
+            *p = norm.apply(*p);
+        }
+        mesh.compute_normals();
+
+        progress(Stage::Texturing, 0.0);
+        let views: Vec<TexView> = self
+            .views
+            .into_iter()
+            .flatten()
+            .map(|mut v| {
+                v.pose = norm.compose(&v.pose);
+                v
+            })
+            .collect();
+        let coverage = {
+            let b = opts.view_bins;
+            let mut seen = vec![false; b];
+            for v in &views {
+                let p = v.pose.position();
+                let az = p.x.atan2(p.z).rem_euclid(TAU);
+                seen[((az / TAU * b as f32) as usize).min(b - 1)] = true;
+            }
+            seen.iter().filter(|s| **s).count() as f32 / b as f32
+        };
+        let textured = bake(
+            &mesh,
+            &views,
+            &TextureOptions {
+                atlas_size: opts.atlas_size,
+                ..Default::default()
+            },
+        );
+        progress(Stage::Texturing, 1.0);
+
+        progress(Stage::Finishing, 0.0);
+        let positions: Vec<Vec3> = textured.positions.iter().map(|p| Vec3::from_array(*p)).collect();
+        let front_loop = place_loop(&self.loop_frames, &fine, &keep, norm, self.first_world, &positions, &textured.indices);
+        let (blo, bhi) = textured.bounds();
+        let center = (blo + bhi) * 0.5;
+        let size = (bhi - blo).length();
+        let home = HomeView {
+            target: center,
+            distance: size * 1.15,
+            yaw: 0.0,
+            pitch: -0.12,
+        };
+        let poster_k = Intrinsics::from_hfov(360, 480, 0.82);
+        let poster = raster::render(&textured, &home_pose(&home), &poster_k, [18, 18, 22]);
+        progress(Stage::Finishing, 1.0);
+        let moment = Moment {
+            mesh: textured,
+            front_loop,
+            provenance: Provenance {
+                mode: opts.mode,
+                depth_source: self.source.unwrap_or(three_core::DepthSource::Synthetic),
+                frames_fused: n as u32,
+                coverage,
+                voxel_size: opts.fuse_voxel,
+            },
+            home,
+            poster,
+        };
+        Ok(Reconstruction {
+            moment,
+            model_from_capture: norm,
+        })
+    }
+}
+
+/// What [`Reconstructor::finish`] returns.
+#[derive(Debug, Clone)]
+pub struct Reconstruction {
+    pub moment: Moment,
+    /// Maps the capture's model frame (the device world at the first
+    /// capture frame, with the subject held still) to the published model
+    /// space. Tools use it to compare against ground truth.
+    pub model_from_capture: Pose,
+}
+
+/// The camera (camera-to-model) a [`HomeView`] describes.
+pub fn home_pose(h: &HomeView) -> Pose {
+    orbit_pose(h.target, h.distance, h.yaw, h.pitch)
+}
+
+/// A camera orbiting `target`: yaw 0 looks from +z, positive pitch looks
+/// down from above.
+pub fn orbit_pose(target: Vec3, distance: f32, yaw: f32, pitch: f32) -> Pose {
+    let p = pitch.clamp(-PI * 0.49, PI * 0.49);
+    let eye = target + Vec3::new(yaw.sin() * p.cos(), -p.sin(), yaw.cos() * p.cos()) * distance;
+    Pose::look_at(eye, target, Vec3::Y)
+}
+
+/// Find the subject and the floor in the first capture frame.
+fn find_setup(frame: &RgbdFrame, opts: &ReconOptions) -> Option<Setup> {
+    let d = &frame.depth;
+    let k = &frame.depth_k;
+    // The aim point: median depth of the central fifth of the picture.
+    let mut centre = Vec::new();
+    let (w, h) = (d.width, d.height);
+    for y in h * 2 / 5..h * 3 / 5 {
+        for x in w * 2 / 5..w * 3 / 5 {
+            let z = d.at(x, y);
+            if z > 0.15 && z < 3.5 && d.conf(x, y) == 2 {
+                centre.push(z);
+            }
+        }
+    }
+    if centre.len() < 20 {
+        return None;
+    }
+    centre.sort_by(f32::total_cmp);
+    let z = centre[centre.len() / 2];
+    let aim = frame.pose.apply(k.unproject(w as f32 * 0.5, h as f32 * 0.5, z));
+    // The subject's vertical axis sits a little behind the visible front.
+    let back = frame.pose.forward();
+    let back = Vec3::new(back.x, 0.0, back.z).normalized() * 0.08;
+    let anchor = aim + back;
+    // Floor: the most common height of upward-facing points well below the
+    // aim point, from a histogram at 1 cm.
+    let mut hist = std::collections::HashMap::<i32, usize>::new();
+    for y in (1..h - 1).step_by(2) {
+        for x in (1..w - 1).step_by(2) {
+            let (z0, zx, zy) = (d.at(x, y), d.at(x + 1, y), d.at(x, y + 1));
+            if z0 <= 0.0 || zx <= 0.0 || zy <= 0.0 {
+                continue;
+            }
+            let p = frame.pose.apply(k.unproject(x as f32 + 0.5, y as f32 + 0.5, z0));
+            let px = frame.pose.apply(k.unproject(x as f32 + 1.5, y as f32 + 0.5, zx));
+            let py = frame.pose.apply(k.unproject(x as f32 + 0.5, y as f32 + 1.5, zy));
+            let n = (px - p).cross(py - p).normalized();
+            if n.y.abs() > 0.92 && p.y < anchor.y - 0.3 {
+                *hist.entry((p.y * 100.0).round() as i32).or_default() += 1;
+            }
+        }
+    }
+    let floor_y = match hist.iter().max_by_key(|(_, c)| **c) {
+        Some((&bin, &count)) if count >= 60 => bin as f32 / 100.0 + 0.025,
+        _ => anchor.y - 1.3,
+    };
+    Some(Setup {
+        anchor,
+        floor_y,
+        top_y: anchor.y + opts.above,
+    })
+}
+
+/// Place the front loop: find where its camera was relative to the model
+/// (ICP against the fine model, from the device's pose), keep its frames,
+/// and record the model's depth from there for the viewer's visibility test.
+fn place_loop(
+    frames: &[RgbdFrame],
+    fine: &Volume,
+    keep: &(dyn Fn(Vec3) -> bool + Sync),
+    norm: Pose,
+    first_world: Option<Pose>,
+    positions: &[Vec3],
+    indices: &[u32],
+) -> Option<FrontLoop> {
+    if frames.len() < 4 {
+        return None;
+    }
+    let _ = first_world;
+    // The model frame is the world frame of the first capture frame
+    // (subject pose = identity then), so the device pose is the guess.
+    let mid = &frames[frames.len() / 2];
+    let guess = mid.pose;
+    let map = fine.raycast(&guess, &mid.depth_k, 1);
+    let r = icp::align(&mid.depth, &mid.depth_k, &map, &guess, &guess, keep);
+    let pose = norm.compose(if r.ok { &r.pose } else { &guess });
+    let k = mid.color_k;
+    let dw = mid.depth_k.width;
+    let dh = mid.depth_k.height;
+    let zb = raster::depth_buffer(positions, indices, &pose, &k.scaled(dw, dh), dw, dh);
+    let mut depth = DepthMap::new(dw, dh);
+    for y in 0..dh {
+        for x in 0..dw {
+            let z = zb.at(x, y);
+            if z.is_finite() {
+                depth.set(x, y, z, 2);
+            }
+        }
+    }
+    let dur = (frames.last().map(|f| f.t).unwrap_or(0.0) - frames[0].t) as f32;
+    let fps = if dur > 0.0 { (frames.len() - 1) as f32 / dur } else { 15.0 };
+    Some(FrontLoop {
+        pose,
+        // The intrinsics of the stored frames (2× the depth map's size).
+        k: k.scaled(dw * 2, dh * 2),
+        fps,
+        frames: frames.iter().map(|f| fit_to(&f.color, dw, dh)).collect(),
+        depth,
+    })
+}
+
+/// The loop is stored at the depth map's aspect; colour frames are scaled to
+/// twice its size (enough for a face, small enough to post).
+fn fit_to(img: &RgbImage, dw: u32, dh: u32) -> RgbImage {
+    let (w, h) = (dw * 2, dh * 2);
+    if img.width == w && img.height == h {
+        return img.clone();
+    }
+    let mut out = RgbImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let c = img.sample(
+                (x as f32 + 0.5) * img.width as f32 / w as f32,
+                (y as f32 + 0.5) * img.height as f32 / h as f32,
+            );
+            let f = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+            out.set(x, y, [f(c.x), f(c.y), f(c.z)]);
+        }
+    }
+    out
+}
+
+/// Raw mesh helper for tests and tools: the fused, cleaned shape without
+/// texture.
+pub fn shape_only(vol: &Volume) -> RawMesh {
+    largest_component(&surface_nets(vol))
+}
