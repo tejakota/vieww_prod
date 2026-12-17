@@ -35,8 +35,8 @@ use std::collections::HashMap;
 use std::io::Cursor;
 
 use three_core::{
-    CaptureMode, DepthMap, DepthSource, FrontLoop, HomeView, Intrinsics, Mat3, Moment, Pose, Provenance, RgbImage,
-    TexturedMesh, Vec3,
+    CaptureMode, DepthMap, DepthSource, FrontLoop, HomeView, Intrinsics, Mat3, Moment, Pose,
+    Provenance, RgbImage, TexturedMesh, Vec3,
 };
 
 pub const MAGIC: [u8; 4] = *b"3D3\x02";
@@ -62,10 +62,14 @@ impl std::fmt::Display for FormatError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             FormatError::NotAThreeFile => write!(f, "not a .3 file"),
-            FormatError::UnsupportedVersion(v) => write!(f, ".3 version {v} is not supported (this reads 2)"),
+            FormatError::UnsupportedVersion(v) => {
+                write!(f, ".3 version {v} is not supported (this reads 2)")
+            }
             FormatError::Truncated => write!(f, "the file ends early"),
             FormatError::Corrupt(what) => write!(f, "damaged file: {what}"),
-            FormatError::BadChecksum(tag) => write!(f, "damaged file: section {tag} fails its checksum"),
+            FormatError::BadChecksum(tag) => {
+                write!(f, "damaged file: section {tag} fails its checksum")
+            }
             FormatError::MissingSection(tag) => write!(f, "damaged file: no {tag} section"),
             FormatError::Codec(e) => write!(f, "{e}"),
         }
@@ -83,7 +87,11 @@ fn crc32(data: &[u8]) -> u32 {
         for (i, v) in t.iter_mut().enumerate() {
             let mut c = i as u32;
             for _ in 0..8 {
-                c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+                c = if c & 1 != 0 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
             }
             *v = c;
         }
@@ -160,7 +168,8 @@ impl<'a> R<'a> {
 }
 
 fn zstd_encode(raw: &[u8]) -> Result<Vec<u8>, FormatError> {
-    zstd::stream::encode_all(Cursor::new(raw), ZSTD_LEVEL).map_err(|e| FormatError::Codec(format!("zstd encode: {e}")))
+    zstd::stream::encode_all(Cursor::new(raw), ZSTD_LEVEL)
+        .map_err(|e| FormatError::Codec(format!("zstd encode: {e}")))
 }
 
 fn zstd_decode(b: &[u8]) -> Result<Vec<u8>, FormatError> {
@@ -170,7 +179,8 @@ fn zstd_decode(b: &[u8]) -> Result<Vec<u8>, FormatError> {
 fn jpeg_encode(img: &RgbImage, quality: u8) -> Result<Vec<u8>, FormatError> {
     let mut out = Vec::new();
     let w = u16::try_from(img.width).map_err(|_| FormatError::Corrupt("image wider than 65535"))?;
-    let h = u16::try_from(img.height).map_err(|_| FormatError::Corrupt("image taller than 65535"))?;
+    let h =
+        u16::try_from(img.height).map_err(|_| FormatError::Corrupt("image taller than 65535"))?;
     jpeg_encoder::Encoder::new(&mut out, quality)
         .encode(&img.data, w, h, jpeg_encoder::ColorType::Rgb)
         .map_err(|e| FormatError::Codec(format!("jpeg encode: {e}")))?;
@@ -181,11 +191,17 @@ fn jpeg_decode(b: &[u8], width: u32, height: u32) -> Result<RgbImage, FormatErro
     let options = zune_jpeg::zune_core::options::DecoderOptions::default()
         .jpeg_set_out_colorspace(zune_jpeg::zune_core::colorspace::ColorSpace::RGB);
     let mut d = zune_jpeg::JpegDecoder::new_with_options(Cursor::new(b), options);
-    let data = d.decode().map_err(|e| FormatError::Codec(format!("jpeg decode: {e}")))?;
+    let data = d
+        .decode()
+        .map_err(|e| FormatError::Codec(format!("jpeg decode: {e}")))?;
     if data.len() != (width * height * 3) as usize {
         return Err(FormatError::Corrupt("an image decodes to the wrong size"));
     }
-    Ok(RgbImage { width, height, data })
+    Ok(RgbImage {
+        width,
+        height,
+        data,
+    })
 }
 
 fn image(w: &mut W, img: &RgbImage, q: u8) -> Result<(), FormatError> {
@@ -246,7 +262,12 @@ fn read_intrinsics(r: &mut R) -> Result<Intrinsics, FormatError> {
         width: r.u32()?,
         height: r.u32()?,
     };
-    if !(k.fx > 0.0 && k.fy > 0.0) || k.width == 0 || k.height == 0 || k.width > 16384 || k.height > 16384 {
+    if !(k.fx > 0.0 && k.fy > 0.0)
+        || k.width == 0
+        || k.height == 0
+        || k.width > 16384
+        || k.height > 16384
+    {
         return Err(FormatError::Corrupt("camera intrinsics out of range"));
     }
     Ok(k)
@@ -298,13 +319,16 @@ fn meta_body(m: &Moment) -> Vec<u8> {
     let p = &m.provenance;
     let h = &m.home;
     let lines = [
-        format!("format=3/2"),
+        "format=3/2".to_string(),
         format!("mode={}", p.mode.tag()),
         format!("depth_source={}", p.depth_source.tag()),
         format!("frames_fused={}", p.frames_fused),
         format!("coverage={:.4}", p.coverage),
         format!("voxel_size={:.5}", p.voxel_size),
-        format!("home={:.5},{:.5},{:.5},{:.5},{:.5},{:.5}", h.target.x, h.target.y, h.target.z, h.distance, h.yaw, h.pitch),
+        format!(
+            "home={:.5},{:.5},{:.5},{:.5},{:.5},{:.5}",
+            h.target.x, h.target.y, h.target.z, h.distance, h.yaw, h.pitch
+        ),
     ];
     let mut s = lines.join("\n");
     s.push('\n');
@@ -333,7 +357,9 @@ fn loop_body(l: &FrontLoop) -> Result<Vec<u8>, FormatError> {
 
 /// Serialise a moment to `.3` v2 bytes.
 pub fn encode(m: &Moment) -> Result<Vec<u8>, FormatError> {
-    m.mesh.validate().map_err(|_| FormatError::Corrupt("the mesh is not valid"))?;
+    m.mesh
+        .validate()
+        .map_err(|_| FormatError::Corrupt("the mesh is not valid"))?;
     let mut sections: Vec<([u8; 4], Vec<u8>)> = vec![
         (*b"META", meta_body(m)),
         (*b"MESH", mesh_body(&m.mesh)?),
@@ -352,7 +378,8 @@ pub fn encode(m: &Moment) -> Result<Vec<u8>, FormatError> {
         sections.push((*b"LOOP", loop_body(l)?));
     }
     if let Some(e) = &m.surroundings {
-        e.validate().map_err(|_| FormatError::Corrupt("the surroundings mesh is not valid"))?;
+        e.validate()
+            .map_err(|_| FormatError::Corrupt("the surroundings mesh is not valid"))?;
         sections.push((*b"ENVM", mesh_body(e)?));
         let mut w = W(Vec::new());
         image(&mut w, &e.atlas, ATLAS_QUALITY)?;
@@ -375,15 +402,26 @@ pub fn encode(m: &Moment) -> Result<Vec<u8>, FormatError> {
 fn parse_meta(b: &[u8]) -> Result<(Provenance, HomeView), FormatError> {
     let s = std::str::from_utf8(b).map_err(|_| FormatError::Corrupt("META is not UTF-8"))?;
     let kv: HashMap<&str, &str> = s.lines().filter_map(|l| l.split_once('=')).collect();
-    let get = |k: &'static str| kv.get(k).copied().ok_or(FormatError::Corrupt("META lacks a field"));
-    let num = |k: &'static str| -> Result<f32, FormatError> {
-        get(k)?.parse::<f32>().map_err(|_| FormatError::Corrupt("META field is not a number"))
+    let get = |k: &'static str| {
+        kv.get(k)
+            .copied()
+            .ok_or(FormatError::Corrupt("META lacks a field"))
     };
-    let mode = CaptureMode::from_tag(get("mode")?).ok_or(FormatError::Corrupt("unknown capture mode"))?;
-    let depth_source = DepthSource::from_tag(get("depth_source")?).ok_or(FormatError::Corrupt("unknown depth source"))?;
+    let num = |k: &'static str| -> Result<f32, FormatError> {
+        get(k)?
+            .parse::<f32>()
+            .map_err(|_| FormatError::Corrupt("META field is not a number"))
+    };
+    let mode =
+        CaptureMode::from_tag(get("mode")?).ok_or(FormatError::Corrupt("unknown capture mode"))?;
+    let depth_source = DepthSource::from_tag(get("depth_source")?)
+        .ok_or(FormatError::Corrupt("unknown depth source"))?;
     let h: Vec<f32> = get("home")?
         .split(',')
-        .map(|v| v.parse::<f32>().map_err(|_| FormatError::Corrupt("home view")))
+        .map(|v| {
+            v.parse::<f32>()
+                .map_err(|_| FormatError::Corrupt("home view"))
+        })
         .collect::<Result<_, _>>()?;
     if h.len() != 6 || h.iter().any(|v| !v.is_finite()) || h[3] <= 0.0 {
         return Err(FormatError::Corrupt("home view"));
@@ -410,7 +448,7 @@ fn parse_mesh(b: &[u8], atlas: RgbImage) -> Result<TexturedMesh, FormatError> {
     let mut r = R::new(&raw);
     let nv = r.u32()? as usize;
     let nc = r.u32()? as usize;
-    if nc % 3 != 0 || nv > 50_000_000 || nc > 150_000_000 {
+    if !nc.is_multiple_of(3) || nv > 50_000_000 || nc > 150_000_000 {
         return Err(FormatError::Corrupt("mesh counts"));
     }
     let mut pos = Vec::with_capacity(nv);
@@ -444,7 +482,8 @@ fn parse_mesh(b: &[u8], atlas: RgbImage) -> Result<TexturedMesh, FormatError> {
     for &c in &corners {
         m.positions.push(pos[c]);
         m.normals.push(nrm[c]);
-        m.uvs.push([r.u16()? as f32 / 65535.0, r.u16()? as f32 / 65535.0]);
+        m.uvs
+            .push([r.u16()? as f32 / 65535.0, r.u16()? as f32 / 65535.0]);
     }
     if !r.done() {
         return Err(FormatError::Corrupt("trailing bytes in MESH"));
@@ -468,7 +507,9 @@ fn parse_loop(b: &[u8]) -> Result<FrontLoop, FormatError> {
     for _ in 0..n {
         let f = read_image(&mut r)?;
         if f.width != k.width || f.height != k.height {
-            return Err(FormatError::Corrupt("loop frame size differs from its camera"));
+            return Err(FormatError::Corrupt(
+                "loop frame size differs from its camera",
+            ));
         }
         frames.push(f);
     }
@@ -481,7 +522,7 @@ fn parse_loop(b: &[u8]) -> Result<FrontLoop, FormatError> {
         return Err(FormatError::Corrupt("loop depth decodes to the wrong size"));
     }
     let mut depth = DepthMap::new(dw, dh);
-    for (i, c) in raw.chunks_exact(2).enumerate() {
+    for (i, c) in raw.as_chunks::<2>().0.iter().enumerate() {
         let mm = u16::from_le_bytes([c[0], c[1]]);
         depth.depth[i] = mm as f32 / 1000.0;
         depth.confidence[i] = if mm > 0 { 2 } else { 0 };
@@ -519,20 +560,30 @@ pub fn decode(bytes: &[u8]) -> Result<Moment, FormatError> {
         let crc = r.u32()?;
         let body = r.take(usize::try_from(len).map_err(|_| FormatError::Truncated)?)?;
         if crc32(body) != crc {
-            return Err(FormatError::BadChecksum(String::from_utf8_lossy(&tag).into_owned()));
+            return Err(FormatError::BadChecksum(
+                String::from_utf8_lossy(&tag).into_owned(),
+            ));
         }
         if sections.insert(tag, body).is_some() {
             return Err(FormatError::Corrupt("a section appears twice"));
         }
     }
     if !r.done() {
-        return Err(FormatError::Corrupt("trailing bytes after the last section"));
+        return Err(FormatError::Corrupt(
+            "trailing bytes after the last section",
+        ));
     }
-    let sec = |t: &'static [u8; 4], name: &'static str| sections.get(t).copied().ok_or(FormatError::MissingSection(name));
+    let sec = |t: &'static [u8; 4], name: &'static str| {
+        sections
+            .get(t)
+            .copied()
+            .ok_or(FormatError::MissingSection(name))
+    };
     let (provenance, home) = parse_meta(sec(b"META", "META")?)?;
     let atlas = read_image(&mut R::new(sec(b"ATLS", "ATLS")?))?;
     let mesh = parse_mesh(sec(b"MESH", "MESH")?, atlas)?;
-    mesh.validate().map_err(|_| FormatError::Corrupt("the mesh is not valid"))?;
+    mesh.validate()
+        .map_err(|_| FormatError::Corrupt("the mesh is not valid"))?;
     let poster = read_image(&mut R::new(sec(b"POST", "POST")?))?;
     let front_loop = match sections.get(b"LOOP") {
         Some(b) => Some(parse_loop(b)?),
@@ -542,11 +593,16 @@ pub fn decode(bytes: &[u8]) -> Result<Moment, FormatError> {
         (Some(m), Some(a)) => {
             let atlas = read_image(&mut R::new(a))?;
             let e = parse_mesh(m, atlas)?;
-            e.validate().map_err(|_| FormatError::Corrupt("the surroundings mesh is not valid"))?;
+            e.validate()
+                .map_err(|_| FormatError::Corrupt("the surroundings mesh is not valid"))?;
             Some(e)
         }
         (None, None) => None,
-        _ => return Err(FormatError::Corrupt("surroundings mesh without its atlas, or the reverse")),
+        _ => {
+            return Err(FormatError::Corrupt(
+                "surroundings mesh without its atlas, or the reverse",
+            ))
+        }
     };
     Ok(Moment {
         mesh,
@@ -564,7 +620,12 @@ mod tests {
 
     fn tiny_moment(with_loop: bool) -> Moment {
         // A textured tetrahedron, per-corner vertices like reconstruction makes.
-        let p = [[0.0, 0.0, 0.0], [0.3, 0.0, 0.0], [0.0, 0.3, 0.0], [0.0, 0.0, 0.3]];
+        let p = [
+            [0.0, 0.0, 0.0],
+            [0.3, 0.0, 0.0],
+            [0.0, 0.3, 0.0],
+            [0.0, 0.0, 0.3],
+        ];
         let tris = [[0usize, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]];
         let mut m = TexturedMesh {
             positions: vec![],
@@ -576,8 +637,10 @@ mod tests {
         for (ti, t) in tris.iter().enumerate() {
             for (k, &v) in t.iter().enumerate() {
                 m.positions.push(p[v]);
-                m.normals.push(Vec3::from_array(p[v]).normalized().to_array());
-                m.uvs.push([(ti as f32 * 0.25 + k as f32 * 0.07).min(1.0), 0.5]);
+                m.normals
+                    .push(Vec3::from_array(p[v]).normalized().to_array());
+                m.uvs
+                    .push([(ti as f32 * 0.25 + k as f32 * 0.07).min(1.0), 0.5]);
                 m.indices.push(m.indices.len() as u32);
             }
         }
@@ -597,7 +660,9 @@ mod tests {
                 pose: Pose::look_at(Vec3::new(0.0, 0.1, 1.0), Vec3::ZERO, Vec3::Y),
                 k,
                 fps: 8.0,
-                frames: (0..4).map(|i| RgbImage::filled(32, 48, [i * 50, 100, 100])).collect(),
+                frames: (0..4)
+                    .map(|i| RgbImage::filled(32, 48, [i * 50, 100, 100]))
+                    .collect(),
                 depth: {
                     let mut d = DepthMap::new(16, 24);
                     d.set(8, 12, 1.234, 2);
@@ -664,7 +729,10 @@ mod tests {
         assert_eq!(l.pose, m.front_loop.as_ref().unwrap().pose);
         // JPEG is lossy but close.
         let px = back.mesh.atlas.get(5, 30);
-        assert!((px[0] as i32 - 200).abs() < 8 && (px[1] as i32 - 40).abs() < 8, "{px:?}");
+        assert!(
+            (px[0] as i32 - 200).abs() < 8 && (px[1] as i32 - 40).abs() < 8,
+            "{px:?}"
+        );
     }
 
     #[test]
@@ -685,19 +753,31 @@ mod tests {
     #[test]
     fn damage_is_detected_not_drawn() {
         let bytes = encode(&tiny_moment(true)).unwrap();
-        assert_eq!(decode(b"PK\x03\x04hello").unwrap_err(), FormatError::NotAThreeFile);
+        assert_eq!(
+            decode(b"PK\x03\x04hello").unwrap_err(),
+            FormatError::NotAThreeFile
+        );
         let mut v1 = bytes.clone();
         v1[3] = 1;
         assert_eq!(decode(&v1).unwrap_err(), FormatError::UnsupportedVersion(1));
-        assert_eq!(decode(&bytes[..bytes.len() - 10]).unwrap_err(), FormatError::Truncated);
+        assert_eq!(
+            decode(&bytes[..bytes.len() - 10]).unwrap_err(),
+            FormatError::Truncated
+        );
         // Flip one byte inside the mesh section: its checksum catches it.
         let mut flipped = bytes.clone();
         let at = bytes.windows(4).position(|w| w == b"MESH").unwrap() + 4 + 8 + 4 + 3;
         flipped[at] ^= 0x40;
-        assert_eq!(decode(&flipped).unwrap_err(), FormatError::BadChecksum("MESH".into()));
+        assert_eq!(
+            decode(&flipped).unwrap_err(),
+            FormatError::BadChecksum("MESH".into())
+        );
         let mut extra = bytes.clone();
         extra.push(0);
-        assert!(matches!(decode(&extra).unwrap_err(), FormatError::Corrupt(_)));
+        assert!(matches!(
+            decode(&extra).unwrap_err(),
+            FormatError::Corrupt(_)
+        ));
     }
 
     #[test]

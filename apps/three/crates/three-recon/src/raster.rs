@@ -23,7 +23,9 @@ impl ZBuffer {
     /// outline (empty space within `r` buffer pixels)? Colour sampled there
     /// mixes in the background — the wall bleeding onto a shoulder.
     pub fn near_silhouette(&self, k: &Intrinsics, pc: Vec3, r: i64) -> bool {
-        let Some((u, v)) = k.project(pc) else { return true };
+        let Some((u, v)) = k.project(pc) else {
+            return true;
+        };
         let sx = (u / k.width as f32 * self.width as f32) as i64;
         let sy = (v / k.height as f32 * self.height as f32) as i64;
         for dy in -r..=r {
@@ -46,7 +48,9 @@ impl ZBuffer {
     /// something stands more than `gap` metres in front of the point within
     /// `r` pixels: the edge of a person seen against the wall behind them.
     pub fn near_edge(&self, k: &Intrinsics, pc: Vec3, r: i64, gap: f32) -> bool {
-        let Some((u, v)) = k.project(pc) else { return true };
+        let Some((u, v)) = k.project(pc) else {
+            return true;
+        };
         let sx = (u / k.width as f32 * self.width as f32) as i64;
         let sy = (v / k.height as f32 * self.height as f32) as i64;
         for dy in -r..=r {
@@ -65,7 +69,9 @@ impl ZBuffer {
     }
 
     pub fn visible(&self, k: &Intrinsics, pc: Vec3, tol: f32) -> bool {
-        let Some((u, v)) = k.project(pc) else { return false };
+        let Some((u, v)) = k.project(pc) else {
+            return false;
+        };
         if !k.contains(u, v) {
             return false;
         }
@@ -80,7 +86,13 @@ impl ZBuffer {
 
 /// Visit every pixel a triangle covers (pixel centres), with
 /// perspective-correct barycentrics. `cb(x, y, z, [b0, b1, b2])`.
-fn raster_tri(p: [Vec3; 3], k: &Intrinsics, w: u32, h: u32, mut cb: impl FnMut(u32, u32, f32, [f32; 3])) {
+fn raster_tri(
+    p: [Vec3; 3],
+    k: &Intrinsics,
+    w: u32,
+    h: u32,
+    mut cb: impl FnMut(u32, u32, f32, [f32; 3]),
+) {
     if p.iter().any(|v| v.z < NEAR) {
         return;
     }
@@ -88,21 +100,47 @@ fn raster_tri(p: [Vec3; 3], k: &Intrinsics, w: u32, h: u32, mut cb: impl FnMut(u
     let sy = h as f32 / k.height as f32;
     let s: Vec<(f32, f32)> = p
         .iter()
-        .map(|v| ((k.fx * v.x / v.z + k.cx) * sx, (k.fy * v.y / v.z + k.cy) * sy))
+        .map(|v| {
+            (
+                (k.fx * v.x / v.z + k.cx) * sx,
+                (k.fy * v.y / v.z + k.cy) * sy,
+            )
+        })
         .collect();
     let area = (s[1].0 - s[0].0) * (s[2].1 - s[0].1) - (s[2].0 - s[0].0) * (s[1].1 - s[0].1);
     if area.abs() < 1e-9 {
         return;
     }
-    let minx = s.iter().map(|q| q.0).fold(f32::INFINITY, f32::min).floor().max(0.0) as i64;
-    let maxx = s.iter().map(|q| q.0).fold(f32::NEG_INFINITY, f32::max).ceil().min(w as f32 - 1.0) as i64;
-    let miny = s.iter().map(|q| q.1).fold(f32::INFINITY, f32::min).floor().max(0.0) as i64;
-    let maxy = s.iter().map(|q| q.1).fold(f32::NEG_INFINITY, f32::max).ceil().min(h as f32 - 1.0) as i64;
+    let minx = s
+        .iter()
+        .map(|q| q.0)
+        .fold(f32::INFINITY, f32::min)
+        .floor()
+        .max(0.0) as i64;
+    let maxx = s
+        .iter()
+        .map(|q| q.0)
+        .fold(f32::NEG_INFINITY, f32::max)
+        .ceil()
+        .min(w as f32 - 1.0) as i64;
+    let miny = s
+        .iter()
+        .map(|q| q.1)
+        .fold(f32::INFINITY, f32::min)
+        .floor()
+        .max(0.0) as i64;
+    let maxy = s
+        .iter()
+        .map(|q| q.1)
+        .fold(f32::NEG_INFINITY, f32::max)
+        .ceil()
+        .min(h as f32 - 1.0) as i64;
     let inv_z = [1.0 / p[0].z, 1.0 / p[1].z, 1.0 / p[2].z];
     for y in miny..=maxy {
         for x in minx..=maxx {
             let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
-            let e = |a: (f32, f32), b: (f32, f32)| (b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1);
+            let e =
+                |a: (f32, f32), b: (f32, f32)| (b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1);
             let w0 = e(s[1], s[2]) / area;
             let w1 = e(s[2], s[0]) / area;
             let w2 = e(s[0], s[1]) / area;
@@ -120,7 +158,14 @@ fn raster_tri(p: [Vec3; 3], k: &Intrinsics, w: u32, h: u32, mut cb: impl FnMut(u
 
 /// Depth buffer of a mesh seen from `cam_to_model`, at `w × h` (the
 /// intrinsics are scaled to it).
-pub fn depth_buffer(positions: &[Vec3], indices: &[u32], cam_to_model: &Pose, k: &Intrinsics, w: u32, h: u32) -> ZBuffer {
+pub fn depth_buffer(
+    positions: &[Vec3],
+    indices: &[u32],
+    cam_to_model: &Pose,
+    k: &Intrinsics,
+    w: u32,
+    h: u32,
+) -> ZBuffer {
     let m2c = cam_to_model.inverse();
     let cam: Vec<Vec3> = positions.iter().map(|p| m2c.apply(*p)).collect();
     let mut zb = ZBuffer {
@@ -129,7 +174,7 @@ pub fn depth_buffer(positions: &[Vec3], indices: &[u32], cam_to_model: &Pose, k:
         depth: vec![f32::INFINITY; (w * h) as usize],
         tri: vec![u32::MAX; (w * h) as usize],
     };
-    for (ti, t) in indices.chunks_exact(3).enumerate() {
+    for (ti, t) in indices.as_chunks::<3>().0.iter().enumerate() {
         let p = [cam[t[0] as usize], cam[t[1] as usize], cam[t[2] as usize]];
         // Back-face cull: only surfaces facing the camera occlude usefully
         // for a closed mesh, and it halves the work.
@@ -150,9 +195,18 @@ pub fn depth_buffer(positions: &[Vec3], indices: &[u32], cam_to_model: &Pose, k:
 /// Render a textured mesh from a camera, over `background`. The atlas
 /// already carries the light it was photographed in, so it is drawn as is,
 /// with a touch of shading so the shape still reads where texture is flat.
-pub fn render(mesh: &TexturedMesh, cam_to_model: &Pose, k: &Intrinsics, background: [u8; 3]) -> RgbImage {
+pub fn render(
+    mesh: &TexturedMesh,
+    cam_to_model: &Pose,
+    k: &Intrinsics,
+    background: [u8; 3],
+) -> RgbImage {
     let (w, h) = (k.width, k.height);
-    let positions: Vec<Vec3> = mesh.positions.iter().map(|p| Vec3::from_array(*p)).collect();
+    let positions: Vec<Vec3> = mesh
+        .positions
+        .iter()
+        .map(|p| Vec3::from_array(*p))
+        .collect();
     let zb = depth_buffer(&positions, &mesh.indices, cam_to_model, k, w, h);
     let m2c = cam_to_model.inverse();
     let mut img = RgbImage::filled(w, h, background);
@@ -165,7 +219,10 @@ pub fn render(mesh: &TexturedMesh, cam_to_model: &Pose, k: &Intrinsics, backgrou
                 continue;
             }
             let t = &mesh.indices[ti as usize * 3..ti as usize * 3 + 3];
-            let p: Vec<Vec3> = t.iter().map(|&v| m2c.apply(positions[v as usize])).collect();
+            let p: Vec<Vec3> = t
+                .iter()
+                .map(|&v| m2c.apply(positions[v as usize]))
+                .collect();
             // Recompute this pixel's barycentrics.
             let mut bary = [1.0 / 3.0; 3];
             raster_pixel(&[p[0], p[1], p[2]], k, x, y, &mut bary);
@@ -189,12 +246,22 @@ pub fn render(mesh: &TexturedMesh, cam_to_model: &Pose, k: &Intrinsics, backgrou
 
 /// Render several meshes together (the subject and its surroundings), each
 /// with its own atlas, nearest surface winning.
-pub fn render_layers(meshes: &[Option<&TexturedMesh>], cam_to_model: &Pose, k: &Intrinsics, background: [u8; 3]) -> RgbImage {
+#[allow(clippy::needless_range_loop)]
+pub fn render_layers(
+    meshes: &[Option<&TexturedMesh>],
+    cam_to_model: &Pose,
+    k: &Intrinsics,
+    background: [u8; 3],
+) -> RgbImage {
     let (w, h) = (k.width, k.height);
     let mut img = RgbImage::filled(w, h, background);
     let mut best = vec![f32::INFINITY; (w * h) as usize];
     for mesh in meshes.iter().flatten() {
-        let positions: Vec<Vec3> = mesh.positions.iter().map(|p| Vec3::from_array(*p)).collect();
+        let positions: Vec<Vec3> = mesh
+            .positions
+            .iter()
+            .map(|p| Vec3::from_array(*p))
+            .collect();
         let zb = depth_buffer(&positions, &mesh.indices, cam_to_model, k, w, h);
         let layer = render(mesh, cam_to_model, k, background);
         for i in 0..(w * h) as usize {
@@ -219,7 +286,11 @@ fn raster_pixel(p: &[Vec3; 3], k: &Intrinsics, x: u32, y: u32, out: &mut [f32; 3
     }
     let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
     let e = |a: (f32, f32), b: (f32, f32)| (b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1);
-    let w = [e(s[1], s[2]) / area, e(s[2], s[0]) / area, e(s[0], s[1]) / area];
+    let w = [
+        e(s[1], s[2]) / area,
+        e(s[2], s[0]) / area,
+        e(s[0], s[1]) / area,
+    ];
     let iz = w[0] / p[0].z + w[1] / p[1].z + w[2] / p[2].z;
     let z = 1.0 / iz;
     *out = [w[0] / p[0].z * z, w[1] / p[1].z * z, w[2] / p[2].z * z];
@@ -228,19 +299,33 @@ fn raster_pixel(p: &[Vec3; 3], k: &Intrinsics, x: u32, y: u32, out: &mut [f32; 3
 /// Visit every atlas texel a triangle covers in UV space, with plain
 /// barycentrics: texture baking's loop. `pad` widens coverage by that many
 /// texels so seams never sample an unbaked texel.
-pub fn raster_uv(uv: [[f32; 2]; 3], size: (u32, u32), pad: f32, mut cb: impl FnMut(u32, u32, [f32; 3])) {
+pub fn raster_uv(
+    uv: [[f32; 2]; 3],
+    size: (u32, u32),
+    pad: f32,
+    mut cb: impl FnMut(u32, u32, [f32; 3]),
+) {
     let (w, h) = (size.0 as f32, size.1 as f32);
     let s: Vec<(f32, f32)> = uv.iter().map(|q| (q[0] * w, q[1] * h)).collect();
     let area = (s[1].0 - s[0].0) * (s[2].1 - s[0].1) - (s[2].0 - s[0].0) * (s[1].1 - s[0].1);
     if area.abs() < 1e-12 {
         return;
     }
-    let minx = (s.iter().map(|q| q.0).fold(f32::INFINITY, f32::min) - pad).floor().max(0.0) as i64;
-    let maxx = (s.iter().map(|q| q.0).fold(f32::NEG_INFINITY, f32::max) + pad).ceil().min(w - 1.0) as i64;
-    let miny = (s.iter().map(|q| q.1).fold(f32::INFINITY, f32::min) - pad).floor().max(0.0) as i64;
-    let maxy = (s.iter().map(|q| q.1).fold(f32::NEG_INFINITY, f32::max) + pad).ceil().min(h - 1.0) as i64;
+    let minx = (s.iter().map(|q| q.0).fold(f32::INFINITY, f32::min) - pad)
+        .floor()
+        .max(0.0) as i64;
+    let maxx = (s.iter().map(|q| q.0).fold(f32::NEG_INFINITY, f32::max) + pad)
+        .ceil()
+        .min(w - 1.0) as i64;
+    let miny = (s.iter().map(|q| q.1).fold(f32::INFINITY, f32::min) - pad)
+        .floor()
+        .max(0.0) as i64;
+    let maxy = (s.iter().map(|q| q.1).fold(f32::NEG_INFINITY, f32::max) + pad)
+        .ceil()
+        .min(h - 1.0) as i64;
     // Edge lengths, to turn the pad (texels) into barycentric slack.
-    let len = |a: (f32, f32), b: (f32, f32)| ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt().max(1e-6);
+    let len =
+        |a: (f32, f32), b: (f32, f32)| ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt().max(1e-6);
     let slack = [
         pad * len(s[1], s[2]) / area.abs(),
         pad * len(s[2], s[0]) / area.abs(),
@@ -249,8 +334,13 @@ pub fn raster_uv(uv: [[f32; 2]; 3], size: (u32, u32), pad: f32, mut cb: impl FnM
     for y in miny..=maxy {
         for x in minx..=maxx {
             let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
-            let e = |a: (f32, f32), b: (f32, f32)| (b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1);
-            let b = [e(s[1], s[2]) / area, e(s[2], s[0]) / area, e(s[0], s[1]) / area];
+            let e =
+                |a: (f32, f32), b: (f32, f32)| (b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1);
+            let b = [
+                e(s[1], s[2]) / area,
+                e(s[2], s[0]) / area,
+                e(s[0], s[1]) / area,
+            ];
             if b[0] < -slack[0] || b[1] < -slack[1] || b[2] < -slack[2] {
                 continue;
             }

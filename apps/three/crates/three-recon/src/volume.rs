@@ -34,7 +34,12 @@ pub struct Volume {
 
 impl std::fmt::Debug for Volume {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Volume({:?} voxels of {} mm)", self.dims, self.voxel * 1000.0)
+        write!(
+            f,
+            "Volume({:?} voxels of {} mm)",
+            self.dims,
+            self.voxel * 1000.0
+        )
     }
 }
 
@@ -96,6 +101,7 @@ impl Volume {
     /// inside the surface — a body's interior and a closed crevice qualify;
     /// the open pocket under a bench (empty to the sides, the floor cut
     /// below) does not. One sweep per direction: linear time.
+    #[allow(clippy::needless_range_loop)]
     pub fn resolve_unknown(&mut self) {
         let [dx, dy, dz] = self.dims;
         let n = self.len();
@@ -177,7 +183,9 @@ impl Volume {
                 seen[z * dx + x] = pos && neg;
             }
         }
-        let plane = |v: &Volume, x: usize, y: usize, z: usize| ((v.center(x, y, z).y - y0) / v.trunc).clamp(-1.0, 1.0);
+        let plane = |v: &Volume, x: usize, y: usize, z: usize| {
+            ((v.center(x, y, z).y - y0) / v.trunc).clamp(-1.0, 1.0)
+        };
         for z in 0..dz {
             for x in 0..dx {
                 if !seen[z * dx + x] {
@@ -275,11 +283,20 @@ impl Volume {
     /// Fuse one depth frame seen from `cam_to_model`. `keep` decides, for a
     /// voxel centre in model space, whether this volume models it at all
     /// (voxels outside stay untouched — used to keep the floor out).
-    pub fn integrate(&mut self, depth: &DepthMap, k: &Intrinsics, cam_to_model: &Pose, keep: &(dyn Fn(Vec3) -> bool + Sync)) {
+    pub fn integrate(
+        &mut self,
+        depth: &DepthMap,
+        k: &Intrinsics,
+        cam_to_model: &Pose,
+        keep: &(dyn Fn(Vec3) -> bool + Sync),
+    ) {
         let m2c = cam_to_model.inverse();
         let [dx, dy, dz] = self.dims;
         let slab = dx * dy;
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8);
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .min(8);
         let per = dz.div_ceil(threads);
         let origin = self.origin;
         let vs = self.voxel;
@@ -328,7 +345,8 @@ impl Volume {
                                 if sdf < -trunc {
                                     continue;
                                 }
-                                let p = origin + Vec3::new(x as f32 * vs, y as f32 * vs, z as f32 * vs);
+                                let p =
+                                    origin + Vec3::new(x as f32 * vs, y as f32 * vs, z as f32 * vs);
                                 if !keep(p) {
                                     continue;
                                 }
@@ -396,7 +414,10 @@ impl Volume {
         let (lo, hi) = self.bounds();
         let o = cam_to_model.position();
         let mut points = vec![None; (w * h) as usize];
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8) as u32;
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .min(8) as u32;
         let per = h.div_ceil(threads);
         std::thread::scope(|s| {
             for (ti, chunk) in points.chunks_mut((per * w) as usize).enumerate() {
@@ -498,7 +519,12 @@ mod tests {
     /// A floor at y = 0 observed everywhere except a disc in the middle (the
     /// shadow of a person) and beyond x > 0.4 (never looked at).
     fn floor_with_hole() -> Volume {
-        let mut v = Volume::new(Vec3::new(-0.6, -0.2, -0.6), Vec3::new(0.6, 0.2, 0.6), 0.02, 0.06);
+        let mut v = Volume::new(
+            Vec3::new(-0.6, -0.2, -0.6),
+            Vec3::new(0.6, 0.2, 0.6),
+            0.02,
+            0.06,
+        );
         for z in 0..v.dims[2] {
             for y in 0..v.dims[1] {
                 for x in 0..v.dims[0] {
@@ -525,7 +551,9 @@ mod tests {
             let (lo, hi) = m.bounds();
             let a: f32 = m
                 .indices
-                .chunks_exact(3)
+                .as_chunks::<3>()
+                .0
+                .iter()
                 .map(|t| {
                     let p = |i: u32| m.positions[i as usize];
                     (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0])).length() * 0.5
@@ -535,14 +563,29 @@ mod tests {
         };
         let (before, lo, hi, m) = area(&v);
         assert!(hi.x < 0.42, "nothing beyond what was seen: {hi:?}");
-        assert!(lo.y > -0.03 && hi.y < 0.03, "only the floor: {lo:?}..{hi:?}");
-        assert!(m.positions.iter().all(|p| p.x * p.x + p.z * p.z > 0.12 * 0.12), "the shadow is a hole");
+        assert!(
+            lo.y > -0.03 && hi.y < 0.03,
+            "only the floor: {lo:?}..{hi:?}"
+        );
+        assert!(
+            m.positions
+                .iter()
+                .all(|p| p.x * p.x + p.z * p.z > 0.12 * 0.12),
+            "the shadow is a hole"
+        );
         let mut filled = v.clone();
         filled.fill_floor(0.0);
         let (after, _, hi2, _) = area(&filled);
         let disc = std::f32::consts::PI * 0.15 * 0.15;
-        assert!(after - before > disc * 0.8, "the hole closed: +{:.3} m² of {disc:.3}", after - before);
-        assert!(hi2.x < 0.42, "and the floor did not grow past what was seen");
+        assert!(
+            after - before > disc * 0.8,
+            "the hole closed: +{:.3} m² of {disc:.3}",
+            after - before
+        );
+        assert!(
+            hi2.x < 0.42,
+            "and the floor did not grow past what was seen"
+        );
     }
 
     #[test]
@@ -557,7 +600,11 @@ mod tests {
                     let p = v.center(x, y, z);
                     let i = v.index(x, y, z);
                     // Slab: |x|,|z| < 0.15, 0 < y < 0.05.
-                    let q = Vec3::new(p.x.abs() - 0.15, (p.y - 0.025).abs() - 0.025, p.z.abs() - 0.15);
+                    let q = Vec3::new(
+                        p.x.abs() - 0.15,
+                        (p.y - 0.025).abs() - 0.025,
+                        p.z.abs() - 0.15,
+                    );
                     let d = q.max(Vec3::ZERO).length() + q.max_elem().min(0.0);
                     let under = p.y < 0.0 && p.x.abs() < 0.14 && p.z.abs() < 0.14;
                     if d > -0.03 && !under {
@@ -570,10 +617,20 @@ mod tests {
         v.resolve_unknown();
         let at = |v: &Volume, p: Vec3| {
             let g = (p - v.origin) / v.voxel;
-            v.tsdf[v.index(g.x.round() as usize, g.y.round() as usize, g.z.round() as usize)]
+            v.tsdf[v.index(
+                g.x.round() as usize,
+                g.y.round() as usize,
+                g.z.round() as usize,
+            )]
         };
-        assert!(at(&v, Vec3::new(0.0, 0.025, 0.0)) < 0.0, "slab interior solid");
-        assert!(at(&v, Vec3::new(0.0, -0.15, 0.0)) > 0.0, "under the slab empty");
+        assert!(
+            at(&v, Vec3::new(0.0, 0.025, 0.0)) < 0.0,
+            "slab interior solid"
+        );
+        assert!(
+            at(&v, Vec3::new(0.0, -0.15, 0.0)) > 0.0,
+            "under the slab empty"
+        );
     }
 
     /// Depth of a sphere of radius `r` at the origin, from a camera.
@@ -618,7 +675,11 @@ mod tests {
         let map = vol.raycast(&pose, &k, 4);
         assert!(map.hits() > 20);
         for (p, n) in map.points.iter().flatten() {
-            assert!((p.length() - 0.25).abs() < 0.012, "hit at radius {}", p.length());
+            assert!(
+                (p.length() - 0.25).abs() < 0.012,
+                "hit at radius {}",
+                p.length()
+            );
             assert!(n.dot(p.normalized()) > 0.9, "outward normal");
         }
     }

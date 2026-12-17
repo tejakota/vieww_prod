@@ -22,8 +22,10 @@ pub struct Viewer {
 impl Viewer {
     pub fn new(moment: &Moment, width: u32, height: u32) -> Viewer {
         let (lo, hi) = moment.mesh.bounds();
+        let mut orbit = Orbit::new(moment.home, (hi - lo).length());
+        orbit.fov_y = fov_for(width, height);
         Viewer {
-            orbit: Orbit::new(moment.home, (hi - lo).length()),
+            orbit,
             renderer: Renderer::new(width, height),
             time: 0.0,
             backdrop: Backdrop::default(),
@@ -33,6 +35,7 @@ impl Viewer {
     pub fn resize(&mut self, width: u32, height: u32) {
         if self.renderer.size() != (width, height) {
             self.renderer = Renderer::new(width, height);
+            self.orbit.fov_y = fov_for(width, height);
         }
     }
 
@@ -50,8 +53,24 @@ impl Viewer {
 
     pub fn frame(&mut self, moment: &Moment) -> RgbImage {
         let pose = self.orbit.pose();
-        self.renderer.draw(moment, &pose, self.orbit.fov_y, self.time, self.orbit.target, &self.backdrop)
+        self.renderer.draw(
+            moment,
+            &pose,
+            self.orbit.fov_y,
+            self.time,
+            self.orbit.target,
+            &self.backdrop,
+        )
     }
+}
+
+/// The vertical field of view for a viewport: 0.75 rad, widened for a
+/// viewport taller than 4:3 portrait so the subject still fits across it —
+/// a full-screen phone viewer must not crop the head the home view framed.
+pub fn fov_for(width: u32, height: u32) -> f32 {
+    let aspect = width as f32 / height.max(1) as f32;
+    let widen = (0.75 / aspect).max(1.0);
+    2.0 * ((0.375f32).tan() * widen).atan()
 }
 
 #[cfg(test)]

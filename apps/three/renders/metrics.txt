@@ -1,34 +1,17 @@
-app=3 (three)
-what=temporal 3D capture, .3 format, social product built on vieww
-engine=none yet. The capture is rendered by this repo's own depth warp
-        (crates/three-vieww: warp_frame + DepthView), drawn as an image by
-        examples/vieww-integration. An engine path through the framework's
-        3D stack (a MeshFrame bridge and a Viewport3D widget) was described
-        in an earlier revision of this file but was never landed:
-        examples/vieww-integration/src has no engine.rs, nothing depends on
-        vieww-3d, and the unused workspace dependencies were removed.
-        vieww-integration has 17 tests. The feed memoises DepthView::render
-        on (frame, camera), and the unused projection.rs / presentation.rs
-        were deleted.
-migrated=old vello vieww-develop checkout -> in-repo vieww_base (native
-        rasteriser, vieww-hal Vulkan swapchain); workspace deps repointed
-enriched=round 2 — the real-screens pass: the four stub tabs are gone.
-        Explore is a live search field over the backend's own
-        `search_profiles` answer, each person a card with a
-        handle-hashed gradient avatar and a Follow button wired through the
-        product state (the button says what it does: Follow / Following).
-        Create is the pipeline as a numbered timeline — six stages, the
-        capture stage live-lit while a capture is in flight. Activity is
-        the backend's own notification feed: the seed leaves a real trail
-        (maya liked and followed, noah liked, commented, followed — every
-        act through `set_active_user` the way a multi-user server would),
-        each row carrying its glyph (heart / comment bubble / person) and
-        an unread dot. Profile is a gradient-ringed avatar, the bio, a
-        stats bar, and the moments as cards with their counts. New vector
-        glyphs on the framework's 24x24 grid: heart, person, magnifier,
-        comment bubble, and the .3 cube in three-quarter view.
-moment=the gif's 30 frames are 30 real renders: the 3s demo capture played
-        through the actual frame loop at capture rate (previews.rs,
-        render_the_moment_loop) — not a reproduction
-sheet=sheet.png,1790x727,5 screens
-gif=anim.gif,480,820,10fps,1035212
+three — measured on the simulated capture (sim_recon, fast settings, 2 CPU cores)
+subject sway and auto-exposure drift on (the defaults)
+
+                                   walk-around        turn-in-place
+camera tracking, mean / worst      3.2 mm / 6.9 mm    2.9 mm / 6.7 mm
+subject surface, median / 90 %     1.9 mm / 11.4 mm   1.3 mm / 11.1 mm
+surroundings surface, median / 90% 1.5 mm / 3.9 mm    1.4 mm / 3.8 mm
+surroundings extent                5.8 × 1.8 × 4.9 m  2.8 × 1.4 × 2.2 m (front only)
+build on finish                    15.5 s             20.2 s
+
+full-quality walk-around (`three sim-capture walk`): 60 000-triangle subject,
+4096² atlas, 20-frame moment, 40 000-triangle surroundings, 7.4 MB .3 file,
+about 4 minutes end to end on the CPU.
+
+reproduce:
+  cargo run --release -p three-recon --example sim_recon -- walk out/ fast
+  cargo run --release -p three-recon --example sim_recon -- turn out/ fast

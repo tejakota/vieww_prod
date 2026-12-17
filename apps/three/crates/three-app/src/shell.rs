@@ -28,7 +28,10 @@ pub fn root(ui: &Ui) -> WidgetNode {
             .child(
                 Flex::column()
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                    .children(vec![expanded(Clip::rect().child(page)), screens::tab_bar(&ui)]),
+                    .children(vec![
+                        expanded(Clip::rect().child(page)),
+                        screens::tab_bar(&ui),
+                    ]),
             )
             .into();
         let mut layers = vec![base];
@@ -41,59 +44,128 @@ pub fn root(ui: &Ui) -> WidgetNode {
                     .child(
                         Flex::column()
                             .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                            .children(vec![expanded(screens::profile(&ui, u, false)), screens::tab_bar(&ui)]),
+                            .children(vec![
+                                expanded(screens::profile(&ui, u, false)),
+                                screens::tab_bar(&ui),
+                            ]),
                     )
                     .into(),
                 Screen::Capture => screens::capture(&ui),
                 Screen::Processing => screens::processing(&ui),
                 Screen::Compose => screens::compose(&ui),
             };
-            layers.push(Positioned::fill().child(Container::new().color(pal::GROUND).child(screen)).into());
+            layers.push(
+                Positioned::fill()
+                    .child(Container::new().color(pal::GROUND).child(screen))
+                    .into(),
+            );
         }
-        layers.push(Positioned::new().left(16.0).right(16.0).bottom(TAB_BAR + 16.0).child(Center::new().child(screens::toast(&ui))).into());
+        layers.push(
+            Positioned::new()
+                .left(16.0)
+                .right(16.0)
+                .bottom(TAB_BAR + 16.0)
+                .child(Center::new().child(screens::toast(&ui)))
+                .into(),
+        );
         Stack::new().fit(StackFit::Expand).children(layers).into()
     })
     .into()
 }
 
-/// Sign in as the store's first account (the demo store's owner).
+/// Sign in as the store's owner: the demo store's first account, or — in a
+/// fresh store, as on a newly installed phone — a new local account.
 pub fn open(store_dir: &Path) -> Result<(Store, UserId), String> {
-    let store = Store::open(store_dir).map_err(|e| format!("{}: {e}", store_dir.display()))?;
-    let me = store
+    let mut store = Store::open(store_dir).map_err(|e| format!("{}: {e}", store_dir.display()))?;
+    let found = store
         .social
         .by_handle("teja")
         .map(|u| u.id)
-        .or_else(|| store.social.user(UserId(1)).map(|u| u.id))
-        .ok_or("the store has no accounts — run `three seed <dir>` first")?;
+        .or_else(|| store.social.user(UserId(1)).map(|u| u.id));
+    let me = match found {
+        Some(id) => id,
+        None => {
+            let at = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            match store.apply(three_social::Op::SignUp {
+                handle: "you".into(),
+                name: "You".into(),
+                at,
+            }) {
+                Ok(three_social::Applied::User(id)) => id,
+                Ok(_) => return Err("sign-up made no account".into()),
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+    };
     Ok((store, me))
 }
 
-pub fn window(store_dir: &Path) -> Result<(), String> {
+/// The app object for a store, and how to mount it once the window exists.
+fn app_for(
+    store_dir: &Path,
+) -> Result<(vieww_platform_winit::App, impl FnOnce(&mut FrameDriver)), String> {
     let (store, me) = open(store_dir)?;
     let store = std::cell::RefCell::new(Some(store));
     let ui: Rc<std::cell::RefCell<Option<Ui>>> = Rc::new(std::cell::RefCell::new(None));
-    let app = vieww_platform_winit::App::new().title("3").size(Size::new(W, H));
+    let app = vieww_platform_winit::App::new()
+        .title("3")
+        .size(Size::new(W, H));
     let waker = app.waker();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(16));
         vieww::foundation::task::FrameWaker::wake(&waker);
     });
     let for_hook = Rc::clone(&ui);
-    app.before_frame(move |_driver| {
+    let app = app.before_frame(move |_driver| {
         if let Some(u) = for_hook.borrow().as_ref() {
             u.tick_real();
         }
-    })
-    .run(move |driver| {
-        let u = Ui::new(driver.elements().runtime(), store.borrow_mut().take().expect("one window"), me);
+    });
+    let mount = move |driver: &mut FrameDriver| {
+        let u = Ui::new(
+            driver.elements().runtime(),
+            store.borrow_mut().take().expect("one window"),
+            me,
+        );
         *ui.borrow_mut() = Some(u.clone());
         driver.set_root(root(&u));
-    })
-    .map(|_| ())
-    .map_err(|e| format!("could not open a window ({e}); try `three-app <store> --snapshot <dir>`"))
+    };
+    Ok((app, mount))
 }
 
-fn png(driver: &mut FrameDriver, renderer: &mut vieww::paint::native::NativeRenderer, path: &Path) -> Result<(), String> {
+/// The desktop window.
+pub fn window(store_dir: &Path) -> Result<(), String> {
+    let (app, mount) = app_for(store_dir)?;
+    app.run(mount).map(|_| ()).map_err(|e| {
+        format!("could not open a window ({e}); try `three-app <store> --snapshot <dir>`")
+    })
+}
+
+/// The phone: the store lives in the app's private files directory.
+#[cfg(target_os = "android")]
+pub fn android(android: vieww_platform_winit::AndroidApp) -> Result<(), String> {
+    let dir = android
+        .internal_data_path()
+        .ok_or("no private files directory")?
+        .join("three-store");
+    let (app, mount) = app_for(&dir)?;
+    let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "three") {
+        Some(farm) => farm.install(app),
+        None => app,
+    };
+    app.run_android(android, mount)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+fn png(
+    driver: &mut FrameDriver,
+    renderer: &mut vieww::paint::native::NativeRenderer,
+    path: &Path,
+) -> Result<(), String> {
     let (bytes, _) = renderer
         .render_to_png(driver.scene(), W as u32, H as u32, pal::GROUND)
         .map_err(|e| format!("render: {e}"))?;
@@ -111,29 +183,33 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
     let mut renderer = NativeRenderer::new();
     let mut clock = 0u64;
     let mut n = 0;
-    let mut shot = |driver: &mut FrameDriver, ui: &Ui, name: &str, frames: u32| -> Result<(), String> {
-        for _ in 0..frames.max(2) {
-            ui.pump(1.0 / 20.0);
-            clock += 50;
-            driver.draw_frame_at(Duration::from_millis(clock));
-        }
-        png(driver, &mut renderer, &out.join(format!("{name}.png")))?;
-        n += 1;
-        Ok(())
-    };
+    let mut shot =
+        |driver: &mut FrameDriver, ui: &Ui, name: &str, frames: u32| -> Result<(), String> {
+            for _ in 0..frames.max(2) {
+                ui.pump(1.0 / 20.0);
+                clock += 50;
+                driver.draw_frame_at(Duration::from_millis(clock));
+            }
+            png(driver, &mut renderer, &out.join(format!("{name}.png")))?;
+            n += 1;
+            Ok(())
+        };
     shot(&mut driver, &ui, "01-home", 6)?;
     // The feed's post, a little later: it has turned on its own.
     shot(&mut driver, &ui, "02-home-spinning", 30)?;
-    let first = ui.social(|s| s.feed(ui.me, None, 1).first().map(|v| v.post.id)).ok_or("empty feed")?;
+    let first = ui
+        .social(|s| s.feed(ui.me, None, 1).first().map(|v| v.post.id))
+        .ok_or("empty feed")?;
     ui.open_viewer(first);
     shot(&mut driver, &ui, "03-viewer-front", 4)?;
-    ui.with_full(|v| v.orbit.orbit(W * 0.25 * 2.0 * 0.5 * 2.0, 0.0, H));
+    ui.with_full(|v| v.orbit.orbit(H * 0.3, 0.0, H));
     shot(&mut driver, &ui, "04-viewer-turned", 2)?;
-    ui.with_full(|v| v.orbit.orbit(H * 0.5, 0.0, H));
+    ui.with_full(|v| v.orbit.orbit(H * 0.45, -60.0, H));
     shot(&mut driver, &ui, "05-viewer-back", 2)?;
     ui.with_full(|v| {
-        v.orbit.orbit(H * 0.25, -120.0, H);
-        v.orbit.zoom(2.2, (W * 0.5, H * 0.35), W, H);
+        v.orbit.go_home(0.0);
+        v.orbit.orbit(-H * 0.15, -40.0, H);
+        v.orbit.zoom(2.4, (W * 0.5, H * 0.3), W, H);
     });
     shot(&mut driver, &ui, "06-viewer-zoomed", 2)?;
     ui.pop();
@@ -142,7 +218,8 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
     ui.pop();
     ui.go_tab(Tab::Explore);
     shot(&mut driver, &ui, "08-explore", 3)?;
-    ui.search.set(vieww::foundation::TextEditingValue::new("ma"));
+    ui.search
+        .set(vieww::foundation::TextEditingValue::new("ma"));
     shot(&mut driver, &ui, "09-search", 3)?;
     ui.search.set(vieww::foundation::TextEditingValue::new(""));
     let maya = ui.social(|s| s.by_handle("maya.k").map(|u| u.id));
@@ -166,18 +243,21 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
     let mut last = None;
     let mut preview = None;
     for i in 0..80 {
-        let Some((f, _)) = phone.next_frame() else { break };
+        let Some((f, _)) = phone.next_frame() else {
+            break;
+        };
         if i == 79 {
             preview = Some(f.color.clone());
         }
         last = Some(session.push(f));
     }
-    let mut cv = ui.cap.get();
-    cv.guidance = last;
-    cv.preview = preview.as_ref().map(|p| image_data(&cover(p, W as u32, H as u32)));
-    // A placeholder worker slot so the live screen (not the intro) shows.
-    *ui.inner.capture.borrow_mut() = Some(std::sync::Arc::new(std::sync::Mutex::new(CaptureShared::default())));
-    ui.cap.set(cv);
+    // Hand it to the screen the way the capture worker does.
+    let shared = CaptureShared {
+        guidance: last,
+        preview,
+        ..CaptureShared::default()
+    };
+    *ui.inner.capture.borrow_mut() = Some(std::sync::Arc::new(std::sync::Mutex::new(shared)));
     shot(&mut driver, &ui, "14-capturing", 3)?;
     *ui.inner.capture.borrow_mut() = None;
     let mut cv = ui.cap.get();
@@ -187,11 +267,20 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
     ui.stack.set(vec![Screen::Processing]);
     shot(&mut driver, &ui, "15-processing", 3)?;
     // Compose, with an existing capture as the draft.
-    let media = ui.social(|s| s.post(first).map(|p| p.media.clone())).ok_or("post")?;
-    let bytes = ui.inner.store.borrow().media(&media).map_err(|e| e.to_string())?;
+    let media = ui
+        .social(|s| s.post(first).map(|p| p.media.clone()))
+        .ok_or("post")?;
+    let bytes = ui
+        .inner
+        .store
+        .borrow()
+        .media(&media)
+        .map_err(|e| e.to_string())?;
     let m = three_format::decode(&bytes).map_err(|e| e.to_string())?;
     ui.set_draft(bytes, m);
-    ui.caption.set(vieww::foundation::TextEditingValue::new("Golden hour on the bench #3d"));
+    ui.caption.set(vieww::foundation::TextEditingValue::new(
+        "Golden hour on the bench #3d",
+    ));
     shot(&mut driver, &ui, "16-compose", 3)?;
     Ok(n)
 }

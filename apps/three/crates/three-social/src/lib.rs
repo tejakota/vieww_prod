@@ -66,12 +66,28 @@ pub struct Comment {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Notice {
-    Liked { by: UserId, post: PostId },
-    Commented { by: UserId, post: PostId, comment: CommentId },
-    Followed { by: UserId },
-    FollowRequest { by: UserId },
-    RequestApproved { by: UserId },
-    Mentioned { by: UserId, post: PostId },
+    Liked {
+        by: UserId,
+        post: PostId,
+    },
+    Commented {
+        by: UserId,
+        post: PostId,
+        comment: CommentId,
+    },
+    Followed {
+        by: UserId,
+    },
+    FollowRequest {
+        by: UserId,
+    },
+    RequestApproved {
+        by: UserId,
+    },
+    Mentioned {
+        by: UserId,
+        post: PostId,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,8 +122,12 @@ impl std::fmt::Display for SocialError {
             SocialError::NoSuchPost => write!(f, "that post is gone"),
             SocialError::NoSuchComment => write!(f, "that comment is gone"),
             SocialError::Empty(what) => write!(f, "the {what} is empty"),
-            SocialError::TooLong(what, max) => write!(f, "the {what} is longer than {max} characters"),
-            SocialError::NotA3dCapture(why) => write!(f, "posts on 3 are 3D captures made in the app ({why})"),
+            SocialError::TooLong(what, max) => {
+                write!(f, "the {what} is longer than {max} characters")
+            }
+            SocialError::NotA3dCapture(why) => {
+                write!(f, "posts on 3 are 3D captures made in the app ({why})")
+            }
             SocialError::NotAllowed(why) => write!(f, "{why}"),
             SocialError::Blocked => write!(f, "you can't interact with this account"),
         }
@@ -146,24 +166,90 @@ pub struct ProfileView {
 /// them rebuilds the state exactly.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Op {
-    SignUp { handle: String, name: String, at: u64 },
-    EditProfile { user: UserId, name: String, bio: String, private: bool },
-    Publish { author: UserId, caption: String, media: MediaId, mode: CaptureMode, synthetic: bool, at: u64 },
-    DeletePost { by: UserId, post: PostId },
-    Like { by: UserId, post: PostId, at: u64 },
-    Unlike { by: UserId, post: PostId },
-    Save { by: UserId, post: PostId },
-    Unsave { by: UserId, post: PostId },
-    Comment { by: UserId, post: PostId, text: String, at: u64 },
-    DeleteComment { by: UserId, comment: CommentId },
-    Follow { by: UserId, who: UserId, at: u64 },
-    Unfollow { by: UserId, who: UserId },
-    Approve { owner: UserId, requester: UserId, at: u64 },
-    Decline { owner: UserId, requester: UserId },
-    Block { by: UserId, who: UserId },
-    Unblock { by: UserId, who: UserId },
-    Report { by: UserId, post: PostId, reason: String },
-    MarkRead { user: UserId },
+    SignUp {
+        handle: String,
+        name: String,
+        at: u64,
+    },
+    EditProfile {
+        user: UserId,
+        name: String,
+        bio: String,
+        private: bool,
+    },
+    Publish {
+        author: UserId,
+        caption: String,
+        media: MediaId,
+        mode: CaptureMode,
+        synthetic: bool,
+        at: u64,
+    },
+    DeletePost {
+        by: UserId,
+        post: PostId,
+    },
+    Like {
+        by: UserId,
+        post: PostId,
+        at: u64,
+    },
+    Unlike {
+        by: UserId,
+        post: PostId,
+    },
+    Save {
+        by: UserId,
+        post: PostId,
+    },
+    Unsave {
+        by: UserId,
+        post: PostId,
+    },
+    Comment {
+        by: UserId,
+        post: PostId,
+        text: String,
+        at: u64,
+    },
+    DeleteComment {
+        by: UserId,
+        comment: CommentId,
+    },
+    Follow {
+        by: UserId,
+        who: UserId,
+        at: u64,
+    },
+    Unfollow {
+        by: UserId,
+        who: UserId,
+    },
+    Approve {
+        owner: UserId,
+        requester: UserId,
+        at: u64,
+    },
+    Decline {
+        owner: UserId,
+        requester: UserId,
+    },
+    Block {
+        by: UserId,
+        who: UserId,
+    },
+    Unblock {
+        by: UserId,
+        who: UserId,
+    },
+    Report {
+        by: UserId,
+        post: PostId,
+        reason: String,
+    },
+    MarkRead {
+        user: UserId,
+    },
 }
 
 #[derive(Debug, Default, Clone)]
@@ -193,7 +279,11 @@ pub fn parse_tags(text: &str) -> (Vec<String>, Vec<String>) {
     let mut mentions = Vec::new();
     for word in text.split(|c: char| c.is_whitespace() || c == ',' || c == '!' || c == '?') {
         let w = word.trim_end_matches(['.', ':', ';', ')']);
-        let body = |s: &str| s.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.') && !s.is_empty();
+        let body = |s: &str| {
+            s.chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '.')
+                && !s.is_empty()
+        };
         if let Some(t) = w.strip_prefix('#') {
             if body(t) && !tags.contains(&t.to_lowercase()) {
                 tags.push(t.to_lowercase());
@@ -217,7 +307,10 @@ pub fn check_handle(h: &str) -> Result<String, SocialError> {
     if h.len() > 30 {
         return Err(SocialError::BadHandle("at most 30 characters"));
     }
-    if !h.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.') {
+    if !h
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.')
+    {
         return Err(SocialError::BadHandle("letters, numbers, _ and . only"));
     }
     if h.starts_with('.') || h.ends_with('.') || h.contains("..") {
@@ -230,7 +323,9 @@ pub fn check_handle(h: &str) -> Result<String, SocialError> {
 pub fn verify_capture(bytes: &[u8]) -> Result<(MediaId, Moment), SocialError> {
     let m = three_format::decode(bytes).map_err(|e| SocialError::NotA3dCapture(e.to_string()))?;
     if m.provenance.coverage < 0.5 {
-        return Err(SocialError::NotA3dCapture("it covers less than half the way round".into()));
+        return Err(SocialError::NotA3dCapture(
+            "it covers less than half the way round".into(),
+        ));
     }
     Ok((MediaId(sha256::hex(&sha256::sha256(bytes))), m))
 }
@@ -247,7 +342,9 @@ impl Social {
     }
 
     pub fn by_handle(&self, handle: &str) -> Option<&User> {
-        self.handles.get(&handle.trim_start_matches('@').to_lowercase()).and_then(|id| self.users.get(id))
+        self.handles
+            .get(&handle.trim_start_matches('@').to_lowercase())
+            .and_then(|id| self.users.get(id))
     }
 
     pub fn post(&self, id: PostId) -> Option<&Post> {
@@ -267,7 +364,9 @@ impl Social {
         if self.blocked_between(viewer, post.author) {
             return false;
         }
-        let Some(author) = self.users.get(&post.author) else { return false };
+        let Some(author) = self.users.get(&post.author) else {
+            return false;
+        };
         !author.private || viewer == post.author || self.follows(viewer, post.author)
     }
 
@@ -316,11 +415,18 @@ impl Social {
                 let likes = self.likes.get(&p.id).map_or(0, HashSet::len) as f64;
                 let comments = self.comments.values().filter(|c| c.post == p.id).count() as f64;
                 let age_days = now.saturating_sub(p.created) as f64 / 86_400.0;
-                ((1.0 + likes + 2.0 * comments) * 0.5f64.powf(age_days / 2.0), p)
+                (
+                    (1.0 + likes + 2.0 * comments) * 0.5f64.powf(age_days / 2.0),
+                    p,
+                )
             })
             .collect();
         scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(b.1.id.cmp(&a.1.id)));
-        scored.into_iter().take(limit).map(|(_, p)| self.view(viewer, p)).collect()
+        scored
+            .into_iter()
+            .take(limit)
+            .map(|(_, p)| self.view(viewer, p))
+            .collect()
     }
 
     pub fn profile(&self, viewer: UserId, user: UserId) -> Result<ProfileView, SocialError> {
@@ -359,7 +465,11 @@ impl Social {
             .collect()
     }
 
-    pub fn comments(&self, viewer: UserId, post: PostId) -> Result<Vec<(Comment, User)>, SocialError> {
+    pub fn comments(
+        &self,
+        viewer: UserId,
+        post: PostId,
+    ) -> Result<Vec<(Comment, User)>, SocialError> {
         let p = self.posts.get(&post).ok_or(SocialError::NoSuchPost)?;
         if !self.can_see(viewer, p) {
             return Err(SocialError::NoSuchPost);
@@ -391,18 +501,32 @@ impl Social {
         self.users
             .values()
             .filter(|u| !self.blocked_between(viewer, u.id))
-            .filter(|u| u.handle.starts_with(&q) || u.name.to_lowercase().split_whitespace().any(|w| w.starts_with(&q)))
+            .filter(|u| {
+                u.handle.starts_with(&q)
+                    || u.name
+                        .to_lowercase()
+                        .split_whitespace()
+                        .any(|w| w.starts_with(&q))
+            })
             .take(30)
             .cloned()
             .collect()
     }
 
     pub fn notifications(&self, user: UserId) -> Vec<Notification> {
-        self.notifications.iter().rev().filter(|n| n.to == user).cloned().collect()
+        self.notifications
+            .iter()
+            .rev()
+            .filter(|n| n.to == user)
+            .cloned()
+            .collect()
     }
 
     pub fn unread(&self, user: UserId) -> usize {
-        self.notifications.iter().filter(|n| n.to == user && !n.read).count()
+        self.notifications
+            .iter()
+            .filter(|n| n.to == user && !n.read)
+            .count()
     }
 
     pub fn follow_requests(&self, owner: UserId) -> Vec<User> {
@@ -448,7 +572,12 @@ impl Social {
                 self.handles.insert(h, id);
                 Ok(Applied::User(id))
             }
-            Op::EditProfile { user, name, bio, private } => {
+            Op::EditProfile {
+                user,
+                name,
+                bio,
+                private,
+            } => {
                 if bio.chars().count() > MAX_BIO {
                     return Err(SocialError::TooLong("bio", MAX_BIO));
                 }
@@ -465,7 +594,12 @@ impl Social {
                 }
                 // Going public lets pending requests in.
                 if was_private && !*private {
-                    let pending: Vec<UserId> = self.requests.iter().filter(|(_, o)| o == user).map(|(r, _)| *r).collect();
+                    let pending: Vec<UserId> = self
+                        .requests
+                        .iter()
+                        .filter(|(_, o)| o == user)
+                        .map(|(r, _)| *r)
+                        .collect();
                     for r in pending {
                         self.requests.remove(&(r, *user));
                         self.follows.insert((r, *user));
@@ -473,7 +607,14 @@ impl Social {
                 }
                 Ok(Applied::Done)
             }
-            Op::Publish { author, caption, media, mode, synthetic, at } => {
+            Op::Publish {
+                author,
+                caption,
+                media,
+                mode,
+                synthetic,
+                at,
+            } => {
                 self.users.get(author).ok_or(SocialError::NoSuchUser)?;
                 if caption.chars().count() > MAX_CAPTION {
                     return Err(SocialError::TooLong("caption", MAX_CAPTION));
@@ -484,7 +625,14 @@ impl Social {
                 for m in &mentions {
                     if let Some(&who) = self.handles.get(m) {
                         if who != *author && !self.blocked_between(who, *author) {
-                            self.notify(who, Notice::Mentioned { by: *author, post: id }, *at);
+                            self.notify(
+                                who,
+                                Notice::Mentioned {
+                                    by: *author,
+                                    post: id,
+                                },
+                                *at,
+                            );
                         }
                     }
                 }
@@ -513,7 +661,8 @@ impl Social {
                 self.likes.remove(post);
                 self.saves.retain(|(_, p)| p != post);
                 self.comments.retain(|_, c| c.post != *post);
-                self.notifications.retain(|n| !notice_post(&n.notice).is_some_and(|p| p == *post));
+                self.notifications
+                    .retain(|n| !notice_post(&n.notice).is_some_and(|p| p == *post));
                 Ok(Applied::Done)
             }
             Op::Like { by, post, at } => {
@@ -522,7 +671,14 @@ impl Social {
                     return Err(SocialError::NoSuchPost);
                 }
                 if self.likes.entry(*post).or_default().insert(*by) && p.author != *by {
-                    self.notify(p.author, Notice::Liked { by: *by, post: *post }, *at);
+                    self.notify(
+                        p.author,
+                        Notice::Liked {
+                            by: *by,
+                            post: *post,
+                        },
+                        *at,
+                    );
                 }
                 Ok(Applied::Done)
             }
@@ -530,8 +686,13 @@ impl Social {
                 if let Some(l) = self.likes.get_mut(post) {
                     l.remove(by);
                 }
-                self.notifications
-                    .retain(|n| n.notice != Notice::Liked { by: *by, post: *post });
+                self.notifications.retain(|n| {
+                    n.notice
+                        != Notice::Liked {
+                            by: *by,
+                            post: *post,
+                        }
+                });
                 Ok(Applied::Done)
             }
             Op::Save { by, post } => {
@@ -571,26 +732,48 @@ impl Social {
                     },
                 );
                 if p.author != *by {
-                    self.notify(p.author, Notice::Commented { by: *by, post: *post, comment: id }, *at);
+                    self.notify(
+                        p.author,
+                        Notice::Commented {
+                            by: *by,
+                            post: *post,
+                            comment: id,
+                        },
+                        *at,
+                    );
                 }
                 for m in parse_tags(text).1 {
                     if let Some(&who) = self.handles.get(&m) {
                         if who != *by && who != p.author && self.can_see(who, &p) {
-                            self.notify(who, Notice::Mentioned { by: *by, post: *post }, *at);
+                            self.notify(
+                                who,
+                                Notice::Mentioned {
+                                    by: *by,
+                                    post: *post,
+                                },
+                                *at,
+                            );
                         }
                     }
                 }
                 Ok(Applied::Comment(id))
             }
             Op::DeleteComment { by, comment } => {
-                let c = self.comments.get(comment).ok_or(SocialError::NoSuchComment)?;
+                let c = self
+                    .comments
+                    .get(comment)
+                    .ok_or(SocialError::NoSuchComment)?;
                 let post_author = self.posts.get(&c.post).map(|p| p.author);
                 if c.author != *by && post_author != Some(*by) {
-                    return Err(SocialError::NotAllowed("only its author or the post's author can delete a comment"));
+                    return Err(SocialError::NotAllowed(
+                        "only its author or the post's author can delete a comment",
+                    ));
                 }
                 let id = *comment;
                 self.comments.remove(comment);
-                self.notifications.retain(|n| !matches!(n.notice, Notice::Commented { comment, .. } if comment == id));
+                self.notifications.retain(
+                    |n| !matches!(n.notice, Notice::Commented { comment, .. } if comment == id),
+                );
                 Ok(Applied::Done)
             }
             Op::Follow { by, who, at } => {
@@ -619,7 +802,11 @@ impl Social {
                 self.requests.remove(&(*by, *who));
                 Ok(Applied::Done)
             }
-            Op::Approve { owner, requester, at } => {
+            Op::Approve {
+                owner,
+                requester,
+                at,
+            } => {
                 if !self.requests.remove(&(*requester, *owner)) {
                     return Err(SocialError::NotAllowed("there is no such request"));
                 }
@@ -668,7 +855,11 @@ impl Social {
     }
 
     fn notify(&mut self, to: UserId, notice: Notice, at: u64) {
-        if !self.notifications.iter().any(|n| n.to == to && n.notice == notice) {
+        if !self
+            .notifications
+            .iter()
+            .any(|n| n.to == to && n.notice == notice)
+        {
             self.notifications.push(Notification {
                 to,
                 notice,
@@ -692,7 +883,12 @@ impl Social {
     }
 
     /// The publish op for `bytes`, after checking they are a real capture.
-    pub fn publish_op(author: UserId, caption: &str, bytes: &[u8], at: u64) -> Result<(Op, Moment), SocialError> {
+    pub fn publish_op(
+        author: UserId,
+        caption: &str,
+        bytes: &[u8],
+        at: u64,
+    ) -> Result<(Op, Moment), SocialError> {
         let (media, m) = verify_capture(bytes)?;
         Ok((
             Op::Publish {
@@ -710,7 +906,9 @@ impl Social {
 
 fn notice_post(n: &Notice) -> Option<PostId> {
     match n {
-        Notice::Liked { post, .. } | Notice::Commented { post, .. } | Notice::Mentioned { post, .. } => Some(*post),
+        Notice::Liked { post, .. }
+        | Notice::Commented { post, .. }
+        | Notice::Mentioned { post, .. } => Some(*post),
         _ => None,
     }
 }

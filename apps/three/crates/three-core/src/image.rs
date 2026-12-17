@@ -26,7 +26,7 @@ impl RgbImage {
     }
     pub fn filled(width: u32, height: u32, rgb: [u8; 3]) -> RgbImage {
         let mut img = RgbImage::new(width, height);
-        for px in img.data.chunks_exact_mut(3) {
+        for px in img.data.as_chunks_mut::<3>().0 {
             px.copy_from_slice(&rgb);
         }
         img
@@ -72,7 +72,8 @@ impl RgbImage {
         // Sample every other pixel: enough statistics, half the cost.
         for y in (1..self.height - 1).step_by(2) {
             for x in (1..self.width - 1).step_by(2) {
-                let l = 4.0 * lum(x, y) - lum(x - 1, y) - lum(x + 1, y) - lum(x, y - 1) - lum(x, y + 1);
+                let l =
+                    4.0 * lum(x, y) - lum(x - 1, y) - lum(x + 1, y) - lum(x, y - 1) - lum(x, y + 1);
                 s += l as f64;
                 s2 += (l * l) as f64;
                 n += 1.0;
@@ -92,14 +93,21 @@ impl RgbImage {
                 let mut acc = [0u32; 3];
                 for dy in 0..f {
                     for dx in 0..f {
-                        let p = self.get((x * f + dx).min(self.width - 1), (y * f + dy).min(self.height - 1));
+                        let p = self.get(
+                            (x * f + dx).min(self.width - 1),
+                            (y * f + dy).min(self.height - 1),
+                        );
                         for c in 0..3 {
                             acc[c] += p[c] as u32;
                         }
                     }
                 }
                 let n = f * f;
-                out.set(x, y, [(acc[0] / n) as u8, (acc[1] / n) as u8, (acc[2] / n) as u8]);
+                out.set(
+                    x,
+                    y,
+                    [(acc[0] / n) as u8, (acc[1] / n) as u8, (acc[2] / n) as u8],
+                );
             }
         }
         out

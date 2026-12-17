@@ -31,9 +31,10 @@ impl RawMesh {
 
     pub fn compute_normals(&mut self) {
         let mut n = vec![Vec3::ZERO; self.positions.len()];
-        for t in self.indices.chunks_exact(3) {
+        for t in self.indices.as_chunks::<3>().0 {
             let (a, b, c) = (t[0] as usize, t[1] as usize, t[2] as usize);
-            let fnrm = (self.positions[b] - self.positions[a]).cross(self.positions[c] - self.positions[a]);
+            let fnrm = (self.positions[b] - self.positions[a])
+                .cross(self.positions[c] - self.positions[a]);
             n[a] += fnrm;
             n[b] += fnrm;
             n[c] += fnrm;
@@ -54,7 +55,7 @@ impl RawMesh {
     /// Edges used by exactly one triangle: zero for a closed surface.
     pub fn open_edges(&self) -> usize {
         let mut count: HashMap<(u32, u32), u32> = HashMap::new();
-        for t in self.indices.chunks_exact(3) {
+        for t in self.indices.as_chunks::<3>().0 {
             for k in 0..3 {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
                 *count.entry((a.min(b), a.max(b))).or_default() += 1;
@@ -66,9 +67,15 @@ impl RawMesh {
     /// Total surface area, square metres.
     pub fn area(&self) -> f32 {
         self.indices
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|t| {
-                let (a, b, c) = (self.positions[t[0] as usize], self.positions[t[1] as usize], self.positions[t[2] as usize]);
+                let (a, b, c) = (
+                    self.positions[t[0] as usize],
+                    self.positions[t[1] as usize],
+                    self.positions[t[2] as usize],
+                );
                 0.5 * (b - a).cross(c - a).length()
             })
             .sum()
@@ -118,13 +125,21 @@ pub fn surface_nets_open(vol: &Volume) -> RawMesh {
 }
 
 fn nets(vol: &Volume, open: bool) -> RawMesh {
-    let field = |vol: &Volume, x: i64, y: i64, z: i64| if open { field_open(vol, x, y, z) } else { field(vol, x, y, z) };
+    let field = |vol: &Volume, x: i64, y: i64, z: i64| {
+        if open {
+            field_open(vol, x, y, z)
+        } else {
+            field(vol, x, y, z)
+        }
+    };
     let [dx, dy, dz] = vol.dims;
     // Cells span grid points c..c+1 along each axis; c runs from −1 so the
     // grid's border (outside = +1) closes the surface.
     let cx = dx + 1;
     let cy = dy + 1;
-    let cell_index = |x: i64, y: i64, z: i64| (((z + 1) as usize * cy + (y + 1) as usize) * cx) + (x + 1) as usize;
+    let cell_index = |x: i64, y: i64, z: i64| {
+        (((z + 1) as usize * cy + (y + 1) as usize) * cx) + (x + 1) as usize
+    };
     let mut vert_of_cell: HashMap<usize, u32> = HashMap::new();
     let mut positions = Vec::new();
     let corners = [
@@ -170,8 +185,16 @@ fn nets(vol: &Volume, open: bool) -> RawMesh {
                 for (a, b) in edges {
                     if (v[a] < 0.0) != (v[b] < 0.0) {
                         let t = v[a] / (v[a] - v[b]);
-                        let pa = Vec3::new(corners[a].0 as f32, corners[a].1 as f32, corners[a].2 as f32);
-                        let pb = Vec3::new(corners[b].0 as f32, corners[b].1 as f32, corners[b].2 as f32);
+                        let pa = Vec3::new(
+                            corners[a].0 as f32,
+                            corners[a].1 as f32,
+                            corners[a].2 as f32,
+                        );
+                        let pb = Vec3::new(
+                            corners[b].0 as f32,
+                            corners[b].1 as f32,
+                            corners[b].2 as f32,
+                        );
                         acc += pa.lerp(pb, t);
                         n += 1.0;
                     }
@@ -266,7 +289,7 @@ fn components(m: &RawMesh, keep: impl Fn(usize, usize) -> bool, only_one: bool) 
         }
         x
     }
-    for t in m.indices.chunks_exact(3) {
+    for t in m.indices.as_chunks::<3>().0 {
         for k in 1..3 {
             let (a, b) = (find(&mut parent, t[0]), find(&mut parent, t[k]));
             if a != b {
@@ -275,15 +298,18 @@ fn components(m: &RawMesh, keep: impl Fn(usize, usize) -> bool, only_one: bool) 
         }
     }
     let mut tris_of: HashMap<u32, usize> = HashMap::new();
-    for t in m.indices.chunks_exact(3) {
+    for t in m.indices.as_chunks::<3>().0 {
         *tris_of.entry(find(&mut parent, t[0])).or_default() += 1;
     }
-    let Some((&root, &max)) = tris_of.iter().max_by_key(|(r, c)| (**c, std::cmp::Reverse(**r))) else {
+    let Some((&root, &max)) = tris_of
+        .iter()
+        .max_by_key(|(r, c)| (**c, std::cmp::Reverse(**r)))
+    else {
         return RawMesh::default();
     };
     let mut remap = vec![u32::MAX; n];
     let mut out = RawMesh::default();
-    for t in m.indices.chunks_exact(3) {
+    for t in m.indices.as_chunks::<3>().0 {
         let r = find(&mut parent, t[0]);
         if (only_one && r != root) || !keep(tris_of[&r], max) {
             continue;
@@ -305,7 +331,7 @@ fn components(m: &RawMesh, keep: impl Fn(usize, usize) -> bool, only_one: bool) 
 pub fn taubin(m: &mut RawMesh, iterations: usize) {
     let n = m.positions.len();
     let mut nbrs: Vec<Vec<u32>> = vec![Vec::new(); n];
-    for t in m.indices.chunks_exact(3) {
+    for t in m.indices.as_chunks::<3>().0 {
         for k in 0..3 {
             let (a, b) = (t[k], t[(k + 1) % 3]);
             nbrs[a as usize].push(b);
@@ -382,13 +408,25 @@ mod tests {
         assert!(m.triangle_count() > 1000);
         assert_eq!(m.open_edges(), 0, "closed surface");
         for p in &m.positions {
-            assert!((p.length() - 0.2).abs() < 0.004, "vertex off the sphere: {}", p.length());
+            assert!(
+                (p.length() - 0.2).abs() < 0.004,
+                "vertex off the sphere: {}",
+                p.length()
+            );
         }
         let area = m.area();
         let truth = 4.0 * std::f32::consts::PI * 0.04;
-        assert!((area - truth).abs() / truth < 0.06, "area {area} vs {truth}");
+        assert!(
+            (area - truth).abs() / truth < 0.06,
+            "area {area} vs {truth}"
+        );
         // Normals point outward.
-        let out = m.positions.iter().zip(&m.normals).filter(|(p, n)| p.dot(**n) > 0.0).count();
+        let out = m
+            .positions
+            .iter()
+            .zip(&m.normals)
+            .filter(|(p, n)| p.dot(**n) > 0.0)
+            .count();
         assert!(out as f32 > 0.99 * m.positions.len() as f32);
     }
 
@@ -411,7 +449,9 @@ mod tests {
         assert_eq!(m.open_edges(), 0);
         // The speck sat near (−0.28, −0.28, +0.27); nothing is left there.
         assert!(
-            !m.positions.iter().any(|p| p.z > 0.2 && p.x < -0.2 && p.y < -0.2),
+            !m.positions
+                .iter()
+                .any(|p| p.z > 0.2 && p.x < -0.2 && p.y < -0.2),
             "speck removed"
         );
     }
@@ -430,7 +470,11 @@ mod tests {
                     if d > -0.03 {
                         let i = vol.index(x, y, z);
                         vol.tsdf[i] = (d / 0.03).min(1.0);
-                        vol.weight[i] = if p.x * p.x + p.z * p.z < 0.25 * 0.25 { 1.0 } else { 0.0 };
+                        vol.weight[i] = if p.x * p.x + p.z * p.z < 0.25 * 0.25 {
+                            1.0
+                        } else {
+                            0.0
+                        };
                     }
                 }
             }
@@ -438,7 +482,10 @@ mod tests {
         vol.mark_outside(&|p: Vec3| p.x * p.x + p.z * p.z < 0.25 * 0.25);
         let m = largest_component(&surface_nets(&vol));
         let (lo, hi) = m.bounds();
-        assert!(lo.x > -0.17 && hi.x < 0.17, "just the sphere: {lo:?}..{hi:?}");
+        assert!(
+            lo.x > -0.17 && hi.x < 0.17,
+            "just the sphere: {lo:?}..{hi:?}"
+        );
     }
 
     #[test]
@@ -447,7 +494,11 @@ mod tests {
         let mut m = surface_nets(&vol);
         taubin(&mut m, 3);
         let d = decimate(&m, 800);
-        assert!(d.triangle_count() <= 900 && d.triangle_count() > 500, "{}", d.triangle_count());
+        assert!(
+            d.triangle_count() <= 900 && d.triangle_count() > 500,
+            "{}",
+            d.triangle_count()
+        );
         for p in &d.positions {
             assert!((p.length() - 0.2).abs() < 0.008);
         }

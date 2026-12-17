@@ -1,12 +1,12 @@
 //! The app's state: who is signed in, which screen is up, the store, the
 //! decoded models, the live 3D views and a capture in progress.
 
-use vieww::ImageData;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use vieww::ImageData;
 
 use three_capture::{Guidance, Phase};
 use three_core::{CaptureMode, Moment, RgbImage};
@@ -243,7 +243,10 @@ impl Ui {
         }
         let bytes = self.inner.store.borrow().media(media).ok()?;
         let m = Rc::new(three_format::decode(&bytes).ok()?);
-        self.inner.moments.borrow_mut().insert(media.clone(), Rc::clone(&m));
+        self.inner
+            .moments
+            .borrow_mut()
+            .insert(media.clone(), Rc::clone(&m));
         Some(m)
     }
 
@@ -261,10 +264,18 @@ impl Ui {
 
     /// Make `post` the feed's spinning post.
     pub fn focus_inline(&self, post: PostId) {
-        if self.inner.inline.borrow().as_ref().is_some_and(|(p, _)| *p == post) {
+        if self
+            .inner
+            .inline
+            .borrow()
+            .as_ref()
+            .is_some_and(|(p, _)| *p == post)
+        {
             return;
         }
-        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else { return };
+        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else {
+            return;
+        };
         let Some(m) = self.moment(&media) else { return };
         let v = Viewer::new(&m, POST_W, POST_H);
         *self.inner.inline.borrow_mut() = Some((post, v));
@@ -273,16 +284,22 @@ impl Ui {
 
     pub fn render_inline(&self) {
         let mut slot = self.inner.inline.borrow_mut();
-        let Some((post, v)) = slot.as_mut() else { return };
+        let Some((post, v)) = slot.as_mut() else {
+            return;
+        };
         let post = *post;
-        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else { return };
+        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else {
+            return;
+        };
         let Some(m) = self.moment(&media) else { return };
         let img = v.frame(&m);
         self.inline_img.set(Some((post, image_data(&img))));
     }
 
     pub fn open_viewer(&self, post: PostId) {
-        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else { return };
+        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else {
+            return;
+        };
         let Some(m) = self.moment(&media) else { return };
         let v = Viewer::new(&m, W as u32, H as u32);
         *self.inner.full.borrow_mut() = Some((post, v));
@@ -292,9 +309,13 @@ impl Ui {
 
     pub fn render_full(&self) {
         let mut slot = self.inner.full.borrow_mut();
-        let Some((post, v)) = slot.as_mut() else { return };
+        let Some((post, v)) = slot.as_mut() else {
+            return;
+        };
         let post = *post;
-        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else { return };
+        let Some(media) = self.social(|s| s.post(post).map(|p| p.media.clone())) else {
+            return;
+        };
         let Some(m) = self.moment(&media) else { return };
         self.full_img.set(Some(image_data(&v.frame(&m))));
     }
@@ -315,7 +336,11 @@ impl Ui {
     }
 
     fn clock(&self) -> f32 {
-        self.inner.inline.borrow().as_ref().map_or(0.0, |(_, v)| v.time)
+        self.inner
+            .inline
+            .borrow()
+            .as_ref()
+            .map_or(0.0, |(_, v)| v.time)
     }
 
     /// A tap on a feed post: open it; two taps quickly: like it (with a
@@ -326,7 +351,11 @@ impl Ui {
             if p == post && now.duration_since(t).as_millis() < 320 {
                 self.inner.last_tap.set(None);
                 let me = self.me;
-                self.act(Op::Like { by: me, post, at: self.now() });
+                self.act(Op::Like {
+                    by: me,
+                    post,
+                    at: self.now(),
+                });
                 self.heart.set(Some(post));
                 return;
             }
@@ -341,21 +370,38 @@ impl Ui {
         if liked {
             self.act(Op::Unlike { by: me, post });
         } else {
-            self.act(Op::Like { by: me, post, at: self.now() });
+            self.act(Op::Like {
+                by: me,
+                post,
+                at: self.now(),
+            });
         }
     }
 
     pub fn toggle_save(&self, post: PostId) {
         let me = self.me;
         let saved = self.social(|s| s.post_view(me, post).map(|v| v.saved).unwrap_or(false));
-        self.act(if saved { Op::Unsave { by: me, post } } else { Op::Save { by: me, post } });
-        self.toast.set(Some(if saved { "Removed from saved".into() } else { "Saved".into() }));
+        self.act(if saved {
+            Op::Unsave { by: me, post }
+        } else {
+            Op::Save { by: me, post }
+        });
+        self.toast.set(Some(if saved {
+            "Removed from saved".into()
+        } else {
+            "Saved".into()
+        }));
     }
 
     pub fn send_comment(&self, post: PostId) {
         let text = self.comment.get().text.to_string();
         let me = self.me;
-        if self.act(Op::Comment { by: me, post, text, at: self.now() }) {
+        if self.act(Op::Comment {
+            by: me,
+            post,
+            text,
+            at: self.now(),
+        }) {
             self.comment.set(TextEditingValue::new(""));
         }
     }
@@ -388,7 +434,13 @@ impl Ui {
                 s.finish = true;
             }
         }
-        let st: Vec<Screen> = self.stack.get().into_iter().filter(|s| *s != Screen::Capture).chain([Screen::Processing]).collect();
+        let st: Vec<Screen> = self
+            .stack
+            .get()
+            .into_iter()
+            .filter(|s| *s != Screen::Capture)
+            .chain([Screen::Processing])
+            .collect();
         self.stack.set(st);
     }
 
@@ -403,10 +455,18 @@ impl Ui {
 
     /// Copy the worker's state into the signals; move on when it is done.
     pub fn poll_capture(&self) {
-        let Some(shared) = self.inner.capture.borrow().clone() else { return };
+        let Some(shared) = self.inner.capture.borrow().clone() else {
+            return;
+        };
         let (g, preview, progress, stage, result) = {
             let Ok(mut s) = shared.lock() else { return };
-            (s.guidance.clone(), s.preview.take(), s.progress, s.stage, s.result.take())
+            (
+                s.guidance.clone(),
+                s.preview.take(),
+                s.progress,
+                s.stage,
+                s.result.take(),
+            )
         };
         let mut v = self.cap.get();
         let mut changed = false;
@@ -415,7 +475,7 @@ impl Ui {
             changed = true;
         }
         if let Some(p) = preview {
-            v.preview = Some(image_data(&p));
+            v.preview = Some(image_data(&cover(&p, W as u32, H as u32)));
             changed = true;
         }
         if (progress - v.progress).abs() > 1e-3 || stage != v.stage {
@@ -445,7 +505,13 @@ impl Ui {
         self.draft_img.set(Some(image_data(&view.frame(&m))));
         *self.inner.draft_view.borrow_mut() = Some(view);
         *self.inner.draft.borrow_mut() = Some((bytes, m));
-        let st: Vec<Screen> = self.stack.get().into_iter().filter(|s| *s != Screen::Processing).chain([Screen::Compose]).collect();
+        let st: Vec<Screen> = self
+            .stack
+            .get()
+            .into_iter()
+            .filter(|s| *s != Screen::Processing)
+            .chain([Screen::Compose])
+            .collect();
         self.stack.set(st);
     }
 
@@ -455,7 +521,11 @@ impl Ui {
             None => return,
         };
         let caption = self.caption.get().text.to_string();
-        let r = self.inner.store.borrow_mut().publish(self.me, &caption, &bytes, self.now());
+        let r = self
+            .inner
+            .store
+            .borrow_mut()
+            .publish(self.me, &caption, &bytes, self.now());
         match r {
             Ok(_) => {
                 *self.inner.draft.borrow_mut() = None;
@@ -465,7 +535,8 @@ impl Ui {
                 self.stack.set(Vec::new());
                 self.tab.set(Tab::Home);
                 self.feed_scroll.set(0.0);
-                self.toast.set(Some("Posted — in 3D, from every side".into()));
+                self.toast
+                    .set(Some("Posted — in 3D, from every side".into()));
             }
             // The draft stays: fix the caption and share again.
             Err(e) => self.toast.set(Some(e.to_string())),
@@ -520,7 +591,11 @@ impl Ui {
 
     pub fn tick_real(&self) {
         let now = Instant::now();
-        let dt = self.inner.last_tick.get().map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f32().min(0.1));
+        let dt = self
+            .inner
+            .last_tick
+            .get()
+            .map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f32().min(0.1));
         self.inner.last_tick.set(Some(now));
         self.pump(dt);
     }

@@ -27,7 +27,9 @@
 use std::f32::consts::TAU;
 
 use three_core::{CaptureMode, Pose, RgbdFrame, Tracking};
-use three_recon::{FrameReport, ReconError, ReconOptions, Reconstruction, Reconstructor, Role, Stage};
+use three_recon::{
+    FrameReport, ReconError, ReconOptions, Reconstruction, Reconstructor, Role, Stage,
+};
 
 /// One ring of target angles.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -253,25 +255,26 @@ impl CaptureSession {
         }
         let mean_luma = {
             let d = &frame.color.data;
-            d.iter().step_by(97).map(|v| *v as u32).sum::<u32>() as f32 / (d.len() / 97).max(1) as f32
+            d.iter().step_by(97).map(|v| *v as u32).sum::<u32>() as f32
+                / (d.len() / 97).max(1) as f32
         };
         if mean_luma < 18.0 {
             return self.guidance(Prompt::TooDark, None, false);
         }
         match self.phase {
-            Phase::Aim => {
-                match centre_distance(&frame) {
-                    None => self.guidance(Prompt::PointAtSubject, None, false),
-                    Some(d) if d < self.plan.min_distance => self.guidance(Prompt::TooClose, None, false),
-                    Some(d) if d > self.plan.max_distance => self.guidance(Prompt::TooFar, None, false),
-                    Some(_) => {
-                        self.phase = Phase::Moment(0.0);
-                        self.moment_start = Some((frame.t, frame.pose));
-                        self.recon.push(frame, Role::Loop);
-                        self.guidance(Prompt::HoldStill, None, false)
-                    }
+            Phase::Aim => match centre_distance(&frame) {
+                None => self.guidance(Prompt::PointAtSubject, None, false),
+                Some(d) if d < self.plan.min_distance => {
+                    self.guidance(Prompt::TooClose, None, false)
                 }
-            }
+                Some(d) if d > self.plan.max_distance => self.guidance(Prompt::TooFar, None, false),
+                Some(_) => {
+                    self.phase = Phase::Moment(0.0);
+                    self.moment_start = Some((frame.t, frame.pose));
+                    self.recon.push(frame, Role::Loop);
+                    self.guidance(Prompt::HoldStill, None, false)
+                }
+            },
             Phase::Moment(_) => {
                 let (t0, p0) = self.moment_start.expect("set entering the moment");
                 let (rot, tr) = p0.delta(&frame.pose);
@@ -372,7 +375,11 @@ impl CaptureSession {
         // Phase changes.
         match self.phase {
             Phase::Ring(i) if self.ring_fraction(i) >= self.plan.ring_complete => {
-                self.phase = if i + 1 < self.plan.rings.len() { Phase::Raise(i + 1) } else { Phase::Done };
+                self.phase = if i + 1 < self.plan.rings.len() {
+                    Phase::Raise(i + 1)
+                } else {
+                    Phase::Done
+                };
             }
             Phase::Raise(i) if ring_at == Some(i) => self.phase = Phase::Ring(i),
             _ => {}
@@ -407,7 +414,10 @@ impl CaptureSession {
     }
 
     /// Build the model. Allowed once [`CaptureSession::can_finish`].
-    pub fn finish(self, progress: &mut dyn FnMut(Stage, f32)) -> Result<Reconstruction, CaptureError> {
+    pub fn finish(
+        self,
+        progress: &mut dyn FnMut(Stage, f32),
+    ) -> Result<Reconstruction, CaptureError> {
         if !self.can_finish() {
             return Err(CaptureError::NotReady("go round the first ring first"));
         }

@@ -60,7 +60,12 @@ impl Scene {
     fn env_sdf(p: Vec3) -> (f32, Hit) {
         let mut best = (p.y - FLOOR_Y, Hit::Floor);
         // The wall: a slab 0.3 m thick, behind the subject, with a top.
-        let wall = sd_box(p, Vec3::new(0.0, (FLOOR_Y + WALL_TOP) * 0.5, WALL_Z - 0.15), Vec3::new(4.0, (WALL_TOP - FLOOR_Y) * 0.5, 0.15), 0.02);
+        let wall = sd_box(
+            p,
+            Vec3::new(0.0, (FLOOR_Y + WALL_TOP) * 0.5, WALL_Z - 0.15),
+            Vec3::new(4.0, (WALL_TOP - FLOOR_Y) * 0.5, 0.15),
+            0.02,
+        );
         if wall < best.0 {
             best = (wall, Hit::Wall);
         }
@@ -203,12 +208,24 @@ impl Scene {
 
     /// Render true depth (metres along +z, 0 = nothing within 7 m) and
     /// colour from a camera. Either output can be skipped.
-    pub fn render(&self, pose: &Pose, k: &Intrinsics, want_color: bool) -> (Option<RgbImage>, DepthMap) {
+    pub fn render(
+        &self,
+        pose: &Pose,
+        k: &Intrinsics,
+        want_color: bool,
+    ) -> (Option<RgbImage>, DepthMap) {
         let w = k.width;
         let h = k.height;
         let mut depth = DepthMap::new(w, h);
-        let mut color = if want_color { Some(RgbImage::new(w, h)) } else { None };
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8) as u32;
+        let mut color = if want_color {
+            Some(RgbImage::new(w, h))
+        } else {
+            None
+        };
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .min(8) as u32;
         let rows_per = h.div_ceil(threads);
         let o = pose.position();
         let results: Vec<(u32, Vec<f32>, Vec<u8>)> = std::thread::scope(|s| {
@@ -218,7 +235,11 @@ impl Scene {
                 let y1 = (y0 + rows_per).min(h);
                 handles.push(s.spawn(move || {
                     let mut dep = Vec::with_capacity(((y1 - y0) * w) as usize);
-                    let mut col = Vec::with_capacity(if want_color { ((y1 - y0) * w * 3) as usize } else { 0 });
+                    let mut col = Vec::with_capacity(if want_color {
+                        ((y1 - y0) * w * 3) as usize
+                    } else {
+                        0
+                    });
                     for y in y0..y1 {
                         for x in 0..w {
                             let ray_c = k.ray(x as f32 + 0.5, y as f32 + 0.5);
@@ -243,7 +264,10 @@ impl Scene {
                     (y0, dep, col)
                 }));
             }
-            handles.into_iter().map(|h| h.join().expect("render thread")).collect()
+            handles
+                .into_iter()
+                .map(|h| h.join().expect("render thread"))
+                .collect()
         });
         for (y0, dep, col) in results {
             let start = (y0 * w) as usize;
@@ -289,11 +313,18 @@ mod tests {
             subject: Subject::new(Expression::HOLD),
             subject_pose: Pose::IDENTITY,
         };
-        let pose = Pose::look_at(Vec3::new(0.0, 0.0, 1.2), Vec3::new(0.0, -0.05, 0.0), Vec3::Y);
+        let pose = Pose::look_at(
+            Vec3::new(0.0, 0.0, 1.2),
+            Vec3::new(0.0, -0.05, 0.0),
+            Vec3::Y,
+        );
         let k = Intrinsics::from_hfov(64, 48, 1.0);
         let (color, depth) = scene.render(&pose, &k, true);
         let centre = depth.at(32, 24);
-        assert!(centre > 0.95 && centre < 1.2, "chest about 1.1 m away: {centre}");
+        assert!(
+            centre > 0.95 && centre < 1.2,
+            "chest about 1.1 m away: {centre}"
+        );
         // The red shirt dominates the middle of the picture.
         let c = color.unwrap().get(32, 26);
         assert!(c[0] > c[1] + 30, "red shirt in the middle: {c:?}");

@@ -45,16 +45,24 @@ impl TexturedMesh {
                 self.uvs.len()
             ));
         }
-        if self.indices.len() % 3 != 0 {
+        if !self.indices.len().is_multiple_of(3) {
             return Err("index count is not a multiple of 3".into());
         }
         if let Some(i) = self.indices.iter().find(|i| **i as usize >= n) {
             return Err(format!("index {i} out of range ({n} vertices)"));
         }
-        if self.positions.iter().any(|p| !p.iter().all(|c| c.is_finite())) {
+        if self
+            .positions
+            .iter()
+            .any(|p| !p.iter().all(|c| c.is_finite()))
+        {
             return Err("non-finite position".into());
         }
-        if self.uvs.iter().any(|uv| !(0.0..=1.0).contains(&uv[0]) || !(0.0..=1.0).contains(&uv[1])) {
+        if self
+            .uvs
+            .iter()
+            .any(|uv| !(0.0..=1.0).contains(&uv[0]) || !(0.0..=1.0).contains(&uv[1]))
+        {
             return Err("uv outside 0..1".into());
         }
         if self.atlas.width == 0 || self.atlas.height == 0 {

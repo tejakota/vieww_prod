@@ -29,7 +29,9 @@ fn usage() -> ExitCode {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let r = match args.first().map(String::as_str) {
-        Some("sim-capture") if args.len() >= 3 => sim_capture(&args[1], &args[2], args.iter().any(|a| a == "--fast")),
+        Some("sim-capture") if args.len() >= 3 => {
+            sim_capture(&args[1], &args[2], args.iter().any(|a| a == "--fast"))
+        }
         Some("inspect") if args.len() == 2 => inspect(&args[1]),
         Some("render") if args.len() >= 3 => render(&args[1], &args[2], args.get(3), args.get(4)),
         Some("seed") if args.len() == 2 => seed(&args[1]),
@@ -57,7 +59,12 @@ fn sim_capture(mode: &str, out: &str, fast: bool) -> Result<(), String> {
 }
 
 /// Run a simulated guided capture to a `.3`.
-fn capture_bytes(mode: CaptureMode, fast: bool, look: three_sim::Look, seed: u64) -> Result<Vec<u8>, String> {
+fn capture_bytes(
+    mode: CaptureMode,
+    fast: bool,
+    look: three_sim::Look,
+    seed: u64,
+) -> Result<Vec<u8>, String> {
     let mut sim = SimOptions {
         look,
         seed,
@@ -86,7 +93,8 @@ fn capture_bytes(mode: CaptureMode, fast: bool, look: three_sim::Look, seed: u64
                 match g.phase {
                     Phase::Aim => "aim".to_string(),
                     Phase::Moment(_) => "moment".to_string(),
-                    Phase::Ring(i) => format!("ring {} {:>3.0}%", i + 1, g.ring_progress(i) * 100.0),
+                    Phase::Ring(i) =>
+                        format!("ring {} {:>3.0}%", i + 1, g.ring_progress(i) * 100.0),
                     Phase::Raise(_) => "raise".to_string(),
                     Phase::Done => "done".to_string(),
                 },
@@ -127,7 +135,11 @@ fn seed(dir: &str) -> Result<(), String> {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let people = [
-        ("teja", "Teja Kota", "Building 3 — every post a real 3D capture."),
+        (
+            "teja",
+            "Teja Kota",
+            "Building 3 — every post a real 3D capture.",
+        ),
         ("maya.k", "Maya Kapoor", "Portraits you can walk around."),
         ("kai.lee", "Kai Lee", "Turn-in-place enjoyer."),
         ("rio", "Rio Santos", ""),
@@ -136,19 +148,46 @@ fn seed(dir: &str) -> Result<(), String> {
     let mut ids = Vec::new();
     for (i, (h, n, bio)) in people.iter().enumerate() {
         let at = now - 86_400 * 9 + i as u64 * 60;
-        let id = match st.apply(Op::SignUp { handle: (*h).into(), name: (*n).into(), at }).map_err(|e| e.to_string())? {
+        let id = match st
+            .apply(Op::SignUp {
+                handle: (*h).into(),
+                name: (*n).into(),
+                at,
+            })
+            .map_err(|e| e.to_string())?
+        {
             Applied::User(id) => id,
             _ => unreachable!(),
         };
         if !bio.is_empty() {
-            st.apply(Op::EditProfile { user: id, name: (*n).into(), bio: (*bio).into(), private: false })
-                .map_err(|e| e.to_string())?;
+            st.apply(Op::EditProfile {
+                user: id,
+                name: (*n).into(),
+                bio: (*bio).into(),
+                private: false,
+            })
+            .map_err(|e| e.to_string())?;
         }
         ids.push(id);
     }
     let [teja, maya, kai, rio, ana]: [UserId; 5] = ids.try_into().expect("five");
-    for (by, who) in [(teja, maya), (teja, kai), (teja, rio), (maya, teja), (kai, teja), (rio, maya), (ana, maya), (ana, teja), (maya, kai)] {
-        st.apply(Op::Follow { by, who, at: now - 86_400 * 8 }).map_err(|e| e.to_string())?;
+    for (by, who) in [
+        (teja, maya),
+        (teja, kai),
+        (teja, rio),
+        (maya, teja),
+        (kai, teja),
+        (rio, maya),
+        (ana, maya),
+        (ana, teja),
+        (maya, kai),
+    ] {
+        st.apply(Op::Follow {
+            by,
+            who,
+            at: now - 86_400 * 8,
+        })
+        .map_err(|e| e.to_string())?;
     }
     let posts = [
         (maya, CaptureMode::WalkAround, three_sim::Look::BLUE_PLAID, "Sunday on the stone bench. Drag me round — the back of my head is in here too. #3d #portrait", 3 * 3600),
@@ -158,15 +197,40 @@ fn seed(dir: &str) -> Result<(), String> {
     ];
     let mut post_ids = Vec::new();
     for (i, (who, mode, look, caption, ago)) in posts.iter().enumerate() {
-        eprintln!("capturing post {} of {} ({})…", i + 1, posts.len(), mode.tag());
+        eprintln!(
+            "capturing post {} of {} ({})…",
+            i + 1,
+            posts.len(),
+            mode.tag()
+        );
         let bytes = capture_bytes(*mode, true, *look, 11 + i as u64)?;
-        let id = st.publish(*who, caption, &bytes, now - ago).map_err(|e| e.to_string())?;
+        let id = st
+            .publish(*who, caption, &bytes, now - ago)
+            .map_err(|e| e.to_string())?;
         post_ids.push(id);
     }
-    let [p_maya, p_kai, p_rio, p_teja]: [three_social::PostId; 4] = post_ids.try_into().expect("four");
-    let likes = [(teja, p_maya), (kai, p_maya), (rio, p_maya), (ana, p_maya), (teja, p_kai), (maya, p_kai), (maya, p_rio), (teja, p_rio), (maya, p_teja), (kai, p_teja), (ana, p_teja)];
+    let [p_maya, p_kai, p_rio, p_teja]: [three_social::PostId; 4] =
+        post_ids.try_into().expect("four");
+    let likes = [
+        (teja, p_maya),
+        (kai, p_maya),
+        (rio, p_maya),
+        (ana, p_maya),
+        (teja, p_kai),
+        (maya, p_kai),
+        (maya, p_rio),
+        (teja, p_rio),
+        (maya, p_teja),
+        (kai, p_teja),
+        (ana, p_teja),
+    ];
     for (by, post) in likes {
-        st.apply(Op::Like { by, post, at: now - 3000 }).map_err(|e| e.to_string())?;
+        st.apply(Op::Like {
+            by,
+            post,
+            at: now - 3000,
+        })
+        .map_err(|e| e.to_string())?;
     }
     let comments = [
         (teja, p_maya, "the plaid wraps all the way round 🤯"),
@@ -176,7 +240,13 @@ fn seed(dir: &str) -> Result<(), String> {
         (ana, p_teja, "first of many"),
     ];
     for (by, post, text) in comments {
-        st.apply(Op::Comment { by, post, text: text.into(), at: now - 2000 }).map_err(|e| e.to_string())?;
+        st.apply(Op::Comment {
+            by,
+            post,
+            text: text.into(),
+            at: now - 2000,
+        })
+        .map_err(|e| e.to_string())?;
     }
     eprintln!("seeded {}", dir.display());
     Ok(())
@@ -192,14 +262,53 @@ fn inspect(path: &str) -> Result<(), String> {
     let p = &m.provenance;
     let (lo, hi) = m.mesh.bounds();
     println!("{path}");
-    println!("  capture       {} ({})", p.mode.tag(), p.depth_source.tag());
-    println!("  model         {} triangles, {:.2} × {:.2} × {:.2} m", m.mesh.triangle_count(), hi.x - lo.x, hi.y - lo.y, hi.z - lo.z);
-    println!("  texture       {}×{} atlas", m.mesh.atlas.width, m.mesh.atlas.height);
-    println!("  fused         {} depth frames at {:.0} mm", p.frames_fused, p.voxel_size * 1000.0);
-    println!("  coverage      {:.0}% of the way round", p.coverage * 100.0);
+    println!(
+        "  capture       {} ({})",
+        p.mode.tag(),
+        p.depth_source.tag()
+    );
+    println!(
+        "  model         {} triangles, {:.2} × {:.2} × {:.2} m",
+        m.mesh.triangle_count(),
+        hi.x - lo.x,
+        hi.y - lo.y,
+        hi.z - lo.z
+    );
+    println!(
+        "  texture       {}×{} atlas",
+        m.mesh.atlas.width, m.mesh.atlas.height
+    );
+    println!(
+        "  fused         {} depth frames at {:.0} mm",
+        p.frames_fused,
+        p.voxel_size * 1000.0
+    );
+    println!(
+        "  coverage      {:.0}% of the way round",
+        p.coverage * 100.0
+    );
     match &m.front_loop {
-        Some(l) => println!("  front loop    {} frames at {:.0} fps", l.frames.len(), l.fps),
+        Some(l) => println!(
+            "  front loop    {} frames at {:.0} fps",
+            l.frames.len(),
+            l.fps
+        ),
         None => println!("  front loop    none"),
+    }
+    match &m.surroundings {
+        Some(e) => {
+            let (lo, hi) = e.bounds();
+            println!(
+                "  surroundings  {} triangles, {:.1} × {:.1} × {:.1} m, {}×{} atlas",
+                e.triangle_count(),
+                hi.x - lo.x,
+                hi.y - lo.y,
+                hi.z - lo.z,
+                e.atlas.width,
+                e.atlas.height
+            );
+        }
+        None => println!("  surroundings  none (subject only)"),
     }
     if p.depth_source == three_core::DepthSource::Synthetic {
         println!("  note          synthetic test data — not a capture of a real person");
@@ -207,13 +316,24 @@ fn inspect(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn render(path: &str, dir: &str, frames: Option<&String>, size: Option<&String>) -> Result<(), String> {
+fn render(
+    path: &str,
+    dir: &str,
+    frames: Option<&String>,
+    size: Option<&String>,
+) -> Result<(), String> {
     let m = load(path)?;
-    let n: usize = frames.map(|f| f.parse().map_err(|_| "frames must be a number")).transpose()?.unwrap_or(72);
+    let n: usize = frames
+        .map(|f| f.parse().map_err(|_| "frames must be a number"))
+        .transpose()?
+        .unwrap_or(72);
     let (w, h) = match size {
         Some(s) => {
             let (a, b) = s.split_once('x').ok_or("size is WxH")?;
-            (a.parse().map_err(|_| "bad width")?, b.parse().map_err(|_| "bad height")?)
+            (
+                a.parse().map_err(|_| "bad width")?,
+                b.parse().map_err(|_| "bad height")?,
+            )
         }
         None => (540u32, 720u32),
     };
@@ -225,9 +345,14 @@ fn render(path: &str, dir: &str, frames: Option<&String>, size: Option<&String>)
         let u = i as f32 / n as f32;
         v.orbit.yaw = m.home.yaw + u * std::f32::consts::TAU;
         v.orbit.pitch = -m.home.pitch + 0.18 * (u * std::f32::consts::TAU).sin();
+        if m.surroundings.is_some() {
+            // Stand back a little: the place is part of the picture.
+            v.orbit.distance = m.home.distance * 1.3;
+        }
         v.tick(&m, dt);
         let img = v.frame(&m);
-        std::fs::write(format!("{dir}/frame-{i:04}.ppm"), img.to_ppm()).map_err(|e| e.to_string())?;
+        std::fs::write(format!("{dir}/frame-{i:04}.ppm"), img.to_ppm())
+            .map_err(|e| e.to_string())?;
     }
     eprintln!("{n} frames in {dir}/");
     Ok(())

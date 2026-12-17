@@ -113,7 +113,8 @@ impl Orbit {
         self.flight = None;
         let pose = self.pose();
         let per_px = 2.0 * (self.fov_y * 0.5).tan() * self.distance / h.max(1.0);
-        self.target += pose.rotate(Vec3::X) * (-dx * per_px) + pose.rotate(Vec3::Y) * (-dy * per_px);
+        self.target +=
+            pose.rotate(Vec3::X) * (-dx * per_px) + pose.rotate(Vec3::Y) * (-dy * per_px);
     }
 
     /// A released drag's velocity in pixels/second: keep spinning.
@@ -151,7 +152,11 @@ impl Orbit {
             self.distance = start.distance + (self.home.distance - start.distance) * e;
             self.yaw = start.yaw + dyaw * e;
             self.pitch = start.pitch + (-self.home.pitch - start.pitch) * e;
-            self.flight = if t >= dur { None } else { Some((start, t, dur)) };
+            self.flight = if t >= dur {
+                None
+            } else {
+                Some((start, t, dur))
+            };
             return self.flight.is_some();
         }
         let (vy, vp) = self.velocity;
@@ -226,7 +231,10 @@ mod tests {
         let before = o.target;
         o.zoom(2.0, (400.0, 400.0), 800.0, 800.0);
         assert!((o.distance - 1.0).abs() < 1e-4);
-        assert!((o.target - before).length() < 1e-5, "zooming on the centre keeps the target");
+        assert!(
+            (o.target - before).length() < 1e-5,
+            "zooming on the centre keeps the target"
+        );
         o.zoom(1000.0, (400.0, 400.0), 800.0, 800.0);
         assert!((o.distance - o.min_distance).abs() < 1e-5, "clamped");
         o.zoom(1e-6, (400.0, 400.0), 800.0, 800.0);
@@ -238,7 +246,10 @@ mod tests {
         let mut o = Orbit::new(home(), 1.5);
         o.zoom(2.0, (700.0, 400.0), 800.0, 800.0);
         let right = o.pose().rotate(Vec3::X);
-        assert!(o.target.dot(right) > 0.05, "the target slid towards the right-hand point");
+        assert!(
+            o.target.dot(right) > 0.05,
+            "the target slid towards the right-hand point"
+        );
     }
 
     #[test]
@@ -253,7 +264,10 @@ mod tests {
         let (x0, y0) = px(&o);
         o.pan(50.0, -30.0, 800.0);
         let (x1, y1) = px(&o);
-        assert!((x1 - x0 - 50.0).abs() < 1.0 && (y1 - y0 + 30.0).abs() < 1.0, "{x0},{y0} → {x1},{y1}");
+        assert!(
+            (x1 - x0 - 50.0).abs() < 1.0 && (y1 - y0 + 30.0).abs() < 1.0,
+            "{x0},{y0} → {x1},{y1}"
+        );
     }
 
     #[test]
@@ -268,7 +282,11 @@ mod tests {
         assert!(o.yaw.abs() > 0.5, "it spun");
         o.go_home(0.4);
         while o.tick(1.0 / 60.0) {}
-        assert!((o.yaw.rem_euclid(std::f32::consts::TAU)).min(std::f32::consts::TAU - o.yaw.rem_euclid(std::f32::consts::TAU)) < 1e-4);
+        assert!(
+            (o.yaw.rem_euclid(std::f32::consts::TAU))
+                .min(std::f32::consts::TAU - o.yaw.rem_euclid(std::f32::consts::TAU))
+                < 1e-4
+        );
         assert!((o.distance - 2.0).abs() < 1e-4);
     }
 }

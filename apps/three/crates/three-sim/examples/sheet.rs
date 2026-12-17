@@ -3,13 +3,26 @@ use three_core::CaptureMode;
 use three_sim::{SimOptions, SimPhone};
 
 fn main() {
-    let out = std::env::args().nth(1).unwrap_or_else(|| "sim-frames".into());
+    let out = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "sim-frames".into());
     std::fs::create_dir_all(&out).unwrap();
-    for (mode, name) in [(CaptureMode::WalkAround, "walk"), (CaptureMode::TurnInPlace, "turn")] {
+    for (mode, name) in [
+        (CaptureMode::WalkAround, "walk"),
+        (CaptureMode::TurnInPlace, "turn"),
+    ] {
         let opts = SimOptions::default();
         let mut phone = SimPhone::new(mode, opts);
         let n = phone.frame_count();
-        let picks: Vec<usize> = vec![0, 11, 20 + n / 8, 20 + n / 4, 20 + 3 * n / 8, n - n / 4, n - 2];
+        let picks: Vec<usize> = vec![
+            0,
+            11,
+            20 + n / 8,
+            20 + n / 4,
+            20 + 3 * n / 8,
+            n - n / 4,
+            n - 2,
+        ];
         let mut i = 0;
         let t0 = std::time::Instant::now();
         while let Some((f, _)) = phone.next_frame() {
@@ -19,7 +32,11 @@ fn main() {
                 for y in 0..f.depth.height {
                     for x in 0..f.depth.width {
                         let z = f.depth.at(x, y);
-                        let v = if z > 0.0 { (255.0 * (1.0 - ((z - 0.6) / 2.5).clamp(0.0, 1.0))) as u8 } else { 0 };
+                        let v = if z > 0.0 {
+                            (255.0 * (1.0 - ((z - 0.6) / 2.5).clamp(0.0, 1.0))) as u8
+                        } else {
+                            0
+                        };
                         d.set(x, y, [v, v, v]);
                     }
                 }
@@ -30,6 +47,11 @@ fn main() {
                 break;
             }
         }
-        eprintln!("{name}: {} frames rendered in {:.1}s ({} in the full capture)", i, t0.elapsed().as_secs_f32(), n);
+        eprintln!(
+            "{name}: {} frames rendered in {:.1}s ({} in the full capture)",
+            i,
+            t0.elapsed().as_secs_f32(),
+            n
+        );
     }
 }

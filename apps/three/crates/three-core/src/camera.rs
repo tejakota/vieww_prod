@@ -55,7 +55,11 @@ impl Intrinsics {
 
     /// Pixel + depth (metres along +z) → camera-space point.
     pub fn unproject(&self, u: f32, v: f32, depth: f32) -> Vec3 {
-        Vec3::new((u - self.cx) / self.fx * depth, (v - self.cy) / self.fy * depth, depth)
+        Vec3::new(
+            (u - self.cx) / self.fx * depth,
+            (v - self.cy) / self.fy * depth,
+            depth,
+        )
     }
 
     /// The camera-space ray direction (unit) through a pixel.

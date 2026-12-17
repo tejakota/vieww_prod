@@ -55,7 +55,10 @@ fn io(e: std::io::Error) -> StoreError {
 }
 
 fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('\t', "\\t").replace('\n', "\\n").replace('\r', "\\r")
+    s.replace('\\', "\\\\")
+        .replace('\t', "\\t")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
 }
 
 fn unesc(s: &str) -> String {
@@ -80,11 +83,31 @@ fn unesc(s: &str) -> String {
 /// One op as one line.
 pub fn encode_op(op: &Op) -> String {
     let f: Vec<String> = match op {
-        Op::SignUp { handle, name, at } => vec!["signup".into(), esc(handle), esc(name), at.to_string()],
-        Op::EditProfile { user, name, bio, private } => {
-            vec!["profile".into(), user.0.to_string(), esc(name), esc(bio), (*private as u8).to_string()]
+        Op::SignUp { handle, name, at } => {
+            vec!["signup".into(), esc(handle), esc(name), at.to_string()]
         }
-        Op::Publish { author, caption, media, mode, synthetic, at } => vec![
+        Op::EditProfile {
+            user,
+            name,
+            bio,
+            private,
+        } => {
+            vec![
+                "profile".into(),
+                user.0.to_string(),
+                esc(name),
+                esc(bio),
+                (*private as u8).to_string(),
+            ]
+        }
+        Op::Publish {
+            author,
+            caption,
+            media,
+            mode,
+            synthetic,
+            at,
+        } => vec![
             "publish".into(),
             author.0.to_string(),
             esc(caption),
@@ -94,23 +117,59 @@ pub fn encode_op(op: &Op) -> String {
             at.to_string(),
         ],
         Op::DeletePost { by, post } => vec!["delpost".into(), by.0.to_string(), post.0.to_string()],
-        Op::Like { by, post, at } => vec!["like".into(), by.0.to_string(), post.0.to_string(), at.to_string()],
+        Op::Like { by, post, at } => vec![
+            "like".into(),
+            by.0.to_string(),
+            post.0.to_string(),
+            at.to_string(),
+        ],
         Op::Unlike { by, post } => vec!["unlike".into(), by.0.to_string(), post.0.to_string()],
         Op::Save { by, post } => vec!["save".into(), by.0.to_string(), post.0.to_string()],
         Op::Unsave { by, post } => vec!["unsave".into(), by.0.to_string(), post.0.to_string()],
         Op::Comment { by, post, text, at } => {
-            vec!["comment".into(), by.0.to_string(), post.0.to_string(), esc(text), at.to_string()]
+            vec![
+                "comment".into(),
+                by.0.to_string(),
+                post.0.to_string(),
+                esc(text),
+                at.to_string(),
+            ]
         }
-        Op::DeleteComment { by, comment } => vec!["delcomment".into(), by.0.to_string(), comment.0.to_string()],
-        Op::Follow { by, who, at } => vec!["follow".into(), by.0.to_string(), who.0.to_string(), at.to_string()],
+        Op::DeleteComment { by, comment } => {
+            vec!["delcomment".into(), by.0.to_string(), comment.0.to_string()]
+        }
+        Op::Follow { by, who, at } => vec![
+            "follow".into(),
+            by.0.to_string(),
+            who.0.to_string(),
+            at.to_string(),
+        ],
         Op::Unfollow { by, who } => vec!["unfollow".into(), by.0.to_string(), who.0.to_string()],
-        Op::Approve { owner, requester, at } => {
-            vec!["approve".into(), owner.0.to_string(), requester.0.to_string(), at.to_string()]
+        Op::Approve {
+            owner,
+            requester,
+            at,
+        } => {
+            vec![
+                "approve".into(),
+                owner.0.to_string(),
+                requester.0.to_string(),
+                at.to_string(),
+            ]
         }
-        Op::Decline { owner, requester } => vec!["decline".into(), owner.0.to_string(), requester.0.to_string()],
+        Op::Decline { owner, requester } => vec![
+            "decline".into(),
+            owner.0.to_string(),
+            requester.0.to_string(),
+        ],
         Op::Block { by, who } => vec!["block".into(), by.0.to_string(), who.0.to_string()],
         Op::Unblock { by, who } => vec!["unblock".into(), by.0.to_string(), who.0.to_string()],
-        Op::Report { by, post, reason } => vec!["report".into(), by.0.to_string(), post.0.to_string(), esc(reason)],
+        Op::Report { by, post, reason } => vec![
+            "report".into(),
+            by.0.to_string(),
+            post.0.to_string(),
+            esc(reason),
+        ],
         Op::MarkRead { user } => vec!["read".into(), user.0.to_string()],
     };
     f.join("\t")
@@ -120,19 +179,37 @@ pub fn encode_op(op: &Op) -> String {
 pub fn decode_op(line: &str) -> Result<Op, String> {
     let f: Vec<&str> = line.split('\t').collect();
     let n = |i: usize| -> Result<u64, String> {
-        f.get(i).ok_or("missing field")?.parse::<u64>().map_err(|_| format!("field {i} is not a number"))
+        f.get(i)
+            .ok_or("missing field")?
+            .parse::<u64>()
+            .map_err(|_| format!("field {i} is not a number"))
     };
     let s = |i: usize| -> Result<String, String> { Ok(unesc(f.get(i).ok_or("missing field")?)) };
     let b = |i: usize| -> Result<bool, String> { Ok(n(i)? != 0) };
-    let want = |k: usize| if f.len() == k { Ok(()) } else { Err(format!("{} fields, expected {k}", f.len())) };
+    let want = |k: usize| {
+        if f.len() == k {
+            Ok(())
+        } else {
+            Err(format!("{} fields, expected {k}", f.len()))
+        }
+    };
     Ok(match f[0] {
         "signup" => {
             want(4)?;
-            Op::SignUp { handle: s(1)?, name: s(2)?, at: n(3)? }
+            Op::SignUp {
+                handle: s(1)?,
+                name: s(2)?,
+                at: n(3)?,
+            }
         }
         "profile" => {
             want(5)?;
-            Op::EditProfile { user: UserId(n(1)?), name: s(2)?, bio: s(3)?, private: b(4)? }
+            Op::EditProfile {
+                user: UserId(n(1)?),
+                name: s(2)?,
+                bio: s(3)?,
+                private: b(4)?,
+            }
         }
         "publish" => {
             want(7)?;
@@ -151,63 +228,113 @@ pub fn decode_op(line: &str) -> Result<Op, String> {
         }
         "delpost" => {
             want(3)?;
-            Op::DeletePost { by: UserId(n(1)?), post: PostId(n(2)?) }
+            Op::DeletePost {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+            }
         }
         "like" => {
             want(4)?;
-            Op::Like { by: UserId(n(1)?), post: PostId(n(2)?), at: n(3)? }
+            Op::Like {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+                at: n(3)?,
+            }
         }
         "unlike" => {
             want(3)?;
-            Op::Unlike { by: UserId(n(1)?), post: PostId(n(2)?) }
+            Op::Unlike {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+            }
         }
         "save" => {
             want(3)?;
-            Op::Save { by: UserId(n(1)?), post: PostId(n(2)?) }
+            Op::Save {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+            }
         }
         "unsave" => {
             want(3)?;
-            Op::Unsave { by: UserId(n(1)?), post: PostId(n(2)?) }
+            Op::Unsave {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+            }
         }
         "comment" => {
             want(5)?;
-            Op::Comment { by: UserId(n(1)?), post: PostId(n(2)?), text: s(3)?, at: n(4)? }
+            Op::Comment {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+                text: s(3)?,
+                at: n(4)?,
+            }
         }
         "delcomment" => {
             want(3)?;
-            Op::DeleteComment { by: UserId(n(1)?), comment: CommentId(n(2)?) }
+            Op::DeleteComment {
+                by: UserId(n(1)?),
+                comment: CommentId(n(2)?),
+            }
         }
         "follow" => {
             want(4)?;
-            Op::Follow { by: UserId(n(1)?), who: UserId(n(2)?), at: n(3)? }
+            Op::Follow {
+                by: UserId(n(1)?),
+                who: UserId(n(2)?),
+                at: n(3)?,
+            }
         }
         "unfollow" => {
             want(3)?;
-            Op::Unfollow { by: UserId(n(1)?), who: UserId(n(2)?) }
+            Op::Unfollow {
+                by: UserId(n(1)?),
+                who: UserId(n(2)?),
+            }
         }
         "approve" => {
             want(4)?;
-            Op::Approve { owner: UserId(n(1)?), requester: UserId(n(2)?), at: n(3)? }
+            Op::Approve {
+                owner: UserId(n(1)?),
+                requester: UserId(n(2)?),
+                at: n(3)?,
+            }
         }
         "decline" => {
             want(3)?;
-            Op::Decline { owner: UserId(n(1)?), requester: UserId(n(2)?) }
+            Op::Decline {
+                owner: UserId(n(1)?),
+                requester: UserId(n(2)?),
+            }
         }
         "block" => {
             want(3)?;
-            Op::Block { by: UserId(n(1)?), who: UserId(n(2)?) }
+            Op::Block {
+                by: UserId(n(1)?),
+                who: UserId(n(2)?),
+            }
         }
         "unblock" => {
             want(3)?;
-            Op::Unblock { by: UserId(n(1)?), who: UserId(n(2)?) }
+            Op::Unblock {
+                by: UserId(n(1)?),
+                who: UserId(n(2)?),
+            }
         }
         "report" => {
             want(4)?;
-            Op::Report { by: UserId(n(1)?), post: PostId(n(2)?), reason: s(3)? }
+            Op::Report {
+                by: UserId(n(1)?),
+                post: PostId(n(2)?),
+                reason: s(3)?,
+            }
         }
         "read" => {
             want(2)?;
-            Op::MarkRead { user: UserId(n(1)?) }
+            Op::MarkRead {
+                user: UserId(n(1)?),
+            }
         }
         other => return Err(format!("unknown operation {other:?}")),
     })
@@ -237,9 +364,10 @@ impl Store {
                     }
                     Err(why) => return Err(StoreError::Corrupt { line: i + 1, why }),
                 };
-                social
-                    .apply(&op)
-                    .map_err(|e| StoreError::Corrupt { line: i + 1, why: format!("replay refused: {e}") })?;
+                social.apply(&op).map_err(|e| StoreError::Corrupt {
+                    line: i + 1,
+                    why: format!("replay refused: {e}"),
+                })?;
                 good += line.len() as u64 + 1;
             }
         }
@@ -248,7 +376,11 @@ impl Store {
             let f = OpenOptions::new().write(true).open(&path).map_err(io)?;
             f.set_len(len).map_err(io)?;
         }
-        let journal = OpenOptions::new().create(true).append(true).open(&path).map_err(io)?;
+        let journal = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .map_err(io)?;
         Ok(Store {
             dir: dir.to_path_buf(),
             social,
@@ -271,7 +403,13 @@ impl Store {
     }
 
     /// Publish a capture: verify it, store its bytes, then journal the post.
-    pub fn publish(&mut self, author: UserId, caption: &str, bytes: &[u8], at: u64) -> Result<PostId, StoreError> {
+    pub fn publish(
+        &mut self,
+        author: UserId,
+        caption: &str,
+        bytes: &[u8],
+        at: u64,
+    ) -> Result<PostId, StoreError> {
         let (op, _) = Social::publish_op(author, caption, bytes, at)?;
         if let Op::Publish { media, .. } = &op {
             let path = self.media_path(media);

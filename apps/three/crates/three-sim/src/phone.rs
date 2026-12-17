@@ -153,7 +153,8 @@ impl SimPhone {
         if o.fidget_at.is_some_and(|f| t >= f) {
             let r = three_core::Mat3::rot_y(5f32.to_radians());
             let pivot = Vec3::new(0.0, -0.5, 0.08);
-            sway = Pose::new(r, pivot - r.mul_vec(pivot) + Vec3::new(0.04, 0.0, 0.0)).compose(&sway);
+            sway =
+                Pose::new(r, pivot - r.mul_vec(pivot) + Vec3::new(0.04, 0.0, 0.0)).compose(&sway);
         }
         let low = (0.02f32, 1.2f32); // (height, radius)
         let high = (0.6f32, 1.05f32);
@@ -218,7 +219,7 @@ impl SimPhone {
         if self.opts.auto_exposure {
             if let Some(c) = color.as_mut() {
                 let g = exposure_at(t, self.opts.seed);
-                for px in c.data.chunks_exact_mut(3) {
+                for px in c.data.as_chunks_mut::<3>().0 {
                     for (v, k) in px.iter_mut().zip(g) {
                         *v = (*v as f32 * k).round().clamp(0.0, 255.0) as u8;
                     }
@@ -231,10 +232,15 @@ impl SimPhone {
             self.lidar_noise(&mut depth);
             // Slow drift (a random walk) plus a little per-frame jitter.
             let s = 1.0 / self.opts.fps.max(1.0);
-            self.drift_t += Vec3::new(self.rng.normal(), self.rng.normal(), self.rng.normal()) * (0.0012 * s);
+            self.drift_t +=
+                Vec3::new(self.rng.normal(), self.rng.normal(), self.rng.normal()) * (0.0012 * s);
             self.drift_yaw += self.rng.normal() * 0.0012 * s;
-            let jitter = Vec3::new(self.rng.normal(), self.rng.normal(), self.rng.normal()) * 0.0007;
-            let drift = Pose::new(three_core::Mat3::rot_y(self.drift_yaw), self.drift_t + jitter);
+            let jitter =
+                Vec3::new(self.rng.normal(), self.rng.normal(), self.rng.normal()) * 0.0007;
+            let drift = Pose::new(
+                three_core::Mat3::rot_y(self.drift_yaw),
+                self.drift_t + jitter,
+            );
             pose = drift.compose(&truth.camera);
         }
         let frame = RgbdFrame {
@@ -304,7 +310,11 @@ pub fn sway_at(t: f32) -> Pose {
     let r = three_core::Mat3::rot_y(yaw).mul_mat(&three_core::Mat3::rot_x(lean));
     // About the seat, so the person sways over the bench.
     let pivot = Vec3::new(0.0, -0.5, 0.08);
-    let shift = Vec3::new(0.012 * (t * TAU / 6.2).sin(), 0.003 * (t * TAU / 4.0).sin(), 0.008 * (t * TAU / 8.9 + 2.0).sin());
+    let shift = Vec3::new(
+        0.012 * (t * TAU / 6.2).sin(),
+        0.003 * (t * TAU / 4.0).sin(),
+        0.008 * (t * TAU / 8.9 + 2.0).sin(),
+    );
     Pose::new(r, pivot - r.mul_vec(pivot) + shift)
 }
 
@@ -334,9 +344,18 @@ mod tests {
         let p = SimPhone::new(CaptureMode::WalkAround, SimOptions::default());
         let o = p.opts;
         let start = p.truth_at(o.loop_seconds).camera.position();
-        let half = p.truth_at(o.loop_seconds + o.ring_seconds * 0.5).camera.position();
-        assert!(start.z > 1.1 && half.z < -1.0, "half way round is behind: {half:?}");
-        let ring2 = p.truth_at(o.loop_seconds + o.ring_seconds + 2.0 + 1.0).camera.position();
+        let half = p
+            .truth_at(o.loop_seconds + o.ring_seconds * 0.5)
+            .camera
+            .position();
+        assert!(
+            start.z > 1.1 && half.z < -1.0,
+            "half way round is behind: {half:?}"
+        );
+        let ring2 = p
+            .truth_at(o.loop_seconds + o.ring_seconds + 2.0 + 1.0)
+            .camera
+            .position();
         assert!(ring2.y > 0.5, "second ring is higher");
     }
 
@@ -353,15 +372,20 @@ mod tests {
 
     #[test]
     fn frames_carry_noisy_depth_and_drifting_poses() {
-        let mut opts = SimOptions::default();
-        opts.color = (96, 72);
-        opts.depth = (64, 48);
-        opts.ring_seconds = 1.0;
+        let opts = SimOptions {
+            color: (96, 72),
+            depth: (64, 48),
+            ring_seconds: 1.0,
+            ..SimOptions::default()
+        };
         let mut p = SimPhone::new(CaptureMode::WalkAround, opts);
         let mut last = None;
         while let Some((f, truth)) = p.next_frame() {
             assert_eq!(f.source, DepthSource::Synthetic);
-            assert!(f.depth.coverage() > 0.4, "the subject and the room fill most of the view");
+            assert!(
+                f.depth.coverage() > 0.4,
+                "the subject and the room fill most of the view"
+            );
             last = Some((f, truth));
         }
         let (f, truth) = last.unwrap();

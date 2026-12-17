@@ -200,16 +200,33 @@ impl Subject {
         let skull = sd_ellipsoid(h, HEAD_C, Vec3::new(0.083, 0.112, 0.098));
         let jaw = sd_ellipsoid(h, Vec3::new(0.0, 0.30, 0.04), Vec3::new(0.066, 0.058, 0.07));
         let mut face = smin(skull, jaw, 0.03);
-        let nose = sd_ellipsoid(h, Vec3::new(0.0, 0.352, 0.112), Vec3::new(0.016, 0.03, 0.024));
+        let nose = sd_ellipsoid(
+            h,
+            Vec3::new(0.0, 0.352, 0.112),
+            Vec3::new(0.016, 0.03, 0.024),
+        );
         face = smin(face, nose, 0.012);
         for sx in [-1.0f32, 1.0] {
-            let ear = sd_ellipsoid(h, Vec3::new(sx * 0.084, 0.352, 0.0), Vec3::new(0.012, 0.03, 0.02));
+            let ear = sd_ellipsoid(
+                h,
+                Vec3::new(sx * 0.084, 0.352, 0.0),
+                Vec3::new(0.012, 0.03, 0.02),
+            );
             face = smin(face, ear, 0.006);
         }
-        let neck = sd_capsule(h, Vec3::new(0.0, 0.13, 0.0), Vec3::new(0.0, 0.26, 0.012), 0.048);
+        let neck = sd_capsule(
+            h,
+            Vec3::new(0.0, 0.13, 0.0),
+            Vec3::new(0.0, 0.26, 0.012),
+            0.048,
+        );
         face = smin(face, neck, 0.02);
         // Curly hair: a cap whose hairline rises at the front, with bumps.
-        let cap = sd_ellipsoid(h, Vec3::new(0.0, 0.392, -0.008), Vec3::new(0.097, 0.102, 0.113));
+        let cap = sd_ellipsoid(
+            h,
+            Vec3::new(0.0, 0.392, -0.008),
+            Vec3::new(0.097, 0.102, 0.113),
+        );
         let hairline = (0.355 + 0.45 * h.z) - h.y;
         let curls = 0.008 * (noise3(h * 55.0) - 0.5);
         let hair = cap.max(hairline / 1.1) + curls;
@@ -232,11 +249,21 @@ impl Subject {
 
         // Torso and shoulders (shirt).
         let chest = sd_ellipsoid(p, Vec3::new(0.0, -0.08, 0.0), Vec3::new(0.18, 0.26, 0.115));
-        let shoulders = sd_capsule(p, Vec3::new(-0.16, 0.11, -0.01), Vec3::new(0.16, 0.11, -0.01), 0.065);
+        let shoulders = sd_capsule(
+            p,
+            Vec3::new(-0.16, 0.11, -0.01),
+            Vec3::new(0.16, 0.11, -0.01),
+            0.065,
+        );
         let belly = sd_ellipsoid(p, Vec3::new(0.0, -0.3, 0.02), Vec3::new(0.17, 0.13, 0.12));
         let mut shirt = smin(smin(chest, shoulders, 0.06), belly, 0.05);
         // Collar: a little ridge around the neck base.
-        let collar = sd_capsule(p, Vec3::new(-0.06, 0.15, 0.03), Vec3::new(0.06, 0.15, 0.03), 0.02);
+        let collar = sd_capsule(
+            p,
+            Vec3::new(-0.06, 0.15, 0.03),
+            Vec3::new(0.06, 0.15, 0.03),
+            0.02,
+        );
         shirt = smin(shirt, collar, 0.02);
         let mut skin_arm = f32::INFINITY;
         for sx in [-1.0f32, 1.0] {
@@ -249,7 +276,11 @@ impl Subject {
             let fore_sleeve = sd_capsule(p, elbow, mid, 0.047);
             shirt = smin(shirt, smin(upper, fore_sleeve, 0.02), 0.03);
             let fore = sd_capsule(p, mid, wrist, 0.038);
-            let hand = sd_ellipsoid(p, Vec3::new(sx * 0.032, -0.282, 0.275), Vec3::new(0.046, 0.03, 0.056));
+            let hand = sd_ellipsoid(
+                p,
+                Vec3::new(sx * 0.032, -0.282, 0.275),
+                Vec3::new(0.046, 0.03, 0.056),
+            );
             skin_arm = skin_arm.min(smin(fore, hand, 0.02));
         }
         if shirt < best.0 {
@@ -259,17 +290,32 @@ impl Subject {
             best = (skin_arm, Material::Skin);
         }
         // Hips and thighs (cream trousers).
-        let hips = sd_round_box(p, Vec3::new(0.0, -0.40, 0.02), Vec3::new(0.17, 0.07, 0.11), 0.05);
+        let hips = sd_round_box(
+            p,
+            Vec3::new(0.0, -0.40, 0.02),
+            Vec3::new(0.17, 0.07, 0.11),
+            0.05,
+        );
         let mut pants = hips;
         for sx in [-1.0f32, 1.0] {
-            let thigh = sd_capsule(p, Vec3::new(sx * 0.095, -0.41, 0.02), Vec3::new(sx * 0.11, -0.42, 0.40), 0.074);
+            let thigh = sd_capsule(
+                p,
+                Vec3::new(sx * 0.095, -0.41, 0.02),
+                Vec3::new(sx * 0.11, -0.42, 0.40),
+                0.074,
+            );
             pants = smin(pants, thigh, 0.04);
         }
         if pants < best.0 {
             best = (pants, Material::Pants);
         }
         // A stone bench under the person.
-        let bench = sd_round_box(p, Vec3::new(0.0, -0.545, 0.08), Vec3::new(0.34, 0.05, 0.27), 0.01);
+        let bench = sd_round_box(
+            p,
+            Vec3::new(0.0, -0.545, 0.08),
+            Vec3::new(0.34, 0.05, 0.27),
+            0.01,
+        );
         if bench < best.0 {
             best = (bench, Material::Bench);
         }
@@ -368,7 +414,11 @@ impl Subject {
             let open = 0.002 + 0.005 * s;
             let dy = h.y - curve;
             if dy.abs() < open {
-                c = if s > 0.75 && dy.abs() < open * 0.6 { rgb(236, 230, 220) } else { rgb(70, 28, 28) };
+                c = if s > 0.75 && dy.abs() < open * 0.6 {
+                    rgb(236, 230, 220)
+                } else {
+                    rgb(70, 28, 28)
+                };
             } else if dy.abs() < open + 0.004 {
                 c = rgb(128, 58, 56);
             }
@@ -384,7 +434,10 @@ mod tests {
     #[test]
     fn the_subject_is_solid_where_a_person_is_and_empty_around() {
         let s = Subject::new(Expression::HOLD);
-        assert!(s.distance(Vec3::new(0.0, -0.08, 0.0)) < 0.0, "inside the chest");
+        assert!(
+            s.distance(Vec3::new(0.0, -0.08, 0.0)) < 0.0,
+            "inside the chest"
+        );
         assert!(s.distance(HEAD_C) < 0.0, "inside the head");
         assert!(s.distance(Vec3::new(0.0, 0.0, 0.6)) > 0.2, "air in front");
         assert!(s.distance(Vec3::new(0.0, 0.8, 0.0)) > 0.2, "air above");

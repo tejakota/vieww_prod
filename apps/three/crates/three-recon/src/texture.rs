@@ -80,7 +80,11 @@ pub fn pair_atlas(mesh: &RawMesh, size: u32) -> PairAtlas {
         }
     };
     let mut order: Vec<usize> = (0..nt).collect();
-    order.sort_by(|&a, &b| tier(areas[b]).cmp(&tier(areas[a])).then(areas[b].total_cmp(&areas[a])));
+    order.sort_by(|&a, &b| {
+        tier(areas[b])
+            .cmp(&tier(areas[a]))
+            .then(areas[b].total_cmp(&areas[a]))
+    });
     // Cells: pairs of consecutive triangles of the same tier.
     let mut cells: Vec<(u32, usize, Option<usize>)> = Vec::new();
     let mut i = 0;
@@ -92,7 +96,9 @@ pub fn pair_atlas(mesh: &RawMesh, size: u32) -> PairAtlas {
     }
     // Base cell side so all cells fill ~88 % of the atlas.
     let units: f32 = cells.iter().map(|c| (c.0 * c.0) as f32).sum();
-    let mut base = ((0.88 * (size as f32).powi(2) / units.max(1.0)).sqrt()).floor().max(4.0) as u32;
+    let mut base = ((0.88 * (size as f32).powi(2) / units.max(1.0)).sqrt())
+        .floor()
+        .max(4.0) as u32;
     // Shelf-pack (largest first); shrink the base until everything fits.
     let place = |base: u32| -> Option<Vec<(u32, u32, u32)>> {
         let mut out = Vec::with_capacity(cells.len());
@@ -130,20 +136,36 @@ pub fn pair_atlas(mesh: &RawMesh, size: u32) -> PairAtlas {
     let fs = size as f32;
     // Gutters (texels) to the cell border and at the shared diagonal;
     // thinner in tiny cells so a triangle never turns inside out.
-    let (g, gd) = if base >= 8 { (1.0f32, 2.2f32) } else { (0.5, 1.0) };
+    let (g, gd) = if base >= 8 {
+        (1.0f32, 2.2f32)
+    } else {
+        (0.5, 1.0)
+    };
     for ((_, ta, tb), (cx, cy, side)) in cells.iter().zip(&slots) {
         let (cx, cy, c) = (*cx as f32, *cy as f32, *side as f32);
         let halves: [(usize, [[f32; 2]; 3]); 2] = [
             (*ta, [[g, g], [c - g - gd, g], [g, c - g - gd]]),
-            (usize::MAX, [[c - g, c - g], [g + gd, c - g], [c - g, g + gd]]),
+            (
+                usize::MAX,
+                [[c - g, c - g], [g + gd, c - g], [c - g, g + gd]],
+            ),
         ];
         for (hi, (t, corners)) in halves.iter().enumerate() {
-            let t = if hi == 0 { *t } else { match tb { Some(t) => *t, None => continue } };
+            let t = if hi == 0 {
+                *t
+            } else {
+                match tb {
+                    Some(t) => *t,
+                    None => continue,
+                }
+            };
             let v = tri(t);
             // The right-angle corner takes the vertex opposite the longest edge.
             let e = |a: usize, b: usize| (mesh.positions[v[a]] - mesh.positions[v[b]]).length();
             let lens = [e(1, 2), e(2, 0), e(0, 1)];
-            let apex = (0..3).max_by(|&a, &b| lens[a].total_cmp(&lens[b])).expect("three");
+            let apex = (0..3)
+                .max_by(|&a, &b| lens[a].total_cmp(&lens[b]))
+                .expect("three");
             let order = [apex, (apex + 1) % 3, (apex + 2) % 3];
             let base_i = positions.len() as u32;
             source.push(t as u32);
@@ -155,7 +177,10 @@ pub fn pair_atlas(mesh: &RawMesh, size: u32) -> PairAtlas {
                 let uv = corners[corner_of[k]];
                 positions.push(mesh.positions[v[k]]);
                 normals.push(mesh.normals.get(v[k]).copied().unwrap_or(Vec3::Y));
-                uvs.push([((cx + uv[0]) / fs).clamp(0.0, 1.0), ((cy + uv[1]) / fs).clamp(0.0, 1.0)]);
+                uvs.push([
+                    ((cx + uv[0]) / fs).clamp(0.0, 1.0),
+                    ((cy + uv[1]) / fs).clamp(0.0, 1.0),
+                ]);
                 indices.push(base_i + k as u32);
             }
         }
@@ -201,7 +226,12 @@ pub struct Occluder<'a> {
 /// Paint the surroundings: like [`bake`], but the subject hides what is
 /// behind it in each photo, and colour near the subject's outline (where
 /// the photo mixes person and wall) is used only when nothing better saw it.
-pub fn bake_surroundings(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, subject: &Occluder) -> TexturedMesh {
+pub fn bake_surroundings(
+    mesh: &RawMesh,
+    views: &[TexView],
+    opts: &TextureOptions,
+    subject: &Occluder,
+) -> TexturedMesh {
     bake_impl(mesh, views, opts, Some(subject))
 }
 
@@ -212,6 +242,7 @@ pub fn bake_surroundings(mesh: &RawMesh, views: &[TexView], opts: &TextureOption
 /// are, the model would come out patchy. Points of `mesh` that several
 /// photos see are compared: each photo gets one gain per channel that best
 /// matches the per-point median, twice over. Returns the gains applied.
+#[allow(clippy::needless_range_loop)]
 pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
     let nv = views.len();
     if nv < 2 || mesh.positions.is_empty() {
@@ -232,7 +263,14 @@ pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
             .map(|v| {
                 let samples = &samples;
                 sc.spawn(move || {
-                    let zb = depth_buffer(&mesh.positions, &mesh.indices, &v.pose, &v.k, (v.k.width / 2).max(1), (v.k.height / 2).max(1));
+                    let zb = depth_buffer(
+                        &mesh.positions,
+                        &mesh.indices,
+                        &v.pose,
+                        &v.k,
+                        (v.k.width / 2).max(1),
+                        (v.k.height / 2).max(1),
+                    );
                     let inv = v.pose.inverse();
                     samples
                         .iter()
@@ -252,7 +290,9 @@ pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
                 })
             })
             .collect();
-        hs.into_iter().map(|h| h.join().expect("exposure thread")).collect()
+        hs.into_iter()
+            .map(|h| h.join().expect("exposure thread"))
+            .collect()
     });
     let mut gains = vec![[1.0f32; 3]; nv];
     for _round in 0..3 {
@@ -260,7 +300,10 @@ pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
         let mut refs: Vec<Option<Vec3>> = Vec::with_capacity(samples.len());
         for si in 0..samples.len() {
             let mut cs: Vec<[f32; 3]> = (0..nv)
-                .filter_map(|vi| obs[vi][si].map(|c| [c.x * gains[vi][0], c.y * gains[vi][1], c.z * gains[vi][2]]))
+                .filter_map(|vi| {
+                    obs[vi][si]
+                        .map(|c| [c.x * gains[vi][0], c.y * gains[vi][1], c.z * gains[vi][2]])
+                })
                 .collect();
             if cs.len() < 3 {
                 refs.push(None);
@@ -277,7 +320,9 @@ pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
             let mut ratios: [Vec<f32>; 3] = [Vec::new(), Vec::new(), Vec::new()];
             for (si, r) in refs.iter().enumerate() {
                 if let (Some(r), Some(c)) = (r, obs[vi][si]) {
-                    for (ch, (rv, cv)) in [(r.x, c.x), (r.y, c.y), (r.z, c.z)].into_iter().enumerate() {
+                    for (ch, (rv, cv)) in
+                        [(r.x, c.x), (r.y, c.y), (r.z, c.z)].into_iter().enumerate()
+                    {
                         if cv > 0.04 && rv > 0.04 && cv < 0.97 {
                             ratios[ch].push(rv / cv);
                         }
@@ -303,7 +348,7 @@ pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
         if g.iter().all(|x| (x - 1.0).abs() < 0.004) {
             continue;
         }
-        for px in v.color.data.chunks_exact_mut(3) {
+        for px in v.color.data.as_chunks_mut::<3>().0 {
             for (c, k) in px.iter_mut().zip(g) {
                 *c = (*c as f32 * k).round().clamp(0.0, 255.0) as u8;
             }
@@ -312,7 +357,12 @@ pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
     gains
 }
 
-fn bake_impl(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, occluder: Option<&Occluder>) -> TexturedMesh {
+fn bake_impl(
+    mesh: &RawMesh,
+    views: &[TexView],
+    opts: &TextureOptions,
+    occluder: Option<&Occluder>,
+) -> TexturedMesh {
     let PairAtlas {
         positions,
         normals,
@@ -352,24 +402,36 @@ fn bake_impl(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, occluder:
     let tri_count = indices.len() / 3;
     // Bake in parallel over triangle ranges, each thread into its own
     // sparse list of texels, merged afterwards.
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8);
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(2)
+        .min(8);
     let per = tri_count.div_ceil(threads);
     // Per texel: painted colour, or (alpha 0) the triangle it belongs to.
     let parts: Vec<Vec<(u32, u32, [f32; 4])>> = std::thread::scope(|sc| {
         let mut hs = Vec::new();
         for ti in 0..threads {
-            let (positions, normals, uvs, indices, views, zbufs, inv) = (&positions, &normals, &uvs, &indices, views, &zbufs, &inv);
+            let (positions, normals, uvs, indices, views, zbufs, inv) =
+                (&positions, &normals, &uvs, &indices, views, &zbufs, &inv);
             hs.push(sc.spawn(move || {
                 let mut out = Vec::new();
                 let mut cand: Vec<(f32, Vec3, bool)> = Vec::with_capacity(views.len());
                 for t in ti * per..((ti + 1) * per).min(tri_count) {
-                    let i = [indices[3 * t] as usize, indices[3 * t + 1] as usize, indices[3 * t + 2] as usize];
+                    let i = [
+                        indices[3 * t] as usize,
+                        indices[3 * t + 1] as usize,
+                        indices[3 * t + 2] as usize,
+                    ];
                     let uv = [uvs[i[0]], uvs[i[1]], uvs[i[2]]];
                     // Pad 0.9 texel: cells sit 2 texels apart, so padding
                     // never reaches into a neighbouring (unrelated) triangle.
                     raster_uv(uv, (s, s), 0.9, |x, y, b| {
-                        let p = positions[i[0]] * b[0] + positions[i[1]] * b[1] + positions[i[2]] * b[2];
-                        let n = (normals[i[0]] * b[0] + normals[i[1]] * b[1] + normals[i[2]] * b[2]).normalized();
+                        let p = positions[i[0]] * b[0]
+                            + positions[i[1]] * b[1]
+                            + positions[i[2]] * b[2];
+                        let n =
+                            (normals[i[0]] * b[0] + normals[i[1]] * b[1] + normals[i[2]] * b[2])
+                                .normalized();
                         cand.clear();
                         for (vi, v) in views.iter().enumerate() {
                             let to_cam = v.pose.position() - p;
@@ -383,7 +445,8 @@ fn bake_impl(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, occluder:
                                 continue;
                             }
                             let (u, vv) = v.k.project(pc).expect("visible ⇒ in front");
-                            let mut wgt = cos.powi(3) * (0.4 + 0.6 * v.sharpness / max_sharp) / (dist * dist);
+                            let mut wgt =
+                                cos.powi(3) * (0.4 + 0.6 * v.sharpness / max_sharp) / (dist * dist);
                             // At the outline the photo mixes in background:
                             // use such a view only when nothing better saw it.
                             let edge = if occluded {
@@ -416,7 +479,9 @@ fn bake_impl(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, occluder:
                 out
             }));
         }
-        hs.into_iter().map(|h| h.join().expect("bake thread")).collect()
+        hs.into_iter()
+            .map(|h| h.join().expect("bake thread"))
+            .collect()
     });
     // Mean painted colour per triangle; triangles no photo saw (the
     // underside of a bench, a crevice) take the colour of the nearest
@@ -484,7 +549,8 @@ fn spread_colors(mesh: &RawMesh, source: &[u32], tri_sum: &[[f32; 4]]) -> Vec<Ve
             by_vertex[mesh.indices[3 * t + k] as usize].push(t as u32);
         }
     }
-    let mut queue: std::collections::VecDeque<usize> = (0..n_src).filter(|t| src_color[*t].is_some()).collect();
+    let mut queue: std::collections::VecDeque<usize> =
+        (0..n_src).filter(|t| src_color[*t].is_some()).collect();
     while let Some(t) = queue.pop_front() {
         let c = src_color[t];
         for k in 0..3 {
@@ -509,6 +575,7 @@ fn to8(c: [f32; 4]) -> [u8; 4] {
 
 /// Grow painted texels outward two texels (bilinear filtering at a cell's
 /// edge reads one beyond it) and drop the painted flag.
+#[allow(clippy::manual_checked_ops)]
 fn finish_atlas(mut acc: Vec<[u8; 4]>, s: u32) -> RgbImage {
     let n = s as i64;
     for _ in 0..2 {
@@ -535,7 +602,10 @@ fn finish_atlas(mut acc: Vec<[u8; 4]>, s: u32) -> RgbImage {
                     }
                 }
                 if k > 0 {
-                    grow.push((i, [(c[0] / k) as u8, (c[1] / k) as u8, (c[2] / k) as u8, 255]));
+                    grow.push((
+                        i,
+                        [(c[0] / k) as u8, (c[1] / k) as u8, (c[2] / k) as u8, 255],
+                    ));
                 }
             }
         }
@@ -544,7 +614,7 @@ fn finish_atlas(mut acc: Vec<[u8; 4]>, s: u32) -> RgbImage {
         }
     }
     let mut img = RgbImage::new(s, s);
-    for (px, a) in img.data.chunks_exact_mut(3).zip(&acc) {
+    for (px, a) in img.data.as_chunks_mut::<3>().0.iter_mut().zip(&acc) {
         px.copy_from_slice(&a[..3]);
     }
     img
@@ -559,7 +629,11 @@ mod tests {
         // ~4k triangles: cells of ~10 texels in a 512 atlas.
         let mut vol = Volume::new(Vec3::splat(-0.3), Vec3::splat(0.3), 0.02, 0.06);
         for i in 0..vol.len() {
-            let (x, y, z) = (i % vol.dims[0], (i / vol.dims[0]) % vol.dims[1], i / (vol.dims[0] * vol.dims[1]));
+            let (x, y, z) = (
+                i % vol.dims[0],
+                (i / vol.dims[0]) % vol.dims[1],
+                i / (vol.dims[0] * vol.dims[1]),
+            );
             let p = vol.center(x, y, z);
             vol.tsdf[i] = ((p.length() - 0.2) / 0.06).clamp(-1.0, 1.0);
             vol.weight[i] = 1.0;
@@ -570,7 +644,9 @@ mod tests {
     #[test]
     fn the_pair_atlas_uses_the_whole_square_without_overlap() {
         let m = sphere_mesh();
-        let PairAtlas { uvs, indices: idx, .. } = pair_atlas(&m, 512);
+        let PairAtlas {
+            uvs, indices: idx, ..
+        } = pair_atlas(&m, 512);
         assert_eq!(idx.len(), m.indices.len());
         let (mut lo, mut hi) = ([1.0f32; 2], [0.0f32; 2]);
         for uv in &uvs {
@@ -582,8 +658,12 @@ mod tests {
         assert!(hi[0] > 0.9 && hi[1] > 0.7, "uses the atlas: {lo:?}..{hi:?}");
         // No texel is claimed by two triangles.
         let mut owner = vec![u32::MAX; 512 * 512];
-        for (t, tri) in idx.chunks_exact(3).enumerate() {
-            let uv = [uvs[tri[0] as usize], uvs[tri[1] as usize], uvs[tri[2] as usize]];
+        for (t, tri) in idx.as_chunks::<3>().0.iter().enumerate() {
+            let uv = [
+                uvs[tri[0] as usize],
+                uvs[tri[1] as usize],
+                uvs[tri[2] as usize],
+            ];
             crate::raster::raster_uv(uv, (512, 512), 0.0, |x, y, _| {
                 let o = &mut owner[(y * 512 + x) as usize];
                 assert!(*o == u32::MAX || *o == t as u32, "texel ({x},{y}) shared");
@@ -612,21 +692,41 @@ mod tests {
                     let disc = b * b - (o.dot(o) - 0.04);
                     let c = if disc >= 0.0 {
                         let p = o + d * (-b - disc.sqrt());
-                        if p.x > 0.0 { [220, 30, 30] } else { [30, 30, 220] }
+                        if p.x > 0.0 {
+                            [220, 30, 30]
+                        } else {
+                            [30, 30, 220]
+                        }
                     } else {
                         [0, 200, 0]
                     };
                     img.set(x, y, c);
                 }
             }
-            views.push(TexView { color: img, k, pose, sharpness: 1.0 });
+            views.push(TexView {
+                color: img,
+                k,
+                pose,
+                sharpness: 1.0,
+            });
         }
-        let tm = bake(&mesh, &views, &TextureOptions { atlas_size: 512, blend: 3 });
+        let tm = bake(
+            &mesh,
+            &views,
+            &TextureOptions {
+                atlas_size: 512,
+                blend: 3,
+            },
+        );
         tm.validate().unwrap();
         let mut right = 0;
         let mut wrong = 0;
-        for (t, tri) in tm.indices.chunks_exact(3).enumerate() {
-            let c: Vec3 = tri.iter().map(|&v| Vec3::from_array(tm.positions[v as usize])).fold(Vec3::ZERO, |a, b| a + b) / 3.0;
+        for (t, tri) in tm.indices.as_chunks::<3>().0.iter().enumerate() {
+            let c: Vec3 = tri
+                .iter()
+                .map(|&v| Vec3::from_array(tm.positions[v as usize]))
+                .fold(Vec3::ZERO, |a, b| a + b)
+                / 3.0;
             if c.x.abs() < 0.03 || c.y < -0.12 {
                 continue; // the seam between colours, and the unseen underside
             }
@@ -636,14 +736,22 @@ mod tests {
             });
             let px = tm.atlas.sample(uv[0] * 512.0, uv[1] * 512.0);
             let is_red = px.x > px.z;
-            if is_red == (c.x > 0.0) && px.y < 0.3 { right += 1 } else { wrong += 1 }
+            if is_red == (c.x > 0.0) && px.y < 0.3 {
+                right += 1
+            } else {
+                wrong += 1
+            }
             let _ = t;
         }
         assert!(right > 20 * wrong.max(1), "{right} right, {wrong} wrong");
         // And the unseen underside took colours from the surface around it,
         // not green from the background or a stray cell.
-        for tri in tm.indices.chunks_exact(3) {
-            let c: Vec3 = tri.iter().map(|&v| Vec3::from_array(tm.positions[v as usize])).fold(Vec3::ZERO, |a, b| a + b) / 3.0;
+        for tri in tm.indices.as_chunks::<3>().0 {
+            let c: Vec3 = tri
+                .iter()
+                .map(|&v| Vec3::from_array(tm.positions[v as usize]))
+                .fold(Vec3::ZERO, |a, b| a + b)
+                / 3.0;
             if c.y < -0.17 {
                 let q: [f32; 2] = [0, 1, 2].iter().fold([0.0; 2], |a, &j| {
                     let u = tm.uvs[tri[j] as usize];

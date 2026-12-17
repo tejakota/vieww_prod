@@ -47,7 +47,9 @@ pub fn align(
     let mut pose = *init;
     let mut inliers = 0;
     let mut rmse = f32::INFINITY;
-    let thresholds = [0.05f32, 0.04, 0.03, 0.025, 0.02, 0.016, 0.013, 0.011, 0.01, 0.01, 0.01, 0.01];
+    let thresholds = [
+        0.05f32, 0.04, 0.03, 0.025, 0.02, 0.016, 0.013, 0.011, 0.01, 0.01, 0.01, 0.01,
+    ];
     for &thr in &thresholds {
         let mut a = [[0.0f64; 6]; 6];
         let mut b = [0.0f64; 6];
@@ -60,18 +62,27 @@ pub fn align(
             }
             let q = ref_inv.apply(pm);
             let Some((u, v)) = k.project(q) else { continue };
-            let (mx, my) = ((u / model.stride as f32) as i64, (v / model.stride as f32) as i64);
+            let (mx, my) = (
+                (u / model.stride as f32) as i64,
+                (v / model.stride as f32) as i64,
+            );
             if mx < 0 || my < 0 {
                 continue;
             }
-            let Some((tp, tn)) = model.at(mx as u32, my as u32) else { continue };
+            let Some((tp, tn)) = model.at(mx as u32, my as u32) else {
+                continue;
+            };
             let diff = pm - tp;
             if diff.length() > thr {
                 continue;
             }
             let r = tn.dot(diff);
             // Huber weight at 6 mm.
-            let wgt = if r.abs() < 0.006 { 1.0 } else { 0.006 / r.abs() };
+            let wgt = if r.abs() < 0.006 {
+                1.0
+            } else {
+                0.006 / r.abs()
+            };
             let c = pm.cross(tn);
             let j = [c.x, c.y, c.z, tn.x, tn.y, tn.z];
             for (row, ar) in a.iter_mut().enumerate() {
@@ -122,6 +133,7 @@ pub fn align(
 }
 
 /// Solve a 6×6 linear system by Gaussian elimination with partial pivoting.
+#[allow(clippy::needless_range_loop)]
 fn solve6(mut a: [[f64; 6]; 6], mut b: [f64; 6]) -> Option<[f64; 6]> {
     for col in 0..6 {
         let piv = (col..6).max_by(|&i, &j| a[i][col].abs().total_cmp(&a[j][col].abs()))?;
@@ -213,7 +225,10 @@ mod tests {
         let (rot, tr) = r.pose.delta(&truth);
         assert!(r.ok, "{r:?}");
         // Sub-voxel: well inside what fusion at 5 mm and texturing tolerate.
-        assert!(rot < 0.006 && tr < 0.005, "residual error {rot} rad, {tr} m");
+        assert!(
+            rot < 0.006 && tr < 0.005,
+            "residual error {rot} rad, {tr} m"
+        );
     }
 
     #[test]
@@ -224,19 +239,36 @@ mod tests {
         // Perfect model view from `wrong`.
         let dm = scene_depth(&wrong, &k);
         let mut pts = Vec::new();
-        for y in 0..k.height { for x in 0..k.width {
-            let d = dm.at(x, y);
-            if d < 3.0 {
-                let p = wrong.apply(k.unproject(x as f32 + 0.5, y as f32 + 0.5, d));
-                let e = 1e-4;
-                let n = Vec3::new(scene_sdf(p + Vec3::X * e) - scene_sdf(p - Vec3::X * e), scene_sdf(p + Vec3::Y * e) - scene_sdf(p - Vec3::Y * e), scene_sdf(p + Vec3::Z * e) - scene_sdf(p - Vec3::Z * e)).normalized();
-                pts.push(Some((p, n)));
-            } else { pts.push(None); }
-        }}
-        let map = RayMap { width: k.width, height: k.height, stride: 1, points: pts };
+        for y in 0..k.height {
+            for x in 0..k.width {
+                let d = dm.at(x, y);
+                if d < 3.0 {
+                    let p = wrong.apply(k.unproject(x as f32 + 0.5, y as f32 + 0.5, d));
+                    let e = 1e-4;
+                    let n = Vec3::new(
+                        scene_sdf(p + Vec3::X * e) - scene_sdf(p - Vec3::X * e),
+                        scene_sdf(p + Vec3::Y * e) - scene_sdf(p - Vec3::Y * e),
+                        scene_sdf(p + Vec3::Z * e) - scene_sdf(p - Vec3::Z * e),
+                    )
+                    .normalized();
+                    pts.push(Some((p, n)));
+                } else {
+                    pts.push(None);
+                }
+            }
+        }
+        let map = RayMap {
+            width: k.width,
+            height: k.height,
+            stride: 1,
+            points: pts,
+        };
         let depth = scene_depth(&truth, &k);
         let r = align(&depth, &k, &map, &wrong, &wrong, &|_| true);
         let (rot, tr) = r.pose.delta(&truth);
-        assert!(rot < 0.002 && tr < 0.0015, "perfect-model residual {rot} rad, {tr} m ({r:?})");
+        assert!(
+            rot < 0.002 && tr < 0.0015,
+            "perfect-model residual {rot} rad, {tr} m ({r:?})"
+        );
     }
 }

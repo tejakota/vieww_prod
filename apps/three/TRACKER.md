@@ -1,5 +1,52 @@
 # Three implementation tracker
 
+## 2026-12-17 — rebuilt as real 3D: the person, all the way round, in their place
+
+Status: implemented and verified on the desktop (workspace tests, clippy
+`-D warnings`, fmt, headless renders of every screen, the Rust side of the
+app type-checked for `aarch64-linux-android`). Not built here: the APK and
+the iOS app, which need the NDK and Xcode.
+
+### Why
+
+The depth-video design (one viewpoint plus per-pixel depth, warped) can't
+show the side or the back of a person. The product needs posts you can turn
+all the way round, like a model in Blender. So the app now reconstructs a
+real 3D model from a guided capture.
+
+### What changed
+
+- New crates: `three-sim` (the simulated phone), `three-recon`
+  (reconstruction), `three-viewer` (orbit camera + renderer). Rewritten:
+  `three-core`, `three-capture` (guided capture), `three-format` (.3 v2),
+  `three-social`, `three-app`, `three-cli`.
+- Removed: the depth-video stack (`three-runtime`, `three-vieww`, the
+  depth-warp viewer, the camera2 / AVFoundation depth-video backends and the
+  `examples/` apps). The new device adapters need world-tracking poses, so
+  they go through ARKit / ARCore (`docs/DEVICE-ADAPTERS.md`).
+- Each post carries the surroundings: the place around the person, fused
+  with the device's poses, meshed open, and painted with the person as an
+  occluder.
+- Tolerance of a living subject: rigid sway is absorbed by tracking. Jumps
+  and changes of shape are flagged ("they moved") and left out.
+- Photos are matched for exposure and white balance before painting.
+- `three-app` builds a `cdylib` with `android_main` (CI: `package =
+  "three-app"`). It opens the user's own store on a phone, and the demo store
+  on the desktop.
+
+### Measured (`renders/metrics.txt`)
+
+- Walk-around, against the truth: tracking 3.2 mm mean, person 1.9 mm
+  median, surroundings 1.5 mm median.
+- Turn-in-place: 2.9 mm / 1.3 mm / 1.4 mm.
+
+### Open
+
+- The ARKit / ARCore adapters, and the first run on a real device.
+- GPU fusion. The network service behind the social `Op`s.
+
+---
+
 ## 2026-09-12 — social product pass
 
 Status: implemented; runtime verification requires a Rust toolchain.

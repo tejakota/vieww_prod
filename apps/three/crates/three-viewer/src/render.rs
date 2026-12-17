@@ -98,26 +98,52 @@ impl Renderer {
 
     /// Draw `moment` from `pose` (camera-to-model). `time` (seconds) picks
     /// the loop frame; `target` is the orbit centre (for the loop weight).
-    pub fn draw(&mut self, moment: &Moment, pose: &Pose, fov_y: f32, time: f32, target: Vec3, backdrop: &Backdrop) -> RgbImage {
+    pub fn draw(
+        &mut self,
+        moment: &Moment,
+        pose: &Pose,
+        fov_y: f32,
+        time: f32,
+        target: Vec3,
+        backdrop: &Backdrop,
+    ) -> RgbImage {
         let k = self.intrinsics(fov_y);
         self.visibility(&moment.mesh, moment.surroundings.as_ref(), pose, &k);
-        let looping = moment.front_loop.as_ref().map(|l| (l, loop_weight(pose, l, target))).filter(|(_, w)| *w > 0.0);
+        let looping = moment
+            .front_loop
+            .as_ref()
+            .map(|l| (l, loop_weight(pose, l, target)))
+            .filter(|(_, w)| *w > 0.0);
         self.shade(moment, pose, &k, time, looping, backdrop)
     }
 
-    fn visibility(&mut self, mesh: &TexturedMesh, env: Option<&TexturedMesh>, pose: &Pose, k: &Intrinsics) {
+    fn visibility(
+        &mut self,
+        mesh: &TexturedMesh,
+        env: Option<&TexturedMesh>,
+        pose: &Pose,
+        k: &Intrinsics,
+    ) {
         let m2c = pose.inverse();
         self.cam.clear();
-        self.cam.extend(mesh.positions.iter().map(|p| m2c.apply(Vec3::from_array(*p))));
+        self.cam.extend(
+            mesh.positions
+                .iter()
+                .map(|p| m2c.apply(Vec3::from_array(*p))),
+        );
         let base = self.cam.len() as u32;
         let tri_base = (mesh.indices.len() / 3) as u32;
         if let Some(e) = env {
-            self.cam.extend(e.positions.iter().map(|p| m2c.apply(Vec3::from_array(*p))));
+            self.cam
+                .extend(e.positions.iter().map(|p| m2c.apply(Vec3::from_array(*p))));
         }
         self.depth.fill(f32::INFINITY);
         self.tri.fill(u32::MAX);
         let (w, h) = (self.width, self.height);
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8) as u32;
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .min(8) as u32;
         let band = h.div_ceil(threads);
         let cam = &self.cam;
         let idx = &mesh.indices;
@@ -164,7 +190,10 @@ impl Renderer {
         // Backdrop gradient.
         for y in 0..h {
             let t = y as f32 / (h.max(2) - 1) as f32;
-            let c = [0, 1, 2].map(|i| (backdrop.top[i] as f32 + (backdrop.bottom[i] as f32 - backdrop.top[i] as f32) * t) as u8);
+            let c = [0, 1, 2].map(|i| {
+                (backdrop.top[i] as f32 + (backdrop.bottom[i] as f32 - backdrop.top[i] as f32) * t)
+                    as u8
+            });
             for x in 0..w {
                 img.set(x, y, c);
             }
@@ -181,7 +210,10 @@ impl Renderer {
             let dk = l.k.scaled(l.depth.width, l.depth.height);
             (l, wgt, &l.frames[f], to_loop, dk)
         });
-        let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8) as u32;
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .min(8) as u32;
         let band = h.div_ceil(threads);
         let rows: Vec<(u32, Vec<u8>)> = std::thread::scope(|s| {
             let mut hs = Vec::new();
@@ -208,17 +240,25 @@ impl Renderer {
                                 Some(e) if t >= n_sub => (e, t - n_sub, false),
                                 _ => (mesh, t, true),
                             };
-                            let (atlas, aw, ah) = (&mesh.atlas, mesh.atlas.width as f32, mesh.atlas.height as f32);
+                            let (atlas, aw, ah) = (
+                                &mesh.atlas,
+                                mesh.atlas.width as f32,
+                                mesh.atlas.height as f32,
+                            );
                             let c = &mesh.indices[t as usize * 3..t as usize * 3 + 3];
                             let (i0, i1, i2) = (c[0] as usize, c[1] as usize, c[2] as usize);
-                            let u = mesh.uvs[i0][0] * b0 + mesh.uvs[i1][0] * b1 + mesh.uvs[i2][0] * b2;
-                            let v = mesh.uvs[i0][1] * b0 + mesh.uvs[i1][1] * b1 + mesh.uvs[i2][1] * b2;
+                            let u =
+                                mesh.uvs[i0][0] * b0 + mesh.uvs[i1][0] * b1 + mesh.uvs[i2][0] * b2;
+                            let v =
+                                mesh.uvs[i0][1] * b0 + mesh.uvs[i1][1] * b1 + mesh.uvs[i2][1] * b2;
                             let mut col = atlas.sample(u * aw, v * ah);
                             let n = (Vec3::from_array(mesh.normals[i0]) * b0
                                 + Vec3::from_array(mesh.normals[i1]) * b1
                                 + Vec3::from_array(mesh.normals[i2]) * b2)
                                 .normalized();
-                            if let Some((l, wgt, frame, to_loop, dk)) = lp.as_ref().filter(|_| is_subject) {
+                            if let Some((l, wgt, frame, to_loop, dk)) =
+                                lp.as_ref().filter(|_| is_subject)
+                            {
                                 let p = Vec3::from_array(mesh.positions[i0]) * b0
                                     + Vec3::from_array(mesh.positions[i1]) * b1
                                     + Vec3::from_array(mesh.positions[i2]) * b2;
@@ -226,12 +266,24 @@ impl Renderer {
                                 let facing = n.dot((l.pose.position() - p).normalized());
                                 if facing > 0.2 {
                                     if let Some((lu, lv)) = l.k.project(pc) {
-                                        let (du, dv) = (lu * dk.width as f32 / l.k.width as f32, lv * dk.height as f32 / l.k.height as f32);
+                                        let (du, dv) = (
+                                            lu * dk.width as f32 / l.k.width as f32,
+                                            lv * dk.height as f32 / l.k.height as f32,
+                                        );
                                         let ld = l.depth.sample_nearest(du, dv);
-                                        if ld > 0.0 && (ld - pc.z).abs() < 0.02 && l.k.contains(lu, lv) {
+                                        if ld > 0.0
+                                            && (ld - pc.z).abs() < 0.02
+                                            && l.k.contains(lu, lv)
+                                        {
                                             // Feather towards the clip's edges.
-                                            let edge = (lu.min(l.k.width as f32 - lu).min(lv).min(l.k.height as f32 - lv) / 12.0).clamp(0.0, 1.0);
-                                            let a = wgt * edge * ((facing - 0.2) / 0.3).clamp(0.0, 1.0);
+                                            let edge = (lu
+                                                .min(l.k.width as f32 - lu)
+                                                .min(lv)
+                                                .min(l.k.height as f32 - lv)
+                                                / 12.0)
+                                                .clamp(0.0, 1.0);
+                                            let a =
+                                                wgt * edge * ((facing - 0.2) / 0.3).clamp(0.0, 1.0);
                                             col = col.lerp(frame.sample(lu, lv), a);
                                         }
                                     }
@@ -249,7 +301,9 @@ impl Renderer {
                     (y0, out)
                 }));
             }
-            hs.into_iter().map(|h| h.join().expect("shade thread")).collect()
+            hs.into_iter()
+                .map(|h| h.join().expect("shade thread"))
+                .collect()
         });
         for (y0, data) in rows {
             let start = (y0 * w * 3) as usize;
@@ -272,7 +326,9 @@ impl Renderer {
             pts.push(c + Vec3::new(ang.cos() * r, 0.0, ang.sin() * r));
         }
         let pc: Vec<Option<(f32, f32)>> = pts.iter().map(|p| k.project(m2c.apply(*p))).collect();
-        let Some(centre) = k.project(m2c.apply(c)) else { return };
+        let Some(centre) = k.project(m2c.apply(c)) else {
+            return;
+        };
         if pc.iter().any(|p| p.is_none()) {
             return;
         }
@@ -283,7 +339,10 @@ impl Renderer {
             miny = miny.min(*y);
             maxy = maxy.max(*y);
         }
-        let (rx, ry) = (((maxx - minx) * 0.5).max(1.0), ((maxy - miny) * 0.5).max(1.0));
+        let (rx, ry) = (
+            ((maxx - minx) * 0.5).max(1.0),
+            ((maxy - miny) * 0.5).max(1.0),
+        );
         let (cx, cy) = centre;
         let x0 = (cx - rx).max(0.0) as u32;
         let x1 = (cx + rx).min(self.width as f32 - 1.0).max(0.0) as u32;
@@ -318,9 +377,13 @@ fn raster_band(
     tri: &mut [u32],
     bary: &mut [[f32; 2]],
 ) {
-    for (t, c) in idx.chunks_exact(3).enumerate() {
+    for (t, c) in idx.as_chunks::<3>().0.iter().enumerate() {
         let t = t as u32 + tri_base;
-        let p = [cam[(c[0] + base) as usize], cam[(c[1] + base) as usize], cam[(c[2] + base) as usize]];
+        let p = [
+            cam[(c[0] + base) as usize],
+            cam[(c[1] + base) as usize],
+            cam[(c[2] + base) as usize],
+        ];
         if p[0].z < NEAR || p[1].z < NEAR || p[2].z < NEAR {
             continue;
         }
@@ -330,13 +393,33 @@ fn raster_band(
             continue;
         }
         let s = p.map(|v| (k.fx * v.x / v.z + k.cx, k.fy * v.y / v.z + k.cy));
-        let miny = s.iter().map(|q| q.1).fold(f32::INFINITY, f32::min).floor().max(y0 as f32);
-        let maxy = s.iter().map(|q| q.1).fold(f32::NEG_INFINITY, f32::max).ceil().min(y1 as f32 - 1.0);
+        let miny = s
+            .iter()
+            .map(|q| q.1)
+            .fold(f32::INFINITY, f32::min)
+            .floor()
+            .max(y0 as f32);
+        let maxy = s
+            .iter()
+            .map(|q| q.1)
+            .fold(f32::NEG_INFINITY, f32::max)
+            .ceil()
+            .min(y1 as f32 - 1.0);
         if miny > maxy {
             continue;
         }
-        let minx = s.iter().map(|q| q.0).fold(f32::INFINITY, f32::min).floor().max(0.0);
-        let maxx = s.iter().map(|q| q.0).fold(f32::NEG_INFINITY, f32::max).ceil().min(w as f32 - 1.0);
+        let minx = s
+            .iter()
+            .map(|q| q.0)
+            .fold(f32::INFINITY, f32::min)
+            .floor()
+            .max(0.0);
+        let maxx = s
+            .iter()
+            .map(|q| q.0)
+            .fold(f32::NEG_INFINITY, f32::max)
+            .ceil()
+            .min(w as f32 - 1.0);
         if minx > maxx {
             continue;
         }
@@ -350,8 +433,10 @@ fn raster_band(
             let py = y as f32 + 0.5;
             for x in minx as u32..=maxx as u32 {
                 let px = x as f32 + 0.5;
-                let w0 = ((s[2].0 - s[1].0) * (py - s[1].1) - (px - s[1].0) * (s[2].1 - s[1].1)) * inv_area;
-                let w1 = ((s[0].0 - s[2].0) * (py - s[2].1) - (px - s[2].0) * (s[0].1 - s[2].1)) * inv_area;
+                let w0 = ((s[2].0 - s[1].0) * (py - s[1].1) - (px - s[1].0) * (s[2].1 - s[1].1))
+                    * inv_area;
+                let w1 = ((s[0].0 - s[2].0) * (py - s[2].1) - (px - s[2].0) * (s[0].1 - s[2].1))
+                    * inv_area;
                 let w2 = 1.0 - w0 - w1;
                 if w0 < 0.0 || w1 < 0.0 || w2 < 0.0 {
                     continue;

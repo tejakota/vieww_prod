@@ -24,5 +24,6 @@ pub mod texture;
 pub mod volume;
 
 pub use pipeline::{
-    home_pose, orbit_pose, FrameReport, ReconError, ReconOptions, Reconstruction, Reconstructor, Role, Stage,
+    home_pose, orbit_pose, FrameReport, ReconError, ReconOptions, Reconstruction, Reconstructor,
+    Role, Stage,
 };

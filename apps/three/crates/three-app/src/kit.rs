@@ -1,8 +1,8 @@
 //! Small building blocks: the palette, text, icons drawn from paths,
 //! avatars, reactive regions, scrolling, and pixels → images.
 
-use vieww::ImageData;
 use std::rc::Rc;
+use vieww::ImageData;
 
 use three_core::RgbImage;
 use vieww::prelude::*;
@@ -42,7 +42,11 @@ pub fn t(s: impl Into<String>, size: f32, color: Color) -> WidgetNode {
 }
 
 pub fn b(s: impl Into<String>, size: f32, color: Color) -> WidgetNode {
-    Text::new(s).size(size).color(color).weight(FontWeight::Bold).into()
+    Text::new(s)
+        .size(size)
+        .color(color)
+        .weight(FontWeight::Bold)
+        .into()
 }
 
 pub fn line(s: impl Into<String>, size: f32, color: Color) -> WidgetNode {
@@ -92,16 +96,18 @@ pub fn pad(insets: EdgeInsets, child: impl Into<WidgetNode>) -> WidgetNode {
 
 pub fn tap(child: impl Into<WidgetNode>, f: impl Fn() + 'static) -> WidgetNode {
     let child: WidgetNode = child.into();
-    Pressable::new(move |press| {
-        Opacity::new(1.0 - 0.35 * press).child(child.clone()).into()
-    })
-    .on_tap(f)
-    .into()
+    Pressable::new(move |press| Opacity::new(1.0 - 0.35 * press).child(child.clone()).into())
+        .on_tap(f)
+        .into()
 }
 
 /// A pill button.
 pub fn button(label: &str, primary: bool, enabled: bool, f: impl Fn() + 'static) -> WidgetNode {
-    let (bg, fg) = if primary { (pal::ACCENT, Color::WHITE) } else { (pal::SURFACE2, pal::INK) };
+    let (bg, fg) = if primary {
+        (pal::ACCENT, Color::WHITE)
+    } else {
+        (pal::SURFACE2, pal::INK)
+    };
     let body: WidgetNode = Container::new()
         .color(bg)
         .radius(22.0)
@@ -127,7 +133,9 @@ pub fn chip(label: impl Into<String>, fg: Color, bg: Color) -> WidgetNode {
 
 /// A round avatar: the first letter of the name on a colour from the handle.
 pub fn avatar(handle: &str, name: &str, side: f32) -> WidgetNode {
-    let h = handle.bytes().fold(7u32, |a, c| a.wrapping_mul(31).wrapping_add(c as u32));
+    let h = handle
+        .bytes()
+        .fold(7u32, |a, c| a.wrapping_mul(31).wrapping_add(c as u32));
     let hues = [
         Color::rgb(124, 92, 255),
         Color::rgb(255, 92, 140),
@@ -137,12 +145,20 @@ pub fn avatar(handle: &str, name: &str, side: f32) -> WidgetNode {
         Color::rgb(190, 90, 220),
     ];
     let c = hues[(h % hues.len() as u32) as usize];
-    let letter = name.chars().next().unwrap_or('?').to_uppercase().to_string();
+    let letter = name
+        .chars()
+        .next()
+        .unwrap_or('?')
+        .to_uppercase()
+        .to_string();
     Container::new()
         .width(side)
         .height(side)
         .radius(side / 2.0)
-        .gradient(Gradient::linear(Offset::new(0.0, 0.0), Offset::new(1.0, 1.0)).with_stops(&[(0.0, c), (1.0, c.lerp(Color::BLACK, 0.35))]))
+        .gradient(
+            Gradient::linear(Offset::new(0.0, 0.0), Offset::new(1.0, 1.0))
+                .with_stops(&[(0.0, c), (1.0, c.lerp(Color::BLACK, 0.35))]),
+        )
         .alignment(Alignment::CENTER)
         .child(b(letter, side * 0.42, Color::WHITE))
         .into()
@@ -326,9 +342,16 @@ pub mod icon {
     /// Two curved arrows round a point: "turn it around".
     pub fn orbit() -> IconData {
         let mut path = Path::arc_ring(p(12.0, 12.0), 7.5, 2.0, 3.6, 2.4);
-        path.move_to(p(18.8, 13.6)).line_to(p(22.0, 10.0)).line_to(p(16.5, 9.5)).close();
+        path.move_to(p(18.8, 13.6))
+            .line_to(p(22.0, 10.0))
+            .line_to(p(16.5, 9.5))
+            .close();
         let mut other = Path::arc_ring(p(12.0, 12.0), 7.5, 2.0, 0.45, 2.4);
-        other.move_to(p(5.2, 10.4)).line_to(p(2.0, 14.0)).line_to(p(7.5, 14.5)).close();
+        other
+            .move_to(p(5.2, 10.4))
+            .line_to(p(2.0, 14.0))
+            .line_to(p(7.5, 14.5))
+            .close();
         path.extend(&other);
         IconData::square24(path)
     }
@@ -348,7 +371,10 @@ pub struct Live {
 
 impl Live {
     pub fn new(name: &'static str, f: impl Fn() -> WidgetNode + 'static) -> Self {
-        Live { name, f: Rc::new(f) }
+        Live {
+            name,
+            f: Rc::new(f),
+        }
     }
 }
 
@@ -414,7 +440,7 @@ pub fn scroll(offset: Signal<f32>, extent: Signal<(f32, f32)>, child: WidgetNode
 /// An RGB image as the framework's RGBA image data.
 pub fn image_data(img: &RgbImage) -> ImageData {
     let mut rgba = Vec::with_capacity((img.width * img.height * 4) as usize);
-    for px in img.data.chunks_exact(3) {
+    for px in img.data.as_chunks::<3>().0 {
         rgba.extend_from_slice(&[px[0], px[1], px[2], 255]);
     }
     ImageData::from_rgba8(rgba, img.width, img.height)
@@ -423,7 +449,10 @@ pub fn image_data(img: &RgbImage) -> ImageData {
 /// Scale-and-crop an image to fill `w × h` exactly (centre crop), bilinear.
 pub fn cover(img: &RgbImage, w: u32, h: u32) -> RgbImage {
     let s = (w as f32 / img.width as f32).max(h as f32 / img.height as f32);
-    let (ox, oy) = ((img.width as f32 * s - w as f32) * 0.5, (img.height as f32 * s - h as f32) * 0.5);
+    let (ox, oy) = (
+        (img.width as f32 * s - w as f32) * 0.5,
+        (img.height as f32 * s - h as f32) * 0.5,
+    );
     let mut out = RgbImage::new(w, h);
     for y in 0..h {
         for x in 0..w {
@@ -437,5 +466,7 @@ pub fn cover(img: &RgbImage, w: u32, h: u32) -> RgbImage {
 
 /// An image widget sized to its pixels.
 pub fn picture(img: ImageData, w: f32, h: f32) -> WidgetNode {
-    SizedBox::from_size(Size::new(w, h)).child(Image::new(img)).into()
+    SizedBox::from_size(Size::new(w, h))
+        .child(Image::new(img))
+        .into()
 }

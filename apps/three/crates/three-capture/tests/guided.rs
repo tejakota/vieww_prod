@@ -38,20 +38,45 @@ fn run(mode: CaptureMode, sim: SimOptions) -> (Vec<three_capture::Guidance>, Cap
 fn a_good_walk_around_goes_through_every_phase_and_makes_a_model() {
     let (log, session) = run(CaptureMode::WalkAround, small(14.0));
     let phases: Vec<Phase> = log.iter().map(|g| g.phase).collect();
-    assert_eq!(phases[0], Phase::Moment(0.0), "aimed at once, the moment starts");
+    assert_eq!(
+        phases[0],
+        Phase::Moment(0.0),
+        "aimed at once, the moment starts"
+    );
     assert!(phases.iter().any(|p| matches!(p, Phase::Ring(0))));
-    assert!(phases.iter().any(|p| matches!(p, Phase::Raise(1))), "asked to raise the phone");
+    assert!(
+        phases.iter().any(|p| matches!(p, Phase::Raise(1))),
+        "asked to raise the phone"
+    );
     assert!(phases.iter().any(|p| matches!(p, Phase::Ring(1))));
     let last = log.last().unwrap();
-    assert_eq!(last.phase, Phase::Done, "both rings filled: {:?} / {:?}", last.ring_progress(0), last.ring_progress(1));
+    assert_eq!(
+        last.phase,
+        Phase::Done,
+        "both rings filled: {:?} / {:?}",
+        last.ring_progress(0),
+        last.ring_progress(1)
+    );
     assert!(log.iter().any(|g| g.prompt == Prompt::RaiseForRingTwo));
-    assert!(log.iter().all(|g| g.prompt != Prompt::SlowDown), "a steady pace never needs slowing");
-    let moved = log.iter().filter(|g| g.prompt == Prompt::SubjectMoved).count();
-    assert!(moved <= 1, "sway and breathing are not movement ({moved} warnings)");
+    assert!(
+        log.iter().all(|g| g.prompt != Prompt::SlowDown),
+        "a steady pace never needs slowing"
+    );
+    let moved = log
+        .iter()
+        .filter(|g| g.prompt == Prompt::SubjectMoved)
+        .count();
+    assert!(
+        moved <= 1,
+        "sway and breathing are not movement ({moved} warnings)"
+    );
     let rec = session.finish(&mut |_, _| {}).expect("model");
     let m = &rec.moment;
     assert!(m.mesh.triangle_count() > 3_000);
-    assert!(m.front_loop.as_ref().is_some_and(|l| l.frames.len() >= 12), "the moment became the loop");
+    assert!(
+        m.front_loop.as_ref().is_some_and(|l| l.frames.len() >= 12),
+        "the moment became the loop"
+    );
     assert!(m.provenance.coverage > 0.9);
     m.mesh.validate().unwrap();
     // The place around them came too: the courtyard reaches metres out.
@@ -67,9 +92,15 @@ fn a_subject_who_shifts_in_their_seat_is_noticed_and_the_capture_recovers() {
     // Shift a third of the way round the first ring.
     sim.fidget_at = Some(sim.loop_seconds + 14.0 / 3.0);
     let (log, session) = run(CaptureMode::WalkAround, sim);
-    let moved = log.iter().filter(|g| g.prompt == Prompt::SubjectMoved).count();
+    let moved = log
+        .iter()
+        .filter(|g| g.prompt == Prompt::SubjectMoved)
+        .count();
     assert!(moved >= 1, "the shift is noticed");
-    assert!(moved <= 4, "and then followed, not complained about forever ({moved})");
+    assert!(
+        moved <= 4,
+        "and then followed, not complained about forever ({moved})"
+    );
     assert_eq!(log.last().unwrap().phase, Phase::Done);
     let rec = session.finish(&mut |_, _| {}).expect("model");
     assert!(rec.moment.mesh.triangle_count() > 3_000);
@@ -79,7 +110,13 @@ fn a_subject_who_shifts_in_their_seat_is_noticed_and_the_capture_recovers() {
 fn turn_in_place_fills_the_rings_from_a_still_phone() {
     let (log, session) = run(CaptureMode::TurnInPlace, small(14.0));
     let last = log.last().unwrap();
-    assert_eq!(last.phase, Phase::Done, "{:?} / {:?}", last.ring_progress(0), last.ring_progress(1));
+    assert_eq!(
+        last.phase,
+        Phase::Done,
+        "{:?} / {:?}",
+        last.ring_progress(0),
+        last.ring_progress(1)
+    );
     assert!(log.iter().any(|g| g.prompt == Prompt::TurnSlowly));
     let rec = session.finish(&mut |_, _| {}).expect("model");
     // Seen from every side: the model is as deep as it is wide-ish (a
@@ -97,9 +134,16 @@ fn rushing_round_is_told_to_slow_down_and_fills_nothing_blurred() {
     let slow = log.iter().filter(|g| g.prompt == Prompt::SlowDown).count();
     assert!(slow > 5, "told to slow down ({slow} times)");
     let last = log.last().unwrap();
-    assert!(last.ring_progress(0) < 0.5, "rushed angles do not count: {}", last.ring_progress(0));
+    assert!(
+        last.ring_progress(0) < 0.5,
+        "rushed angles do not count: {}",
+        last.ring_progress(0)
+    );
     assert!(!session.can_finish());
-    assert!(session.finish(&mut |_, _| {}).is_err(), "cannot post a half capture");
+    assert!(
+        session.finish(&mut |_, _| {}).is_err(),
+        "cannot post a half capture"
+    );
 }
 
 #[test]

@@ -188,9 +188,21 @@ impl Mat3 {
         let t = 1.0 - c;
         Mat3 {
             m: [
-                [t * a.x * a.x + c, t * a.x * a.y - s * a.z, t * a.x * a.z + s * a.y],
-                [t * a.x * a.y + s * a.z, t * a.y * a.y + c, t * a.y * a.z - s * a.x],
-                [t * a.x * a.z - s * a.y, t * a.y * a.z + s * a.x, t * a.z * a.z + c],
+                [
+                    t * a.x * a.x + c,
+                    t * a.x * a.y - s * a.z,
+                    t * a.x * a.z + s * a.y,
+                ],
+                [
+                    t * a.x * a.y + s * a.z,
+                    t * a.y * a.y + c,
+                    t * a.y * a.z - s * a.x,
+                ],
+                [
+                    t * a.x * a.z - s * a.y,
+                    t * a.y * a.z + s * a.x,
+                    t * a.z * a.z + c,
+                ],
             ],
         }
     }
@@ -317,7 +329,9 @@ impl Rng {
     }
     pub fn next_u32(&mut self) -> u32 {
         let old = self.state;
-        self.state = old.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(self.inc);
+        self.state = old
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(self.inc);
         let xorshifted = (((old >> 18) ^ old) >> 27) as u32;
         let rot = (old >> 59) as u32;
         xorshifted.rotate_right(rot)
@@ -344,7 +358,10 @@ mod tests {
 
     #[test]
     fn pose_inverse_round_trips() {
-        let p = Pose::new(Mat3::from_axis_angle(Vec3::new(1.0, 2.0, 3.0), 0.7), Vec3::new(0.3, -1.0, 2.0));
+        let p = Pose::new(
+            Mat3::from_axis_angle(Vec3::new(1.0, 2.0, 3.0), 0.7),
+            Vec3::new(0.3, -1.0, 2.0),
+        );
         let q = Vec3::new(0.5, 0.25, -0.75);
         assert!(close(p.inverse().apply(p.apply(q)), q));
         assert!(close(p.compose(&p.inverse()).apply(q), q));
@@ -382,6 +399,9 @@ mod tests {
         }
         let mean = s / n as f32;
         let var = s2 / n as f32 - mean * mean;
-        assert!(mean.abs() < 0.05 && (var - 1.0).abs() < 0.08, "{mean} {var}");
+        assert!(
+            mean.abs() < 0.05 && (var - 1.0).abs() < 0.08,
+            "{mean} {var}"
+        );
     }
 }

@@ -1,46 +1,32 @@
 # Roadmap
 
-## Milestone 1 — the depth-video foundation
+## Done (this rebuild)
 
-- [x] Core types: `DepthVideo`, per-frame color+depth, intrinsics, source kinds.
-- [x] `.3` v1: JPEG + zstd, deterministic encoding, lazy per-frame decoding.
-- [x] Capture traits + the deterministic host source.
-- [x] The depth-warp renderer and the viewer camera (pan/pinch/hold).
-- [x] The reference Vieww viewer with the gesture set.
+- [x] Real 3D: tracking, fusion, closed meshing and texturing of the person,
+      all the way round, measured against ground truth.
+- [x] The surroundings: the place around the person, fused, meshed open and
+      painted, with the floor completed under the bench and in the person's
+      shadow.
+- [x] Tolerance of a living subject: rigid sway absorbed, larger moves
+      flagged ("they moved") and left out.
+- [x] Exposure and white-balance matching across photos.
+- [x] The guided capture, with walk-around and turn-in-place modes.
+- [x] `.3` v2, with optional surroundings.
+- [x] The viewer: Blender-style orbit, pinch zoom to a point, pan, flick,
+      double-tap home, the moment near the front.
+- [x] The social app: feed, viewer, comments, explore and search, profiles
+      with privacy, activity, create → capture → build → caption → share.
 
-## Milestone 2 — the social product core
+## Next
 
-- [x] User/profile domain, feeds, likes, comments, follows, search.
-- [x] `.3` upload/download contract; publish/delete; visibility.
-- [x] Remix ancestry, notifications, navigation.
-- [x] The Vieww social application shell with interactive `.3` feed content.
-- [x] The offline reference backend.
-
-## Milestone 3 — real devices
-
-- [x] Android `camera2` backend: YUV color + `DEPTH16` where present, the
-      Java shim compiled and dexed in-build, CAMERA permission, honest
-      `no-depth` degradation. (Shipped in this iteration; device testing is
-      the remaining gap.)
-- [x] iOS AVFoundation backend: LiDAR depth where present, compile-verified
-      in CI. (First device run pending — see below.)
-- [ ] On-device tuning: capture resolution vs warp cost, depth-confidence
-      threshold, the sticky-depth cadence on real LiDAR hardware.
-- [ ] Camera intrinsics validation against the warp's expectations.
-
-## Milestone 4 — production service adapters
-
-- [ ] Authenticated remote `SocialBackend` transport.
-- [ ] Durable repository; object storage and CDN delivery.
-- [ ] Progressive/chunked `.3` streaming (the format's v2 offset table).
-- [ ] Server-side feed ranking; push notifications.
-- [ ] Moderation, reporting, blocking; export and deletion workflows.
-
-## Milestone 5 — depth-video craft
-
-- [ ] Warp quality: temporal depth smoothing to kill per-frame flicker;
-      hole-filling improvements (inpainting vs the directional sweep).
-- [ ] Capture UX: framing guide, depth-confidence preview, retake flow.
-- [ ] Quality tiers for low/mid/high-end devices (warp resolution scale).
-- [ ] Spatial reactions; remix on depth (re-cut with a different camera
-      path through the same moment).
+- [ ] **Device adapters** (see `DEVICE-ADAPTERS.md`): ARKit on iPhone Pro
+      (LiDAR scene depth + world tracking), ARCore Depth API on Android. Lock
+      exposure and white balance during the rings where the platform allows.
+- [ ] GPU fusion and raycasting (Metal / Vulkan compute). The CPU path
+      takes 15–20 s at fast settings.
+- [ ] Network service behind `three-social`'s `Op`s: auth, media storage
+      and CDN with progressive `.3` loading, push, moderation.
+- [ ] Non-rigid capture (a person who can't hold still): per-part tracking
+      or a body model.
+- [ ] Wall and sky completion beyond the floor plane, clearly marked as
+      inferred.

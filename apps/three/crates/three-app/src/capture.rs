@@ -46,7 +46,9 @@ pub fn spawn(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>) {
                     break;
                 }
             }
-            let Some((frame, _)) = phone.next_frame() else { break };
+            let Some((frame, _)) = phone.next_frame() else {
+                break;
+            };
             let preview = frame.color.clone();
             let g = session.push(frame);
             let done = g.phase == Phase::Done;
