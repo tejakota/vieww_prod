@@ -1,8 +1,22 @@
 [package]
 name = "three-app"
+description = "The 3 app: a social feed of real 3D posts"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[[bin]]
+name = "three-app"
+path = "src/main.rs"
+
 [dependencies]
+three-core.workspace = true
+three-format.workspace = true
+three-viewer.workspace = true
+three-social.workspace = true
+three-capture.workspace = true
+three-recon.workspace = true
+three-sim.workspace = true
+vieww.workspace = true
+vieww-platform-winit.workspace = true

@@ -17,4 +17,4 @@ pub mod subject;
 
 pub use phone::{SimOptions, SimPhone, Truth, LOOK_AT};
 pub use render::Scene;
-pub use subject::{Expression, Subject};
+pub use subject::{Expression, Look, Subject};

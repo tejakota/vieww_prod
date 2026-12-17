@@ -34,6 +34,8 @@ pub struct SimOptions {
     pub loop_seconds: f32,
     /// Seconds per ring (walk-around) or per turn (turn-in-place).
     pub ring_seconds: f32,
+    /// The subject's colours.
+    pub look: crate::subject::Look,
 }
 
 impl Default for SimOptions {
@@ -48,6 +50,7 @@ impl Default for SimOptions {
             noise: true,
             loop_seconds: 2.0,
             ring_seconds: 20.0,
+            look: crate::subject::Look::RED_PLAID,
         }
     }
 }
@@ -188,7 +191,7 @@ impl SimPhone {
         let t = self.time_of(i);
         let truth = self.truth_at(t);
         let scene = Scene {
-            subject: Subject::new(truth.expr),
+            subject: Subject::with_look(truth.expr, self.opts.look),
             subject_pose: truth.subject,
         };
         let (color, _) = scene.render(&truth.camera, &self.color_k, true);

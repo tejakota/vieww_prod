@@ -17,3 +17,4 @@ three-recon.workspace = true
 three-capture.workspace = true
 three-format.workspace = true
 three-viewer.workspace = true
+three-social.workspace = true

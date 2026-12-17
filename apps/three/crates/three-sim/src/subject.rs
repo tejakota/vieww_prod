@@ -128,10 +128,44 @@ pub fn noise3(p: Vec3) -> f32 {
 
 // ------------------------------------------------------------------- subject
 
-/// The person. Cheap to copy; holds only the expression.
+/// Colours of one test subject: so a demo feed is not five copies of one
+/// person. Shape is shared; only the surface differs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Look {
+    /// Shirt base, dark band, crossing, and thin line colours.
+    pub shirt: [[u8; 3]; 4],
+    pub pants: [u8; 3],
+    pub skin: [u8; 3],
+    pub hair: [u8; 3],
+}
+
+impl Look {
+    pub const RED_PLAID: Look = Look {
+        shirt: [[178, 36, 38], [120, 22, 28], [70, 14, 20], [222, 196, 186]],
+        pants: [226, 218, 204],
+        skin: [152, 102, 76],
+        hair: [24, 19, 17],
+    };
+    pub const BLUE_PLAID: Look = Look {
+        shirt: [[44, 82, 160], [26, 48, 104], [16, 28, 64], [236, 214, 120]],
+        pants: [52, 50, 54],
+        skin: [196, 146, 112],
+        hair: [96, 62, 36],
+    };
+    pub const GREEN_CHECK: Look = Look {
+        shirt: [[52, 128, 88], [30, 84, 56], [18, 48, 34], [240, 240, 232]],
+        pants: [128, 108, 84],
+        skin: [112, 74, 54],
+        hair: [12, 10, 10],
+    };
+    pub const ALL: [Look; 3] = [Look::RED_PLAID, Look::BLUE_PLAID, Look::GREEN_CHECK];
+}
+
+/// The person. Cheap to copy.
 #[derive(Debug, Clone, Copy)]
 pub struct Subject {
     pub expr: Expression,
+    pub look: Look,
 }
 
 const NECK_PIVOT: Vec3 = Vec3::new(0.0, 0.17, 0.0);
@@ -142,7 +176,14 @@ pub const BOUND_R: f32 = 0.72;
 
 impl Subject {
     pub fn new(expr: Expression) -> Subject {
-        Subject { expr }
+        Subject {
+            expr,
+            look: Look::RED_PLAID,
+        }
+    }
+
+    pub fn with_look(expr: Expression, look: Look) -> Subject {
+        Subject { expr, look }
     }
 
     /// Head-local query point: the head turns/nods about the neck pivot.
@@ -256,7 +297,8 @@ impl Subject {
         match m {
             Material::Hair => {
                 let n = noise3(p * 90.0);
-                rgb(24, 19, 17) * (0.7 + 0.6 * n)
+                let [r, g, b] = self.look.hair;
+                rgb(r, g, b) * (0.7 + 0.6 * n)
             }
             Material::Skin => self.face_color(self.head_space(p)),
             Material::Shirt => {
@@ -265,19 +307,23 @@ impl Subject {
                 let v = p.y * 9.0;
                 let fu = u - u.floor();
                 let fv = v - v.floor();
-                let mut c = rgb(178, 36, 38);
+                let sh = self.look.shirt.map(|[r, g, b]| rgb(r, g, b));
+                let mut c = sh[0];
                 if fu < 0.28 || fv < 0.28 {
-                    c = rgb(120, 22, 28);
+                    c = sh[1];
                 }
                 if fu < 0.28 && fv < 0.28 {
-                    c = rgb(70, 14, 20);
+                    c = sh[2];
                 }
                 if (fu - 0.62).abs() < 0.035 || (fv - 0.62).abs() < 0.035 {
-                    c = rgb(222, 196, 186);
+                    c = sh[3];
                 }
                 c * (0.92 + 0.16 * noise3(p * 140.0))
             }
-            Material::Pants => rgb(226, 218, 204) * (0.95 + 0.1 * noise3(p * 60.0)),
+            Material::Pants => {
+                let [r, g, b] = self.look.pants;
+                rgb(r, g, b) * (0.95 + 0.1 * noise3(p * 60.0))
+            }
             Material::Bench => rgb(150, 112, 70) * (0.8 + 0.4 * noise3(p * 25.0)),
         }
     }
@@ -285,7 +331,8 @@ impl Subject {
     /// Skin with the face painted on: eyes, brows, lips, a little stubble.
     fn face_color(&self, h: Vec3) -> Vec3 {
         let rgb = |r: u8, g: u8, b: u8| Vec3::new(r as f32, g as f32, b as f32) / 255.0;
-        let mut c = rgb(152, 102, 76) * (0.94 + 0.12 * noise3(h * 70.0));
+        let [sr, sg, sb] = self.look.skin;
+        let mut c = rgb(sr, sg, sb) * (0.94 + 0.12 * noise3(h * 70.0));
         let front = h.z > HEAD_C.z + 0.045 && h.y > 0.24 && h.y < 0.46;
         if !front {
             return c;
