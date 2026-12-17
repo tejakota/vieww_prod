@@ -185,6 +185,134 @@ pub fn max_triangles(size: u32) -> usize {
 
 /// Lay the mesh out in an atlas and bake it from `views`.
 pub fn bake(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions) -> TexturedMesh {
+    bake_impl(mesh, views, opts, None)
+}
+
+/// Something in front of the surface being painted that the photos also
+/// show: the subject, when painting the surroundings. `per_view[i]` places
+/// it (its own space → the painted mesh's space) as it was in view `i` —
+/// in a turn-in-place capture the person is turned differently in each.
+pub struct Occluder<'a> {
+    pub positions: &'a [Vec3],
+    pub indices: &'a [u32],
+    pub per_view: &'a [Pose],
+}
+
+/// Paint the surroundings: like [`bake`], but the subject hides what is
+/// behind it in each photo, and colour near the subject's outline (where
+/// the photo mixes person and wall) is used only when nothing better saw it.
+pub fn bake_surroundings(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, subject: &Occluder) -> TexturedMesh {
+    bake_impl(mesh, views, opts, Some(subject))
+}
+
+/// Make every photo agree on brightness and colour balance before painting.
+///
+/// A phone's auto-exposure and white balance change as the view changes
+/// (sky behind from one side, a dark wall from another); painted as they
+/// are, the model would come out patchy. Points of `mesh` that several
+/// photos see are compared: each photo gets one gain per channel that best
+/// matches the per-point median, twice over. Returns the gains applied.
+pub fn match_exposure(mesh: &RawMesh, views: &mut [TexView]) -> Vec<[f32; 3]> {
+    let nv = views.len();
+    if nv < 2 || mesh.positions.is_empty() {
+        return vec![[1.0; 3]; nv];
+    }
+    let step = (mesh.positions.len() / 3000).max(1);
+    let samples: Vec<(Vec3, Vec3)> = mesh
+        .positions
+        .iter()
+        .zip(&mesh.normals)
+        .step_by(step)
+        .map(|(p, n)| (*p, *n))
+        .collect();
+    // Observed colour per (sample, view), from views that see it squarely.
+    let obs: Vec<Vec<Option<Vec3>>> = std::thread::scope(|sc| {
+        let hs: Vec<_> = views
+            .iter()
+            .map(|v| {
+                let samples = &samples;
+                sc.spawn(move || {
+                    let zb = depth_buffer(&mesh.positions, &mesh.indices, &v.pose, &v.k, (v.k.width / 2).max(1), (v.k.height / 2).max(1));
+                    let inv = v.pose.inverse();
+                    samples
+                        .iter()
+                        .map(|(p, n)| {
+                            let to_cam = (v.pose.position() - *p).normalized();
+                            if n.dot(to_cam) < 0.35 {
+                                return None;
+                            }
+                            let pc = inv.apply(*p);
+                            if !zb.visible(&v.k, pc, 0.01) || zb.near_silhouette(&v.k, pc, 2) {
+                                return None;
+                            }
+                            let (u, w) = v.k.project(pc)?;
+                            Some(v.color.sample(u, w))
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        hs.into_iter().map(|h| h.join().expect("exposure thread")).collect()
+    });
+    let mut gains = vec![[1.0f32; 3]; nv];
+    for _round in 0..3 {
+        // Reference: per sample, the median corrected colour over views.
+        let mut refs: Vec<Option<Vec3>> = Vec::with_capacity(samples.len());
+        for si in 0..samples.len() {
+            let mut cs: Vec<[f32; 3]> = (0..nv)
+                .filter_map(|vi| obs[vi][si].map(|c| [c.x * gains[vi][0], c.y * gains[vi][1], c.z * gains[vi][2]]))
+                .collect();
+            if cs.len() < 3 {
+                refs.push(None);
+                continue;
+            }
+            let mut m = [0.0; 3];
+            for ch in 0..3 {
+                cs.sort_by(|a, b| a[ch].total_cmp(&b[ch]));
+                m[ch] = cs[cs.len() / 2][ch];
+            }
+            refs.push(Some(Vec3::new(m[0], m[1], m[2])));
+        }
+        for vi in 0..nv {
+            let mut ratios: [Vec<f32>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+            for (si, r) in refs.iter().enumerate() {
+                if let (Some(r), Some(c)) = (r, obs[vi][si]) {
+                    for (ch, (rv, cv)) in [(r.x, c.x), (r.y, c.y), (r.z, c.z)].into_iter().enumerate() {
+                        if cv > 0.04 && rv > 0.04 && cv < 0.97 {
+                            ratios[ch].push(rv / cv);
+                        }
+                    }
+                }
+            }
+            for ch in 0..3 {
+                if ratios[ch].len() >= 30 {
+                    ratios[ch].sort_by(f32::total_cmp);
+                    gains[vi][ch] = ratios[ch][ratios[ch].len() / 2].clamp(0.6, 1.6);
+                }
+            }
+        }
+        // Keep the overall level where the photos had it.
+        for ch in 0..3 {
+            let mean_log = gains.iter().map(|g| g[ch].ln()).sum::<f32>() / nv as f32;
+            for g in &mut gains {
+                g[ch] /= mean_log.exp();
+            }
+        }
+    }
+    for (v, g) in views.iter_mut().zip(&gains) {
+        if g.iter().all(|x| (x - 1.0).abs() < 0.004) {
+            continue;
+        }
+        for px in v.color.data.chunks_exact_mut(3) {
+            for (c, k) in px.iter_mut().zip(g) {
+                *c = (*c as f32 * k).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    gains
+}
+
+fn bake_impl(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions, occluder: Option<&Occluder>) -> TexturedMesh {
     let PairAtlas {
         positions,
         normals,
@@ -197,8 +325,24 @@ pub fn bake(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions) -> Texture
     // photo's resolution (plenty to decide what is hidden).
     let zbufs: Vec<ZBuffer> = views
         .iter()
-        .map(|v| depth_buffer(&positions, &indices, &v.pose, &v.k, (v.k.width / 2).max(1), (v.k.height / 2).max(1)))
+        .enumerate()
+        .map(|(vi, v)| {
+            let (w, h) = ((v.k.width / 2).max(1), (v.k.height / 2).max(1));
+            match occluder {
+                None => depth_buffer(&positions, &indices, &v.pose, &v.k, w, h),
+                Some(o) => {
+                    let place = o.per_view[vi];
+                    let mut all = positions.clone();
+                    all.extend(o.positions.iter().map(|p| place.apply(*p)));
+                    let base = positions.len() as u32;
+                    let mut idx = indices.clone();
+                    idx.extend(o.indices.iter().map(|i| i + base));
+                    depth_buffer(&all, &idx, &v.pose, &v.k, w, h)
+                }
+            }
+        })
         .collect();
+    let occluded = occluder.is_some();
     let inv: Vec<Pose> = views.iter().map(|v| v.pose.inverse()).collect();
     let max_sharp = views.iter().map(|v| v.sharpness).fold(1e-6f32, f32::max);
 
@@ -242,7 +386,11 @@ pub fn bake(mesh: &RawMesh, views: &[TexView], opts: &TextureOptions) -> Texture
                             let mut wgt = cos.powi(3) * (0.4 + 0.6 * v.sharpness / max_sharp) / (dist * dist);
                             // At the outline the photo mixes in background:
                             // use such a view only when nothing better saw it.
-                            let edge = zbufs[vi].near_silhouette(&v.k, pc, 2);
+                            let edge = if occluded {
+                                zbufs[vi].near_edge(&v.k, pc, 2, 0.08)
+                            } else {
+                                zbufs[vi].near_silhouette(&v.k, pc, 2)
+                            };
                             if edge {
                                 wgt *= 1e-4;
                             }

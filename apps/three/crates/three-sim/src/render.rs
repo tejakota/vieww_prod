@@ -4,10 +4,12 @@ use three_core::{DepthMap, Intrinsics, Pose, RgbImage, Vec3};
 
 use crate::subject::{noise3, Material, Subject, BOUND_C, BOUND_R};
 
-/// The room the subject sits in: a floor and a carved stone wall behind,
-/// both fixed in the world. The subject sits on a swivel bench, so in a
-/// turn-in-place capture the person and bench turn while the room does not
-/// — the reconstruction must tell them apart.
+/// Where the subject sits: a small stone courtyard, all fixed in the world —
+/// paving underfoot, a low sandstone wall behind with open sky above it, a
+/// planter with a shrub to one side and a stone pillar to the other. The
+/// subject sits on a swivel bench, so in a turn-in-place capture the person
+/// and bench turn while the courtyard does not — the reconstruction must
+/// tell them apart, and model both.
 #[derive(Debug, Clone, Copy)]
 pub struct Scene {
     pub subject: Subject,
@@ -18,12 +20,35 @@ pub struct Scene {
 
 pub const FLOOR_Y: f32 = -0.95;
 pub const WALL_Z: f32 = -1.9;
+/// Top of the courtyard wall; above it is sky (no depth return).
+pub const WALL_TOP: f32 = 0.45;
+const PLANTER_C: Vec3 = Vec3::new(-1.95, FLOOR_Y + 0.25, -0.55);
+const PLANTER_H: Vec3 = Vec3::new(0.32, 0.25, 0.55);
+const BUSH_C: Vec3 = Vec3::new(-1.95, FLOOR_Y + 0.85, -0.55);
+const PILLAR_C: Vec3 = Vec3::new(1.7, FLOOR_Y + 0.9, -1.15);
+const PILLAR_H: Vec3 = Vec3::new(0.17, 0.9, 0.17);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Hit {
     Subject(Material),
     Floor,
     Wall,
+    Planter,
+    Bush,
+    Pillar,
+}
+
+fn sd_box(p: Vec3, c: Vec3, h: Vec3, r: f32) -> f32 {
+    let q = (p - c).abs() - h + Vec3::splat(r);
+    q.max(Vec3::ZERO).length() + q.x.max(q.y).max(q.z).min(0.0) - r
+}
+
+fn hash2(a: i32, b: i32) -> f32 {
+    let mut h = (a as u32).wrapping_mul(0x9E37_79B1) ^ (b as u32).wrapping_mul(0x85EB_CA77);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    (h & 0xFFFF) as f32 / 65535.0
 }
 
 impl Scene {
@@ -31,26 +56,44 @@ impl Scene {
         self.subject_pose.inverse().apply(p)
     }
 
-    fn sdf(&self, p: Vec3) -> (f32, Hit) {
-        let floor = p.y - FLOOR_Y;
-        let wall = p.z - WALL_Z;
-        let (s, m) = self.subject.sdf(self.subject_local(p));
-        let mut best = (s, Hit::Subject(m));
-        if floor < best.0 {
-            best = (floor, Hit::Floor);
-        }
+    /// The courtyard alone.
+    fn env_sdf(p: Vec3) -> (f32, Hit) {
+        let mut best = (p.y - FLOOR_Y, Hit::Floor);
+        // The wall: a slab 0.3 m thick, behind the subject, with a top.
+        let wall = sd_box(p, Vec3::new(0.0, (FLOOR_Y + WALL_TOP) * 0.5, WALL_Z - 0.15), Vec3::new(4.0, (WALL_TOP - FLOOR_Y) * 0.5, 0.15), 0.02);
         if wall < best.0 {
             best = (wall, Hit::Wall);
+        }
+        let planter = sd_box(p, PLANTER_C, PLANTER_H, 0.03);
+        if planter < best.0 {
+            best = (planter, Hit::Planter);
+        }
+        // A lumpy shrub: a sphere roughened by noise (kept a distance bound).
+        let bush = (p - BUSH_C).length() - 0.42 - 0.05 * noise3(p * 7.0);
+        if bush * 0.8 < best.0 {
+            best = (bush * 0.8, Hit::Bush);
+        }
+        let pillar = sd_box(p, PILLAR_C, PILLAR_H, 0.04);
+        if pillar < best.0 {
+            best = (pillar, Hit::Pillar);
         }
         best
     }
 
+    fn sdf(&self, p: Vec3) -> (f32, Hit) {
+        let (s, m) = self.subject.sdf(self.subject_local(p));
+        let env = Self::env_sdf(p);
+        if s < env.0 {
+            (s, Hit::Subject(m))
+        } else {
+            env
+        }
+    }
+
     /// March one world ray. Returns the hit distance along the ray.
     fn trace(&self, o: Vec3, d: Vec3, max_t: f32) -> Option<(f32, Hit)> {
-        // Skip straight to the subject's bounding sphere when the ray would
-        // otherwise only meet the room: big steps through empty air.
         let mut t = 0.02;
-        for _ in 0..160 {
+        for _ in 0..220 {
             let p = o + d * t;
             let (dist, hit) = self.sdf(p);
             if dist < 0.0004 * t.max(0.5) {
@@ -67,10 +110,19 @@ impl Scene {
     fn normal(&self, p: Vec3, hit: Hit) -> Vec3 {
         match hit {
             Hit::Floor => Vec3::Y,
-            Hit::Wall => Vec3::Z,
             Hit::Subject(_) => {
                 let local = self.subject_local(p);
                 self.subject_pose.rotate(self.subject.normal(local))
+            }
+            _ => {
+                let e = 0.002;
+                let f = |q: Vec3| Self::env_sdf(q).0;
+                Vec3::new(
+                    f(p + Vec3::X * e) - f(p - Vec3::X * e),
+                    f(p + Vec3::Y * e) - f(p - Vec3::Y * e),
+                    f(p + Vec3::Z * e) - f(p - Vec3::Z * e),
+                )
+                .normalized()
             }
         }
     }
@@ -79,20 +131,59 @@ impl Scene {
         match hit {
             Hit::Subject(m) => self.subject.albedo(self.subject_local(p), m),
             Hit::Floor => {
-                let n = noise3(p * 6.0);
-                Vec3::new(0.42, 0.36, 0.30) * (0.8 + 0.4 * n)
+                // Square paving slabs, each its own tone, with grout lines.
+                let s = 0.45;
+                let (u, v) = (p.x / s, p.z / s);
+                let (iu, iv) = (u.floor() as i32, v.floor() as i32);
+                let (fu, fv) = (u - u.floor(), v - v.floor());
+                let edge = fu.min(1.0 - fu).min(fv).min(1.0 - fv) * s;
+                let tone = 0.78 + 0.32 * hash2(iu, iv);
+                let n = noise3(p * 9.0);
+                let stone = Vec3::new(0.56, 0.53, 0.48) * tone * (0.85 + 0.25 * n);
+                if edge < 0.012 {
+                    Vec3::new(0.20, 0.19, 0.17)
+                } else {
+                    stone
+                }
             }
             Hit::Wall => {
-                // Sandstone with carved vertical bands.
-                let band = ((p.x * 7.0).sin() * 0.5 + 0.5).powi(6);
+                // Sandstone blocks in courses, with carved vertical bands.
+                let course = ((p.y - FLOOR_Y) / 0.28).floor() as i32;
+                let off = if course % 2 == 0 { 0.0 } else { 0.3 };
+                let bx = ((p.x + off) / 0.6).floor() as i32;
+                let fy = ((p.y - FLOOR_Y) / 0.28).rem_euclid(1.0);
+                let fx = ((p.x + off) / 0.6).rem_euclid(1.0);
+                let joint = fy.min(1.0 - fy) * 0.28 < 0.008 || fx.min(1.0 - fx) * 0.6 < 0.008;
                 let n = noise3(Vec3::new(p.x, p.y, 0.0) * 18.0);
-                Vec3::new(0.70, 0.46, 0.24) * (0.75 + 0.35 * n) * (1.0 - 0.35 * band)
+                let tone = 0.85 + 0.25 * hash2(bx, course);
+                if joint {
+                    Vec3::new(0.36, 0.26, 0.17)
+                } else {
+                    Vec3::new(0.72, 0.50, 0.29) * (0.78 + 0.3 * n) * tone
+                }
+            }
+            Hit::Planter => {
+                let n = noise3(p * 14.0);
+                Vec3::new(0.46, 0.27, 0.20) * (0.8 + 0.3 * n)
+            }
+            Hit::Bush => {
+                let n = noise3(p * 22.0);
+                let m = noise3(p * 5.0 + Vec3::splat(3.0));
+                Vec3::new(0.16 + 0.1 * m, 0.36 + 0.12 * n, 0.12) * (0.65 + 0.5 * n)
+            }
+            Hit::Pillar => {
+                let n = noise3(p * 11.0);
+                let ring = ((p.y * 3.5).sin() * 0.5 + 0.5).powi(8);
+                Vec3::new(0.80, 0.78, 0.72) * (0.8 + 0.2 * n) * (1.0 - 0.25 * ring)
             }
         }
     }
 
-    /// Lighting is fixed to the world, like daylight in a room: the same
-    /// spot looks the same from every side, which is what a phone sees.
+    /// Lighting is fixed to the world, like daylight in a courtyard: the
+    /// same spot looks the same from every side (until the phone's own
+    /// exposure changes — see [`SimOptions::auto_exposure`]).
+    ///
+    /// [`SimOptions::auto_exposure`]: crate::SimOptions::auto_exposure
     fn shade(&self, p: Vec3, hit: Hit) -> Vec3 {
         let n = self.normal(p, hit);
         let albedo = self.albedo(p, hit);
@@ -103,7 +194,14 @@ impl Scene {
         albedo * light
     }
 
-    /// Render true depth (metres along +z, 0 = nothing within 6 m) and
+    /// The sky, where a ray meets nothing.
+    fn sky(d: Vec3) -> [u8; 3] {
+        let t = d.y.clamp(-0.2, 1.0);
+        let c = Vec3::new(0.62, 0.74, 0.88).lerp(Vec3::new(0.34, 0.52, 0.80), t.max(0.0));
+        to_srgb8(c)
+    }
+
+    /// Render true depth (metres along +z, 0 = nothing within 7 m) and
     /// colour from a camera. Either output can be skipped.
     pub fn render(&self, pose: &Pose, k: &Intrinsics, want_color: bool) -> (Option<RgbImage>, DepthMap) {
         let w = k.width;
@@ -125,7 +223,7 @@ impl Scene {
                         for x in 0..w {
                             let ray_c = k.ray(x as f32 + 0.5, y as f32 + 0.5);
                             let d = pose.rotate(ray_c);
-                            match self.trace(o, d, 6.0) {
+                            match self.trace(o, d, 7.0) {
                                 Some((t, hit)) => {
                                     dep.push(t * ray_c.z);
                                     if want_color {
@@ -136,7 +234,7 @@ impl Scene {
                                 None => {
                                     dep.push(0.0);
                                     if want_color {
-                                        col.extend_from_slice(&[12, 10, 9]);
+                                        col.extend_from_slice(&Self::sky(d));
                                     }
                                 }
                             }
@@ -158,6 +256,12 @@ impl Scene {
             *c = if *d > 0.0 { 2 } else { 0 };
         }
         (color, depth)
+    }
+
+    /// Distance from a world point to the courtyard's surfaces (not the
+    /// subject). Used by tools to score the reconstructed surroundings.
+    pub fn surroundings_distance(p: Vec3) -> f32 {
+        Self::env_sdf(p).0
     }
 
     /// Whether a world point lies on the subject (within `eps` of its

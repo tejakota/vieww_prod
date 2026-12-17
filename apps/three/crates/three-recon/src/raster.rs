@@ -42,6 +42,28 @@ impl ZBuffer {
 
     /// Is a camera-space point visible (not behind the stored surface by
     /// more than `tol` metres)? Off-image points are not visible.
+    /// Like [`near_silhouette`](Self::near_silhouette), but also true where
+    /// something stands more than `gap` metres in front of the point within
+    /// `r` pixels: the edge of a person seen against the wall behind them.
+    pub fn near_edge(&self, k: &Intrinsics, pc: Vec3, r: i64, gap: f32) -> bool {
+        let Some((u, v)) = k.project(pc) else { return true };
+        let sx = (u / k.width as f32 * self.width as f32) as i64;
+        let sy = (v / k.height as f32 * self.height as f32) as i64;
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let (x, y) = (sx + dx, sy + dy);
+                if x < 0 || y < 0 || x >= self.width as i64 || y >= self.height as i64 {
+                    return true;
+                }
+                let d = self.at(x as u32, y as u32);
+                if !d.is_finite() || d < pc.z - gap {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub fn visible(&self, k: &Intrinsics, pc: Vec3, tol: f32) -> bool {
         let Some((u, v)) = k.project(pc) else { return false };
         if !k.contains(u, v) {
@@ -160,6 +182,27 @@ pub fn render(mesh: &TexturedMesh, cam_to_model: &Pose, k: &Intrinsics, backgrou
             let c = c * shade;
             let f = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
             img.set(x, y, [f(c.x), f(c.y), f(c.z)]);
+        }
+    }
+    img
+}
+
+/// Render several meshes together (the subject and its surroundings), each
+/// with its own atlas, nearest surface winning.
+pub fn render_layers(meshes: &[Option<&TexturedMesh>], cam_to_model: &Pose, k: &Intrinsics, background: [u8; 3]) -> RgbImage {
+    let (w, h) = (k.width, k.height);
+    let mut img = RgbImage::filled(w, h, background);
+    let mut best = vec![f32::INFINITY; (w * h) as usize];
+    for mesh in meshes.iter().flatten() {
+        let positions: Vec<Vec3> = mesh.positions.iter().map(|p| Vec3::from_array(*p)).collect();
+        let zb = depth_buffer(&positions, &mesh.indices, cam_to_model, k, w, h);
+        let layer = render(mesh, cam_to_model, k, background);
+        for i in 0..(w * h) as usize {
+            let z = zb.depth[i];
+            if z < best[i] {
+                best[i] = z;
+                img.data[i * 3..i * 3 + 3].copy_from_slice(&layer.data[i * 3..i * 3 + 3]);
+            }
         }
     }
     img

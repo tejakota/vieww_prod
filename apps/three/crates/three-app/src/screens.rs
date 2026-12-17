@@ -879,7 +879,7 @@ fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
         Some(g) => (g.prompt.text(v.mode).to_string(), g.phase, g.can_finish, (g.ring_progress(0), g.ring_progress(1))),
         None => ("Starting the camera…".to_string(), Phase::Aim, false, (0.0, 0.0)),
     };
-    let urgent = matches!(v.guidance.as_ref().map(|g| g.prompt), Some(Prompt::SlowDown | Prompt::LostTracking | Prompt::TooClose | Prompt::TooFar | Prompt::MomentRestarted));
+    let urgent = matches!(v.guidance.as_ref().map(|g| g.prompt), Some(Prompt::SlowDown | Prompt::LostTracking | Prompt::SubjectMoved | Prompt::TooClose | Prompt::TooFar | Prompt::MomentRestarted));
     let (cancel_ui, finish_ui) = (ui.clone(), ui.clone());
     let mut layers = vec![preview];
     // Dim the top and bottom for legibility.

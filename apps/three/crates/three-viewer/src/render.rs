@@ -14,6 +14,13 @@
 //! only as much as the viewer is looking from near where the loop was
 //! filmed: full within 12° of it, fading out by 28°. Turn away and the face
 //! settles into the still model; come back and it smiles again.
+//!
+//! **The surroundings**, when the post has them, are drawn into the same
+//! depth buffer: the real floor, walls and plants around the person, so
+//! turning the model turns the place too. They are open where the capture
+//! saw nothing (the sky, behind a wall) and only their front faces draw, so
+//! orbiting behind a wall looks through it at the person instead of at its
+//! unseen back.
 
 use three_core::{FrontLoop, Intrinsics, Moment, Pose, RgbImage, TexturedMesh, Vec3};
 
@@ -93,15 +100,20 @@ impl Renderer {
     /// the loop frame; `target` is the orbit centre (for the loop weight).
     pub fn draw(&mut self, moment: &Moment, pose: &Pose, fov_y: f32, time: f32, target: Vec3, backdrop: &Backdrop) -> RgbImage {
         let k = self.intrinsics(fov_y);
-        self.visibility(&moment.mesh, pose, &k);
+        self.visibility(&moment.mesh, moment.surroundings.as_ref(), pose, &k);
         let looping = moment.front_loop.as_ref().map(|l| (l, loop_weight(pose, l, target))).filter(|(_, w)| *w > 0.0);
         self.shade(moment, pose, &k, time, looping, backdrop)
     }
 
-    fn visibility(&mut self, mesh: &TexturedMesh, pose: &Pose, k: &Intrinsics) {
+    fn visibility(&mut self, mesh: &TexturedMesh, env: Option<&TexturedMesh>, pose: &Pose, k: &Intrinsics) {
         let m2c = pose.inverse();
         self.cam.clear();
         self.cam.extend(mesh.positions.iter().map(|p| m2c.apply(Vec3::from_array(*p))));
+        let base = self.cam.len() as u32;
+        let tri_base = (mesh.indices.len() / 3) as u32;
+        if let Some(e) = env {
+            self.cam.extend(e.positions.iter().map(|p| m2c.apply(Vec3::from_array(*p))));
+        }
         self.depth.fill(f32::INFINITY);
         self.tri.fill(u32::MAX);
         let (w, h) = (self.width, self.height);
@@ -109,6 +121,7 @@ impl Renderer {
         let band = h.div_ceil(threads);
         let cam = &self.cam;
         let idx = &mesh.indices;
+        let env_idx: &[u32] = env.map(|e| e.indices.as_slice()).unwrap_or(&[]);
         std::thread::scope(|s| {
             let mut rest_d: &mut [f32] = &mut self.depth;
             let mut rest_t: &mut [u32] = &mut self.tri;
@@ -126,7 +139,10 @@ impl Renderer {
                 rest_d = rd;
                 rest_t = rt;
                 rest_b = rb;
-                s.spawn(move || raster_band(cam, idx, k, w, y0, y1, d, t, b));
+                s.spawn(move || {
+                    raster_band(cam, idx, 0, 0, k, w, y0, y1, d, t, b);
+                    raster_band(cam, env_idx, base, tri_base, k, w, y0, y1, d, t, b);
+                });
             }
         });
     }
@@ -142,6 +158,8 @@ impl Renderer {
     ) -> RgbImage {
         let (w, h) = (self.width, self.height);
         let mesh = &moment.mesh;
+        let env = moment.surroundings.as_ref();
+        let n_sub = (mesh.indices.len() / 3) as u32;
         let mut img = RgbImage::new(w, h);
         // Backdrop gradient.
         for y in 0..h {
@@ -151,7 +169,7 @@ impl Renderer {
                 img.set(x, y, c);
             }
         }
-        if backdrop.shadow {
+        if backdrop.shadow && env.is_none() {
             self.contact_shadow(&mut img, mesh, pose, k);
         }
         let view_dir = pose.forward();
@@ -163,8 +181,6 @@ impl Renderer {
             let dk = l.k.scaled(l.depth.width, l.depth.height);
             (l, wgt, &l.frames[f], to_loop, dk)
         });
-        let atlas = &mesh.atlas;
-        let (aw, ah) = (atlas.width as f32, atlas.height as f32);
         let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8) as u32;
         let band = h.div_ceil(threads);
         let rows: Vec<(u32, Vec<u8>)> = std::thread::scope(|s| {
@@ -188,6 +204,11 @@ impl Renderer {
                             }
                             let [b1, b2] = self.bary[i];
                             let b0 = 1.0 - b1 - b2;
+                            let (mesh, t, is_subject) = match env {
+                                Some(e) if t >= n_sub => (e, t - n_sub, false),
+                                _ => (mesh, t, true),
+                            };
+                            let (atlas, aw, ah) = (&mesh.atlas, mesh.atlas.width as f32, mesh.atlas.height as f32);
                             let c = &mesh.indices[t as usize * 3..t as usize * 3 + 3];
                             let (i0, i1, i2) = (c[0] as usize, c[1] as usize, c[2] as usize);
                             let u = mesh.uvs[i0][0] * b0 + mesh.uvs[i1][0] * b1 + mesh.uvs[i2][0] * b2;
@@ -197,7 +218,7 @@ impl Renderer {
                                 + Vec3::from_array(mesh.normals[i1]) * b1
                                 + Vec3::from_array(mesh.normals[i2]) * b2)
                                 .normalized();
-                            if let Some((l, wgt, frame, to_loop, dk)) = lp {
+                            if let Some((l, wgt, frame, to_loop, dk)) = lp.as_ref().filter(|_| is_subject) {
                                 let p = Vec3::from_array(mesh.positions[i0]) * b0
                                     + Vec3::from_array(mesh.positions[i1]) * b1
                                     + Vec3::from_array(mesh.positions[i2]) * b2;
@@ -284,13 +305,27 @@ impl Renderer {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn raster_band(cam: &[Vec3], idx: &[u32], k: &Intrinsics, w: u32, y0: u32, y1: u32, depth: &mut [f32], tri: &mut [u32], bary: &mut [[f32; 2]]) {
+fn raster_band(
+    cam: &[Vec3],
+    idx: &[u32],
+    base: u32,
+    tri_base: u32,
+    k: &Intrinsics,
+    w: u32,
+    y0: u32,
+    y1: u32,
+    depth: &mut [f32],
+    tri: &mut [u32],
+    bary: &mut [[f32; 2]],
+) {
     for (t, c) in idx.chunks_exact(3).enumerate() {
-        let p = [cam[c[0] as usize], cam[c[1] as usize], cam[c[2] as usize]];
+        let t = t as u32 + tri_base;
+        let p = [cam[(c[0] + base) as usize], cam[(c[1] + base) as usize], cam[(c[2] + base) as usize]];
         if p[0].z < NEAR || p[1].z < NEAR || p[2].z < NEAR {
             continue;
         }
-        // Back faces: the model is closed, so they are always hidden.
+        // Back faces: the model is closed, so they are always hidden; the
+        // surroundings are open, and seen from behind they are not drawn.
         if (p[1] - p[0]).cross(p[2] - p[0]).dot(p[0]) >= 0.0 {
             continue;
         }
@@ -325,7 +360,7 @@ fn raster_band(cam: &[Vec3], idx: &[u32], k: &Intrinsics, w: u32, y0: u32, y1: u
                 let i = ((y - y0) * w + x) as usize;
                 if z < depth[i] {
                     depth[i] = z;
-                    tri[i] = t as u32;
+                    tri[i] = t;
                     // Perspective-correct.
                     bary[i] = [w1 * iz[1] * z, w2 * iz[2] * z];
                 }

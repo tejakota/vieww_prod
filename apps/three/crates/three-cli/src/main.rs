@@ -104,6 +104,7 @@ fn capture_bytes(mode: CaptureMode, fast: bool, look: three_sim::Look, seed: u64
                     match stage {
                         Stage::Fusing => "fusing depth…",
                         Stage::Meshing => "meshing…",
+                        Stage::Surroundings => "fusing the surroundings…",
                         Stage::Texturing => "painting the texture…",
                         Stage::Finishing => "placing the moment…",
                     }

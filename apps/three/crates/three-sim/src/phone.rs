@@ -36,6 +36,17 @@ pub struct SimOptions {
     pub ring_seconds: f32,
     /// The subject's colours.
     pub look: crate::subject::Look,
+    /// A real person is never perfectly still: they sway a centimetre or so
+    /// and shift a degree or two while being captured.
+    pub sway: bool,
+    /// The phone's auto-exposure and white balance wander as the view
+    /// changes (bright sky behind, dark wall behind), so the same spot is
+    /// photographed a little brighter or warmer from one side than another.
+    pub auto_exposure: bool,
+    /// At this time (seconds) the subject shifts in their seat — 4 cm to
+    /// the side and a 5° turn — and stays there: the kind of movement
+    /// tracking must notice rather than smear into the model.
+    pub fidget_at: Option<f32>,
 }
 
 impl Default for SimOptions {
@@ -50,6 +61,9 @@ impl Default for SimOptions {
             noise: true,
             loop_seconds: 2.0,
             ring_seconds: 20.0,
+            sway: true,
+            auto_exposure: true,
+            fidget_at: None,
             look: crate::subject::Look::RED_PLAID,
         }
     }
@@ -135,6 +149,12 @@ impl SimPhone {
         // An uneven pace, as a person walks or turns: ±25 % speed wobble,
         // integrated so the angle still sweeps exactly one turn per ring.
         let ease = |u: f32| u + 0.04 * (u * TAU).sin();
+        let mut sway = if o.sway { sway_at(t) } else { Pose::IDENTITY };
+        if o.fidget_at.is_some_and(|f| t >= f) {
+            let r = three_core::Mat3::rot_y(5f32.to_radians());
+            let pivot = Vec3::new(0.0, -0.5, 0.08);
+            sway = Pose::new(r, pivot - r.mul_vec(pivot) + Vec3::new(0.04, 0.0, 0.0)).compose(&sway);
+        }
         let low = (0.02f32, 1.2f32); // (height, radius)
         let high = (0.6f32, 1.05f32);
         match self.mode {
@@ -148,7 +168,7 @@ impl SimPhone {
                 let eye = Vec3::new(rad * yaw.sin(), hgt, rad * yaw.cos());
                 Truth {
                     camera: Pose::look_at(eye, LOOK_AT, Vec3::Y),
-                    subject: Pose::IDENTITY,
+                    subject: sway,
                     expr,
                     phase,
                 }
@@ -166,7 +186,7 @@ impl SimPhone {
                 let axis_z = LOOK_AT.z;
                 let pivot = Vec3::new(axis_x, 0.0, axis_z);
                 let r = three_core::Mat3::rot_y(spin);
-                let subject = Pose::new(r, pivot - r.mul_vec(pivot));
+                let subject = Pose::new(r, pivot - r.mul_vec(pivot)).compose(&sway);
                 Truth {
                     camera: Pose::look_at(eye, LOOK_AT, Vec3::Y),
                     subject,
@@ -194,7 +214,17 @@ impl SimPhone {
             subject: Subject::with_look(truth.expr, self.opts.look),
             subject_pose: truth.subject,
         };
-        let (color, _) = scene.render(&truth.camera, &self.color_k, true);
+        let (mut color, _) = scene.render(&truth.camera, &self.color_k, true);
+        if self.opts.auto_exposure {
+            if let Some(c) = color.as_mut() {
+                let g = exposure_at(t, self.opts.seed);
+                for px in c.data.chunks_exact_mut(3) {
+                    for (v, k) in px.iter_mut().zip(g) {
+                        *v = (*v as f32 * k).round().clamp(0.0, 255.0) as u8;
+                    }
+                }
+            }
+        }
         let (_, mut depth) = scene.render(&truth.camera, &self.depth_k, false);
         let mut pose = truth.camera;
         if self.opts.noise {
@@ -263,6 +293,27 @@ impl SimPhone {
             }
         }
     }
+}
+
+/// The subject's small involuntary motion, subject space, at time `t`:
+/// about a centimetre of sway, a degree or two of turn and lean, on slow
+/// incommensurate periods (breathing, shifting weight).
+pub fn sway_at(t: f32) -> Pose {
+    let yaw = 1.6f32.to_radians() * (t * TAU / 7.3).sin();
+    let lean = 1.0f32.to_radians() * (t * TAU / 5.1 + 1.0).sin();
+    let r = three_core::Mat3::rot_y(yaw).mul_mat(&three_core::Mat3::rot_x(lean));
+    // About the seat, so the person sways over the bench.
+    let pivot = Vec3::new(0.0, -0.5, 0.08);
+    let shift = Vec3::new(0.012 * (t * TAU / 6.2).sin(), 0.003 * (t * TAU / 4.0).sin(), 0.008 * (t * TAU / 8.9 + 2.0).sin());
+    Pose::new(r, pivot - r.mul_vec(pivot) + shift)
+}
+
+/// Per-channel gain the phone's auto-exposure and white balance apply at `t`.
+pub fn exposure_at(t: f32, seed: u64) -> [f32; 3] {
+    let ph = (seed % 97) as f32 * 0.37;
+    let g = 1.0 + 0.13 * (t * TAU / 9.0 + ph).sin() + 0.04 * (t * TAU / 2.3 + ph * 2.0).sin();
+    let warm = 0.035 * (t * TAU / 13.0 + ph).sin();
+    [g * (1.0 + warm), g, g * (1.0 - warm)]
 }
 
 fn smooth(u: f32) -> f32 {

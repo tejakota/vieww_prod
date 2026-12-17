@@ -64,9 +64,10 @@ pub fn spawn(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>) {
             let shared = Arc::clone(&shared);
             move |stage: Stage, f: f32| {
                 let (base, span, words) = match stage {
-                    Stage::Fusing => (0.0, 0.35, "Fusing depth from every angle"),
-                    Stage::Meshing => (0.35, 0.15, "Closing the shape"),
-                    Stage::Texturing => (0.5, 0.4, "Painting it from the sharpest photos"),
+                    Stage::Fusing => (0.0, 0.3, "Fusing depth from every angle"),
+                    Stage::Meshing => (0.3, 0.1, "Closing the shape"),
+                    Stage::Surroundings => (0.4, 0.15, "Building the place around them"),
+                    Stage::Texturing => (0.55, 0.35, "Painting it from the sharpest photos"),
                     Stage::Finishing => (0.9, 0.1, "Placing the moment"),
                 };
                 if let Ok(mut s) = shared.lock() {

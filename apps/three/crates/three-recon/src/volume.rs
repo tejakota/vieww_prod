@@ -139,6 +139,116 @@ impl Volume {
         }
     }
 
+    /// Close the holes in a level floor at height `y0`: patches no camera
+    /// saw — under the subject's bench, the shadow the person casts from a
+    /// phone on a stand — get the plane, wherever they lie within the floor
+    /// that *was* seen (between its seen edges along a row, or along a
+    /// column). Solid measurements there are kept; the floor beyond what was
+    /// seen is not extended.
+    ///
+    /// Where the floor *was* seen within 3 cm of the plane, it is snapped to
+    /// the plane: at a grazing angle two metres off, single-view LiDAR noise
+    /// is centimetres and would otherwise pock a paved floor with holes.
+    /// Anything standing more than 3 cm proud of it is left as measured.
+    pub fn fill_floor(&mut self, y0: f32) {
+        let [dx, dy, dz] = self.dims;
+        let band: Vec<usize> = (0..dy)
+            .filter(|&y| (self.center(0, y, 0).y - y0).abs() < self.trunc)
+            .collect();
+        if band.is_empty() {
+            return;
+        }
+        // A column's floor was seen if it holds a surface crossing in the band.
+        let mut seen = vec![false; dx * dz];
+        for z in 0..dz {
+            for x in 0..dx {
+                let mut pos = false;
+                let mut neg = false;
+                for &y in &band {
+                    let i = self.index(x, y, z);
+                    if self.weight[i] > 0.0 {
+                        if self.tsdf[i] < 0.0 {
+                            neg = true;
+                        } else {
+                            pos = true;
+                        }
+                    }
+                }
+                seen[z * dx + x] = pos && neg;
+            }
+        }
+        let plane = |v: &Volume, x: usize, y: usize, z: usize| ((v.center(x, y, z).y - y0) / v.trunc).clamp(-1.0, 1.0);
+        for z in 0..dz {
+            for x in 0..dx {
+                if !seen[z * dx + x] {
+                    continue;
+                }
+                // Where this column's surface crosses, from above.
+                let mut cross = None;
+                for w in band.windows(2).rev() {
+                    let (ia, ib) = (self.index(x, w[1], z), self.index(x, w[0], z));
+                    let (a, b) = (self.tsdf[ia], self.tsdf[ib]);
+                    if self.weight[ia] > 0.0 && self.weight[ib] > 0.0 && a >= 0.0 && b < 0.0 {
+                        let ya = self.center(x, w[1], z).y;
+                        cross = Some(ya - self.voxel * a / (a - b));
+                        break;
+                    }
+                }
+                let snap = cross.is_some_and(|c| (c - y0).abs() < 0.03);
+                for &y in &band {
+                    let i = self.index(x, y, z);
+                    // Snap; or, where something stands on the floor, only
+                    // complete the voxels a grazing ray never reached.
+                    if snap || self.weight[i] == 0.0 {
+                        self.tsdf[i] = plane(self, x, y, z);
+                        self.weight[i] = self.weight[i].max(1e-3);
+                    }
+                }
+            }
+        }
+        let span = |v: &mut dyn Iterator<Item = bool>| {
+            let flags: Vec<bool> = v.collect();
+            let first = flags.iter().position(|f| *f);
+            let last = flags.iter().rposition(|f| *f);
+            (first, last)
+        };
+        let mut fill = vec![false; dx * dz];
+        let mut in_row = vec![false; dx * dz];
+        for z in 0..dz {
+            if let (Some(a), Some(b)) = span(&mut (0..dx).map(|x| seen[z * dx + x])) {
+                for x in a..=b {
+                    in_row[z * dx + x] = true;
+                }
+            }
+        }
+        for x in 0..dx {
+            if let (Some(a), Some(b)) = span(&mut (0..dz).map(|z| seen[z * dx + x])) {
+                for z in a..=b {
+                    fill[z * dx + x] = !seen[z * dx + x];
+                }
+            }
+        }
+        for (f, r) in fill.iter_mut().zip(&in_row) {
+            *f = (*f || *r) && !seen.is_empty();
+        }
+        for z in 0..dz {
+            for x in 0..dx {
+                if !fill[z * dx + x] || seen[z * dx + x] {
+                    continue;
+                }
+                for &y in &band {
+                    let i = self.index(x, y, z);
+                    // Unseen, or seen only as noise that never crossed: the
+                    // plane, unless something solid was measured here.
+                    if self.weight[i] == 0.0 || self.tsdf[i] >= 0.0 {
+                        self.tsdf[i] = plane(self, x, y, z);
+                        self.weight[i] = self.weight[i].max(1e-3);
+                    }
+                }
+            }
+        }
+    }
+
     pub fn len(&self) -> usize {
         self.tsdf.len()
     }
@@ -384,6 +494,56 @@ impl RayMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A floor at y = 0 observed everywhere except a disc in the middle (the
+    /// shadow of a person) and beyond x > 0.4 (never looked at).
+    fn floor_with_hole() -> Volume {
+        let mut v = Volume::new(Vec3::new(-0.6, -0.2, -0.6), Vec3::new(0.6, 0.2, 0.6), 0.02, 0.06);
+        for z in 0..v.dims[2] {
+            for y in 0..v.dims[1] {
+                for x in 0..v.dims[0] {
+                    let p = v.center(x, y, z);
+                    let hole = p.x * p.x + p.z * p.z < 0.15 * 0.15;
+                    if hole || p.x > 0.4 || p.y < -0.06 {
+                        continue;
+                    }
+                    let i = v.index(x, y, z);
+                    v.tsdf[i] = (p.y / 0.06).clamp(-1.0, 1.0);
+                    v.weight[i] = 5.0;
+                }
+            }
+        }
+        v
+    }
+
+    #[test]
+    fn open_meshing_invents_nothing_and_floor_holes_close_within_what_was_seen() {
+        use crate::mesh::surface_nets_open;
+        let v = floor_with_hole();
+        let area = |v: &Volume| {
+            let m = surface_nets_open(v);
+            let (lo, hi) = m.bounds();
+            let a: f32 = m
+                .indices
+                .chunks_exact(3)
+                .map(|t| {
+                    let p = |i: u32| m.positions[i as usize];
+                    (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0])).length() * 0.5
+                })
+                .sum();
+            (a, lo, hi, m)
+        };
+        let (before, lo, hi, m) = area(&v);
+        assert!(hi.x < 0.42, "nothing beyond what was seen: {hi:?}");
+        assert!(lo.y > -0.03 && hi.y < 0.03, "only the floor: {lo:?}..{hi:?}");
+        assert!(m.positions.iter().all(|p| p.x * p.x + p.z * p.z > 0.12 * 0.12), "the shadow is a hole");
+        let mut filled = v.clone();
+        filled.fill_floor(0.0);
+        let (after, _, hi2, _) = area(&filled);
+        let disc = std::f32::consts::PI * 0.15 * 0.15;
+        assert!(after - before > disc * 0.8, "the hole closed: +{:.3} m² of {disc:.3}", after - before);
+        assert!(hi2.x < 0.42, "and the floor did not grow past what was seen");
+    }
 
     #[test]
     fn unseen_pockets_open_and_unseen_interiors_stay_solid() {

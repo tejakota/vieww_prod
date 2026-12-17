@@ -32,12 +32,15 @@ fn main() {
     // Truth of the first capture frame: the capture model frame is the
     // device world at that moment, which drift has already moved.
     let mut first: Option<(Pose, Pose)> = None;
+    let mut first_world: Option<Pose> = None;
     while let Some((frame, truth)) = phone.next_frame() {
         let role = if truth.phase == 0 { Role::Loop } else { Role::Capture };
         let device = frame.pose;
         if let Some(rep) = rec.push(frame, role) {
             if first.is_none() {
                 first = Some((truth.camera_in_subject(), rep.pose));
+                // True world from the device's world at the first frame.
+                first_world = Some(truth.camera.compose(&device.inverse()));
             }
             if !rep.tracked {
                 lost += 1;
@@ -86,18 +89,52 @@ fn main() {
     errs.sort_by(f32::total_cmp);
     let pct = |q: f32| errs[((errs.len() - 1) as f32 * q) as usize] * 1000.0;
     println!("surface accuracy vs truth: median {:.1} mm, 90% {:.1} mm, 99% {:.1} mm", pct(0.5), pct(0.9), pct(0.99));
+    if let Some(env) = &m.surroundings {
+        let to_world = first_world.unwrap().compose(&rec.model_from_capture.inverse());
+        let mut e: Vec<f32> = env
+            .positions
+            .iter()
+            .map(|p| three_sim::Scene::surroundings_distance(to_world.apply(Vec3::from_array(*p))).abs())
+            .collect();
+        e.sort_by(f32::total_cmp);
+        let q = |f: f32| e[((e.len() - 1) as f32 * f) as usize] * 1000.0;
+        let (lo, hi) = env.bounds();
+        println!(
+            "surroundings: {} triangles, atlas {}², extent {:.1}×{:.1}×{:.1} m; accuracy median {:.1} mm, 90% {:.1} mm",
+            env.triangle_count(),
+            env.atlas.width,
+            hi.x - lo.x,
+            hi.y - lo.y,
+            hi.z - lo.z,
+            q(0.5),
+            q(0.9)
+        );
+        std::fs::write(format!("{out}/env-atlas.ppm"), env.atlas.to_ppm()).unwrap();
+    } else {
+        println!("surroundings: none");
+    }
     std::fs::write(format!("{out}/poster.ppm"), m.poster.to_ppm()).unwrap();
     std::fs::write(format!("{out}/atlas.ppm"), m.mesh.atlas.to_ppm()).unwrap();
     let k = Intrinsics::from_hfov(300, 400, 0.82);
     for i in 0..8 {
         let yaw = i as f32 / 8.0 * TAU;
         let pose = orbit_pose(m.home.target, m.home.distance, yaw, if i % 2 == 0 { -0.1 } else { 0.35 });
-        let img: RgbImage = raster::render(&m.mesh, &pose, &k, [24, 24, 28]);
+        let img: RgbImage = raster::render_layers(&[Some(&m.mesh), m.surroundings.as_ref()], &pose, &k, [24, 24, 28]);
         std::fs::write(format!("{out}/view-{i}.ppm"), img.to_ppm()).unwrap();
     }
     // A close-up of the chest and face, for texture detail.
     let kc = Intrinsics::from_hfov(400, 400, 0.5);
     let close = orbit_pose(m.home.target + Vec3::new(0.0, 0.25, 0.0), 0.9, 0.35, -0.05);
-    std::fs::write(format!("{out}/closeup.ppm"), raster::render(&m.mesh, &close, &kc, [24, 24, 28]).to_ppm()).unwrap();
+    std::fs::write(format!("{out}/closeup.ppm"), raster::render_layers(&[Some(&m.mesh), m.surroundings.as_ref()], &close, &kc, [24, 24, 28]).to_ppm()).unwrap();
+    // Wide: the subject in its place.
+    let kw = Intrinsics::from_hfov(480, 360, 1.25);
+    for (i, yaw) in [0.0f32, 1.2, 2.6, 4.4].iter().enumerate() {
+        let pose = orbit_pose(m.home.target, m.home.distance * 1.25, *yaw, 0.18);
+        std::fs::write(
+            format!("{out}/wide-{i}.ppm"),
+            raster::render_layers(&[Some(&m.mesh), m.surroundings.as_ref()], &pose, &kw, [24, 24, 28]).to_ppm(),
+        )
+        .unwrap();
+    }
     println!("renders in {out}/");
 }

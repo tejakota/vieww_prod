@@ -112,6 +112,9 @@ pub enum Prompt {
     LowerThePhone,
     RaiseForRingTwo,
     LostTracking,
+    /// The subject moved more than tracking can absorb (turned their head,
+    /// lifted an arm). Sway and breathing never trigger this.
+    SubjectMoved,
     TooDark,
     Done,
 }
@@ -144,6 +147,7 @@ impl Prompt {
                 }
             }
             Prompt::LostTracking => "Lost them — go back to the last green angle",
+            Prompt::SubjectMoved => "They moved — ask them to hold still for a moment",
             Prompt::TooDark => "Too dark — find more light",
             Prompt::Done => "Got it — every side",
         }
@@ -351,6 +355,9 @@ impl CaptureSession {
         }
         if sweep > self.plan.max_sweep {
             return self.guidance(Prompt::SlowDown, az, false);
+        }
+        if rep.subject_moved {
+            return self.guidance(Prompt::SubjectMoved, az, false);
         }
         let mut filled_now = false;
         if let Some(ri) = ring_at {

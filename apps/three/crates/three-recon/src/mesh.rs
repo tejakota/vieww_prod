@@ -90,8 +90,35 @@ fn field(vol: &Volume, x: i64, y: i64, z: i64) -> f32 {
     }
 }
 
+/// The field for open meshing: unknown voxels and the outside are NaN — no
+/// surface is invented where nothing was seen.
+fn field_open(vol: &Volume, x: i64, y: i64, z: i64) -> f32 {
+    let [dx, dy, dz] = vol.dims;
+    if x < 0 || y < 0 || z < 0 || x >= dx as i64 || y >= dy as i64 || z >= dz as i64 {
+        return f32::NAN;
+    }
+    let i = vol.index(x as usize, y as usize, z as usize);
+    if vol.weight[i] > 0.0 {
+        vol.tsdf[i]
+    } else {
+        f32::NAN
+    }
+}
+
 /// Surface nets: a closed mesh of the zero level of the volume.
 pub fn surface_nets(vol: &Volume) -> RawMesh {
+    nets(vol, false)
+}
+
+/// Surface nets for surroundings: only where the volume was observed on
+/// both sides of the surface. The result is open — walls end where the
+/// camera stopped seeing them, and nothing closes the gaps it never saw.
+pub fn surface_nets_open(vol: &Volume) -> RawMesh {
+    nets(vol, true)
+}
+
+fn nets(vol: &Volume, open: bool) -> RawMesh {
+    let field = |vol: &Volume, x: i64, y: i64, z: i64| if open { field_open(vol, x, y, z) } else { field(vol, x, y, z) };
     let [dx, dy, dz] = vol.dims;
     // Cells span grid points c..c+1 along each axis; c runs from −1 so the
     // grid's border (outside = +1) closes the surface.
@@ -135,7 +162,7 @@ pub fn surface_nets(vol: &Volume) -> RawMesh {
                         inside += 1;
                     }
                 }
-                if inside == 0 || inside == 8 {
+                if inside == 0 || inside == 8 || v.iter().any(|f| f.is_nan()) {
                     continue;
                 }
                 let mut acc = Vec3::ZERO;
@@ -184,7 +211,7 @@ pub fn surface_nets(vol: &Volume) -> RawMesh {
                         continue;
                     }
                     let v1 = field(vol, x + ex, y + ey, z + ez);
-                    if (v0 < 0.0) == (v1 < 0.0) {
+                    if v0.is_nan() || v1.is_nan() || (v0 < 0.0) == (v1 < 0.0) {
                         continue;
                     }
                     // The four cells sharing this edge, in a consistent order.
@@ -220,6 +247,16 @@ pub fn surface_nets(vol: &Volume) -> RawMesh {
 
 /// Keep only the largest connected piece (by triangle count).
 pub fn largest_component(m: &RawMesh) -> RawMesh {
+    components(m, |count, max| count == max, true)
+}
+
+/// Drop connected pieces of fewer than `min_tris` triangles (specks of
+/// noise floating in the surroundings).
+pub fn drop_small_components(m: &RawMesh, min_tris: usize) -> RawMesh {
+    components(m, |count, _| count >= min_tris, false)
+}
+
+fn components(m: &RawMesh, keep: impl Fn(usize, usize) -> bool, only_one: bool) -> RawMesh {
     let n = m.positions.len();
     let mut parent: Vec<u32> = (0..n as u32).collect();
     fn find(p: &mut [u32], mut x: u32) -> u32 {
@@ -241,13 +278,14 @@ pub fn largest_component(m: &RawMesh) -> RawMesh {
     for t in m.indices.chunks_exact(3) {
         *tris_of.entry(find(&mut parent, t[0])).or_default() += 1;
     }
-    let Some((&root, _)) = tris_of.iter().max_by_key(|(_, c)| **c) else {
+    let Some((&root, &max)) = tris_of.iter().max_by_key(|(r, c)| (**c, std::cmp::Reverse(**r))) else {
         return RawMesh::default();
     };
     let mut remap = vec![u32::MAX; n];
     let mut out = RawMesh::default();
     for t in m.indices.chunks_exact(3) {
-        if find(&mut parent, t[0]) != root {
+        let r = find(&mut parent, t[0]);
+        if (only_one && r != root) || !keep(tris_of[&r], max) {
             continue;
         }
         for &v in t {

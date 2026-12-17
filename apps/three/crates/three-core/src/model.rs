@@ -136,4 +136,9 @@ pub struct Moment {
     pub home: HomeView,
     /// A small still for grids and notifications (rendered from `home`).
     pub poster: RgbImage,
+    /// The real place around the subject — floor, walls, plants — as far as
+    /// the capture saw it, in the same model space. Open where nothing was
+    /// seen (the sky, the far side of a wall). `None` for a subject-only
+    /// post.
+    pub surroundings: Option<TexturedMesh>,
 }

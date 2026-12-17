@@ -23,6 +23,7 @@ fn capture(seed: u8, coverage: f32) -> Vec<u8> {
         },
         home: HomeView { target: Vec3::ZERO, distance: 1.0, yaw: 0.0, pitch: -0.1 },
         poster: RgbImage::filled(8, 8, [seed, 0, 0]),
+        surroundings: None,
     };
     three_format::encode(&m).unwrap()
 }

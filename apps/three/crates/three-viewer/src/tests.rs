@@ -71,6 +71,7 @@ fn moment(with_loop: bool) -> Moment {
         provenance: Provenance { mode: CaptureMode::WalkAround, depth_source: DepthSource::Synthetic, frames_fused: 1, coverage: 1.0, voxel_size: 0.005 },
         home,
         poster: RgbImage::new(4, 4),
+        surroundings: None,
     }
 }
 

@@ -46,12 +46,33 @@ fn a_good_walk_around_goes_through_every_phase_and_makes_a_model() {
     assert_eq!(last.phase, Phase::Done, "both rings filled: {:?} / {:?}", last.ring_progress(0), last.ring_progress(1));
     assert!(log.iter().any(|g| g.prompt == Prompt::RaiseForRingTwo));
     assert!(log.iter().all(|g| g.prompt != Prompt::SlowDown), "a steady pace never needs slowing");
+    let moved = log.iter().filter(|g| g.prompt == Prompt::SubjectMoved).count();
+    assert!(moved <= 1, "sway and breathing are not movement ({moved} warnings)");
     let rec = session.finish(&mut |_, _| {}).expect("model");
     let m = &rec.moment;
     assert!(m.mesh.triangle_count() > 3_000);
     assert!(m.front_loop.as_ref().is_some_and(|l| l.frames.len() >= 12), "the moment became the loop");
     assert!(m.provenance.coverage > 0.9);
     m.mesh.validate().unwrap();
+    // The place around them came too: the courtyard reaches metres out.
+    let env = m.surroundings.as_ref().expect("surroundings");
+    env.validate().unwrap();
+    let (lo, hi) = env.bounds();
+    assert!(hi.x - lo.x > 3.0 && hi.z - lo.z > 3.0, "{lo:?}..{hi:?}");
+}
+
+#[test]
+fn a_subject_who_shifts_in_their_seat_is_noticed_and_the_capture_recovers() {
+    let mut sim = small(14.0);
+    // Shift a third of the way round the first ring.
+    sim.fidget_at = Some(sim.loop_seconds + 14.0 / 3.0);
+    let (log, session) = run(CaptureMode::WalkAround, sim);
+    let moved = log.iter().filter(|g| g.prompt == Prompt::SubjectMoved).count();
+    assert!(moved >= 1, "the shift is noticed");
+    assert!(moved <= 4, "and then followed, not complained about forever ({moved})");
+    assert_eq!(log.last().unwrap().phase, Phase::Done);
+    let rec = session.finish(&mut |_, _| {}).expect("model");
+    assert!(rec.moment.mesh.triangle_count() > 3_000);
 }
 
 #[test]

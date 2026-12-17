@@ -4,7 +4,7 @@
 //! magic   "3D3\x02"           4 bytes
 //! count   u32 LE              number of sections
 //! section × count:
-//!   tag   4 ASCII bytes       META MESH ATLS POST LOOP
+//!   tag   4 ASCII bytes       META MESH ATLS POST LOOP ENVM ENVA
 //!   len   u64 LE
 //!   crc   u32 LE              CRC-32 (IEEE) of the body
 //!   body  len bytes
@@ -21,6 +21,10 @@
 //! * `POST` — a still for grids and notifications, JPEG.
 //! * `LOOP` — optional: the front loop's pose and intrinsics, its frames
 //!   (JPEG each) and the model's depth from that view (u16 mm, zstd).
+//! * `ENVM`, `ENVA` — optional, together: the real surroundings (floor,
+//!   walls, plants) as an open mesh in the same model space, and its atlas
+//!   — encoded exactly like `MESH` and `ATLS`. A reader that predates them
+//!   skips unknown sections and shows the subject alone.
 //!
 //! Writing is deterministic: the same moment always gives the same bytes.
 //! Reading rejects bad magic, unknown versions, a section whose CRC does not
@@ -347,6 +351,13 @@ pub fn encode(m: &Moment) -> Result<Vec<u8>, FormatError> {
     if let Some(l) = &m.front_loop {
         sections.push((*b"LOOP", loop_body(l)?));
     }
+    if let Some(e) = &m.surroundings {
+        e.validate().map_err(|_| FormatError::Corrupt("the surroundings mesh is not valid"))?;
+        sections.push((*b"ENVM", mesh_body(e)?));
+        let mut w = W(Vec::new());
+        image(&mut w, &e.atlas, ATLAS_QUALITY)?;
+        sections.push((*b"ENVA", w.0));
+    }
     let mut out = Vec::new();
     out.extend_from_slice(&MAGIC);
     out.extend_from_slice(&(sections.len() as u32).to_le_bytes());
@@ -527,12 +538,23 @@ pub fn decode(bytes: &[u8]) -> Result<Moment, FormatError> {
         Some(b) => Some(parse_loop(b)?),
         None => None,
     };
+    let surroundings = match (sections.get(b"ENVM"), sections.get(b"ENVA")) {
+        (Some(m), Some(a)) => {
+            let atlas = read_image(&mut R::new(a))?;
+            let e = parse_mesh(m, atlas)?;
+            e.validate().map_err(|_| FormatError::Corrupt("the surroundings mesh is not valid"))?;
+            Some(e)
+        }
+        (None, None) => None,
+        _ => return Err(FormatError::Corrupt("surroundings mesh without its atlas, or the reverse")),
+    };
     Ok(Moment {
         mesh,
         front_loop,
         provenance,
         home,
         poster,
+        surroundings,
     })
 }
 
@@ -596,7 +618,29 @@ mod tests {
                 pitch: -0.12,
             },
             poster: RgbImage::filled(36, 48, [20, 20, 20]),
+            surroundings: None,
         }
+    }
+
+    #[test]
+    fn surroundings_round_trip_and_are_optional() {
+        let mut m = tiny_moment(false);
+        let mut env = m.mesh.clone();
+        for p in &mut env.positions {
+            p[0] += 2.0;
+        }
+        env.atlas = RgbImage::filled(64, 64, [40, 160, 60]);
+        m.surroundings = Some(env.clone());
+        let back = decode(&encode(&m).unwrap()).unwrap();
+        let e = back.surroundings.expect("kept");
+        assert_eq!(e.positions, env.positions);
+        let px = e.atlas.get(30, 30);
+        assert!((px[1] as i32 - 160).abs() < 8, "{px:?}");
+        // Without them, no sections are written and none come back.
+        m.surroundings = None;
+        let bytes = encode(&m).unwrap();
+        assert!(!bytes.windows(4).any(|w| w == b"ENVM"));
+        assert!(decode(&bytes).unwrap().surroundings.is_none());
     }
 
     #[test]
