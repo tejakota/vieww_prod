@@ -50,25 +50,31 @@ pub fn deck(ui: &Ui, s: &Session) -> WidgetNode {
     // (on top). Rank 0 is the open card.
     for (j, a) in asked.iter().enumerate() {
         let rank = (n - 1 - j) as f32;
-        cards.push(((rank - at).abs(), placed(
-            format!("deck-{j}"),
-            rank - at,
+        cards.push((
+            (rank - at).abs(),
+            placed(
+                format!("deck-{j}"),
+                rank - at,
+                dragging,
+                fling,
+                seq,
+                width,
+                answered_card(&p, &a.question.text, &a.answer, j + 1),
+            ),
+        ));
+    }
+    cards.push((
+        at.abs(),
+        placed(
+            format!("deck-{}", n - 1),
+            -at,
             dragging,
             fling,
             seq,
             width,
-            answered_card(&p, &a.question.text, &a.answer, j + 1),
-        )));
-    }
-    cards.push((at.abs(), placed(
-        format!("deck-{}", n - 1),
-        -at,
-        dragging,
-        fling,
-        seq,
-        width,
-        open_card(ui, &p, s, &q, n),
-    )));
+            open_card(ui, &p, s, &q, n),
+        ),
+    ));
     cards.sort_by(|a, b| b.0.total_cmp(&a.0));
     let cards: Vec<WidgetNode> = cards.into_iter().map(|(_, c)| c).collect();
     let (start, update, end) = (s.clone(), s.clone(), s.clone());
@@ -81,7 +87,9 @@ pub fn deck(ui: &Ui, s: &Session) -> WidgetNode {
             // Right reveals the earlier cards, as a page row does.
             let step = d.delta.dx / (width * PITCH);
             let max = update.asked.get().len() as f32;
-            update.deck_at.set((update.deck_at.get() + step).clamp(-0.15, max + 0.15));
+            update
+                .deck_at
+                .set((update.deck_at.get() + step).clamp(-0.15, max + 0.15));
         })
         .on_drag_end(move |d: DragDetails| {
             let v = d.velocity.dx / (width * PITCH);
@@ -160,7 +168,10 @@ fn card_frame(p: &Pal, front: bool, child: WidgetNode) -> WidgetNode {
     Container::new()
         .color(p.surface)
         .radius(corner::PANEL)
-        .border(Border::new(if front { p.accent } else { p.line }, if front { 1.5 } else { 1.0 }))
+        .border(Border::new(
+            if front { p.accent } else { p.line },
+            if front { 1.5 } else { 1.0 },
+        ))
         .shadow(Shadow::new(
             Color::rgba(0, 0, 0, if front { 70 } else { 35 }),
             Offset::new(0.0, 10.0),
@@ -193,7 +204,13 @@ fn answered_card(p: &Pal, question: &str, answer: &str, n: usize) -> WidgetNode 
     )
 }
 
-fn open_card(ui: &Ui, p: &Pal, s: &Session, q: &wright_engine::interview::Question, n: usize) -> WidgetNode {
+fn open_card(
+    ui: &Ui,
+    p: &Pal,
+    s: &Session,
+    q: &wright_engine::interview::Question,
+    n: usize,
+) -> WidgetNode {
     let picks = s.picks.get();
     let mut rows = vec![
         row(
@@ -202,7 +219,11 @@ fn open_card(ui: &Ui, p: &Pal, s: &Session, q: &wright_engine::interview::Questi
                 pill("Wright asks", p.on_accent, p.accent),
                 gap(),
                 t(
-                    if n > 1 { format!("Question {n}") } else { String::new() },
+                    if n > 1 {
+                        format!("Question {n}")
+                    } else {
+                        String::new()
+                    },
                     size::CAPTION,
                     p.muted,
                 ),
@@ -250,11 +271,21 @@ fn open_card(ui: &Ui, p: &Pal, s: &Session, q: &wright_engine::interview::Questi
         p.muted,
     ));
     let _ = ui;
-    arrive(format!("card-{key}"), card_frame(p, true, stretch(space::S, rows)))
+    arrive(
+        format!("card-{key}"),
+        card_frame(p, true, stretch(space::S, rows)),
+    )
 }
 
 /// One choice: a wide row with its number, lit on hover, ticked if picked.
-fn option(p: &Pal, i: usize, text: &str, multiple: bool, picked: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+fn option(
+    p: &Pal,
+    i: usize,
+    text: &str,
+    multiple: bool,
+    picked: bool,
+    on_tap: impl Fn() + 'static,
+) -> WidgetNode {
     let p = *p;
     let text = text.to_string();
     let tap: Rc<dyn Fn()> = Rc::new(on_tap);
@@ -269,7 +300,11 @@ fn option(p: &Pal, i: usize, text: &str, multiple: bool, picked: bool, on_tap: i
                 } else {
                     p.surface2.lerp(p.accent_soft, 0.7 * sense.hover)
                 };
-                let edge = if on || sense.hover > 0.5 { p.accent } else { p.line };
+                let edge = if on || sense.hover > 0.5 {
+                    p.accent
+                } else {
+                    p.line
+                };
                 let badge: WidgetNode = if multiple {
                     Container::new()
                         .width(20.0)
@@ -278,7 +313,11 @@ fn option(p: &Pal, i: usize, text: &str, multiple: bool, picked: bool, on_tap: i
                         .color(if on { p.accent } else { p.surface })
                         .border(Border::new(if on { p.accent } else { p.line_strong }, 1.5))
                         .alignment(Alignment::CENTER)
-                        .child(if on { Glyph::Done.draw(14.0, p.on_accent) } else { SizedBox::shrink().into() })
+                        .child(if on {
+                            Glyph::Done.draw(14.0, p.on_accent)
+                        } else {
+                            SizedBox::shrink().into()
+                        })
                         .into()
                 } else {
                     Container::new()
@@ -297,16 +336,26 @@ fn option(p: &Pal, i: usize, text: &str, multiple: bool, picked: bool, on_tap: i
                     .build({
                         let (bg, edge, badge, text) = (bg, edge, badge.clone(), text.clone());
                         move |k| {
-                            Transformed::new(Transform::scale_around(Offset::new(200.0, 20.0), k, k))
-                                .child(
-                                    Container::new()
-                                        .color(bg)
-                                        .radius(corner::FIELD)
-                                        .border(Border::new(edge, 1.0))
-                                        .padding(EdgeInsets::symmetric(space::M, 9.0))
-                                        .child(row(space::M, vec![badge.clone(), grow(t(text.clone(), size::BODY, p.ink))])),
-                                )
-                                .into()
+                            Transformed::new(Transform::scale_around(
+                                Offset::new(200.0, 20.0),
+                                k,
+                                k,
+                            ))
+                            .child(
+                                Container::new()
+                                    .color(bg)
+                                    .radius(corner::FIELD)
+                                    .border(Border::new(edge, 1.0))
+                                    .padding(EdgeInsets::symmetric(space::M, 9.0))
+                                    .child(row(
+                                        space::M,
+                                        vec![
+                                            badge.clone(),
+                                            grow(t(text.clone(), size::BODY, p.ink)),
+                                        ],
+                                    )),
+                            )
+                            .into()
                         }
                     })
                     .into()

@@ -982,3 +982,63 @@ docker-build verification (ci/hardware/wright-docker.sh, the hardware
 workflow's `wright-docker` step) resolves the REAL digest with the
 box's own docker, pins it, exports, verifies the receipt, builds and
 runs the image — the last mile, on the only machine that has it.
+
+## ADR-047 — Small models pick; Wright writes · Accepted
+
+Date: 2026-12-17 · Status: Accepted
+
+People run the Interviewer on small models: the built-in Qwen3-1.7B, a
+"mini"/"flash" tier, MiniMax. Asked to write a whole blueprint, these
+models invent tools, wire agents to files nobody writes, and loop on
+syntax. The validator caught every one of these. The person still saw
+a confident model producing nonsense, and a plan arrived late or never.
+
+Decision: a model the setting (or its name) marks as small builds the
+plan through typed steps. Each step is validated at once and answered
+with the plan so far, and Wright, not the model, writes the KDL. Tool
+choices are an `enum` of the tools this machine offers. Names are
+normalised, and a name that does not exist is refused with the real
+list and the closest one. For the built-in model, whose sampler Wright
+owns, tool calls are also held to the request's schemas token by token,
+so an invalid call cannot be written at all.
+
+Every Interviewer, small or large, can ask the person a question with
+choices (`ask_person`). A choice is easier to answer than an open
+question, and much easier for a small model to ask well.
+
+Consequences: a guided plan is plainer than one a large model writes:
+artifacts are `<agent>.json`, there are no typed edges, and the budget
+is the default. A person who wants more edits it by hand (ADR-048).
+The guess from the model's name can be wrong either way. A large model
+that is guided still makes a correct plan, only less freely, and
+`interview guided=` decides.
+
+## ADR-048 — A plan is edited by hand through the same gate · Accepted
+
+Date: 2026-12-17 · Status: Accepted
+
+Changing an agent used to mean asking the Interviewer. Now a person can
+add, remove and rename agents, change goals and tiers, give and take
+tools (their own commands included) and rewire who feeds whom, directly
+in the Engine view. Two rules keep this as safe as the conversation:
+
+1. **Every edit is a pure function checked before it shows**
+   (`wright_engine::edit::apply`): validate, then compile. A refused
+   edit changes nothing and says why. Permissions follow tools both
+   ways, and a tool that touches the world brings `approval
+   "before-send"` with it. No edit can leave a capability granted that
+   a tool needs, or a send that does not ask first.
+2. **An edited plan is a proposal.** It reaches the project only
+   through the Confirm Gate. The gate's summary is generated from the
+   edited blueprint by code, and it opens with the changes against the
+   confirmed plan and what the next run redoes.
+
+The person's own tools (`command` lines in config.kdl) are fixed
+command lines. The agent chooses which one to run, never what it runs,
+and runs it in the same sandbox as `run-tests`. Built-in tools can be
+switched off per machine; a plan that uses one is refused when it is
+drafted and again before it fires.
+
+Wright's own agents may be edited too, per machine. An edit must keep
+the words Wright reads back from that agent. It is part of the cache
+key, and each run notes it in its record.

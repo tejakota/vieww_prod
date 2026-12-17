@@ -89,7 +89,12 @@ pub fn answer_from(q: &Question, typed: &str) -> String {
     let picks: Option<Vec<&str>> = typed
         .split([',', ' '])
         .filter(|w| !w.is_empty())
-        .map(|w| w.parse::<usize>().ok().and_then(|n| q.options.get(n.wrapping_sub(1))).map(String::as_str))
+        .map(|w| {
+            w.parse::<usize>()
+                .ok()
+                .and_then(|n| q.options.get(n.wrapping_sub(1)))
+                .map(String::as_str)
+        })
         .collect();
     match picks {
         Some(p) if !p.is_empty() => p.join(", "),
@@ -145,9 +150,19 @@ fn system_prompt(models_hint: &str, config: &Config) -> String {
         tools.push_str(&format!("- {}: {}\n", t.name, t.summary));
     }
     if !config.commands.is_empty() {
-        tools.push_str("\nTHE PERSON'S OWN COMMANDS (give one with `commands \"name\"` on a card)\n");
+        tools.push_str(
+            "\nTHE PERSON'S OWN COMMANDS (give one with `commands \"name\"` on a card)\n",
+        );
         for c in &config.commands {
-            tools.push_str(&format!("- {}: {}\n", c.name, if c.summary.is_empty() { &c.run } else { &c.summary }));
+            tools.push_str(&format!(
+                "- {}: {}\n",
+                c.name,
+                if c.summary.is_empty() {
+                    &c.run
+                } else {
+                    &c.summary
+                }
+            ));
         }
     }
     format!(
@@ -373,7 +388,10 @@ pub fn interview(
 
 /// How the interview reaches its model: one completion per call. The real
 /// one goes through providers and retries; tests script one.
-pub type ModelCall<'a> = dyn FnMut(&CompletionRequest, &mut dyn FnMut(&models::Delta)) -> Result<models::CompletionResponse, String>
+pub type ModelCall<'a> = dyn FnMut(
+        &CompletionRequest,
+        &mut dyn FnMut(&models::Delta),
+    ) -> Result<models::CompletionResponse, String>
     + 'a;
 
 /// The interview loop, with the model behind `call`.
@@ -427,11 +445,19 @@ pub fn interview_with(
                     so_far.push_str(t);
                     io.partial(so_far.trim_start());
                 }
-                models::Delta::ToolStarted(name) if name == "propose_blueprint" || name == "finish_plan" => {
+                models::Delta::ToolStarted(name)
+                    if name == "propose_blueprint" || name == "finish_plan" =>
+                {
                     io.working("Drafting the plan")
                 }
-                models::Delta::ToolStarted(name) if name == "ask_person" => io.working("Writing a question"),
-                models::Delta::ToolStarted(name) if name.starts_with("add_") || name.starts_with("set_") || name.ends_with("_agent") => {
+                models::Delta::ToolStarted(name) if name == "ask_person" => {
+                    io.working("Writing a question")
+                }
+                models::Delta::ToolStarted(name)
+                    if name.starts_with("add_")
+                        || name.starts_with("set_")
+                        || name.ends_with("_agent") =>
+                {
                     io.working("Shaping the plan")
                 }
                 models::Delta::ToolStarted(_) => {}
@@ -508,7 +534,9 @@ pub fn interview_with(
                 results.push(Block::ToolResult {
                     id: id.to_string(),
                     is_error: content.starts_with("REFUSED")
-                        || (!is_guided && name == "propose_blueprint" && !content.starts_with("VALID")),
+                        || (!is_guided
+                            && name == "propose_blueprint"
+                            && !content.starts_with("VALID")),
                     content,
                 });
             }
@@ -555,11 +583,16 @@ fn guided_step(
     if !missing.is_empty() {
         return Err(format!("not finished yet: {}.", missing.join("; ")));
     }
-    let models_hint = if model == local::TEXT_MODEL { "" } else { model };
+    let models_hint = if model == local::TEXT_MODEL {
+        ""
+    } else {
+        model
+    };
     let kdl = draft.to_kdl(models_hint);
     match check_proposal_with(&kdl, config) {
         Ok(bp) => Ok((
-            "VALID. Wright will now show the person the plan. Say one short sentence about it.".into(),
+            "VALID. Wright will now show the person the plan. Say one short sentence about it."
+                .into(),
             Some(bp),
         )),
         // Wright wrote the KDL, so what is left is a choice the model made
@@ -723,7 +756,11 @@ mod tests {
     impl Scripted2 {
         fn call(&mut self, req: &CompletionRequest) -> Result<CompletionResponse, String> {
             self.seen.push(req.clone());
-            let turn = if self.turns.is_empty() { vec![("", "Done.")] } else { self.turns.remove(0) };
+            let turn = if self.turns.is_empty() {
+                vec![("", "Done.")]
+            } else {
+                self.turns.remove(0)
+            };
             let blocks = turn
                 .into_iter()
                 .enumerate()
@@ -731,11 +768,20 @@ mod tests {
                     if name.is_empty() {
                         Block::Text(body.into())
                     } else {
-                        Block::ToolUse { id: format!("t{i}"), name: name.into(), input: json::parse(body).unwrap() }
+                        Block::ToolUse {
+                            id: format!("t{i}"),
+                            name: name.into(),
+                            input: json::parse(body).unwrap(),
+                        }
                     }
                 })
                 .collect();
-            Ok(CompletionResponse { blocks, usage: Usage::default(), stop: StopReason::EndTurn, model: req.model.clone() })
+            Ok(CompletionResponse {
+                blocks,
+                usage: Usage::default(),
+                stop: StopReason::EndTurn,
+                model: req.model.clone(),
+            })
         }
     }
 
@@ -762,13 +808,25 @@ mod tests {
         }
     }
 
-    fn run(model: &str, guided: &str, script: Vec<Vec<(&'static str, &'static str)>>) -> (Option<Blueprint>, Person, Scripted2) {
-        let dir = std::env::temp_dir().join(format!("wright-iv-{}-{model}-{guided}", std::process::id()));
+    fn run(
+        model: &str,
+        guided: &str,
+        script: Vec<Vec<(&'static str, &'static str)>>,
+    ) -> (Option<Blueprint>, Person, Scripted2) {
+        let dir =
+            std::env::temp_dir().join(format!("wright-iv-{}-{model}-{guided}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut cfg = Config::builtin();
         cfg.interview_guided = guided.into();
-        let mut person = Person { transcript: Vec::new(), asked: Vec::new(), first: Some("email me the top HN stories every morning".into()) };
-        let mut m = Scripted2 { turns: script, seen: Vec::new() };
+        let mut person = Person {
+            transcript: Vec::new(),
+            asked: Vec::new(),
+            first: Some("email me the top HN stories every morning".into()),
+        };
+        let mut m = Scripted2 {
+            turns: script,
+            seen: Vec::new(),
+        };
         let bp = {
             let mut call = |r: &CompletionRequest, _: &mut dyn FnMut(&models::Delta)| m.call(r);
             interview_with(&dir, &cfg, &mut person, model, &mut call).unwrap()
@@ -783,38 +841,96 @@ mod tests {
             "qwen3-1.7b",
             "",
             vec![
-                vec![("ask_person", r#"{"question":"What time?","options":["7am","8am","9am"]}"#)],
-                vec![("set_project", r#"{"name":"HN morning","summary":"Top HN stories by email each morning"}"#)],
+                vec![(
+                    "ask_person",
+                    r#"{"question":"What time?","options":["7am","8am","9am"]}"#,
+                )],
+                vec![(
+                    "set_project",
+                    r#"{"name":"HN morning","summary":"Top HN stories by email each morning"}"#,
+                )],
                 // Two inventions in one turn: a tool and an agent.
                 vec![
-                    ("add_agent", r#"{"name":"Scraper","goal":"Get the stories","tools":["web_search"]}"#),
-                    ("add_agent", r#"{"name":"Mailer","goal":"Email them","tools":["http-post"],"after":["Summarizer"]}"#),
+                    (
+                        "add_agent",
+                        r#"{"name":"Scraper","goal":"Get the stories","tools":["web_search"]}"#,
+                    ),
+                    (
+                        "add_agent",
+                        r#"{"name":"Mailer","goal":"Email them","tools":["http-post"],"after":["Summarizer"]}"#,
+                    ),
                 ],
                 vec![
-                    ("add_agent", r#"{"name":"Scraper","goal":"Get the stories","tools":["http-read"]}"#),
-                    ("add_agent", r#"{"name":"Mailer","goal":"Email them","tools":["http-post"],"after":["scraper"]}"#),
+                    (
+                        "add_agent",
+                        r#"{"name":"Scraper","goal":"Get the stories","tools":["http-read"]}"#,
+                    ),
+                    (
+                        "add_agent",
+                        r#"{"name":"Mailer","goal":"Email them","tools":["http-post"],"after":["scraper"]}"#,
+                    ),
                 ],
-                vec![("set_schedule", r#"{"cron":"0 8 * * *","timezone":"Asia/Kolkata"}"#)],
+                vec![(
+                    "set_schedule",
+                    r#"{"cron":"0 8 * * *","timezone":"Asia/Kolkata"}"#,
+                )],
                 vec![("finish_plan", "{}")],
-                vec![("set_done", r#"{"check":"The email arrives by 08:05 with every story"}"#), ("finish_plan", "{}")],
+                vec![
+                    (
+                        "set_done",
+                        r#"{"check":"The email arrives by 08:05 with every story"}"#,
+                    ),
+                    ("finish_plan", "{}"),
+                ],
                 vec![("", "Here is the plan.")],
             ],
         );
         let bp = bp.expect("a confirmed plan");
         assert_eq!(person.asked.len(), 1, "the question became a card");
         assert_eq!(person.asked[0].options, vec!["7am", "8am", "9am"]);
-        assert!(bp.agent("Mailer").unwrap().permissions.allows(wright_core::palette::Capability::Network));
+        assert!(bp
+            .agent("Mailer")
+            .unwrap()
+            .permissions
+            .allows(wright_core::palette::Capability::Network));
         // The model saw the refusals, with the real names in them.
-        let results: Vec<String> = m.seen.iter().flat_map(|r| r.messages.iter()).flat_map(|msg| msg.blocks.iter()).filter_map(|b| match b {
-            Block::ToolResult { content, .. } => Some(content.clone()),
-            _ => None,
-        }).collect();
-        assert!(results.iter().any(|c| c.contains("The person answered: 8am")), "{results:?}");
-        assert!(results.iter().any(|c| c.contains("no tool 'web_search'") && c.contains("http-read")), "{results:?}");
-        assert!(results.iter().any(|c| c.contains("no agent 'Summarizer'")), "{results:?}");
-        assert!(results.iter().any(|c| c.contains("not finished yet") && c.contains("set_done")), "{results:?}");
+        let results: Vec<String> = m
+            .seen
+            .iter()
+            .flat_map(|r| r.messages.iter())
+            .flat_map(|msg| msg.blocks.iter())
+            .filter_map(|b| match b {
+                Block::ToolResult { content, .. } => Some(content.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            results
+                .iter()
+                .any(|c| c.contains("The person answered: 8am")),
+            "{results:?}"
+        );
+        assert!(
+            results
+                .iter()
+                .any(|c| c.contains("no tool 'web_search'") && c.contains("http-read")),
+            "{results:?}"
+        );
+        assert!(
+            results.iter().any(|c| c.contains("no agent 'Summarizer'")),
+            "{results:?}"
+        );
+        assert!(
+            results
+                .iter()
+                .any(|c| c.contains("not finished yet") && c.contains("set_done")),
+            "{results:?}"
+        );
         // Guided mode never offered the KDL tool.
-        assert!(m.seen[0].tools.iter().all(|t| t.name != "propose_blueprint"));
+        assert!(m.seen[0]
+            .tools
+            .iter()
+            .all(|t| t.name != "propose_blueprint"));
         assert!(m.seen[0].tools.iter().any(|t| t.name == "ask_person"));
         let _ = person.transcript;
     }
@@ -826,14 +942,20 @@ mod tests {
             "claude-opus-4.6",
             "",
             vec![
-                vec![("ask_person", r#"{"question":"Which list?","options":["Top","New"]}"#)],
+                vec![(
+                    "ask_person",
+                    r#"{"question":"Which list?","options":["Top","New"]}"#,
+                )],
                 vec![("propose_blueprint", kdl)],
                 vec![("", "Ready.")],
             ],
         );
         assert!(bp.is_some());
         assert_eq!(person.asked.len(), 1);
-        assert!(m.seen[0].tools.iter().any(|t| t.name == "propose_blueprint"));
+        assert!(m.seen[0]
+            .tools
+            .iter()
+            .any(|t| t.name == "propose_blueprint"));
         assert!(m.seen[0].tools.iter().all(|t| t.name != "add_agent"));
         // "on" guides even a big model.
         let (_, _, m) = run("claude-opus-4.6", "on", vec![vec![("", "Hi")]]);
@@ -842,7 +964,12 @@ mod tests {
 
     #[test]
     fn typed_answers_pick_choices_by_number() {
-        let q = Question { text: "When?".into(), options: vec!["Daily".into(), "Weekly".into(), "Monthly".into()], multiple: true, other: true };
+        let q = Question {
+            text: "When?".into(),
+            options: vec!["Daily".into(), "Weekly".into(), "Monthly".into()],
+            multiple: true,
+            other: true,
+        };
         assert_eq!(answer_from(&q, "2"), "Weekly");
         assert_eq!(answer_from(&q, "1, 3"), "Daily, Monthly");
         assert_eq!(answer_from(&q, "every 2 days"), "every 2 days");

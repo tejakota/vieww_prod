@@ -51,7 +51,10 @@ impl Schema {
                     _ => Vec::new(),
                 };
                 let required = match v.get("required") {
-                    Some(Value::Arr(r)) => r.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+                    Some(Value::Arr(r)) => r
+                        .iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect(),
                     _ => Vec::new(),
                 };
                 if props.is_empty() && v.get("properties").is_none() {
@@ -62,13 +65,19 @@ impl Schema {
                 }
             }
             "string" => Schema::Str(match v.get("enum") {
-                Some(Value::Arr(e)) => Some(e.iter().filter_map(|x| x.as_str().map(String::from)).collect()),
+                Some(Value::Arr(e)) => Some(
+                    e.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect(),
+                ),
                 _ => None,
             }),
             "number" => Schema::Number,
             "integer" => Schema::Integer,
             "boolean" => Schema::Bool,
-            "array" => Schema::Array(Box::new(v.get("items").map_or(Schema::Any, Schema::from_json))),
+            "array" => Schema::Array(Box::new(
+                v.get("items").map_or(Schema::Any, Schema::from_json),
+            )),
             _ => Schema::Any,
         }
     }
@@ -98,14 +107,22 @@ impl ToolGrammar {
     pub fn new<'a>(tools: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<ToolGrammar> {
         let tools: Vec<(String, Schema)> = tools
             .into_iter()
-            .map(|(n, s)| (n.to_string(), json::parse(s).map_or(Schema::Any, |v| Schema::from_json(&v))))
+            .map(|(n, s)| {
+                (
+                    n.to_string(),
+                    json::parse(s).map_or(Schema::Any, |v| Schema::from_json(&v)),
+                )
+            })
             .collect();
         (!tools.is_empty()).then_some(ToolGrammar { tools })
     }
 
     /// How far `body` — the text after `<tool_call>` — fits.
     pub fn fit(&self, body: &str) -> Fit {
-        let mut p = P { s: body.as_bytes(), i: 0 };
+        let mut p = P {
+            s: body.as_bytes(),
+            i: 0,
+        };
         match self.call(&mut p) {
             Err(Stop::Bad) => Fit::Bad,
             Err(Stop::Eof) => Fit::Partial,
@@ -137,7 +154,12 @@ impl ToolGrammar {
         p.ws();
         let names: Vec<String> = self.tools.iter().map(|(n, _)| n.clone()).collect();
         let name = p.string(Some(&names))?;
-        let schema = &self.tools.iter().find(|(n, _)| *n == name).expect("checked by enum").1;
+        let schema = &self
+            .tools
+            .iter()
+            .find(|(n, _)| *n == name)
+            .expect("checked by enum")
+            .1;
         p.ws();
         p.lit(b",")?;
         p.ws();
@@ -196,7 +218,7 @@ impl P<'_> {
             match c {
                 b'"' => {
                     return match choices {
-                        Some(cs) if !cs.iter().any(|x| *x == out) => Err(Stop::Bad),
+                        Some(cs) if !cs.contains(&out) => Err(Stop::Bad),
                         _ => Ok(out),
                     }
                 }
@@ -236,7 +258,8 @@ impl P<'_> {
                     if start + len > self.s.len() {
                         return Err(Stop::Eof);
                     }
-                    let ch = std::str::from_utf8(&self.s[start..start + len]).map_err(|_| Stop::Bad)?;
+                    let ch =
+                        std::str::from_utf8(&self.s[start..start + len]).map_err(|_| Stop::Bad)?;
                     out.push_str(ch);
                     self.i = start + len;
                 }
@@ -411,7 +434,9 @@ pub fn mask(
         let mut idx: Vec<u32> = (0..logits.len() as u32).collect();
         let k = width.min(idx.len());
         if k < idx.len() {
-            idx.select_nth_unstable_by(k - 1, |a, b| logits[*b as usize].total_cmp(&logits[*a as usize]));
+            idx.select_nth_unstable_by(k - 1, |a, b| {
+                logits[*b as usize].total_cmp(&logits[*a as usize])
+            });
             idx.truncate(k);
         }
         let mut out = vec![f32::NEG_INFINITY; logits.len()];
@@ -463,19 +488,22 @@ mod tests {
                 assert_ne!(g().fit(&call[..cut]), Fit::Bad, "prefix {:?}", &call[..cut]);
             }
         }
-        assert_eq!(g().fit("{\"name\":\"finish_plan\",\"arguments\":{}}</tool_call>"), Fit::Complete);
+        assert_eq!(
+            g().fit("{\"name\":\"finish_plan\",\"arguments\":{}}</tool_call>"),
+            Fit::Complete
+        );
     }
 
     #[test]
     fn inventions_die_where_they_start() {
         let bad = [
-            "{\"name\": \"web",                                                         // no such tool
-            "{\"name\": \"add_agent\", \"arguments\": {\"colour\"",                        // no such field
+            "{\"name\": \"web",                                     // no such tool
+            "{\"name\": \"add_agent\", \"arguments\": {\"colour\"", // no such field
             "{\"name\": \"add_agent\", \"arguments\": {\"name\": \"A\", \"tools\": [\"web", // no such choice
-            "{\"name\": \"add_agent\", \"arguments\": {\"tier\": \"cheap\"}",              // required field missing
-            "{\"name\": \"add_agent\", \"arguments\": {\"name\": 3",                       // wrong type
-            "{\"name\": \"finish_plan\", \"arguments\": {}} trailing",                    // junk after the call
-            "{'name'",                                                                  // not JSON
+            "{\"name\": \"add_agent\", \"arguments\": {\"tier\": \"cheap\"}", // required field missing
+            "{\"name\": \"add_agent\", \"arguments\": {\"name\": 3",          // wrong type
+            "{\"name\": \"finish_plan\", \"arguments\": {}} trailing",        // junk after the call
+            "{'name'",                                                        // not JSON
         ];
         for b in bad {
             assert_eq!(g().fit(b), Fit::Bad, "{b}");

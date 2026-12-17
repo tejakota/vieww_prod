@@ -640,8 +640,12 @@ fn command(permit: &Permit, input: &Value, ctx: &ToolCtx) -> Result<ToolOutput, 
             if have.is_empty() { "none".into() } else { have.join(", ") }
         )));
     };
-    let out = sandbox::run("/bin/sh", &["-c", &c.run], &policy(permit, ctx, c.timeout_secs))
-        .map_err(ToolError::Failed)?;
+    let out = sandbox::run(
+        "/bin/sh",
+        &["-c", &c.run],
+        &policy(permit, ctx, c.timeout_secs),
+    )
+    .map_err(ToolError::Failed)?;
     // A failing command is a RESULT the agent must see, like a test run.
     ok(format!("$ {}\n{}", c.run, out.report()))
 }

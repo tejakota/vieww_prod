@@ -24,8 +24,8 @@ use wright_core::confirm::{self, Line};
 use wright_core::events::{Event, EventKind, RunId};
 use wright_core::wire::json;
 use wright_engine::approve::StoreApprover;
-use wright_engine::export::{self, Exported, Kind};
 use wright_engine::edit::{self, Edit};
+use wright_engine::export::{self, Exported, Kind};
 use wright_engine::interview::{self, InterviewIo, Question};
 use wright_engine::{fire, FireOptions, Trigger};
 use wright_runtime::config::Config;
@@ -634,6 +634,9 @@ pub(crate) enum Reply {
     Confirm(bool),
 }
 
+/// A blueprint and the modified time of the file it was read from.
+type Stamped = (Option<std::time::SystemTime>, Blueprint);
+
 /// One question the Interviewer asked, and the answer given.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Asked {
@@ -816,7 +819,7 @@ impl InterviewIo for ChannelIo {
             .chat
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .push((false, q.text.clone()));
+            .push((false, q.text.clone(), None));
         *self
             .shared
             .question
@@ -990,6 +993,16 @@ pub struct Session {
     /// The approval whose Allow was pressed once (a tap or a key): the next
     /// press allows it. Holding Allow down allows in one motion.
     pub allow_armed: Signal<Option<(RunId, u32)>>,
+    /// A finger is on the approval card.
+    pub card_held: Signal<bool>,
+    /// The transcript's rows as last built: how many, the first that
+    /// arrived since, and when (new rows rise into place).
+    pub rows_seen: Rc<Cell<(usize, usize, Instant)>>,
+    /// The confirmed blueprint, as last read, and the file's time then:
+    /// the editors read it every frame, the disk once per change.
+    confirmed: Rc<std::cell::RefCell<Option<Stamped>>>,
+    /// What the draft changes, worked out once per edit.
+    pub changes: Signal<Vec<String>>,
     /// The Export menu, the export in progress, and the latest results
     /// (newest first).
     pub export_menu: Signal<bool>,
@@ -1067,6 +1080,10 @@ impl Session {
             scroll: super::kit::ScrollState::new(rt),
             card_drag: rt.signal(0.0),
             allow_armed: rt.signal(None),
+            card_held: rt.signal(false),
+            rows_seen: Rc::new(Cell::new((0, 0, Instant::now()))),
+            confirmed: Rc::new(std::cell::RefCell::new(None)),
+            changes: rt.signal(Vec::new()),
             export_menu: rt.signal(false),
             show_thinking: rt.signal(false),
             exporting: rt.signal(None),
@@ -1529,11 +1546,23 @@ impl Session {
 
     // ── editing the plan by hand ────────────────────────────────────
 
+    /// The confirmed blueprint: read from disk only when the file changed.
+    pub fn confirmed(&self) -> Option<Blueprint> {
+        let file = self.project.join("blueprint.kdl");
+        let stamp = std::fs::metadata(&file).and_then(|m| m.modified()).ok();
+        if let Some((at, bp)) = self.confirmed.borrow().as_ref() {
+            if *at == stamp && stamp.is_some() {
+                return Some(bp.clone());
+            }
+        }
+        let bp = wright_engine::load_blueprint(&self.project).ok()?;
+        *self.confirmed.borrow_mut() = Some((stamp, bp.clone()));
+        Some(bp)
+    }
+
     /// The plan edits start from: the draft, else the confirmed blueprint.
-    fn editable(&self) -> Option<Blueprint> {
-        self.draft
-            .get()
-            .or_else(|| wright_engine::load_blueprint(&self.project).ok())
+    pub fn editable(&self) -> Option<Blueprint> {
+        self.draft.get().or_else(|| self.confirmed())
     }
 
     /// Whether the plan can be edited now (not while it runs or while the
@@ -1559,14 +1588,20 @@ impl Session {
             return false;
         }
         let Some(base) = self.editable() else {
-            self.edit_note.set(Some(Err("The plan could not be read.".into())));
+            self.edit_note
+                .set(Some(Err("The plan could not be read.".into())));
             return false;
         };
         match edit::apply(&base, &e) {
             Ok(next) => {
                 let view = plan_view(&next);
-                let confirmed = wright_engine::load_blueprint(&self.project).ok();
-                let n = confirmed.as_ref().map_or(0, |c| edit::changes(c, &next).len());
+                let confirmed = self.confirmed();
+                let changes = confirmed
+                    .as_ref()
+                    .map(|c| edit::changes(c, &next))
+                    .unwrap_or_default();
+                let n = changes.len();
+                self.changes.set(changes);
                 if confirmed.as_ref() == Some(&next) {
                     self.draft.set(None);
                     self.draft_view.set(None);
@@ -1590,9 +1625,10 @@ impl Session {
 
     /// What the draft changes, in words.
     pub fn draft_changes(&self) -> Vec<String> {
-        match (self.draft.get(), wright_engine::load_blueprint(&self.project).ok()) {
-            (Some(d), Some(c)) => edit::changes(&c, &d),
-            _ => Vec::new(),
+        if self.draft.get().is_some() {
+            self.changes.get()
+        } else {
+            Vec::new()
         }
     }
 
@@ -1600,7 +1636,9 @@ impl Session {
     /// summary — generated by code from the edited blueprint.
     pub fn review_edits(&self) {
         let Some(d) = self.draft.get() else { return };
-        let Ok(graph) = compiler::compile(&d) else { return };
+        let Ok(graph) = compiler::compile(&d) else {
+            return;
+        };
         let mut lines: Vec<Line> = self
             .draft_changes()
             .into_iter()
@@ -1610,10 +1648,7 @@ impl Session {
                 attention: false,
             })
             .collect();
-        if let Some(r) = wright_engine::load_blueprint(&self.project)
-            .ok()
-            .and_then(|c| edit::refire_line(&c, &d))
-        {
+        if let Some(r) = self.confirmed().and_then(|c| edit::refire_line(&c, &d)) {
             lines.push(Line {
                 source: "edit".into(),
                 text: r,
@@ -1627,6 +1662,7 @@ impl Session {
 
     /// Drop every unsaved edit.
     pub fn discard_edits(&self) {
+        self.changes.set(Vec::new());
         self.draft.set(None);
         self.draft_view.set(None);
         self.edit_note.set(None);
@@ -1647,10 +1683,12 @@ impl Session {
             let Some(d) = self.draft.get() else { return };
             match interview::write_confirmed(&self.project, d) {
                 Ok(_) => {
+                    self.changes.set(Vec::new());
                     self.draft.set(None);
                     self.draft_view.set(None);
                     self.plan.set(load_plan(&self.project));
-                    self.edit_note.set(Some(Ok("Saved. The next run uses the new plan.".into())));
+                    self.edit_note
+                        .set(Some(Ok("Saved. The next run uses the new plan.".into())));
                 }
                 Err(e) => self.edit_note.set(Some(Err(format!("Not saved: {e}")))),
             }

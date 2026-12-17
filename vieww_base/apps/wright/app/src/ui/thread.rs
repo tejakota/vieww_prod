@@ -212,12 +212,37 @@ fn list(s: &Session, items: Rc<Vec<WidgetNode>>) -> WidgetNode {
         })
     };
     let count = items.len();
+    // Rows that arrive while you watch rise into place; the ones already
+    // there when the page opened (or scrolled back into view) just are.
+    let (seen_n, mut first_new, mut since) = s.rows_seen.get();
+    if count > seen_n {
+        if seen_n > 0 {
+            first_new = seen_n;
+            since = std::time::Instant::now();
+        } else {
+            first_new = count;
+        }
+    }
+    s.rows_seen.set((count, first_new, since));
+    let fresh_until = since + std::time::Duration::from_millis(900);
     let builder: ItemBuilder = {
         let (heights, seen) = (s.row_heights.clone(), s.heights_seen.clone());
         Rc::new(move |i| {
             let Some(item) = items.get(i).cloned() else {
                 return SizedBox::shrink().into();
             };
+            let new = i >= first_new && std::time::Instant::now() < fresh_until;
+            let item: WidgetNode = Spring::new(1.0)
+                .from(if new { 0.0 } else { 1.0 })
+                .key(format!("in-{i}"))
+                // Always the same shape (no remount when it lands).
+                .build(move |k| {
+                    fade(
+                        k.clamp(0.0, 1.0),
+                        shift(0.0, (1.0 - k) * 14.0, item.clone()),
+                    )
+                })
+                .into_node();
             let (heights, seen) = (heights.clone(), seen.clone());
             let measured = Measured::new()
                 .on_measured(Rc::new(move |rect: Rect| {
@@ -681,13 +706,25 @@ fn bubble(p: &Pal, text: &str) -> WidgetNode {
         .into()
 }
 
-pub(crate) fn confirm_card(p: &Pal, s: &Session, lines: &[wright_core::confirm::Line]) -> WidgetNode {
+pub(crate) fn confirm_card(
+    p: &Pal,
+    s: &Session,
+    lines: &[wright_core::confirm::Line],
+) -> WidgetNode {
     let (yes, no) = (s.clone(), s.clone());
     // A plan edited by hand opens with what changed (the lines marked
     // "edit"), then the whole summary as usual.
     let edited = s.confirm_edit.get();
     let mut rows = vec![
-        b(if edited { "Your edited plan — this is exactly what will exist" } else { "This is exactly what will exist" }, size::LEAD, p.ink),
+        b(
+            if edited {
+                "Your edited plan — this is exactly what will exist"
+            } else {
+                "This is exactly what will exist"
+            },
+            size::LEAD,
+            p.ink,
+        ),
         t(
             "Written from the blueprint by Wright, not by a model.",
             size::SMALL,
@@ -716,12 +753,28 @@ pub(crate) fn confirm_card(p: &Pal, s: &Session, lines: &[wright_core::confirm::
     rows.push(row(
         space::M,
         vec![
-            button(p, if edited { "Save the plan" } else { "Build this" }, Look::Primary, true, move || {
-                yes.answer_confirm(true)
-            }),
-            button(p, if edited { "Keep editing" } else { "Change something" }, Look::Secondary, true, move || {
-                no.answer_confirm(false)
-            }),
+            button(
+                p,
+                if edited {
+                    "Save the plan"
+                } else {
+                    "Build this"
+                },
+                Look::Primary,
+                true,
+                move || yes.answer_confirm(true),
+            ),
+            button(
+                p,
+                if edited {
+                    "Keep editing"
+                } else {
+                    "Change something"
+                },
+                Look::Secondary,
+                true,
+                move || no.answer_confirm(false),
+            ),
             gap(),
             copy_icon(p.muted, all),
         ],
@@ -739,7 +792,13 @@ fn plan_line(p: &Pal, l: &wright_core::confirm::Line) -> WidgetNode {
         pill("needs care", p.wait, p.wait_soft)
     } else {
         Align::new(Alignment::CENTER_LEFT)
-            .child(Container::new().width(6.0).height(6.0).radius(3.0).color(p.line_strong))
+            .child(
+                Container::new()
+                    .width(6.0)
+                    .height(6.0)
+                    .radius(3.0)
+                    .color(p.line_strong),
+            )
             .into()
     };
     Flex::row()
@@ -747,7 +806,16 @@ fn plan_line(p: &Pal, l: &wright_core::confirm::Line) -> WidgetNode {
         .spacing(10.0)
         .children(vec![
             pad(
-                EdgeInsets::only(0.0, if l.attention || l.source == "edit" { 1.0 } else { 7.0 }, 0.0, 0.0),
+                EdgeInsets::only(
+                    0.0,
+                    if l.attention || l.source == "edit" {
+                        1.0
+                    } else {
+                        7.0
+                    },
+                    0.0,
+                    0.0,
+                ),
                 at_least(84.0, mark),
             ),
             // The CLI indents sub-points with spaces; here the mark column
@@ -1139,19 +1207,29 @@ fn approval(
         ),
     );
     let (d1, d2, s2) = (s.card_drag.clone(), s.card_drag.clone(), s.clone());
+    let (h1, h2) = (s.card_held.clone(), s.card_held.clone());
+    let held = s.card_held.get();
     let dragged: WidgetNode = GestureDetector::new()
+        .on_drag_start(move |_: DragDetails| h1.set(true))
         .on_drag_update(move |d: DragDetails| d1.set(d1.get() + d.delta.dx))
         .on_drag_end(move |_| {
+            h2.set(false);
             let x = d2.get();
             if x > DECIDE {
                 s2.answer_approval(run, n, true);
             } else if x < -DECIDE {
                 s2.answer_approval(run, n, false);
             } else {
+                // Let go short of a decision: it springs home.
                 d2.set(0.0);
             }
         })
-        .child(shift(drag, 0.0, card_body))
+        .child(
+            Spring::new(drag)
+                .held(held)
+                .build(move |x| shift(x, 0.0, card_body.clone()))
+                .into_node(),
+        )
         .into();
     let allow = (drag / DECIDE).clamp(0.0, 1.0);
     let refuse = (-drag / DECIDE).clamp(0.0, 1.0);

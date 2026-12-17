@@ -123,7 +123,12 @@ fn slide_in(key: String, child: WidgetNode) -> WidgetNode {
     Spring::new(0.0)
         .from(1.0)
         .key(key)
-        .build(move |k| fade((1.0 - k).clamp(0.0, 1.0), shift(k * 48.0, 0.0, child.clone())))
+        .build(move |k| {
+            fade(
+                (1.0 - k).clamp(0.0, 1.0),
+                shift(k * 48.0, 0.0, child.clone()),
+            )
+        })
         .into()
 }
 

@@ -2514,8 +2514,14 @@ fn questions_are_cards_and_a_tap_answers() {
             rx,
             shared,
             wake: super::session::WakeHandle(None),
+            how: Default::default(),
         };
-        let one = io.clarify(&Question { text: "When?".into(), options: vec!["7am".into(), "8am".into()], multiple: false, other: true });
+        let one = io.clarify(&Question {
+            text: "When?".into(),
+            options: vec!["7am".into(), "8am".into()],
+            multiple: false,
+            other: true,
+        });
         let two = io.clarify(&Question {
             text: "What should it show?".into(),
             options: vec!["Titles".into(), "Summaries".into(), "Points".into()],
@@ -2536,9 +2542,15 @@ fn questions_are_cards_and_a_tap_answers() {
     };
     wait_for(&s, "When?");
     let tree = vieww::debug_tree(super::thread::page(&ui, &s));
-    assert!(tree.contains("Wright asks") && tree.contains("8am"), "the card is on the page: {tree}");
+    assert!(
+        tree.contains("Wright asks") && tree.contains("8am"),
+        "the card is on the page: {tree}"
+    );
     s.pick(1);
-    assert!(s.question.get().is_none(), "a one-answer card answers at once");
+    assert!(
+        s.question.get().is_none(),
+        "a one-answer card answers at once"
+    );
     wait_for(&s, "What should it show?");
     s.pick(0);
     s.pick(2);
@@ -2546,14 +2558,20 @@ fn questions_are_cards_and_a_tap_answers() {
     s.pick(1);
     assert_eq!(s.picks.get(), vec![0, 1]);
     let tree = vieww::debug_tree(super::thread::page(&ui, &s));
-    assert!(tree.contains("Send 2 choices") && tree.contains("answered"), "{tree}");
+    assert!(
+        tree.contains("Send 2 choices") && tree.contains("answered"),
+        "{tree}"
+    );
     s.send_picks();
     let (one, two) = worker.join().unwrap();
     assert_eq!(one.as_deref(), Some("8am"));
     assert_eq!(two.as_deref(), Some("Titles, Summaries"));
     assert_eq!(s.asked.get().len(), 2);
     let chat = s.chat.get();
-    assert!(chat.iter().any(|(you, t)| *you && t == "8am"), "answers are the person's words: {chat:?}");
+    assert!(
+        chat.iter().any(|(you, t)| *you && t == "8am"),
+        "answers are the person's words: {chat:?}"
+    );
 }
 
 /// Editing a plan by hand: each edit is checked, a bad one is refused
@@ -2575,19 +2593,37 @@ fn a_plan_edited_by_hand_is_saved_only_through_the_gate() {
     driver.set_root(shell::root(&ui));
     ui.splash.set(false);
     let dir = temp("edit-proj").canonicalize().unwrap();
-    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/hn-digest/blueprint.kdl");
-    let bp = wright_core::blueprint::parse::blueprint(&std::fs::read_to_string(src).unwrap()).unwrap();
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../examples/hn-digest/blueprint.kdl");
+    let bp =
+        wright_core::blueprint::parse::blueprint(&std::fs::read_to_string(src).unwrap()).unwrap();
     wright_engine::interview::write_confirmed(&dir, bp).unwrap();
     let s = super::session::Session::open(driver.elements().runtime(), dir.clone(), 7_004);
     use wright_engine::edit::Edit;
-    assert!(s.edit(Edit::AddAgent { name: "Translator".into(), goal: "Translate the summaries".into() }));
-    assert!(s.edit(Edit::Feed { from: "Summarizer".into(), to: "Translator".into(), on: true }));
-    assert!(!s.edit(Edit::Feed { from: "Mailer".into(), to: "Fetcher".into(), on: true }));
+    assert!(s.edit(Edit::AddAgent {
+        name: "Translator".into(),
+        goal: "Translate the summaries".into()
+    }));
+    assert!(s.edit(Edit::Feed {
+        from: "Summarizer".into(),
+        to: "Translator".into(),
+        on: true
+    }));
+    assert!(!s.edit(Edit::Feed {
+        from: "Mailer".into(),
+        to: "Fetcher".into(),
+        on: true
+    }));
     assert!(matches!(s.edit_note.get(), Some(Err(e)) if e.contains("loop")));
     // The project still has its confirmed plan.
     let on_disk = wright_engine::load_blueprint(&dir).unwrap();
     assert!(on_disk.agent("Translator").is_none());
-    assert!(s.draft_view.get().unwrap().cards().any(|c| c.name == "Translator"));
+    assert!(s
+        .draft_view
+        .get()
+        .unwrap()
+        .cards()
+        .any(|c| c.name == "Translator"));
     // Review: the gate opens with the changes first.
     s.review_edits();
     let lines = s.confirm.get().unwrap();
@@ -2599,12 +2635,292 @@ fn a_plan_edited_by_hand_is_saved_only_through_the_gate() {
     s.review_edits();
     s.answer_confirm(true);
     assert!(s.draft.get().is_none());
-    assert!(wright_engine::load_blueprint(&dir).unwrap().agent("Translator").is_some());
-    assert!(s.plan.get().unwrap().cards().any(|c| c.name == "Translator"));
+    assert!(wright_engine::load_blueprint(&dir)
+        .unwrap()
+        .agent("Translator")
+        .is_some());
+    assert!(s
+        .plan
+        .get()
+        .unwrap()
+        .cards()
+        .any(|c| c.name == "Translator"));
     // The editor renders for the new agent, with its tools as chips.
     ui.go(0);
     ui.editing_plan.set(true);
     let tree = vieww::debug_tree(super::edit::editor(&ui, &ui.pal(), &s, "Translator"));
-    assert!(tree.contains("Edit Translator") && tree.contains("http-read") && tree.contains("Save to library"), "{tree}");
+    assert!(
+        tree.contains("Edit Translator")
+            && tree.contains("http-read")
+            && tree.contains("Save to library"),
+        "{tree}"
+    );
+    std::env::remove_var("WRIGHT_HOME");
+}
+
+/// Frame cost of the window's busiest moments, measured: build + layout +
+/// scene for one frame, on the main thread (what decides whether a frame
+/// makes its 8 ms at 120 Hz). Prints p50 / p95 / worst per scenario.
+/// `cargo test --release --features ui -- --ignored frame_budget --nocapture`
+#[test]
+#[ignore]
+fn frame_budget() {
+    let _home = home_lock();
+    let home = temp("frames-home");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let size = Size::new(1280.0, 800.0);
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let dir = temp("frames-proj").canonicalize().unwrap();
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../examples/hn-digest/blueprint.kdl");
+    let bp =
+        wright_core::blueprint::parse::blueprint(&std::fs::read_to_string(src).unwrap()).unwrap();
+    wright_engine::interview::write_confirmed(&dir, bp).unwrap();
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        Some(dir.clone()),
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    ui.go(1);
+    let s = ui.current_session().unwrap();
+    // A long conversation, as a busy session has.
+    s.chat.set(
+        (0..400)
+            .map(|i| {
+                (
+                    i % 2 == 0,
+                    format!("Message {i}: {}", "words and more words ".repeat(1 + i % 7)),
+                )
+            })
+            .collect(),
+    );
+    let mut t = 0u64;
+    let mut run = |name: &str, frames: usize, step: &mut dyn FnMut(usize)| {
+        let mut times = Vec::new();
+        for i in 0..frames {
+            step(i);
+            ui.pump(&mut driver);
+            t += 8;
+            let start = Instant::now();
+            driver.draw_frame_at(Duration::from_millis(t));
+            times.push(start.elapsed().as_secs_f64() * 1000.0);
+        }
+        if std::env::var_os("FRAMES_RAW").is_some() {
+            println!(
+                "{name}: {:?}",
+                times
+                    .iter()
+                    .map(|t| (t * 10.0).round() / 10.0)
+                    .collect::<Vec<_>>()
+            );
+        }
+        times.sort_by(f64::total_cmp);
+        let q = |f: f64| times[((times.len() - 1) as f64 * f) as usize];
+        println!(
+            "{name:<28} p50 {:6.2} ms   p95 {:6.2} ms   worst {:6.2} ms",
+            q(0.5),
+            q(0.95),
+            q(1.0)
+        );
+        q(0.95)
+    };
+    // Warm up: first frames build everything.
+    run("open (warm-up)", 10, &mut |_| {});
+    run("idle", 60, &mut |_| {});
+    run("scroll the thread", 120, &mut |i| {
+        s.scroll.offset.set(2000.0 + i as f32 * 37.0)
+    });
+    run("reply streaming in", 120, &mut |i| {
+        s.pending.set(Some(super::session::Pending {
+            what: "Thinking".into(),
+            text: "word ".repeat(i),
+            thinking: String::new(),
+            since: Instant::now(),
+        }))
+    });
+    s.pending.set(None);
+    run("swipe between pages", 120, &mut |i| {
+        ui.dragging.set(i % 40 != 39);
+        ui.drag.set(-((i % 40) as f32) * 12.0);
+    });
+    ui.dragging.set(false);
+    ui.drag.set(0.0);
+    use wright_engine::interview::Question;
+    s.question.set(Some(Question {
+        text: "Which?".into(),
+        options: vec!["A".into(), "B".into(), "C".into()],
+        multiple: true,
+        other: true,
+    }));
+    run("question deck drag", 120, &mut |i| {
+        s.deck_drag.set((i % 30 != 29, 0.0, i as u64 / 30));
+        s.deck_at.set((i % 30) as f32 / 30.0);
+    });
+    s.question.set(None);
+    ui.set_engine(EngineView::Open);
+    ui.editing_plan.set(true);
+    ui.selected.set(Some("Fetcher".into()));
+    run("engine: edit an agent", 120, &mut |i| {
+        if i % 20 == 0 {
+            s.edit(wright_engine::edit::Edit::Tier {
+                agent: "Fetcher".into(),
+                quality: (i / 20) % 2 == 0,
+            });
+        }
+    });
+    std::env::remove_var("WRIGHT_HOME");
+}
+
+/// A short film of the new motion, frame by frame at 30 fps, for eyes:
+/// a question arrives, is answered, the deck is swiped back; the plan is
+/// edited in the Engine view; a page swipe lands with its speed.
+/// `WRIGHT_FILM=<dir> cargo test --release --features ui -- --ignored motion_film`
+#[test]
+#[ignore]
+fn motion_film() {
+    let Some(out) = std::env::var_os("WRIGHT_FILM").map(PathBuf::from) else {
+        return;
+    };
+    std::fs::create_dir_all(&out).unwrap();
+    let _home = home_lock();
+    let home = temp("film-home");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let size = Size::new(1280.0, 800.0);
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let dir = temp("film-proj").canonicalize().unwrap();
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../examples/hn-digest/blueprint.kdl");
+    let bp =
+        wright_core::blueprint::parse::blueprint(&std::fs::read_to_string(src).unwrap()).unwrap();
+    wright_engine::interview::write_confirmed(&dir, bp).unwrap();
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        Some(dir.clone()),
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    ui.go(1);
+    let s = ui.current_session().unwrap();
+    s.chat.set(vec![(
+        true,
+        "Email me the top Hacker News stories every morning, summarised.".into(),
+    )]);
+    let mut renderer = NativeRenderer::new();
+    let mut t = 0u64;
+    let mut n = 0usize;
+    let mut film = |frames: usize, driver: &mut FrameDriver, step: &mut dyn FnMut(usize)| {
+        for i in 0..frames {
+            step(i);
+            ui.pump(driver);
+            t += 33;
+            driver.draw_frame_at(Duration::from_millis(t));
+            let (bytes, _) = renderer
+                .render_to_png(driver.scene(), 1280, 800, ui.pal().ground)
+                .unwrap();
+            std::fs::write(out.join(format!("f{n:04}.png")), bytes).unwrap();
+            n += 1;
+        }
+    };
+    use wright_engine::interview::Question;
+    let q1 = Question {
+        text: "What time should it arrive?".into(),
+        options: vec!["7am".into(), "8am".into(), "9am".into()],
+        multiple: false,
+        other: true,
+    };
+    let q2 = Question {
+        text: "What should each story show?".into(),
+        options: vec![
+            "The title and link".into(),
+            "A two-sentence summary".into(),
+            "Points and comments".into(),
+        ],
+        multiple: true,
+        other: true,
+    };
+    s.scroll.to_end();
+    film(12, &mut driver, &mut |_| {});
+    s.question.set(Some(q1.clone()));
+    film(22, &mut driver, &mut |_| {});
+    // Tap "8am": the card slides into the deck, the next one rises.
+    s.asked.set(vec![super::session::Asked {
+        question: q1.clone(),
+        answer: "8am".into(),
+    }]);
+    s.question.set(Some(q2.clone()));
+    film(26, &mut driver, &mut |i| {
+        if i == 10 {
+            s.picks.set(vec![0]);
+        }
+        if i == 16 {
+            s.picks.set(vec![0, 1]);
+        }
+    });
+    // Drag the deck right to look back, then let go with a flick home.
+    film(30, &mut driver, &mut |i| {
+        if i < 14 {
+            s.deck_drag.set((true, 0.0, 0));
+            s.deck_at.set(i as f32 / 13.0);
+        } else if i == 14 {
+            s.deck_drag.set((false, -3.0, 1));
+            s.deck_at.set(0.0);
+        }
+    });
+    s.question.set(None);
+    s.asked.set(Vec::new());
+    // The Engine view: edit the plan.
+    use wright_engine::edit::Edit;
+    film(70, &mut driver, &mut |i| match i {
+        0 => ui.set_engine(EngineView::Open),
+        14 => ui.editing_plan.set(true),
+        22 => ui.selected.set(Some("Fetcher".into())),
+        34 => {
+            s.edit(Edit::Tool {
+                agent: "Fetcher".into(),
+                tool: "files-read".into(),
+                on: true,
+            });
+        }
+        42 => {
+            s.edit(Edit::Tier {
+                agent: "Fetcher".into(),
+                quality: true,
+            });
+        }
+        52 => {
+            s.edit(Edit::AddAgent {
+                name: "Translator".into(),
+                goal: "Translate the summaries into Hindi".into(),
+            });
+            ui.selected.set(Some("Translator".into()));
+        }
+        _ => {}
+    });
+    film(30, &mut driver, &mut |i| {
+        if i == 6 {
+            s.review_edits();
+        }
+    });
+    s.discard_edits();
+    ui.editing_plan.set(false);
+    ui.set_engine(EngineView::Hidden);
+    // A page swipe that lands with its speed.
+    film(36, &mut driver, &mut |i| {
+        if i < 8 {
+            ui.dragging.set(true);
+            ui.drag.set(i as f32 * 40.0);
+        } else if i == 8 {
+            ui.dragging.set(false);
+            let (seq, _) = ui.swipe_kick.get();
+            ui.swipe_kick.set((seq + 1, 2400.0));
+            ui.drag.set(0.0);
+            ui.go(0);
+        }
+    });
     std::env::remove_var("WRIGHT_HOME");
 }

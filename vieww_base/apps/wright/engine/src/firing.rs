@@ -354,12 +354,18 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
     let home = wright_runtime::config::wright_home();
     for spec in wright_agents::WORKFORCE {
         if wright_agents::prompt_in(spec.kind, Some(&home)).1
-            && graph.tasks.iter().any(|t| matches!(&t.kind, TaskKind::System(k) if *k == spec.kind))
+            && graph
+                .tasks
+                .iter()
+                .any(|t| matches!(&t.kind, TaskKind::System(k) if *k == spec.kind))
         {
             env.spine.note(
                 EventKind::Note,
                 None,
-                format!("the {} follows your edited instructions (Settings → Agents)", spec.name),
+                format!(
+                    "the {} follows your edited instructions (Settings → Agents)",
+                    spec.name
+                ),
             );
         }
     }

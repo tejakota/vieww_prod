@@ -241,8 +241,15 @@ pub fn validate(bp: &Blueprint) -> Result<(), Vec<String>> {
             ));
         }
         for c in &a.commands {
-            if c.is_empty() || !c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') {
-                errs.push(format!("Agent '{}' names the command '{}', which is not a usable command name.", a.name, c));
+            if c.is_empty()
+                || !c
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
+            {
+                errs.push(format!(
+                    "Agent '{}' names the command '{}', which is not a usable command name.",
+                    a.name, c
+                ));
             }
         }
         if let Some(server) = &a.mcp_server {

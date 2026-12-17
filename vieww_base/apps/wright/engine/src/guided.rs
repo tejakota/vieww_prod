@@ -69,7 +69,9 @@ pub fn parse_question(input: &Value) -> Result<Question, String> {
     let mut options: Vec<String> = Vec::new();
     if let Some(Value::Arr(items)) = input.get("options") {
         for o in items {
-            let Some(s) = o.as_str().map(str::trim) else { continue };
+            let Some(s) = o.as_str().map(str::trim) else {
+                continue;
+            };
             if s.is_empty() || options.iter().any(|x| x.eq_ignore_ascii_case(s)) {
                 continue;
             }
@@ -80,7 +82,10 @@ pub fn parse_question(input: &Value) -> Result<Question, String> {
     Ok(Question {
         text: text.chars().take(300).collect(),
         options,
-        multiple: input.get("multiple").and_then(Value::as_bool).unwrap_or(false),
+        multiple: input
+            .get("multiple")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         other: true,
     })
 }
@@ -225,7 +230,11 @@ impl Draft {
         let mut palette_lines = String::new();
         for t in &self.tools {
             if let Some(spec) = palette::find(t) {
-                palette_lines.push_str(&format!(" {}: {}.", spec.name, spec.summary.trim_end_matches('.')));
+                palette_lines.push_str(&format!(
+                    " {}: {}.",
+                    spec.name,
+                    spec.summary.trim_end_matches('.')
+                ));
             }
         }
         vec![
@@ -388,15 +397,29 @@ impl Draft {
         if self.name.is_empty() {
             out.push_str("- project: (not set)\n");
         } else {
-            out.push_str(&format!("- project: {} — {} ({})\n", self.name, self.summary, self.language));
+            out.push_str(&format!(
+                "- project: {} — {} ({})\n",
+                self.name, self.summary, self.language
+            ));
         }
         if self.agents.is_empty() {
             out.push_str("- agents: none yet\n");
         }
         for a in &self.agents {
-            let tools = if a.tools.is_empty() { "no tools".into() } else { a.tools.join(", ") };
-            let after = if a.after.is_empty() { String::new() } else { format!(", after {}", a.after.join(", ")) };
-            out.push_str(&format!("- agent {}: {} [{tools}; {}{after}]\n", a.name, a.goal, a.tier));
+            let tools = if a.tools.is_empty() {
+                "no tools".into()
+            } else {
+                a.tools.join(", ")
+            };
+            let after = if a.after.is_empty() {
+                String::new()
+            } else {
+                format!(", after {}", a.after.join(", "))
+            };
+            out.push_str(&format!(
+                "- agent {}: {} [{tools}; {}{after}]\n",
+                a.name, a.goal, a.tier
+            ));
         }
         if let Some((c, tz)) = &self.schedule {
             out.push_str(&format!("- schedule: {c} ({tz})\n"));
@@ -420,7 +443,11 @@ impl Draft {
     /// An agent's real name from what the model wrote, or the real list.
     fn existing(&self, raw: &str) -> Result<String, String> {
         let want = agent_name(raw).unwrap_or_default();
-        if let Some(a) = self.agents.iter().find(|a| a.name.eq_ignore_ascii_case(&want)) {
+        if let Some(a) = self
+            .agents
+            .iter()
+            .find(|a| a.name.eq_ignore_ascii_case(&want))
+        {
             return Ok(a.name.clone());
         }
         Err(if self.agents.is_empty() {
@@ -428,7 +455,11 @@ impl Draft {
         } else {
             format!(
                 "There is no agent '{raw}'. The agents are: {}.",
-                self.agents.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+                self.agents
+                    .iter()
+                    .map(|a| a.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             )
         })
     }
@@ -448,7 +479,9 @@ impl Draft {
         if let Some(t) = input.str_of("tier") {
             let t = t.trim().to_ascii_lowercase();
             if t != "cheap" && t != "quality" {
-                return Err(format!("There is no tier '{t}'. Use \"cheap\" or \"quality\"."));
+                return Err(format!(
+                    "There is no tier '{t}'. Use \"cheap\" or \"quality\"."
+                ));
             }
             a.tier = t;
         }
@@ -496,7 +529,10 @@ impl Draft {
     pub fn to_kdl(&self, models: &str) -> String {
         let mut k = String::new();
         k.push_str(&format!("meta {{ name {} format 1 }}\n", q(&self.name)));
-        k.push_str(&format!("intent {{ summary {} confirmed \"\" }}\n", q(&self.summary)));
+        k.push_str(&format!(
+            "intent {{ summary {} confirmed \"\" }}\n",
+            q(&self.summary)
+        ));
         k.push_str(&format!("project {{ language {} }}\n", q(&self.language)));
         for a in &self.agents {
             k.push_str(&format!("agent {} {{\n", a.name));
@@ -528,7 +564,9 @@ impl Draft {
             k.push_str(&format!(" scheduling cron={} tz={}", q(c), q(tz)));
         }
         k.push_str(" logging on tests on }\n");
-        k.push_str("guardrails { budget per-firing=500000 daily=3000000 wall-clock 300 max-turns 40 }\n");
+        k.push_str(
+            "guardrails { budget per-firing=500000 daily=3000000 wall-clock 300 max-turns 40 }\n",
+        );
         k.push_str("deliverable kind=\"result\" {\n");
         k.push_str(&format!("  check {}\n", q(&self.check)));
         for p in &self.promises {
@@ -592,13 +630,21 @@ fn text(input: &Value, key: &str) -> Result<String, String> {
 }
 
 fn one_line(s: &str, max: usize) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(max).collect()
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(max)
+        .collect()
 }
 
 /// `"the email sender"` → `EmailSender`: letters and digits, each word
 /// capitalised, articles dropped.
 pub fn agent_name(raw: &str) -> Result<String, String> {
-    let all: Vec<&str> = raw.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let all: Vec<&str> = raw
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
     let filler = |w: &&str| ["the", "a", "an", "agent"].contains(&w.to_ascii_lowercase().as_str());
     // Drop articles only when something else is left ("A" is a fine name).
     let keep: Vec<&str> = if all.iter().any(|w| !filler(w)) {
@@ -618,7 +664,9 @@ pub fn agent_name(raw: &str) -> Result<String, String> {
         .collect();
     let mut name: String = words.concat();
     if name.is_empty() {
-        return Err(format!("'{raw}' is not a usable agent name; use one word, e.g. Fetcher."));
+        return Err(format!(
+            "'{raw}' is not a usable agent name; use one word, e.g. Fetcher."
+        ));
     }
     if name.starts_with(|c: char| c.is_ascii_digit()) {
         name.insert(0, 'A');
@@ -653,7 +701,9 @@ fn edit_distance(a: &str, b: &str) -> usize {
     for (i, ca) in a.chars().enumerate() {
         let mut cur = vec![i + 1; b.len() + 1];
         for (j, cb) in b.iter().enumerate() {
-            cur[j + 1] = (prev[j] + usize::from(ca != *cb)).min(prev[j + 1] + 1).min(cur[j] + 1);
+            cur[j + 1] = (prev[j] + usize::from(ca != *cb))
+                .min(prev[j + 1] + 1)
+                .min(cur[j] + 1);
         }
         prev = cur;
     }
@@ -675,10 +725,25 @@ mod tests {
 
     #[test]
     fn small_models_are_recognised_by_name() {
-        for m in ["qwen3-1.7b", "gpt-5-mini", "gemini-2.5-flash", "claude-haiku-4-5", "qwen2.5:7b", "llama3.1-8b-instruct", "MiniMax-M2", "phi-4"] {
+        for m in [
+            "qwen3-1.7b",
+            "gpt-5-mini",
+            "gemini-2.5-flash",
+            "claude-haiku-4-5",
+            "qwen2.5:7b",
+            "llama3.1-8b-instruct",
+            "MiniMax-M2",
+            "phi-4",
+        ] {
             assert!(needs_guidance(m, Guidance::Auto), "{m}");
         }
-        for m in ["claude-opus-4.6", "gpt-5.2", "deepseek-v4", "qwen3-235b-a22b", "kimi-k2"] {
+        for m in [
+            "claude-opus-4.6",
+            "gpt-5.2",
+            "deepseek-v4",
+            "qwen3-235b-a22b",
+            "kimi-k2",
+        ] {
             assert!(!needs_guidance(m, Guidance::Auto), "{m}");
         }
         assert!(needs_guidance("claude-opus-4.6", Guidance::On));
@@ -689,35 +754,69 @@ mod tests {
     fn a_plan_built_in_steps_is_valid_without_the_model_writing_kdl() {
         let mut d = draft();
         d.apply("set_project", &v(r#"{"name":"HN digest","summary":"Top HN stories, summarised, emailed at 8.","language":"python"}"#)).unwrap();
-        d.apply("add_agent", &v(r#"{"name":"the fetcher","goal":"Fetch the top 30 stories","tools":["HTTP_read"]}"#)).unwrap();
+        d.apply(
+            "add_agent",
+            &v(r#"{"name":"the fetcher","goal":"Fetch the top 30 stories","tools":["HTTP_read"]}"#),
+        )
+        .unwrap();
         d.apply("add_agent", &v(r#"{"name":"Summarizer","goal":"Two sentences per story","tier":"quality","after":["fetcher"]}"#)).unwrap();
         d.apply("add_agent", &v(r#"{"name":"Mailer","goal":"Email the digest","tools":["http-post"],"after":["Summarizer"]}"#)).unwrap();
-        d.apply("set_schedule", &v(r#"{"cron":"0 8 * * *","timezone":"Asia/Kolkata"}"#)).unwrap();
+        d.apply(
+            "set_schedule",
+            &v(r#"{"cron":"0 8 * * *","timezone":"Asia/Kolkata"}"#),
+        )
+        .unwrap();
         let s = d.apply("set_done", &v(r#"{"check":"The email arrives with every story","promises":["Every story has a summary"]}"#)).unwrap();
         assert!(s.contains("Ready"), "{s}");
         let kdl = d.to_kdl("qwen3-1.7b");
         let bp = crate::interview::check_proposal(&kdl).unwrap_or_else(|e| panic!("{e}\n{kdl}"));
         let mailer = bp.agent("Mailer").unwrap();
-        assert_eq!(mailer.approval, wright_core::blueprint::ApprovalPolicy::BeforeSend);
-        assert!(bp.agent("Fetcher").unwrap().permissions.allows(Capability::Network));
-        assert_eq!(bp.agent("Summarizer").unwrap().inputs, vec!["fetcher.json".to_string()]);
+        assert_eq!(
+            mailer.approval,
+            wright_core::blueprint::ApprovalPolicy::BeforeSend
+        );
+        assert!(bp
+            .agent("Fetcher")
+            .unwrap()
+            .permissions
+            .allows(Capability::Network));
+        assert_eq!(
+            bp.agent("Summarizer").unwrap().inputs,
+            vec!["fetcher.json".to_string()]
+        );
     }
 
     #[test]
     fn invented_things_are_refused_with_the_real_ones() {
         let mut d = draft();
         let e = d
-            .apply("add_agent", &v(r#"{"name":"Searcher","goal":"g","tools":["web-search"]}"#))
+            .apply(
+                "add_agent",
+                &v(r#"{"name":"Searcher","goal":"g","tools":["web-search"]}"#),
+            )
             .unwrap_err();
-        assert!(e.contains("no tool 'web-search'") && e.contains("http-read"), "{e}");
-        d.apply("add_agent", &v(r#"{"name":"A","goal":"g"}"#)).unwrap();
-        let e = d.apply("add_agent", &v(r#"{"name":"B","goal":"g","after":["Ghost"]}"#)).unwrap_err();
+        assert!(
+            e.contains("no tool 'web-search'") && e.contains("http-read"),
+            "{e}"
+        );
+        d.apply("add_agent", &v(r#"{"name":"A","goal":"g"}"#))
+            .unwrap();
+        let e = d
+            .apply(
+                "add_agent",
+                &v(r#"{"name":"B","goal":"g","after":["Ghost"]}"#),
+            )
+            .unwrap_err();
         assert!(e.contains("no agent 'Ghost'") && e.contains("A"), "{e}");
-        let e = d.apply("set_schedule", &v(r#"{"cron":"every morning"}"#)).unwrap_err();
+        let e = d
+            .apply("set_schedule", &v(r#"{"cron":"every morning"}"#))
+            .unwrap_err();
         assert!(e.contains("0 8 * * *"), "{e}");
         let e = d.apply("teleport", &v("{}")).unwrap_err();
         assert!(e.contains("add_agent"), "{e}");
-        let e = d.apply("add_agent", &v(r#"{"name":"Reviewer","goal":"g"}"#)).unwrap_err();
+        let e = d
+            .apply("add_agent", &v(r#"{"name":"Reviewer","goal":"g"}"#))
+            .unwrap_err();
         assert!(e.contains("Wright's own"), "{e}");
     }
 
@@ -725,7 +824,12 @@ mod tests {
     fn a_tool_turned_off_on_this_machine_is_not_offered() {
         let mut d = Draft::new(Draft::offered_tools(&["http-post".to_string()]));
         assert!(!d.tools.contains(&"http-post"));
-        let e = d.apply("add_agent", &v(r#"{"name":"M","goal":"g","tools":["http-post"]}"#)).unwrap_err();
+        let e = d
+            .apply(
+                "add_agent",
+                &v(r#"{"name":"M","goal":"g","tools":["http-post"]}"#),
+            )
+            .unwrap_err();
         assert!(e.contains("turned off"), "{e}");
         assert!(!d.step_tools()[1].schema.contains("http-post"));
     }
@@ -735,7 +839,10 @@ mod tests {
         let q = parse_question(&v(r#"{"question":" When? ","options":["Daily","daily"," ","Weekly","a","b","c","d","e"]}"#)).unwrap();
         assert_eq!(q.text, "When?");
         assert_eq!(q.options.len(), MAX_OPTIONS);
-        assert_eq!(&q.options[..2], &["Daily".to_string(), "Weekly".to_string()]);
+        assert_eq!(
+            &q.options[..2],
+            &["Daily".to_string(), "Weekly".to_string()]
+        );
         assert!(parse_question(&v(r#"{"options":[]}"#)).is_err());
     }
 

@@ -36,22 +36,36 @@ pub fn header(ui: &Ui, p: &Pal, s: &Session) -> Vec<WidgetNode> {
     let mut out = Vec::new();
     if editing {
         let add = (ui.clone(), s.clone());
-        out.push(tool_button(p, Glyph::Plus, "Agent", None, false, move || {
-            let (ui, s) = (&add.0, &add.1);
-            if s.edit(Edit::AddAgent {
-                name: "New agent".into(),
-                goal: String::new(),
-            }) {
-                // Open the newcomer: the last project card of the draft.
-                if let Some(d) = s.draft.get() {
-                    if let Some(a) = d.agents.last() {
-                        ui.selected.set(Some(a.name.clone()));
+        out.push(tool_button(
+            p,
+            Glyph::Plus,
+            "Agent",
+            None,
+            false,
+            move || {
+                let (ui, s) = (&add.0, &add.1);
+                if s.edit(Edit::AddAgent {
+                    name: "New agent".into(),
+                    goal: String::new(),
+                }) {
+                    // Open the newcomer: the last project card of the draft.
+                    if let Some(d) = s.draft.get() {
+                        if let Some(a) = d.agents.last() {
+                            ui.selected.set(Some(a.name.clone()));
+                        }
                     }
                 }
-            }
-        }));
+            },
+        ));
         let lib = ui.library_open.clone();
-        out.push(tool_button(p, Glyph::Folder, "From library", None, lib.get(), move || lib.set(!lib.get())));
+        out.push(tool_button(
+            p,
+            Glyph::Folder,
+            "From library",
+            None,
+            lib.get(),
+            move || lib.set(!lib.get()),
+        ));
     }
     let (u, s2) = (ui.clone(), s.clone());
     out.push(tool_button(
@@ -99,7 +113,11 @@ pub fn library_menu(ui: &Ui, p: &Pal, s: &Session) -> WidgetNode {
         let (add, ui2, del, ui4) = (s.clone(), ui.clone(), a.name.clone(), ui.clone());
         let name = a.name.clone();
         let goal = a.goal.clone();
-        let tools = if a.tools.is_empty() { "no tools".to_string() } else { a.tools.join(", ") };
+        let tools = if a.tools.is_empty() {
+            "no tools".to_string()
+        } else {
+            a.tools.join(", ")
+        };
         let def = Rc::new(a);
         rows.push(arrive(
             format!("lib-{name}-{i}"),
@@ -108,7 +126,10 @@ pub fn library_menu(ui: &Ui, p: &Pal, s: &Session) -> WidgetNode {
                 vec![
                     grow(stretch(
                         2.0,
-                        vec![b(name.clone(), size::BODY, p.ink), line(format!("{goal} · {tools}"), size::SMALL, p.muted)],
+                        vec![
+                            b(name.clone(), size::BODY, p.ink),
+                            line(format!("{goal} · {tools}"), size::SMALL, p.muted),
+                        ],
                     )),
                     button(p, "Add", Look::Primary, true, move || {
                         if add.edit(Edit::FromLibrary(Box::new((*def).clone()))) {
@@ -121,7 +142,10 @@ pub fn library_menu(ui: &Ui, p: &Pal, s: &Session) -> WidgetNode {
                         }
                     }),
                     icon_button(p, Glyph::Close, "Remove from library", false, move || {
-                        let _ = wright_engine::edit::remove_from_library(&wright_runtime::config::wright_home(), &del);
+                        let _ = wright_engine::edit::remove_from_library(
+                            &wright_runtime::config::wright_home(),
+                            &del,
+                        );
                         // Re-read on the next build.
                         let l = ui4.library_open.clone();
                         l.set(false);
@@ -132,7 +156,11 @@ pub fn library_menu(ui: &Ui, p: &Pal, s: &Session) -> WidgetNode {
         ));
     }
     if !bad.is_empty() {
-        rows.push(t(format!("Could not read: {}", bad.join(", ")), size::SMALL, p.wait));
+        rows.push(t(
+            format!("Could not read: {}", bad.join(", ")),
+            size::SMALL,
+            p.wait,
+        ));
     }
     Container::new()
         .color(p.surface)
@@ -145,7 +173,7 @@ pub fn library_menu(ui: &Ui, p: &Pal, s: &Session) -> WidgetNode {
 
 /// The editor for one project agent (in the side panel's place).
 pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
-    let Some(bp) = s.draft.get().or_else(|| wright_engine::load_blueprint(&s.project).ok()) else {
+    let Some(bp) = s.editable() else {
         return SizedBox::shrink().into();
     };
     let Some(a) = bp.agent(name).cloned() else {
@@ -168,10 +196,23 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
     // The fields hold this agent's words once you type in one; until then
     // they show the card as it is.
     let mine = ui.fields_for.get().as_deref() == Some(name);
-    let name_val = if mine { ui.name_field.get() } else { TextEditingValue::new(a.name.clone()) };
-    let goal_val = if mine { ui.goal_field.get() } else { TextEditingValue::new(a.goal.clone()) };
+    let name_val = if mine {
+        ui.name_field.get()
+    } else {
+        TextEditingValue::new(a.name.clone())
+    };
+    let goal_val = if mine {
+        ui.goal_field.get()
+    } else {
+        TextEditingValue::new(a.goal.clone())
+    };
     let claim: Rc<dyn Fn()> = {
-        let (ui, n, nv, gv) = (ui.clone(), name.to_string(), name_val.clone(), goal_val.clone());
+        let (ui, n, nv, gv) = (
+            ui.clone(),
+            name.to_string(),
+            name_val.clone(),
+            goal_val.clone(),
+        );
         Rc::new(move || {
             if ui.fields_for.get().as_deref() != Some(n.as_str()) {
                 ui.name_field.set(nv.clone());
@@ -202,10 +243,14 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
             if to.is_empty() || to == from {
                 return;
             }
-            if s.edit(Edit::Rename { from: from.clone(), to }) {
+            if s.edit(Edit::Rename {
+                from: from.clone(),
+                to,
+            }) {
                 // Follow the card under its new name.
                 let new = s.draft.get().and_then(|d| {
-                    let old: Vec<String> = wright_engine::load_blueprint(&s.project)
+                    let old: Vec<String> = s
+                        .confirmed()
                         .map(|b| b.agents.iter().map(|x| x.name.clone()).collect())
                         .unwrap_or_default();
                     d.agents
@@ -221,13 +266,36 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
         })
     };
     let name_changed = name_val.text.trim() != a.name;
-    rows.push(text_box(ui, p, "Name", name_val, &ui.name_field, claim.clone(), "Agent name", true, Some(rename.clone())));
+    rows.push(text_box(
+        ui,
+        p,
+        "Name",
+        name_val,
+        &ui.name_field,
+        claim.clone(),
+        "Agent name",
+        true,
+        Some(rename.clone()),
+    ));
     if name_changed {
         let r = rename.clone();
-        rows.push(arrive("rename", button(p, "Rename", Look::Secondary, true, move || r())));
+        rows.push(arrive(
+            "rename",
+            button(p, "Rename", Look::Secondary, true, move || r()),
+        ));
     }
     let goal_changed = goal_val.text.trim() != a.goal;
-    rows.push(text_box(ui, p, "Its one job", goal_val, &ui.goal_field, claim, "One sentence: what this agent does", false, None));
+    rows.push(text_box(
+        ui,
+        p,
+        "Its one job",
+        goal_val,
+        &ui.goal_field,
+        claim,
+        "One sentence: what this agent does",
+        false,
+        None,
+    ));
     if goal_changed {
         let (s2, ui2, n) = (s.clone(), ui.clone(), a.name.clone());
         rows.push(arrive(
@@ -246,11 +314,20 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
     let tier = |label: &'static str, on: bool, q: bool| {
         let (s, n) = (s.clone(), a.name.clone());
         toggle_chip(p, label, on, move || {
-            s.edit(Edit::Tier { agent: n.clone(), quality: q });
+            s.edit(Edit::Tier {
+                agent: n.clone(),
+                quality: q,
+            });
         })
     };
     rows.push(caption(p, "Model"));
-    rows.push(row(space::S, vec![tier("Cheap · fast", !quality, false), tier("Quality · careful", quality, true)]));
+    rows.push(row(
+        space::S,
+        vec![
+            tier("Cheap · fast", !quality, false),
+            tier("Quality · careful", quality, true),
+        ],
+    ));
 
     // Tools: every one this machine offers, lit when given.
     rows.push(caption(p, "Tools · tap to give or take"));
@@ -261,13 +338,16 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
         let (s2, n) = (s.clone(), a.name.clone());
         let spec = wright_core::palette::find(tool);
         let world = spec.is_some_and(|t| t.effect == wright_core::palette::Effect::World);
-        chips.push((chip_w(tool), tool_chip(p, tool, on, world, move || {
-            s2.edit(Edit::Tool {
-                agent: n.clone(),
-                tool: tool.to_string(),
-                on: !on,
-            });
-        })));
+        chips.push((
+            chip_w(tool),
+            tool_chip(p, tool, on, world, move || {
+                s2.edit(Edit::Tool {
+                    agent: n.clone(),
+                    tool: tool.to_string(),
+                    on: !on,
+                });
+            }),
+        ));
     }
     rows.push(flow(PANEL_ROOM, chips));
     let perms = a.permissions.names();
@@ -284,38 +364,53 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
     // The person's own commands.
     rows.push(caption(p, "Your commands"));
     if cfg.commands.is_empty() {
-        rows.push(t("None yet — add your own in Settings → Agents & tools.", size::SMALL, p.muted));
+        rows.push(t(
+            "None yet — add your own in Settings → Agents & tools.",
+            size::SMALL,
+            p.muted,
+        ));
     } else {
         let mut chips = Vec::new();
         for c in &cfg.commands {
             let on = a.commands.contains(&c.name);
             let (s2, n, cmd) = (s.clone(), a.name.clone(), c.name.clone());
-            chips.push((chip_w(&c.name), tool_chip(p, &c.name, on, false, move || {
-                s2.edit(Edit::Command {
-                    agent: n.clone(),
-                    command: cmd.clone(),
-                    on: !on,
-                });
-            })));
+            chips.push((
+                chip_w(&c.name),
+                tool_chip(p, &c.name, on, false, move || {
+                    s2.edit(Edit::Command {
+                        agent: n.clone(),
+                        command: cmd.clone(),
+                        on: !on,
+                    });
+                }),
+            ));
         }
         rows.push(flow(PANEL_ROOM, chips));
     }
 
     // Who it feeds.
-    let others: Vec<String> = bp.agents.iter().filter(|x| x.name != a.name).map(|x| x.name.clone()).collect();
+    let others: Vec<String> = bp
+        .agents
+        .iter()
+        .filter(|x| x.name != a.name)
+        .map(|x| x.name.clone())
+        .collect();
     if !others.is_empty() {
         rows.push(caption(p, "Hands its result to"));
         let mut chips = Vec::new();
         for o in others {
             let on = bp.edges.iter().any(|e| e.from == a.name && e.to == o);
             let (s2, from, to) = (s.clone(), a.name.clone(), o.clone());
-            chips.push((chip_w(&o), toggle_chip(p, &o, on, move || {
-                s2.edit(Edit::Feed {
-                    from: from.clone(),
-                    to: to.clone(),
-                    on: !on,
-                });
-            })));
+            chips.push((
+                chip_w(&o),
+                toggle_chip(p, &o, on, move || {
+                    s2.edit(Edit::Feed {
+                        from: from.clone(),
+                        to: to.clone(),
+                        on: !on,
+                    });
+                }),
+            ));
         }
         rows.push(flow(PANEL_ROOM, chips));
     }
@@ -328,7 +423,10 @@ pub fn editor(ui: &Ui, p: &Pal, s: &Session, name: &str) -> WidgetNode {
         space::S,
         vec![
             button(p, "Save to library", Look::Secondary, true, move || {
-                let msg = match wright_engine::edit::save_to_library(&wright_runtime::config::wright_home(), &save) {
+                let msg = match wright_engine::edit::save_to_library(
+                    &wright_runtime::config::wright_home(),
+                    &save,
+                ) {
                     Ok(_) => Ok(format!("{} is in your library.", save.name)),
                     Err(e) => Err(format!("Not saved: {e}")),
                 };
@@ -361,31 +459,59 @@ pub fn edit_bar(ui: &Ui, s: &Session) -> WidgetNode {
         let mut words: Vec<WidgetNode> = Vec::new();
         if draft {
             items.push(pill(
-                format!("{} change{}", changes.len(), if changes.len() == 1 { "" } else { "s" }),
+                format!(
+                    "{} change{}",
+                    changes.len(),
+                    if changes.len() == 1 { "" } else { "s" }
+                ),
                 p.on_accent,
                 p.accent,
             ));
-            words.push(line(changes.last().cloned().unwrap_or_default(), size::UI, p.ink));
+            words.push(line(
+                changes.last().cloned().unwrap_or_default(),
+                size::UI,
+                p.ink,
+            ));
         }
         match &note {
-            Some(Err(why)) => words.push(arrive(format!("err-{}", why.len()), para(why.clone(), size::SMALL, p.wait))),
+            Some(Err(why)) => words.push(arrive(
+                format!("err-{}", why.len()),
+                para(why.clone(), size::SMALL, p.wait),
+            )),
             Some(Ok(ok)) if !draft => words.push(line(ok.clone(), size::UI, p.good)),
             _ => {}
         }
         items.push(grow(stretch(2.0, words)));
         if draft {
             let (rv, dc) = (s.clone(), s.clone());
-            items.push(button(&p, "Discard", Look::Quiet, true, move || dc.discard_edits()));
-            items.push(button(&p, "Review & save", Look::Primary, true, move || rv.review_edits()));
+            items.push(button(&p, "Discard", Look::Quiet, true, move || {
+                dc.discard_edits()
+            }));
+            items.push(button(
+                &p,
+                "Review & save",
+                Look::Primary,
+                true,
+                move || rv.review_edits(),
+            ));
         } else {
             let n = s.edit_note.clone();
-            items.push(icon_button(&p, Glyph::Close, "Dismiss", false, move || n.set(None)));
+            items.push(icon_button(&p, Glyph::Close, "Dismiss", false, move || {
+                n.set(None)
+            }));
         }
         Container::new()
             .color(p.surface)
             .radius(corner::PANEL)
-            .border(Border::new(if draft { p.accent } else { p.line_strong }, 1.0))
-            .shadow(Shadow::new(Color::rgba(0, 0, 0, 80), Offset::new(0.0, 8.0), 24.0))
+            .border(Border::new(
+                if draft { p.accent } else { p.line_strong },
+                1.0,
+            ))
+            .shadow(Shadow::new(
+                Color::rgba(0, 0, 0, 80),
+                Offset::new(0.0, 8.0),
+                24.0,
+            ))
             .padding(EdgeInsets::symmetric(space::L, 10.0))
             .child(row(space::M, items))
             .into()
@@ -451,7 +577,10 @@ fn flow(room: f32, items: Vec<(f32, WidgetNode)>) -> WidgetNode {
 }
 
 fn caption(p: &Pal, text: &str) -> WidgetNode {
-    pad(EdgeInsets::only(0.0, 6.0, 0.0, 0.0), t(text.to_string(), size::SMALL, p.muted))
+    pad(
+        EdgeInsets::only(0.0, 6.0, 0.0, 0.0),
+        t(text.to_string(), size::SMALL, p.muted),
+    )
 }
 
 fn card_box(p: &Pal, child: WidgetNode) -> WidgetNode {
@@ -505,7 +634,11 @@ fn text_box(
                 .color(p.surface2)
                 .radius(corner::FIELD)
                 .border(Border::new(
-                    if ui.is_typing_in(placeholder) { p.accent } else { p.line_strong },
+                    if ui.is_typing_in(placeholder) {
+                        p.accent
+                    } else {
+                        p.line_strong
+                    },
                     1.0,
                 ))
                 .padding(EdgeInsets::symmetric(space::M, 8.0))
@@ -520,7 +653,13 @@ pub fn toggle_chip(p: &Pal, label: &str, on: bool, on_tap: impl Fn() + 'static) 
     chip(p, label, on, false, on_tap)
 }
 
-fn tool_chip(p: &Pal, label: &str, on: bool, world: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+fn tool_chip(
+    p: &Pal,
+    label: &str,
+    on: bool,
+    world: bool,
+    on_tap: impl Fn() + 'static,
+) -> WidgetNode {
     chip(p, label, on, world, on_tap)
 }
 
@@ -533,23 +672,30 @@ fn chip(p: &Pal, label: &str, on: bool, world: bool, on_tap: impl Fn() + 'static
             .build(move |k| {
                 let k = k.clamp(0.0, 1.0);
                 let lit = if world { p.wait } else { p.accent };
-                let bg = p.surface2.lerp(lit, k).lerp(p.line_strong, 0.25 * sense.hover * (1.0 - k));
+                let bg = p
+                    .surface2
+                    .lerp(lit, k)
+                    .lerp(p.line_strong, 0.25 * sense.hover * (1.0 - k));
                 let fg = p.ink.lerp(p.on_accent, k);
                 let mut kids = vec![];
                 if k > 0.05 {
                     kids.push(fade(k, Glyph::Done.draw(12.0, fg)));
                 }
                 kids.push(t(label.clone(), size::SMALL, fg));
-                Transformed::new(Transform::scale_around(Offset::new(30.0, 12.0), 1.0 - 0.04 * sense.press, 1.0 - 0.04 * sense.press))
-                    .child(
-                        Container::new()
-                            .color(bg)
-                            .radius(corner::CHIP)
-                            .border(Border::new(p.line.lerp(lit, k), 1.0))
-                            .padding(EdgeInsets::symmetric(9.0, 4.0))
-                            .child(row(4.0, kids)),
-                    )
-                    .into()
+                Transformed::new(Transform::scale_around(
+                    Offset::new(30.0, 12.0),
+                    1.0 - 0.04 * sense.press,
+                    1.0 - 0.04 * sense.press,
+                ))
+                .child(
+                    Container::new()
+                        .color(bg)
+                        .radius(corner::CHIP)
+                        .border(Border::new(p.line.lerp(lit, k), 1.0))
+                        .padding(EdgeInsets::symmetric(9.0, 4.0))
+                        .child(row(4.0, kids)),
+                )
+                .into()
             })
             .into()
     })

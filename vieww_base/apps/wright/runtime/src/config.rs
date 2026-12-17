@@ -231,7 +231,9 @@ pub struct CommandEntry {
 pub fn valid_command_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 40
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 /// One hash-pinned MCP server (ADR-029).
@@ -953,7 +955,10 @@ impl Config {
             out.push('\n');
         }
         if !self.tools_off.is_empty() {
-            out.push_str(&format!("tools disabled={}\n", q(&self.tools_off.join(","))));
+            out.push_str(&format!(
+                "tools disabled={}\n",
+                q(&self.tools_off.join(","))
+            ));
         }
         for c in &self.commands {
             out.push_str(&format!(
@@ -1253,7 +1258,10 @@ price model=\"llama*\" in=0 out=0\ninterview model=\"qwen3\"\nvoice model=\"whis
         let c = a.command_for("lint").unwrap();
         assert_eq!((c.run.as_str(), c.timeout_secs), ("ruff check .", 90));
         let b = Config::parse_file_only(&a.to_kdl(), "t").unwrap();
-        assert_eq!((b.tools_off, b.commands, b.interview_guided), (a.tools_off, a.commands, a.interview_guided));
+        assert_eq!(
+            (b.tools_off, b.commands, b.interview_guided),
+            (a.tools_off, a.commands, a.interview_guided)
+        );
         for bad in [
             "tools disabled=\"teleport\"",
             "command \"bad name\" run=\"x\"",

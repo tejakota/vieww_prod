@@ -97,6 +97,8 @@ struct Swipe {
     /// Ignore sideways scrolling until then (a trackpad keeps sending
     /// momentum after the fingers lift; one swipe must move one page).
     lock_until: Option<Instant>,
+    /// The fingers' speed, px/s, smoothed: the page carries it on release.
+    vel: f32,
 }
 
 /// The full opening, played on the first launch only.
@@ -154,6 +156,9 @@ pub struct Ui {
     /// Sideways finger offset while swiping, in pixels.
     pub drag: Signal<f32>,
     pub dragging: Signal<bool>,
+    /// The speed a swipe was let go at, px/s, and a count of releases: the
+    /// page row's spring takes the speed once per release.
+    pub swipe_kick: Signal<(u64, f32)>,
     pub overview: Signal<bool>,
     pub engine: Signal<EngineView>,
     /// The session card is picked up (held still, then dragged): it lifts
@@ -254,6 +259,7 @@ impl Ui {
             dragging: rt.signal(false),
             lifted: rt.signal(false),
             flip_drag: rt.signal(0.0),
+            swipe_kick: rt.signal((0, 0.0)),
             overview: rt.signal(false),
             engine: rt.signal(EngineView::Hidden),
             selected: rt.signal(None),
@@ -650,6 +656,10 @@ impl Ui {
         if !self.dragging.get() {
             self.dragging.set(true);
         }
+        if let Some(prev) = sw.last {
+            let dt = now.duration_since(prev).as_secs_f32().max(1.0 / 240.0);
+            sw.vel = 0.6 * sw.vel + 0.4 * (dx / dt).clamp(-8000.0, 8000.0);
+        }
         sw.last = Some(now);
         self.inner.swipe.set(sw);
         if d.abs() > 0.3 * w {
@@ -705,6 +715,10 @@ impl Ui {
             page
         };
         let mut sw = self.inner.swipe.get();
+        // The page keeps the swipe's speed as it settles.
+        let (seq, _) = self.swipe_kick.get();
+        self.swipe_kick.set((seq + 1, sw.vel));
+        sw.vel = 0.0;
         sw.last = None;
         if target != page {
             sw.lock_until = Some(Instant::now() + Duration::from_millis(380));

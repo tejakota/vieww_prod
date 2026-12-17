@@ -27,7 +27,9 @@ affected work runs again.
 | TLS: OS OpenSSL via dlopen, Linux; HTTP CONNECT proxies | ✅ | macOS/Windows: through the system curl (ADR-023); native FFI is W-6b |
 | Built-in models: Qwen3-1.7B (text, tools), Whisper base (voice), run in-process | ✅ | checked against llama.cpp / whisper.cpp; `docs/MODELS.md` |
 | Schedules: cron + IANA time zones (TZif), background daemon | ✅ | systemd / launchd unit installer |
-| Interview → Confirm Gate → blueprint | ✅ | the summary is code-generated |
+| Interview → Confirm Gate → blueprint | ✅ | the summary is code-generated; questions with choices are cards to tap |
+| Small models: guided steps, schema-held tool calls | ✅ | ADR-047; `engine/src/guided.rs`, `infer/src/guide.rs` |
+| Edit plans by hand; your own tools; editable system agents; agent library | ✅ | ADR-048; `engine/src/edit.rs`, the Engine view's Edit plan |
 | Universal project convention (python, node, react, rust, shell) | ✅ | every skeleton's own tests pass with no installs |
 | vieww window: sessions, swipe, overview, live engine, settings, voice, files | ✅ | driven end to end headlessly; see "The window" |
 | Installers: Windows, macOS, Linux — signed, plus a signed update channel | ✅ | wright's `installers` / `installers-release` jobs (`apps/wright/ci.toml`; 3 · Build, 4 · Release) (ADR-020): Authenticode (SHA-256 + RFC3161 timestamp) on Windows, Developer ID + `notarytool` staple on macOS; a publish without its signing secrets fails rather than shipping unsigned (WR-04). `wright update check` reads one static Ed25519-signed manifest, and only when a channel is configured |
@@ -238,6 +240,9 @@ any Linux machine with docker).
 | Settings | ⚙, or Ctrl/Cmd+, — models & keys, defaults, appearance, workspace, project |
 | Export | **Export** on the result: the source as a .zip, or the package (wheel, crate, web build) once a run has passed its checks |
 | Prove it | **See the receipt** on the result: `wright verify`'s seven checks in their own words, the verdict, the report to copy — the same store the CLI reads |
+| Answer a question | tap a choice on the card above the composer (or tick several and send), or type your own; swipe the deck to look back at earlier answers |
+| Change the plan yourself | **Engine → Edit plan**: tap a card to rename it, rewrite its goal, switch tiers, give or take tools, rewire it; **+ Agent**, **From library**; **Review & save** opens the Confirm Gate with the changes first |
+| Your own tools, Wright's own agents | **Settings → Agents & tools**: switch built-in tools off, add a command as a tool, edit how the Testwright (or any built-in agent) works, manage your agent library, choose whether small models are guided |
 
 ## The commands
 

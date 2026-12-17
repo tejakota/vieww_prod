@@ -63,9 +63,18 @@ impl Llm {
             .iter()
             .flat_map(|(text, control)| self.model.tokenizer.encode(text, *control))
             .collect();
-        let grammar = ToolGrammar::new(req.tools.iter().map(|t| (t.name.as_str(), t.schema.as_str())));
-        let (out, n_out, stop) =
-            self.generate_guided(&ids, req.max_tokens as usize, sampler, grammar.as_ref(), on_delta)?;
+        let grammar = ToolGrammar::new(
+            req.tools
+                .iter()
+                .map(|t| (t.name.as_str(), t.schema.as_str())),
+        );
+        let (out, n_out, stop) = self.generate_guided(
+            &ids,
+            req.max_tokens as usize,
+            sampler,
+            grammar.as_ref(),
+            on_delta,
+        )?;
         let blocks = chat::parse(&out);
         let stop = if blocks.iter().any(|b| matches!(b, Block::ToolUse { .. })) {
             StopReason::ToolUse

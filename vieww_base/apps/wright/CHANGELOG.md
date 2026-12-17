@@ -1,5 +1,72 @@
 # Changelog
 
+## Unreleased — small models that do not invent, plans you shape by hand, motion that follows your finger
+
+- **Small models build plans in checked steps.** With the built-in
+  Qwen3-1.7B, a "mini"/"flash"/"haiku" model, an open model up to ~14B
+  or a MiniMax model, the Interviewer no longer writes the blueprint.
+  It gets typed step tools: `set_project`, `add_agent`, `change_agent`,
+  `remove_agent`, `set_schedule`, `set_done` and `finish_plan`. Each
+  step is checked the moment it is made and answers with the plan so
+  far. A tool or agent that does not exist is refused, naming the real
+  ones and the closest match. Names are normalised. Permissions follow
+  the tools, the files between agents are named by Wright, and a
+  sending agent asks before it sends without being told to. Wright
+  writes the KDL. `interview guided="auto|on|off"` (Settings → Agents &
+  tools) overrides the guess (`engine/src/guided.rs`).
+- **The built-in model cannot write a tool call that does not fit.**
+  Inside a `<tool_call>`, sampling is held to the request's tool
+  schemas token by token: tool names, field names, `enum` choices,
+  types and required fields. A half-written `"web_` dies at the `w`
+  (`infer/src/guide.rs`).
+- **Questions are cards.** Every Interviewer has `ask_person`: one
+  question with up to six choices. The window shows it as a card above
+  the composer. Tap a choice to answer (or tick several and send), or
+  type your own. Answered cards slide left into a deck, and you can
+  swipe back through them like the session pages. The terminal shows
+  a numbered list and takes "2" or "1, 3".
+- **Edit the plan by hand** (Engine → Edit plan):
+  - Add, remove and rename agents, rewrite a goal, switch an agent
+    between cheap and quality.
+  - Give or take tools (permissions follow), give your own commands,
+    rewire who feeds whom.
+  - Drop in an agent from your library.
+  - Every edit is validated and compiled first; a refused one says why
+    ("That would make a loop …"). Nothing is saved until the Confirm
+    Gate, which now opens with the changes and what the next run
+    redoes (`engine/src/edit.rs`).
+- **Your own tools.** `command "lint" run="ruff check ."` in Settings →
+  Agents & tools becomes a tool an agent can be given
+  (`commands "lint"` on its card). It runs exactly as written, in the
+  sandbox. Built-in tools can be switched off per machine
+  (`tools disabled="browser"`); no plan on that machine can then use
+  them.
+- **Wright's own agents are editable.** Settings → Agents & tools opens
+  each one's instructions. An edit is used on this machine, every run
+  notes it, it changes the cache key, and Reset brings the original
+  back. Edits that drop the words Wright reads back (`ACCEPT`,
+  `APPROVE`, `propose_blueprint`, …) are refused.
+- **The agent library**: save an agent card from one plan and add it
+  to another.
+- **Motion.** New springs that keep their velocity
+  (`kit::Spring`):
+  - The page row carries your swipe's speed.
+  - The question deck follows your finger and lands on the nearest
+    card.
+  - The agent panel slides in, and the edit bar rises.
+  - Chips and switches spring between on and off.
+  - New messages rise into place.
+  - An approval card let go short of a decision springs home.
+- **Measured smoothness.** `frame_budget` (an ignored test) drives the
+  busiest moments. On a 2-core CI box, p95 is under 4 ms of
+  main-thread frame work for scrolling a 400-message thread, a
+  streaming reply, swiping pages, dragging the deck and editing in the
+  Engine view. The editors read the blueprint from disk once per change
+  instead of once per frame.
+- **Fixed: MCP cards never received their server at run time.** The
+  agent's tool context was not given the card's server or allow list,
+  so every `mcp-call` failed with "no MCP server on its card".
+
 ## Unreleased — gestures: the session is a postcard
 
 - **Turn the session over.** Press and hold still, then drag sideways:
@@ -81,7 +148,6 @@ Qwen3.5-9B through a tunnel, and GLM-5.3-Flash on Z.ai), then fixed.
   `--yes`) and never approves sends for you; `handoff` and `receipt vc`
   use the last finished run; `export` notes unchecked work in a .zip; a
   moved or renamed project keeps its history (a copy starts its own).
-
 ## 1.0.2 — 2026-10-23 — the reply, rendered and interruptible
 
 The conversation was the last place the app talked down: replies

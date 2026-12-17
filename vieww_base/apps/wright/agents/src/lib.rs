@@ -493,8 +493,16 @@ mod tests {
         let home = std::env::temp_dir().join(format!("wright-agents-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
         let k = SystemKind::Testwright;
-        assert_eq!(prompt_in(k, Some(&home)), (spec(k).prompt.to_string(), false));
-        let err = save_edit(&home, k, "You test things. Write tests carefully and report clearly what failed.").unwrap_err();
+        assert_eq!(
+            prompt_in(k, Some(&home)),
+            (spec(k).prompt.to_string(), false)
+        );
+        let err = save_edit(
+            &home,
+            k,
+            "You test things. Write tests carefully and report clearly what failed.",
+        )
+        .unwrap_err();
         assert!(err.contains("ACCEPT"), "{err}");
         let edit = format!("{}\nAlways test the empty input too.", spec(k).prompt);
         save_edit(&home, k, &edit).unwrap();

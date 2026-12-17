@@ -1025,6 +1025,10 @@ impl Spring {
         self.builder = Rc::new(f);
         self
     }
+    /// As a node (where `.into()` cannot infer its target).
+    pub fn into_node(self) -> WidgetNode {
+        self.into()
+    }
 }
 
 impl std::fmt::Debug for Spring {
@@ -1130,7 +1134,11 @@ impl Widget for Spring {
         self.key.as_ref()
     }
     fn create_state(&self) -> Option<Box<dyn vieww::widget::ElementState>> {
-        let start = if self.held { self.target } else { self.from.unwrap_or(self.target) };
+        let start = if self.held {
+            self.target
+        } else {
+            self.from.unwrap_or(self.target)
+        };
         let (kick_seen, v) = match self.kick {
             Some((seq, vel)) => (Some(seq), vel),
             None => (None, 0.0),
@@ -1433,5 +1441,64 @@ impl RenderObject for RenderKeys {
     }
     fn debug_name(&self) -> &'static str {
         "Keys"
+    }
+}
+
+#[cfg(test)]
+mod spring_tests {
+    use super::*;
+    use vieww::widget::ElementState;
+
+    fn state(target: f32, from: f32) -> Box<dyn ElementState> {
+        Spring::new(target).from(from).create_state().unwrap()
+    }
+
+    fn x(s: &dyn ElementState) -> f32 {
+        s.as_any().downcast_ref::<SpringState>().unwrap().x
+    }
+
+    fn run(s: &mut dyn ElementState, from_ms: u64, ms: u64) {
+        for t in (from_ms..from_ms + ms).step_by(8) {
+            s.tick(Duration::from_millis(t));
+        }
+    }
+
+    #[test]
+    fn a_spring_arrives_and_rests() {
+        let mut s = state(1.0, 0.0);
+        assert!(s.is_animating());
+        run(s.as_mut(), 0, 1500);
+        assert!((x(s.as_ref()) - 1.0).abs() < 1e-6);
+        assert!(!s.is_animating(), "it settles, and stops asking for frames");
+    }
+
+    #[test]
+    fn redirected_mid_flight_it_bends_instead_of_stopping() {
+        let mut s = state(100.0, 0.0);
+        run(s.as_mut(), 0, 80);
+        let before = x(s.as_ref());
+        // New target behind it: a curve would restart from rest; the spring
+        // keeps moving forward a little before it turns.
+        s.widget_updated(&Spring::new(0.0).into());
+        s.tick(Duration::from_millis(88));
+        assert!(x(s.as_ref()) > before, "it carried its velocity");
+        run(s.as_mut(), 96, 1500);
+        assert!(x(s.as_ref()).abs() < 0.2);
+    }
+
+    #[test]
+    fn held_it_follows_exactly_and_a_kick_carries_on() {
+        let mut s = state(0.0, 0.0);
+        s.widget_updated(&Spring::new(40.0).held(true).into());
+        assert_eq!(x(s.as_ref()), 40.0);
+        // Let go with speed: it overshoots in that direction first.
+        s.widget_updated(&Spring::new(40.0).kick(1, 2000.0).into());
+        s.tick(Duration::from_millis(0));
+        s.tick(Duration::from_millis(30));
+        assert!(x(s.as_ref()) > 40.0);
+        // The same kick again does nothing new.
+        let v = s.as_any().downcast_ref::<SpringState>().unwrap().v;
+        s.widget_updated(&Spring::new(40.0).kick(1, 2000.0).into());
+        assert_eq!(s.as_any().downcast_ref::<SpringState>().unwrap().v, v);
     }
 }

@@ -25,7 +25,9 @@
 use std::path::{Path, PathBuf};
 
 use wright_core::blueprint::diff;
-use wright_core::blueprint::{canon, parse, ApprovalPolicy, Blueprint, Edge, ModelTier, PermissionSet};
+use wright_core::blueprint::{
+    canon, parse, ApprovalPolicy, Blueprint, Edge, ModelTier, PermissionSet,
+};
 use wright_core::compiler;
 use wright_core::palette::{self, Capability, Effect};
 
@@ -35,18 +37,42 @@ use crate::guided::agent_name;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Edit {
     /// A new agent with a one-sentence goal (a name is made unique).
-    AddAgent { name: String, goal: String },
+    AddAgent {
+        name: String,
+        goal: String,
+    },
     RemoveAgent(String),
-    Rename { from: String, to: String },
-    Goal { agent: String, goal: String },
+    Rename {
+        from: String,
+        to: String,
+    },
+    Goal {
+        agent: String,
+        goal: String,
+    },
     /// `quality` or `cheap`.
-    Tier { agent: String, quality: bool },
+    Tier {
+        agent: String,
+        quality: bool,
+    },
     /// Give (`on`) or take away a tool from the palette.
-    Tool { agent: String, tool: String, on: bool },
+    Tool {
+        agent: String,
+        tool: String,
+        on: bool,
+    },
     /// Give or take away one of the person's own commands.
-    Command { agent: String, command: String, on: bool },
+    Command {
+        agent: String,
+        command: String,
+        on: bool,
+    },
     /// `from` feeds `to` (or no longer does).
-    Feed { from: String, to: String, on: bool },
+    Feed {
+        from: String,
+        to: String,
+        on: bool,
+    },
     /// Add an agent from the library (its wiring is not copied).
     FromLibrary(Box<wright_core::blueprint::AgentDef>),
 }
@@ -61,7 +87,11 @@ pub fn apply(bp: &Blueprint, edit: &Edit) -> Result<Blueprint, String> {
             let goal = goal.trim();
             let mut a = wright_core::blueprint::AgentDef {
                 name: name.clone(),
-                goal: if goal.is_empty() { "Describe this agent's one job.".into() } else { goal.to_string() },
+                goal: if goal.is_empty() {
+                    "Describe this agent's one job.".into()
+                } else {
+                    goal.to_string()
+                },
                 ..Default::default()
             };
             a.outputs = vec![file_of(&name)];
@@ -98,7 +128,9 @@ pub fn apply(bp: &Blueprint, edit: &Edit) -> Result<Blueprint, String> {
                 return Err(format!("There is already an agent called {to}."));
             }
             if compiler::SystemKind::from_name(&to).is_some() {
-                return Err(format!("{to} is one of Wright's own agents; pick another name."));
+                return Err(format!(
+                    "{to} is one of Wright's own agents; pick another name."
+                ));
             }
             for a in &mut b.agents {
                 if a.name == *from {
@@ -122,12 +154,18 @@ pub fn apply(bp: &Blueprint, edit: &Edit) -> Result<Blueprint, String> {
             need_mut(&mut b, agent)?.goal = goal;
         }
         Edit::Tier { agent, quality } => {
-            need_mut(&mut b, agent)?.model_tier = if *quality { ModelTier::Quality } else { ModelTier::Cheap };
+            need_mut(&mut b, agent)?.model_tier = if *quality {
+                ModelTier::Quality
+            } else {
+                ModelTier::Cheap
+            };
         }
         Edit::Tool { agent, tool, on } => {
             let spec = palette::find(tool).ok_or_else(|| format!("There is no tool '{tool}'."))?;
             if ["worker", "mcp-call", "command", "write-output"].contains(&spec.name) {
-                return Err(format!("'{tool}' comes with its own card line; it is not given on its own."));
+                return Err(format!(
+                    "'{tool}' comes with its own card line; it is not given on its own."
+                ));
             }
             let a = need_mut(&mut b, agent)?;
             if *on {
@@ -218,7 +256,9 @@ fn plain(e: &str) -> String {
             .unwrap_or("")
             .trim()
             .replace("->", "→");
-        return format!("That would make a loop ({path}): an agent cannot wait for its own result.");
+        return format!(
+            "That would make a loop ({path}): an agent cannot wait for its own result."
+        );
     }
     e.to_string()
 }
@@ -235,7 +275,9 @@ pub fn changes(old: &Blueprint, new: &Blueprint) -> Vec<String> {
         out.push(format!("Removes {a}."));
     }
     for a in &d.agent_changed {
-        let (Some(x), Some(y)) = (old.agent(a), new.agent(a)) else { continue };
+        let (Some(x), Some(y)) = (old.agent(a), new.agent(a)) else {
+            continue;
+        };
         let mut parts = Vec::new();
         if x.goal != y.goal {
             parts.push(format!("its goal is now \"{}\"", y.goal));
@@ -287,7 +329,12 @@ pub fn refire_line(old: &Blueprint, new: &Blueprint) -> Option<String> {
     }
     let plan = diff::refire_plan(&d, new);
     let again: Vec<&str> = plan.refire.iter().map(|s| s.as_str()).collect();
-    (!again.is_empty()).then(|| format!("The next run redoes {}; the rest comes from the cache.", again.join(", ")))
+    (!again.is_empty()).then(|| {
+        format!(
+            "The next run redoes {}; the rest comes from the cache.",
+            again.join(", ")
+        )
+    })
 }
 
 fn file_of(agent: &str) -> String {
@@ -299,15 +346,23 @@ fn unique(bp: &Blueprint, base: &str) -> String {
     if !taken(base) {
         return base.to_string();
     }
-    (2..).map(|i| format!("{base}{i}")).find(|n| !taken(n)).expect("some number is free")
+    (2..)
+        .map(|i| format!("{base}{i}"))
+        .find(|n| !taken(n))
+        .expect("some number is free")
 }
 
 fn need<'b>(bp: &'b Blueprint, name: &str) -> Result<&'b wright_core::blueprint::AgentDef, String> {
-    bp.agent(name).ok_or_else(|| format!("There is no agent called {name}."))
+    bp.agent(name)
+        .ok_or_else(|| format!("There is no agent called {name}."))
 }
 
-fn need_mut<'b>(bp: &'b mut Blueprint, name: &str) -> Result<&'b mut wright_core::blueprint::AgentDef, String> {
-    bp.agent_mut(name).ok_or_else(|| format!("There is no agent called {name}."))
+fn need_mut<'b>(
+    bp: &'b mut Blueprint,
+    name: &str,
+) -> Result<&'b mut wright_core::blueprint::AgentDef, String> {
+    bp.agent_mut(name)
+        .ok_or_else(|| format!("There is no agent called {name}."))
 }
 
 fn bit(c: Capability) -> u32 {
@@ -349,13 +404,19 @@ pub fn library_dir(home: &Path) -> PathBuf {
 }
 
 /// Save an agent card to the library (its inputs and wiring stay behind).
-pub fn save_to_library(home: &Path, agent: &wright_core::blueprint::AgentDef) -> Result<PathBuf, String> {
+pub fn save_to_library(
+    home: &Path,
+    agent: &wright_core::blueprint::AgentDef,
+) -> Result<PathBuf, String> {
     let mut a = agent.clone();
     a.inputs.clear();
     let dir = library_dir(home);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let path = dir.join(format!("{}.kdl", a.name));
-    let text = format!("// Saved from Wright. Drop into a plan from the agent editor.\n{}", canon::agent_canon(&a));
+    let text = format!(
+        "// Saved from Wright. Drop into a plan from the agent editor.\n{}",
+        canon::agent_canon(&a)
+    );
     std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(path)
 }
@@ -368,7 +429,11 @@ pub fn library(home: &Path) -> (Vec<wright_core::blueprint::AgentDef>, Vec<Strin
     let Ok(rd) = std::fs::read_dir(library_dir(home)) else {
         return (ok, bad);
     };
-    let mut paths: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "kdl")).collect();
+    let mut paths: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "kdl"))
+        .collect();
     paths.sort();
     for p in paths {
         let text = std::fs::read_to_string(&p).unwrap_or_default();
@@ -377,7 +442,11 @@ pub fn library(home: &Path) -> (Vec<wright_core::blueprint::AgentDef>, Vec<Strin
         );
         match parse::blueprint(&doc) {
             Ok(bp) if bp.agents.len() == 1 => ok.push(bp.agents.into_iter().next().expect("one")),
-            _ => bad.push(p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+            _ => bad.push(
+                p.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            ),
         }
     }
     (ok, bad)
@@ -400,61 +469,218 @@ mod tests {
     #[test]
     fn agents_come_and_go_with_their_wiring() {
         let bp = hn();
-        let b = apply(&bp, &Edit::AddAgent { name: "the translator".into(), goal: "Translate the summaries to Hindi".into() }).unwrap();
-        assert_eq!(b.agent("Translator").unwrap().outputs, vec!["translator.json".to_string()]);
-        let b = apply(&b, &Edit::Feed { from: "Summarizer".into(), to: "Translator".into(), on: true }).unwrap();
-        assert!(b.agent("Translator").unwrap().inputs.contains(&"summaries.json".to_string()));
-        assert!(b.edges.iter().any(|e| e.from == "Summarizer" && e.to == "Translator"));
-        let b = apply(&b, &Edit::Feed { from: "Translator".into(), to: "Mailer".into(), on: true }).unwrap();
+        let b = apply(
+            &bp,
+            &Edit::AddAgent {
+                name: "the translator".into(),
+                goal: "Translate the summaries to Hindi".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            b.agent("Translator").unwrap().outputs,
+            vec!["translator.json".to_string()]
+        );
+        let b = apply(
+            &b,
+            &Edit::Feed {
+                from: "Summarizer".into(),
+                to: "Translator".into(),
+                on: true,
+            },
+        )
+        .unwrap();
+        assert!(b
+            .agent("Translator")
+            .unwrap()
+            .inputs
+            .contains(&"summaries.json".to_string()));
+        assert!(b
+            .edges
+            .iter()
+            .any(|e| e.from == "Summarizer" && e.to == "Translator"));
+        let b = apply(
+            &b,
+            &Edit::Feed {
+                from: "Translator".into(),
+                to: "Mailer".into(),
+                on: true,
+            },
+        )
+        .unwrap();
         // Removing the middle agent takes its edges and the file it made.
         let c = apply(&b, &Edit::RemoveAgent("Translator".into())).unwrap();
         assert!(c.agent("Translator").is_none());
-        assert!(c.edges.iter().all(|e| e.from != "Translator" && e.to != "Translator"));
-        assert!(!c.agent("Mailer").unwrap().inputs.contains(&"translator.json".to_string()));
+        assert!(c
+            .edges
+            .iter()
+            .all(|e| e.from != "Translator" && e.to != "Translator"));
+        assert!(!c
+            .agent("Mailer")
+            .unwrap()
+            .inputs
+            .contains(&"translator.json".to_string()));
         // A second agent of the same name gets a number.
-        let d = apply(&b, &Edit::AddAgent { name: "Translator".into(), goal: "x".into() }).unwrap();
+        let d = apply(
+            &b,
+            &Edit::AddAgent {
+                name: "Translator".into(),
+                goal: "x".into(),
+            },
+        )
+        .unwrap();
         assert!(d.agent("Translator2").is_some());
         // A loop is refused with the reason.
-        let e = apply(&b, &Edit::Feed { from: "Mailer".into(), to: "Fetcher".into(), on: true }).unwrap_err();
-        assert!(e.starts_with("That would make a loop") && e.contains("→"), "{e}");
+        let e = apply(
+            &b,
+            &Edit::Feed {
+                from: "Mailer".into(),
+                to: "Fetcher".into(),
+                on: true,
+            },
+        )
+        .unwrap_err();
+        assert!(
+            e.starts_with("That would make a loop") && e.contains("→"),
+            "{e}"
+        );
     }
 
     #[test]
     fn permissions_and_approval_follow_tools() {
         let bp = hn();
-        let b = apply(&bp, &Edit::Tool { agent: "Summarizer".into(), tool: "http-post".into(), on: true }).unwrap();
+        let b = apply(
+            &bp,
+            &Edit::Tool {
+                agent: "Summarizer".into(),
+                tool: "http-post".into(),
+                on: true,
+            },
+        )
+        .unwrap();
         let s = b.agent("Summarizer").unwrap();
         assert!(s.permissions.allows(Capability::Network));
         assert_eq!((s.approval, s.retries), (ApprovalPolicy::BeforeSend, 0));
-        let c = apply(&b, &Edit::Tool { agent: "Summarizer".into(), tool: "http-post".into(), on: false }).unwrap();
-        assert!(!c.agent("Summarizer").unwrap().permissions.allows(Capability::Network));
+        let c = apply(
+            &b,
+            &Edit::Tool {
+                agent: "Summarizer".into(),
+                tool: "http-post".into(),
+                on: false,
+            },
+        )
+        .unwrap();
+        assert!(!c
+            .agent("Summarizer")
+            .unwrap()
+            .permissions
+            .allows(Capability::Network));
         // Taking http-read from the Fetcher keeps nothing it no longer needs…
-        let d = apply(&bp, &Edit::Tool { agent: "Fetcher".into(), tool: "files-read".into(), on: true }).unwrap();
-        let d = apply(&d, &Edit::Tool { agent: "Fetcher".into(), tool: "http-read".into(), on: false }).unwrap();
+        let d = apply(
+            &bp,
+            &Edit::Tool {
+                agent: "Fetcher".into(),
+                tool: "files-read".into(),
+                on: true,
+            },
+        )
+        .unwrap();
+        let d = apply(
+            &d,
+            &Edit::Tool {
+                agent: "Fetcher".into(),
+                tool: "http-read".into(),
+                on: false,
+            },
+        )
+        .unwrap();
         let f = d.agent("Fetcher").unwrap();
-        assert!(!f.permissions.allows(Capability::Network) && f.permissions.allows(Capability::ReadFiles));
-        assert!(apply(&bp, &Edit::Tool { agent: "Fetcher".into(), tool: "teleport".into(), on: true }).is_err());
-        assert!(apply(&bp, &Edit::Tool { agent: "Fetcher".into(), tool: "worker".into(), on: true }).is_err());
+        assert!(
+            !f.permissions.allows(Capability::Network)
+                && f.permissions.allows(Capability::ReadFiles)
+        );
+        assert!(apply(
+            &bp,
+            &Edit::Tool {
+                agent: "Fetcher".into(),
+                tool: "teleport".into(),
+                on: true
+            }
+        )
+        .is_err());
+        assert!(apply(
+            &bp,
+            &Edit::Tool {
+                agent: "Fetcher".into(),
+                tool: "worker".into(),
+                on: true
+            }
+        )
+        .is_err());
     }
 
     #[test]
     fn commands_renames_and_the_summary_of_changes() {
         let bp = hn();
-        let b = apply(&bp, &Edit::Command { agent: "Fetcher".into(), command: "lint".into(), on: true }).unwrap();
+        let b = apply(
+            &bp,
+            &Edit::Command {
+                agent: "Fetcher".into(),
+                command: "lint".into(),
+                on: true,
+            },
+        )
+        .unwrap();
         let f = b.agent("Fetcher").unwrap();
         assert!(f.tools.contains(&"command".to_string()) && f.commands == vec!["lint".to_string()]);
-        let b = apply(&b, &Edit::Rename { from: "Fetcher".into(), to: "story getter".into() }).unwrap();
+        let b = apply(
+            &b,
+            &Edit::Rename {
+                from: "Fetcher".into(),
+                to: "story getter".into(),
+            },
+        )
+        .unwrap();
         assert!(b.edges.iter().any(|e| e.from == "StoryGetter"));
-        assert!(apply(&b, &Edit::Rename { from: "StoryGetter".into(), to: "Reviewer".into() }).is_err());
-        let b = apply(&b, &Edit::Tier { agent: "Mailer".into(), quality: true }).unwrap();
+        assert!(apply(
+            &b,
+            &Edit::Rename {
+                from: "StoryGetter".into(),
+                to: "Reviewer".into()
+            }
+        )
+        .is_err());
+        let b = apply(
+            &b,
+            &Edit::Tier {
+                agent: "Mailer".into(),
+                quality: true,
+            },
+        )
+        .unwrap();
         let lines = changes(&bp, &b);
         let all = lines.join("\n");
-        assert!(all.contains("Adds StoryGetter") && all.contains("Removes Fetcher"), "{all}");
+        assert!(
+            all.contains("Adds StoryGetter") && all.contains("Removes Fetcher"),
+            "{all}"
+        );
         assert!(all.contains("Mailer uses the quality tier"), "{all}");
         assert!(refire_line(&bp, &b).unwrap().contains("redoes"), "{all}");
         assert!(refire_line(&bp, &bp).is_none());
-        let off = apply(&b, &Edit::Command { agent: "StoryGetter".into(), command: "lint".into(), on: false }).unwrap();
-        assert!(!off.agent("StoryGetter").unwrap().tools.contains(&"command".to_string()));
+        let off = apply(
+            &b,
+            &Edit::Command {
+                agent: "StoryGetter".into(),
+                command: "lint".into(),
+                on: false,
+            },
+        )
+        .unwrap();
+        assert!(!off
+            .agent("StoryGetter")
+            .unwrap()
+            .tools
+            .contains(&"command".to_string()));
     }
 
     #[test]

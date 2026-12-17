@@ -477,6 +477,7 @@ fn stage(ui: &Ui) -> WidgetNode {
             let page = ui.page.get() as f32;
             let drag = ui.drag.get();
             let dragging = ui.dragging.get();
+            let (seq, vel) = ui.swipe_kick.get();
             let overview = if ui.overview.get() { 1.0 } else { 0.0 };
             let engine_on = if ui.engine.get() == EngineView::Hidden {
                 0.0
@@ -487,9 +488,13 @@ fn stage(ui: &Ui) -> WidgetNode {
                 let ui = ui.clone();
                 glide(overview, 520, false, move |o| {
                     let (ui, pages) = (ui.clone(), pages.clone());
-                    glide(-page * w + drag, 460, dragging, move |x| {
-                        track(&ui, &pages, w, h, o, x)
-                    })
+                    // A spring, not a curve: it follows the fingers while
+                    // they swipe and keeps their speed after.
+                    Spring::new(-page * w + drag)
+                        .held(dragging)
+                        .kick(seq, vel)
+                        .build(move |x| track(&ui, &pages, w, h, o, x))
+                        .into()
                 })
             };
             // The session is a postcard: the conversation on the front, its
@@ -1102,7 +1107,10 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
     n += 1;
     // Changing how one of Wright's own agents works.
     let tw = wright_agents::spec(wright_core::compiler::SystemKind::Testwright);
-    ui.form.agent_text.set(TextEditingValue::new(format!("{}\n\nAlso check the empty input and one very long input.", tw.prompt)));
+    ui.form.agent_text.set(TextEditingValue::new(format!(
+        "{}\n\nAlso check the empty input and one very long input.",
+        tw.prompt
+    )));
     ui.form.agent_open.set(Some(tw.name));
     ui.form.scroll.offset.set(260.0);
     shot(&mut driver, "6-settings-agent-edit", 500)?;
@@ -1185,12 +1193,27 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
             other: true,
         };
         s.asked.set(vec![
-            super::session::Asked { question: q("What time should it arrive?", &["7am", "8am", "9am"], false), answer: "8am".into() },
-            super::session::Asked { question: q("Which stories?", &["Top 30", "Newest", "Best of the week"], false), answer: "Top 30".into() },
+            super::session::Asked {
+                question: q("What time should it arrive?", &["7am", "8am", "9am"], false),
+                answer: "8am".into(),
+            },
+            super::session::Asked {
+                question: q(
+                    "Which stories?",
+                    &["Top 30", "Newest", "Best of the week"],
+                    false,
+                ),
+                answer: "Top 30".into(),
+            },
         ]);
         s.question.set(Some(q(
             "What should each story in the email show?",
-            &["The title and link", "A two-sentence summary", "Points and comment count", "The top comment"],
+            &[
+                "The title and link",
+                "A two-sentence summary",
+                "Points and comment count",
+                "The top comment",
+            ],
             true,
         )));
         s.picks.set(vec![0, 1]);
@@ -1208,15 +1231,37 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
         use wright_engine::edit::Edit;
         ui.set_engine(EngineView::Open);
         ui.editing_plan.set(true);
-        s.edit(Edit::Tool { agent: "Fetcher".into(), tool: "files-read".into(), on: true });
-        s.edit(Edit::AddAgent { name: "Translator".into(), goal: "Translate each summary into Hindi, keeping names as they are".into() });
-        s.edit(Edit::Feed { from: "Summarizer".into(), to: "Translator".into(), on: true });
-        s.edit(Edit::Feed { from: "Translator".into(), to: "Mailer".into(), on: true });
-        s.edit(Edit::Tier { agent: "Translator".into(), quality: true });
+        s.edit(Edit::Tool {
+            agent: "Fetcher".into(),
+            tool: "files-read".into(),
+            on: true,
+        });
+        s.edit(Edit::AddAgent {
+            name: "Translator".into(),
+            goal: "Translate each summary into Hindi, keeping names as they are".into(),
+        });
+        s.edit(Edit::Feed {
+            from: "Summarizer".into(),
+            to: "Translator".into(),
+            on: true,
+        });
+        s.edit(Edit::Feed {
+            from: "Translator".into(),
+            to: "Mailer".into(),
+            on: true,
+        });
+        s.edit(Edit::Tier {
+            agent: "Translator".into(),
+            quality: true,
+        });
         ui.selected.set(Some("Translator".into()));
         shot(&mut driver, "16-edit-agent", 900)?;
         // A refused edit says why, and changes nothing.
-        s.edit(Edit::Feed { from: "Mailer".into(), to: "Fetcher".into(), on: true });
+        s.edit(Edit::Feed {
+            from: "Mailer".into(),
+            to: "Fetcher".into(),
+            on: true,
+        });
         shot(&mut driver, "17-edit-refused", 700)?;
         // The library, with one card saved from this plan.
         let home = wright_runtime::config::wright_home();
