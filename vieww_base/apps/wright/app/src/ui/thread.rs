@@ -60,7 +60,13 @@ pub fn page(ui: &Ui, s: &Session) -> WidgetNode {
                 let s = s.clone();
                 Rc::new(move || s.stop_reply())
             };
-            Container::new()
+            // An open question rides above the composer as a card deck.
+            let hint = if s.question.get().is_some() {
+                "Or type your own answer"
+            } else {
+                hint
+            };
+            let field = Container::new()
                 .color(p.ground.with_alpha(235))
                 .padding(EdgeInsets::only(space::XL, 10.0, space::XL, space::L))
                 .child(chat_column(composer(
@@ -72,7 +78,20 @@ pub fn page(ui: &Ui, s: &Session) -> WidgetNode {
                     busy,
                     stop,
                 )))
-                .into()
+                .into();
+            if s.question.get().is_some() {
+                stretch(
+                    space::S,
+                    vec![
+                        Align::new(Alignment::BOTTOM_CENTER)
+                            .child(super::deck::deck(&ui, &s))
+                            .into(),
+                        field,
+                    ],
+                )
+            } else {
+                field
+            }
         })
         .into()
     };
@@ -317,6 +336,10 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
     let notice = s.notice.get();
     if !notice.is_empty() {
         items.push(copyable(notice, size::UI, p.wait));
+    }
+    // Room under the last words for the question deck that rises over them.
+    if s.question.get().is_some() {
+        items.push(SizedBox::height(300.0).into());
     }
     items
 }
@@ -658,10 +681,13 @@ fn bubble(p: &Pal, text: &str) -> WidgetNode {
         .into()
 }
 
-fn confirm_card(p: &Pal, s: &Session, lines: &[wright_core::confirm::Line]) -> WidgetNode {
+pub(crate) fn confirm_card(p: &Pal, s: &Session, lines: &[wright_core::confirm::Line]) -> WidgetNode {
     let (yes, no) = (s.clone(), s.clone());
+    // A plan edited by hand opens with what changed (the lines marked
+    // "edit"), then the whole summary as usual.
+    let edited = s.confirm_edit.get();
     let mut rows = vec![
-        b("This is exactly what will exist", size::LEAD, p.ink),
+        b(if edited { "Your edited plan — this is exactly what will exist" } else { "This is exactly what will exist" }, size::LEAD, p.ink),
         t(
             "Written from the blueprint by Wright, not by a model.",
             size::SMALL,
@@ -690,10 +716,10 @@ fn confirm_card(p: &Pal, s: &Session, lines: &[wright_core::confirm::Line]) -> W
     rows.push(row(
         space::M,
         vec![
-            button(p, "Build this", Look::Primary, true, move || {
+            button(p, if edited { "Save the plan" } else { "Build this" }, Look::Primary, true, move || {
                 yes.answer_confirm(true)
             }),
-            button(p, "Change something", Look::Secondary, true, move || {
+            button(p, if edited { "Keep editing" } else { "Change something" }, Look::Secondary, true, move || {
                 no.answer_confirm(false)
             }),
             gap(),
@@ -707,14 +733,13 @@ fn plan_line(p: &Pal, l: &wright_core::confirm::Line) -> WidgetNode {
     // The mark sits in a column at least 84 px wide so the sentences line
     // up — never in a fixed box: a fixed 78×20 slot is what pushed "needs
     // care" onto two lines and out of its pill.
-    let mark = if l.attention {
+    let mark = if l.source == "edit" {
+        pill("change", p.accent_ink, p.accent_soft)
+    } else if l.attention {
         pill("needs care", p.wait, p.wait_soft)
     } else {
-        Container::new()
-            .width(6.0)
-            .height(6.0)
-            .radius(3.0)
-            .color(p.line_strong)
+        Align::new(Alignment::CENTER_LEFT)
+            .child(Container::new().width(6.0).height(6.0).radius(3.0).color(p.line_strong))
             .into()
     };
     Flex::row()
@@ -722,7 +747,7 @@ fn plan_line(p: &Pal, l: &wright_core::confirm::Line) -> WidgetNode {
         .spacing(10.0)
         .children(vec![
             pad(
-                EdgeInsets::only(0.0, if l.attention { 1.0 } else { 7.0 }, 0.0, 0.0),
+                EdgeInsets::only(0.0, if l.attention || l.source == "edit" { 1.0 } else { 7.0 }, 0.0, 0.0),
                 at_least(84.0, mark),
             ),
             // The CLI indents sub-points with spaces; here the mark column

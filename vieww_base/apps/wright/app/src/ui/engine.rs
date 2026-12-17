@@ -34,9 +34,12 @@ pub fn layer(ui: &Ui) -> WidgetNode {
         let Some(s) = ui.current_session() else {
             return frame(&ui, &p, "Engine", String::new(), false, Center::new().child(para("No agents here yet. Describe what should exist, and Wright drafts the workforce for you to approve.", size::LEAD, p.muted)).into());
         };
-        let Some(plan) = s.plan.get() else {
+        let Some(confirmed) = s.plan.get() else {
             return frame(&ui, &p, &s.title(), String::new(), false, Center::new().child(para("The agents appear once the plan is drafted.", size::LEAD, p.muted)).into());
         };
+        // While you edit, the graph is the draft.
+        let editing = ui.editing_plan.get();
+        let plan = if editing { s.draft_view.get().unwrap_or(confirmed) } else { confirmed };
         let events = s.events.get();
         let progress = Progress::of(&events);
         let live = s.running.get();
@@ -62,19 +65,66 @@ pub fn layer(ui: &Ui) -> WidgetNode {
             })
             .into()
         };
-        let mut body = vec![grow(scroll_area(&ui, &ui.engine_scroll, pad(EdgeInsets::only(0.0, 6.0, 0.0, 6.0), graph)))];
+        let graph_area = stretch(space::M, vec![
+            super::edit::library_menu(&ui, &p, &s),
+            grow(scroll_area(&ui, &ui.engine_scroll, pad(EdgeInsets::only(0.0, 6.0, 0.0, 6.0), graph))),
+        ]);
+        let mut body = vec![grow(graph_area)];
         if let Some(name) = selected {
             if let Some(card) = plan.cards().find(|c| c.name == name) {
-                body.push(SizedBox::width(INSPECTOR_W).child(inspector(&ui, &p, &s, card, &events, &progress)).into());
+                let panel = if editing {
+                    super::edit::editor(&ui, &p, &s, &name)
+                } else {
+                    inspector(&ui, &p, &s, card, &events, &progress)
+                };
+                // The panel slides in from the right, a new one per card.
+                body.push(
+                    SizedBox::width(INSPECTOR_W)
+                        .child(slide_in(format!("panel-{name}-{editing}"), scroll_area(&ui, &ui.panel_scroll, panel)))
+                        .into(),
+                );
             }
         }
         let content = stretch(space::L, vec![
             grow(Flex::row().cross_axis_alignment(CrossAxisAlignment::Start).spacing(18.0).children(body)),
-            ticker(&p, &events, &progress),
+            if editing {
+                hint_line(&p)
+            } else {
+                ticker(&p, &events, &progress)
+            },
         ]);
-        frame(&ui, &p, &s.title(), meta, live, content)
+        let head_extra = super::edit::header(&ui, &p, &s);
+        let page = frame_with(&ui, &p, &s.title(), meta, live, head_extra, content);
+        stack(vec![
+            super::kit::layer(page),
+            Positioned::new()
+                .left(0.0)
+                .right(0.0)
+                .bottom(space::XL)
+                .child(Align::new(Alignment::BOTTOM_CENTER).child(super::edit::edit_bar(&ui, &s)))
+                .into(),
+            super::kit::layer(super::edit::review(&ui, &s)),
+        ])
     })
     .into()
+}
+
+/// A line under the graph while editing: what to do.
+fn hint_line(p: &Pal) -> WidgetNode {
+    t(
+        "Tap a card to change it · + Agent adds one · nothing is saved until you review it",
+        size::SMALL,
+        p.muted,
+    )
+}
+
+/// Slides in from the right and fades in; `key` makes each arrival its own.
+fn slide_in(key: String, child: WidgetNode) -> WidgetNode {
+    Spring::new(0.0)
+        .from(1.0)
+        .key(key)
+        .build(move |k| fade((1.0 - k).clamp(0.0, 1.0), shift(k * 48.0, 0.0, child.clone())))
+        .into()
 }
 
 fn frame(
@@ -83,6 +133,18 @@ fn frame(
     title: &str,
     meta: String,
     live: bool,
+    content: WidgetNode,
+) -> WidgetNode {
+    frame_with(ui, p, title, meta, live, Vec::new(), content)
+}
+
+fn frame_with(
+    ui: &Ui,
+    p: &Pal,
+    title: &str,
+    meta: String,
+    live: bool,
+    extra: Vec<WidgetNode>,
     content: WidgetNode,
 ) -> WidgetNode {
     let close = ui.clone();
@@ -112,6 +174,7 @@ fn frame(
     }
     head.push(t(meta, size::SMALL, p.muted));
     head.push(gap());
+    head.extend(extra);
     if peek {
         head.push(t(
             "Let go of Space to hide · E keeps it open",

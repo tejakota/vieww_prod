@@ -204,9 +204,23 @@ pub fn apply(bp: &Blueprint, edit: &Edit) -> Result<Blueprint, String> {
 
 /// A plan is offered only if it validates and compiles.
 pub fn check(bp: &Blueprint) -> Result<(), String> {
-    wright_core::blueprint::validate::validate(bp).map_err(|e| e.join(" "))?;
-    compiler::compile(bp).map_err(|e| e.to_string())?;
+    wright_core::blueprint::validate::validate(bp).map_err(|e| plain(&e.join(" ")))?;
+    compiler::compile(bp).map_err(|e| plain(&e.to_string()))?;
     Ok(())
+}
+
+/// The compiler's words, as a person would say them.
+fn plain(e: &str) -> String {
+    if let Some(at) = e.find("cycle:") {
+        let path = e[at + "cycle:".len()..]
+            .split('.')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .replace("->", "→");
+        return format!("That would make a loop ({path}): an agent cannot wait for its own result.");
+    }
+    e.to_string()
 }
 
 /// What an edited plan changes against the confirmed one, one plain line
@@ -238,6 +252,12 @@ pub fn changes(old: &Blueprint, new: &Blueprint) -> Vec<String> {
         for c in x.commands.iter().filter(|c| !y.commands.contains(c)) {
             parts.push(format!("no longer runs {c}"));
         }
+        for i in y.inputs.iter().filter(|i| !x.inputs.contains(i)) {
+            parts.push(format!("also reads {i}"));
+        }
+        for i in x.inputs.iter().filter(|i| !y.inputs.contains(i)) {
+            parts.push(format!("no longer reads {i}"));
+        }
         if x.model_tier != y.model_tier {
             parts.push(format!("uses the {} tier", y.model_tier.as_str()));
         }
@@ -255,17 +275,19 @@ pub fn changes(old: &Blueprint, new: &Blueprint) -> Vec<String> {
     for e in &d.edges_removed {
         out.push(format!("{} no longer feeds {}.", e.from, e.to));
     }
-    let plan = diff::refire_plan(&d, new);
-    if !out.is_empty() {
-        let again: Vec<&String> = plan.refire.iter().collect();
-        if !again.is_empty() {
-            out.push(format!(
-                "Next run redoes {}; the rest comes from the cache.",
-                again.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
-            ));
-        }
-    }
     out
+}
+
+/// What the next run redoes after these changes, in one line (None when
+/// nothing changed).
+pub fn refire_line(old: &Blueprint, new: &Blueprint) -> Option<String> {
+    let d = diff::diff(old, new);
+    if d.is_empty() {
+        return None;
+    }
+    let plan = diff::refire_plan(&d, new);
+    let again: Vec<&str> = plan.refire.iter().map(|s| s.as_str()).collect();
+    (!again.is_empty()).then(|| format!("The next run redoes {}; the rest comes from the cache.", again.join(", ")))
 }
 
 fn file_of(agent: &str) -> String {
@@ -394,7 +416,7 @@ mod tests {
         assert!(d.agent("Translator2").is_some());
         // A loop is refused with the reason.
         let e = apply(&b, &Edit::Feed { from: "Mailer".into(), to: "Fetcher".into(), on: true }).unwrap_err();
-        assert!(e.to_lowercase().contains("cycle") || e.to_lowercase().contains("loop"), "{e}");
+        assert!(e.starts_with("That would make a loop") && e.contains("→"), "{e}");
     }
 
     #[test]
@@ -429,7 +451,8 @@ mod tests {
         let all = lines.join("\n");
         assert!(all.contains("Adds StoryGetter") && all.contains("Removes Fetcher"), "{all}");
         assert!(all.contains("Mailer uses the quality tier"), "{all}");
-        assert!(all.contains("Next run redoes"), "{all}");
+        assert!(refire_line(&bp, &b).unwrap().contains("redoes"), "{all}");
+        assert!(refire_line(&bp, &bp).is_none());
         let off = apply(&b, &Edit::Command { agent: "StoryGetter".into(), command: "lint".into(), on: false }).unwrap();
         assert!(!off.agent("StoryGetter").unwrap().tools.contains(&"command".to_string()));
     }

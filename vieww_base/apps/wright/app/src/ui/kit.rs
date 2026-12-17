@@ -957,6 +957,217 @@ impl Widget for Live {
 }
 vieww::widget::widget_node_from!(Live);
 
+// ── springs ──────────────────────────────────────────────────────
+
+/// A value that moves like a physical thing towards `target`.
+///
+/// What makes motion feel fluid rather than animated is continuity: a
+/// curve restarts from rest every time its target changes, so a card that
+/// is redirected mid-flight stops dead and sets off again. A spring keeps
+/// its velocity — redirected, it bends towards the new target; released by
+/// a finger, it carries on at the finger's speed ([`kick`](Self::kick)) and
+/// settles. Every new motion in Wright (the question cards, the agent
+/// sheet, the edit bar, chips) is one of these.
+pub struct Spring {
+    target: f32,
+    from: Option<f32>,
+    stiffness: f32,
+    damping: f32,
+    /// (sequence, velocity): a new sequence sets the velocity once.
+    kick: Option<(u64, f32)>,
+    /// Follow the target exactly (a finger is on it).
+    held: bool,
+    key: Option<Key>,
+    builder: Rc<dyn Fn(f32) -> WidgetNode>,
+}
+
+impl Spring {
+    /// A lively spring: arrives in ~250 ms with a hint of overshoot.
+    pub fn new(target: f32) -> Spring {
+        Spring {
+            target,
+            from: None,
+            stiffness: 420.0,
+            damping: 2.0 * 420f32.sqrt() * 0.78,
+            kick: None,
+            held: false,
+            key: None,
+            builder: Rc::new(|_| SizedBox::shrink().into()),
+        }
+    }
+    /// Calmer: no overshoot, for things that should not bounce (text, bars).
+    pub fn calm(target: f32) -> Spring {
+        Spring {
+            damping: 2.0 * 420f32.sqrt(),
+            ..Spring::new(target)
+        }
+    }
+    /// Where a freshly mounted one starts (an entrance).
+    pub fn from(mut self, start: f32) -> Spring {
+        self.from = Some(start);
+        self
+    }
+    /// Set the velocity (units per second) once per new `seq`: a fling.
+    pub fn kick(mut self, seq: u64, velocity: f32) -> Spring {
+        self.kick = Some((seq, velocity));
+        self
+    }
+    /// Track the target exactly while `held` (a finger dragging it).
+    pub fn held(mut self, held: bool) -> Spring {
+        self.held = held;
+        self
+    }
+    pub fn key(mut self, key: impl Into<Key>) -> Spring {
+        self.key = Some(key.into());
+        self
+    }
+    pub fn build(mut self, f: impl Fn(f32) -> WidgetNode + 'static) -> Spring {
+        self.builder = Rc::new(f);
+        self
+    }
+}
+
+impl std::fmt::Debug for Spring {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Spring({})", self.target)
+    }
+}
+
+/// Where a [`Spring`] is, across rebuilds.
+#[derive(Debug)]
+pub struct SpringState {
+    x: f32,
+    v: f32,
+    to: f32,
+    k: f32,
+    c: f32,
+    held: bool,
+    last: Option<Duration>,
+    kick_seen: Option<u64>,
+    moving: bool,
+}
+
+impl SpringState {
+    /// Close enough to call it still (scaled to the distance travelled).
+    fn settled(&self) -> bool {
+        let scale = self.to.abs().max(1.0);
+        (self.x - self.to).abs() < 1e-3 * scale && self.v.abs() < 1e-2 * scale
+    }
+}
+
+impl vieww::widget::ElementState for SpringState {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+    fn widget_updated(&mut self, widget: &WidgetNode) {
+        let Some(w) = widget.downcast_ref::<Spring>() else {
+            return;
+        };
+        self.k = w.stiffness;
+        self.c = w.damping;
+        self.held = w.held;
+        if let Some((seq, vel)) = w.kick {
+            if self.kick_seen != Some(seq) {
+                self.kick_seen = Some(seq);
+                self.v = vel;
+                self.moving = true;
+            }
+        }
+        if (w.target - self.to).abs() > f32::EPSILON {
+            self.to = w.target;
+            self.moving = true;
+        }
+        if self.held {
+            self.x = self.to;
+            self.v = 0.0;
+            self.moving = false;
+            self.last = None;
+        }
+    }
+    fn tick(&mut self, now: Duration) -> bool {
+        if !self.moving {
+            self.last = None;
+            return false;
+        }
+        let dt = match self.last {
+            // A frame that took long (a stall, a debugger) moves at most one
+            // 30 fps step: motion stays smooth instead of teleporting.
+            Some(t) => now.saturating_sub(t).as_secs_f32().min(1.0 / 30.0),
+            None => 1.0 / 120.0,
+        };
+        self.last = Some(now);
+        // Semi-implicit Euler in 2 ms steps: stable at any stiffness used here.
+        let steps = (dt / 0.002).ceil().max(1.0) as u32;
+        let h = dt / steps as f32;
+        for _ in 0..steps {
+            let a = -self.k * (self.x - self.to) - self.c * self.v;
+            self.v += a * h;
+            self.x += self.v * h;
+        }
+        if self.settled() {
+            self.x = self.to;
+            self.v = 0.0;
+            self.moving = false;
+        }
+        true
+    }
+    fn is_animating(&self) -> bool {
+        self.moving
+    }
+}
+
+impl Widget for Spring {
+    fn debug_name(&self) -> &'static str {
+        "Spring"
+    }
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+    fn key(&self) -> Option<&Key> {
+        self.key.as_ref()
+    }
+    fn create_state(&self) -> Option<Box<dyn vieww::widget::ElementState>> {
+        let start = if self.held { self.target } else { self.from.unwrap_or(self.target) };
+        let (kick_seen, v) = match self.kick {
+            Some((seq, vel)) => (Some(seq), vel),
+            None => (None, 0.0),
+        };
+        Some(Box::new(SpringState {
+            x: start,
+            v,
+            to: self.target,
+            k: self.stiffness,
+            c: self.damping,
+            held: self.held,
+            last: None,
+            kick_seen,
+            moving: (start - self.target).abs() > f32::EPSILON || v != 0.0,
+        }))
+    }
+    fn build(&self, ctx: &Ctx) -> WidgetNode {
+        let x = ctx.state(|s: &SpringState| s.x).unwrap_or(self.target);
+        (self.builder)(x)
+    }
+}
+vieww::widget::widget_node_from!(Spring);
+
+/// Springs in from below and fades in: how new cards arrive. `key` makes
+/// each arrival its own (a new key = a new entrance).
+pub fn arrive(key: impl Into<Key>, child: impl Into<WidgetNode>) -> WidgetNode {
+    let child: WidgetNode = child.into();
+    Spring::new(1.0)
+        .from(0.0)
+        .key(key)
+        .build(move |k| {
+            let k = k.clamp(0.0, 1.2);
+            fade(k.min(1.0), shift(0.0, (1.0 - k) * 18.0, child.clone()))
+        })
+        .into()
+}
+
 /// Moves smoothly to `target`; `snap` jumps instead (a finger is dragging).
 pub fn glide(
     target: f32,

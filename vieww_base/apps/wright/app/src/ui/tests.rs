@@ -618,6 +618,15 @@ deliverable kind=\"message\" {{ check \"the hook got a hello\" }}\nmodels {{ tie
         "11-receipt",
         "12-light-session",
         "13-light-engine",
+        "6-settings-agent-edit",
+        "6-settings-tools",
+        "6-settings-own-tools",
+        "14-question-deck",
+        "15-question-deck-back",
+        "16-edit-agent",
+        "17-edit-refused",
+        "18-edit-library",
+        "19-edit-review",
     ];
     for f in written {
         assert!(shots.join(format!("{f}.png")).exists(), "{f}");
@@ -2473,5 +2482,129 @@ fn a_crash_last_time_is_said_once_and_dismissed_for_good() {
         std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
     );
     assert_eq!(again.crashed.get(), None);
+    std::env::remove_var("WRIGHT_HOME");
+}
+
+/// A question the Interviewer asks becomes a card; a tap answers it, the
+/// answer goes back to the interview as the person's words, and the card
+/// joins the deck behind the next one.
+#[test]
+fn questions_are_cards_and_a_tap_answers() {
+    let size = Size::new(1280.0, 800.0);
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    let dir = temp("deck-proj").canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir, 7_003);
+    let (tx, rx) = std::sync::mpsc::channel::<super::session::Reply>();
+    *s.shared.to_interview.lock().unwrap() = Some(tx);
+    let shared = std::sync::Arc::clone(&s.shared);
+    let worker = std::thread::spawn(move || {
+        use wright_engine::interview::{InterviewIo as _, Question};
+        let mut io = super::session::ChannelIo {
+            earlier: Vec::new(),
+            now: Default::default(),
+            first: None,
+            rx,
+            shared,
+            wake: super::session::WakeHandle(None),
+        };
+        let one = io.clarify(&Question { text: "When?".into(), options: vec!["7am".into(), "8am".into()], multiple: false, other: true });
+        let two = io.clarify(&Question {
+            text: "What should it show?".into(),
+            options: vec!["Titles".into(), "Summaries".into(), "Points".into()],
+            multiple: true,
+            other: true,
+        });
+        (one, two)
+    });
+    let wait_for = |s: &super::session::Session, want: &str| {
+        for _ in 0..200 {
+            s.pump();
+            if s.question.get().is_some_and(|q| q.text == want) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("no card for {want}");
+    };
+    wait_for(&s, "When?");
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(tree.contains("Wright asks") && tree.contains("8am"), "the card is on the page: {tree}");
+    s.pick(1);
+    assert!(s.question.get().is_none(), "a one-answer card answers at once");
+    wait_for(&s, "What should it show?");
+    s.pick(0);
+    s.pick(2);
+    s.pick(2);
+    s.pick(1);
+    assert_eq!(s.picks.get(), vec![0, 1]);
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(tree.contains("Send 2 choices") && tree.contains("answered"), "{tree}");
+    s.send_picks();
+    let (one, two) = worker.join().unwrap();
+    assert_eq!(one.as_deref(), Some("8am"));
+    assert_eq!(two.as_deref(), Some("Titles, Summaries"));
+    assert_eq!(s.asked.get().len(), 2);
+    let chat = s.chat.get();
+    assert!(chat.iter().any(|(you, t)| *you && t == "8am"), "answers are the person's words: {chat:?}");
+}
+
+/// Editing a plan by hand: each edit is checked, a bad one is refused
+/// with the reason, and nothing reaches the project before the Confirm
+/// Gate says yes.
+#[test]
+fn a_plan_edited_by_hand_is_saved_only_through_the_gate() {
+    let _home = home_lock();
+    let home = temp("edit-home");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let size = Size::new(1280.0, 800.0);
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    let dir = temp("edit-proj").canonicalize().unwrap();
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/hn-digest/blueprint.kdl");
+    let bp = wright_core::blueprint::parse::blueprint(&std::fs::read_to_string(src).unwrap()).unwrap();
+    wright_engine::interview::write_confirmed(&dir, bp).unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir.clone(), 7_004);
+    use wright_engine::edit::Edit;
+    assert!(s.edit(Edit::AddAgent { name: "Translator".into(), goal: "Translate the summaries".into() }));
+    assert!(s.edit(Edit::Feed { from: "Summarizer".into(), to: "Translator".into(), on: true }));
+    assert!(!s.edit(Edit::Feed { from: "Mailer".into(), to: "Fetcher".into(), on: true }));
+    assert!(matches!(s.edit_note.get(), Some(Err(e)) if e.contains("loop")));
+    // The project still has its confirmed plan.
+    let on_disk = wright_engine::load_blueprint(&dir).unwrap();
+    assert!(on_disk.agent("Translator").is_none());
+    assert!(s.draft_view.get().unwrap().cards().any(|c| c.name == "Translator"));
+    // Review: the gate opens with the changes first.
+    s.review_edits();
+    let lines = s.confirm.get().unwrap();
+    assert_eq!(lines[0].source, "edit");
+    assert!(lines.iter().any(|l| l.text == "Adds Translator."));
+    // "Keep editing" keeps the draft; "Save the plan" writes it.
+    s.answer_confirm(false);
+    assert!(s.draft.get().is_some() && s.confirm.get().is_none());
+    s.review_edits();
+    s.answer_confirm(true);
+    assert!(s.draft.get().is_none());
+    assert!(wright_engine::load_blueprint(&dir).unwrap().agent("Translator").is_some());
+    assert!(s.plan.get().unwrap().cards().any(|c| c.name == "Translator"));
+    // The editor renders for the new agent, with its tools as chips.
+    ui.go(0);
+    ui.editing_plan.set(true);
+    let tree = vieww::debug_tree(super::edit::editor(&ui, &ui.pal(), &s, "Translator"));
+    assert!(tree.contains("Edit Translator") && tree.contains("http-read") && tree.contains("Save to library"), "{tree}");
     std::env::remove_var("WRIGHT_HOME");
 }

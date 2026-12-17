@@ -25,7 +25,8 @@ use wright_core::events::{Event, EventKind, RunId};
 use wright_core::wire::json;
 use wright_engine::approve::StoreApprover;
 use wright_engine::export::{self, Exported, Kind};
-use wright_engine::interview::{self, InterviewIo};
+use wright_engine::edit::{self, Edit};
+use wright_engine::interview::{self, InterviewIo, Question};
 use wright_engine::{fire, FireOptions, Trigger};
 use wright_runtime::config::Config;
 use wright_runtime::store::Store;
@@ -244,6 +245,12 @@ fn touch_words(perm: PermissionSet, tools: &[String]) -> String {
 
 pub fn load_plan(project: &Path) -> Option<PlanView> {
     let bp: Blueprint = wright_engine::load_blueprint(project).ok()?;
+    plan_view(&bp)
+}
+
+/// What the screens show of a blueprint (the confirmed one, or a draft).
+pub fn plan_view(bp: &Blueprint) -> Option<PlanView> {
+    let bp = bp.clone();
     let graph: TaskGraph = compiler::compile(&bp).ok()?;
     let lines = confirm::summary(&bp, &graph);
     let stages = graph
@@ -605,10 +612,11 @@ pub(crate) struct Shared {
     events: Mutex<Vec<Event>>,
     chat: Mutex<Vec<(bool, String, Option<ReplyNote>)>>,
     confirm: Mutex<Option<Vec<Line>>>,
+    question: Mutex<Option<Question>>,
     finished: Mutex<Option<Result<ResultView, String>>>,
     pub(crate) interview_done: Mutex<Option<Result<bool, String>>>,
     exported: Mutex<Option<Result<Exported, String>>>,
-    to_interview: Mutex<Option<Sender<Reply>>>,
+    pub(crate) to_interview: Mutex<Option<Sender<Reply>>>,
     /// What the interview is doing, its words so far and its thinking so
     /// far (`working`, `partial`, `thinking`); `None` once it is waiting
     /// for you again.
@@ -624,6 +632,13 @@ pub(crate) struct Shared {
 pub(crate) enum Reply {
     Text(String),
     Confirm(bool),
+}
+
+/// One question the Interviewer asked, and the answer given.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Asked {
+    pub question: Question,
+    pub answer: String,
 }
 
 fn take<T: Default>(m: &Mutex<T>) -> T {
@@ -791,6 +806,32 @@ impl InterviewIo for ChannelIo {
             }
         }
     }
+    fn clarify(&mut self, q: &Question) -> Option<String> {
+        if self.cancelled() {
+            return None;
+        }
+        // The question stays in the conversation; the card is how it is
+        // answered.
+        self.shared
+            .chat
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push((false, q.text.clone()));
+        *self
+            .shared
+            .question
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Some(q.clone());
+        self.idle();
+        loop {
+            match self.rx.recv() {
+                // A tapped choice and a typed answer arrive the same way.
+                Ok(Reply::Text(t)) => return Some(t),
+                Ok(Reply::Confirm(_)) => continue,
+                Err(_) => return None,
+            }
+        }
+    }
     fn confirm(&mut self, lines: &[Line]) -> bool {
         if self.cancelled() {
             return false;
@@ -918,6 +959,24 @@ pub struct Session {
     /// The reply turned before the last change, while it turns back.
     pub turned_from: Signal<Option<usize>>,
     pub confirm: Signal<Option<Vec<Line>>>,
+    /// The Confirm Gate on screen is for a hand-edited plan, answered here
+    /// rather than by the interview.
+    pub confirm_edit: Signal<bool>,
+    /// The Interviewer's open question (a card to tap), and the ones it
+    /// asked before in this conversation (the deck behind it).
+    pub question: Signal<Option<Question>>,
+    pub asked: Signal<Vec<Asked>>,
+    /// Choices picked on a card that takes several.
+    pub picks: Signal<Vec<usize>>,
+    /// The deck's position: 0 = the open card, 1 = the one before, …
+    pub deck_at: Signal<f32>,
+    /// A finger on the deck: (dragging, release velocity in cards/s, seq).
+    pub deck_drag: Signal<(bool, f32, u64)>,
+    /// A plan being edited by hand, not yet confirmed, and how it reads.
+    pub draft: Signal<Option<Blueprint>>,
+    pub draft_view: Signal<Option<PlanView>>,
+    /// The last edit's verdict: Ok(what changed) or Err(why not).
+    pub edit_note: Signal<Option<Result<String, String>>>,
     pub plan: Signal<Option<PlanView>>,
     pub events: Signal<Vec<Event>>,
     pub running: Signal<bool>,
@@ -990,6 +1049,15 @@ impl Session {
             turned: rt.signal(None),
             turned_from: rt.signal(None),
             confirm: rt.signal(None),
+            confirm_edit: rt.signal(false),
+            question: rt.signal(None),
+            asked: rt.signal(Vec::new()),
+            picks: rt.signal(Vec::new()),
+            deck_at: rt.signal(0.0),
+            deck_drag: rt.signal((false, 0.0, 0)),
+            draft: rt.signal(None),
+            draft_view: rt.signal(None),
+            edit_note: rt.signal(None),
             plan: rt.signal(plan),
             events: rt.signal(events),
             running: rt.signal(false),
@@ -1141,7 +1209,19 @@ impl Session {
             .unwrap_or_else(|p| p.into_inner())
             .take()
         {
+            self.confirm_edit.set(false);
             self.confirm.set(Some(lines));
+        }
+        if let Some(q) = self
+            .shared
+            .question
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take()
+        {
+            self.picks.set(Vec::new());
+            self.deck_at.set(0.0);
+            self.question.set(Some(q));
         }
         if let Some(done) = self
             .shared
@@ -1152,6 +1232,8 @@ impl Session {
         {
             self.interviewing.set(false);
             self.pending.set(None);
+            self.question.set(None);
+            self.asked.set(Vec::new());
             // A stopped reply says so, briefly, and nothing else: the
             // interview's own verdicts ("nothing was written") describe
             // the machine's choices, not the person's.
@@ -1387,7 +1469,193 @@ impl Session {
         });
     }
 
+    /// Answer the open question: the tapped choices (or typed words) go
+    /// back as the person's message, and the card joins the deck.
+    pub fn answer_question(&self, answer: String) {
+        let answer = answer.trim().to_string();
+        if answer.is_empty() {
+            return;
+        }
+        let Some(q) = self.question.get() else {
+            return;
+        };
+        self.asked.update(|a| {
+            a.push(Asked {
+                question: q,
+                answer: answer.clone(),
+            })
+        });
+        self.question.set(None);
+        self.picks.set(Vec::new());
+        self.deck_at.set(0.0);
+        self.say(answer);
+    }
+
+    /// Tap a choice: a one-answer card answers at once; a several-answer
+    /// card toggles it.
+    pub fn pick(&self, i: usize) {
+        let Some(q) = self.question.get() else {
+            return;
+        };
+        if !q.multiple {
+            if let Some(o) = q.options.get(i) {
+                self.answer_question(o.clone());
+            }
+            return;
+        }
+        self.picks.update(|p| {
+            if let Some(at) = p.iter().position(|x| *x == i) {
+                p.remove(at);
+            } else {
+                p.push(i);
+                p.sort_unstable();
+            }
+        });
+    }
+
+    /// Send the choices picked on a several-answer card.
+    pub fn send_picks(&self) {
+        let Some(q) = self.question.get() else {
+            return;
+        };
+        let words: Vec<String> = self
+            .picks
+            .get()
+            .iter()
+            .filter_map(|i| q.options.get(*i).cloned())
+            .collect();
+        self.answer_question(words.join(", "));
+    }
+
+    // ── editing the plan by hand ────────────────────────────────────
+
+    /// The plan edits start from: the draft, else the confirmed blueprint.
+    fn editable(&self) -> Option<Blueprint> {
+        self.draft
+            .get()
+            .or_else(|| wright_engine::load_blueprint(&self.project).ok())
+    }
+
+    /// Whether the plan can be edited now (not while it runs or while the
+    /// Interviewer is rewriting it).
+    pub fn can_edit(&self) -> Result<(), &'static str> {
+        if self.running.get() {
+            return Err("It is running — edit it when the run is over.");
+        }
+        if self.interviewing.get() {
+            return Err("The Interviewer is working on it — edit when it is done.");
+        }
+        if self.plan.get().is_none() {
+            return Err("Describe what should exist first; then edit the plan.");
+        }
+        Ok(())
+    }
+
+    /// Apply one edit to the draft. False (with the reason in
+    /// `edit_note`) when it would break the plan.
+    pub fn edit(&self, e: Edit) -> bool {
+        if let Err(why) = self.can_edit() {
+            self.edit_note.set(Some(Err(why.into())));
+            return false;
+        }
+        let Some(base) = self.editable() else {
+            self.edit_note.set(Some(Err("The plan could not be read.".into())));
+            return false;
+        };
+        match edit::apply(&base, &e) {
+            Ok(next) => {
+                let view = plan_view(&next);
+                let confirmed = wright_engine::load_blueprint(&self.project).ok();
+                let n = confirmed.as_ref().map_or(0, |c| edit::changes(c, &next).len());
+                if confirmed.as_ref() == Some(&next) {
+                    self.draft.set(None);
+                    self.draft_view.set(None);
+                } else {
+                    self.draft.set(Some(next));
+                    self.draft_view.set(view);
+                }
+                self.edit_note.set(Some(Ok(if n == 0 {
+                    "Back to the confirmed plan.".into()
+                } else {
+                    format!("{n} change{} not saved yet", if n == 1 { "" } else { "s" })
+                })));
+                true
+            }
+            Err(why) => {
+                self.edit_note.set(Some(Err(why)));
+                false
+            }
+        }
+    }
+
+    /// What the draft changes, in words.
+    pub fn draft_changes(&self) -> Vec<String> {
+        match (self.draft.get(), wright_engine::load_blueprint(&self.project).ok()) {
+            (Some(d), Some(c)) => edit::changes(&c, &d),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Show the Confirm Gate for the draft: what changes, then the whole
+    /// summary — generated by code from the edited blueprint.
+    pub fn review_edits(&self) {
+        let Some(d) = self.draft.get() else { return };
+        let Ok(graph) = compiler::compile(&d) else { return };
+        let mut lines: Vec<Line> = self
+            .draft_changes()
+            .into_iter()
+            .map(|text| Line {
+                source: "edit".into(),
+                text,
+                attention: false,
+            })
+            .collect();
+        if let Some(r) = wright_engine::load_blueprint(&self.project)
+            .ok()
+            .and_then(|c| edit::refire_line(&c, &d))
+        {
+            lines.push(Line {
+                source: "edit".into(),
+                text: r,
+                attention: false,
+            });
+        }
+        lines.extend(confirm::summary(&d, &graph));
+        self.confirm_edit.set(true);
+        self.confirm.set(Some(lines));
+    }
+
+    /// Drop every unsaved edit.
+    pub fn discard_edits(&self) {
+        self.draft.set(None);
+        self.draft_view.set(None);
+        self.edit_note.set(None);
+        if self.confirm_edit.get() {
+            self.confirm.set(None);
+            self.confirm_edit.set(false);
+        }
+    }
+
     pub fn answer_confirm(&self, yes: bool) {
+        if self.confirm_edit.get() {
+            self.confirm.set(None);
+            self.confirm_edit.set(false);
+            if !yes {
+                // Back to editing: the draft stays.
+                return;
+            }
+            let Some(d) = self.draft.get() else { return };
+            match interview::write_confirmed(&self.project, d) {
+                Ok(_) => {
+                    self.draft.set(None);
+                    self.draft_view.set(None);
+                    self.plan.set(load_plan(&self.project));
+                    self.edit_note.set(Some(Ok("Saved. The next run uses the new plan.".into())));
+                }
+                Err(e) => self.edit_note.set(Some(Err(format!("Not saved: {e}")))),
+            }
+            return;
+        }
         self.confirm.set(None);
         self.pending.set(Some(Pending {
             what: if yes {

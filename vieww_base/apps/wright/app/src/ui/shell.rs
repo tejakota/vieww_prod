@@ -1100,6 +1100,20 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
     ui.open_agents_and_tools();
     shot(&mut driver, "6-settings-agents", 400)?;
     n += 1;
+    // Changing how one of Wright's own agents works.
+    let tw = wright_agents::spec(wright_core::compiler::SystemKind::Testwright);
+    ui.form.agent_text.set(TextEditingValue::new(format!("{}\n\nAlso check the empty input and one very long input.", tw.prompt)));
+    ui.form.agent_open.set(Some(tw.name));
+    ui.form.scroll.offset.set(260.0);
+    shot(&mut driver, "6-settings-agent-edit", 500)?;
+    ui.form.agent_open.set(None);
+    // Small models, the tool switches, your own tools.
+    ui.form.scroll.offset.set(1080.0);
+    shot(&mut driver, "6-settings-tools", 500)?;
+    ui.form.scroll.offset.set(2050.0);
+    shot(&mut driver, "6-settings-own-tools", 500)?;
+    ui.form.scroll.offset.set(0.0);
+    n += 3;
     // Office machines: certificates and environment variables.
     ui.form.tab.set(super::settings::Tab::Network);
     ui.form.scroll.offset.set(0.0);
@@ -1162,6 +1176,69 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
         ui.set_engine(EngineView::Hidden);
         ui.mode.set(Mode::Dark);
         n += 2;
+        // The question deck: two answered, one open that takes several.
+        use wright_engine::interview::Question;
+        let q = |text: &str, options: &[&str], multiple: bool| Question {
+            text: text.into(),
+            options: options.iter().map(|o| o.to_string()).collect(),
+            multiple,
+            other: true,
+        };
+        s.asked.set(vec![
+            super::session::Asked { question: q("What time should it arrive?", &["7am", "8am", "9am"], false), answer: "8am".into() },
+            super::session::Asked { question: q("Which stories?", &["Top 30", "Newest", "Best of the week"], false), answer: "Top 30".into() },
+        ]);
+        s.question.set(Some(q(
+            "What should each story in the email show?",
+            &["The title and link", "A two-sentence summary", "Points and comment count", "The top comment"],
+            true,
+        )));
+        s.picks.set(vec![0, 1]);
+        s.scroll.to_end();
+        shot(&mut driver, "14-question-deck", 900)?;
+        // Swiped right to look back at the previous answer.
+        s.deck_at.set(1.0);
+        shot(&mut driver, "15-question-deck-back", 900)?;
+        s.deck_at.set(0.0);
+        s.question.set(None);
+        s.asked.set(Vec::new());
+        s.picks.set(Vec::new());
+        n += 2;
+        // Editing the plan by hand, in the Engine view.
+        use wright_engine::edit::Edit;
+        ui.set_engine(EngineView::Open);
+        ui.editing_plan.set(true);
+        s.edit(Edit::Tool { agent: "Fetcher".into(), tool: "files-read".into(), on: true });
+        s.edit(Edit::AddAgent { name: "Translator".into(), goal: "Translate each summary into Hindi, keeping names as they are".into() });
+        s.edit(Edit::Feed { from: "Summarizer".into(), to: "Translator".into(), on: true });
+        s.edit(Edit::Feed { from: "Translator".into(), to: "Mailer".into(), on: true });
+        s.edit(Edit::Tier { agent: "Translator".into(), quality: true });
+        ui.selected.set(Some("Translator".into()));
+        shot(&mut driver, "16-edit-agent", 900)?;
+        // A refused edit says why, and changes nothing.
+        s.edit(Edit::Feed { from: "Mailer".into(), to: "Fetcher".into(), on: true });
+        shot(&mut driver, "17-edit-refused", 700)?;
+        // The library, with one card saved from this plan.
+        let home = wright_runtime::config::wright_home();
+        let saved_here = s
+            .draft
+            .get()
+            .and_then(|d| d.agent("Summarizer").cloned())
+            .map(|a| wright_engine::edit::save_to_library(&home, &a).is_ok())
+            .unwrap_or(false);
+        ui.selected.set(None);
+        ui.library_open.set(true);
+        shot(&mut driver, "18-edit-library", 700)?;
+        if saved_here {
+            let _ = wright_engine::edit::remove_from_library(&home, "Summarizer");
+        }
+        ui.library_open.set(false);
+        s.review_edits();
+        shot(&mut driver, "19-edit-review", 900)?;
+        s.discard_edits();
+        ui.editing_plan.set(false);
+        ui.set_engine(EngineView::Hidden);
+        n += 4;
     }
     match vieww::render::overflow::reported() {
         0 => Ok(n),

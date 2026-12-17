@@ -30,6 +30,8 @@
 // film's studio act. Within the app they are used through `ui::…` all
 // the same; the visibility is a door, not a second API.
 pub mod capture;
+pub mod deck;
+pub mod edit;
 pub mod engine;
 pub mod home;
 pub mod kit;
@@ -133,6 +135,9 @@ struct Inner {
     pinch: Cell<(f32, Option<Instant>, bool)>,
     /// When the kill switch was last read from disk.
     stop_polled: Cell<Instant>,
+    /// This machine's settings, read at most every couple of seconds (the
+    /// editors read them every frame they are open).
+    config: RefCell<Option<(Instant, wright_runtime::config::Config)>>,
 }
 
 /// Everything the shell reads. Signals: reading one in a build subscribes
@@ -178,6 +183,16 @@ pub struct Ui {
     pub form: settings::Form,
     pub home_scroll: kit::ScrollState,
     pub engine_scroll: kit::ScrollState,
+    /// The Engine view's side panel (inspector or editor) scrolls on its own.
+    pub panel_scroll: kit::ScrollState,
+    /// The Engine view's edit mode: cards can be changed, added, removed.
+    pub editing_plan: Signal<bool>,
+    /// The library menu is open.
+    pub library_open: Signal<bool>,
+    /// The agent editor's text fields, and which agent they hold.
+    pub name_field: Signal<TextEditingValue>,
+    pub goal_field: Signal<TextEditingValue>,
+    pub fields_for: Signal<Option<String>>,
     pub size: Rc<Cell<Size>>,
     inner: Rc<Inner>,
 }
@@ -256,6 +271,12 @@ impl Ui {
             form: settings::Form::new(rt),
             home_scroll: kit::ScrollState::new(rt),
             engine_scroll: kit::ScrollState::new(rt),
+            panel_scroll: kit::ScrollState::new(rt),
+            editing_plan: rt.signal(false),
+            library_open: rt.signal(false),
+            name_field: rt.signal(TextEditingValue::new("")),
+            goal_field: rt.signal(TextEditingValue::new("")),
+            fields_for: rt.signal(None),
             size: Rc::new(Cell::new(Size::new(1280.0, 800.0))),
             inner: Rc::new(Inner {
                 started: Instant::now(),
@@ -271,6 +292,7 @@ impl Ui {
                 last_focus: Cell::new(None),
                 pinch: Cell::new((0.0, None, false)),
                 stop_polled: Cell::new(Instant::now()),
+                config: RefCell::new(None),
             }),
         };
         ui.persist();
@@ -283,6 +305,26 @@ impl Ui {
     /// Whether the focused text field is the one with this placeholder.
     pub fn is_typing_in(&self, placeholder: &str) -> bool {
         self.typing.get().as_deref() == Some(placeholder)
+    }
+
+    /// This machine's settings (re-read when older than two seconds, or
+    /// after [`forget_config`](Self::forget_config)).
+    pub fn machine_config(&self) -> wright_runtime::config::Config {
+        let mut c = self.inner.config.borrow_mut();
+        match c.as_ref() {
+            Some((at, cfg)) if at.elapsed() < Duration::from_secs(2) => cfg.clone(),
+            _ => {
+                let cfg = wright_runtime::config::Config::load()
+                    .unwrap_or_else(|_| wright_runtime::config::Config::builtin());
+                *c = Some((Instant::now(), cfg.clone()));
+                cfg
+            }
+        }
+    }
+
+    /// Settings changed on disk: read them again next time.
+    pub fn forget_config(&self) {
+        *self.inner.config.borrow_mut() = None;
     }
 
     pub fn pal(&self) -> Pal {
@@ -365,6 +407,7 @@ impl Ui {
         }
         if v == EngineView::Hidden {
             self.selected.set(None);
+            self.editing_plan.set(false);
         }
         self.engine.set(v);
     }

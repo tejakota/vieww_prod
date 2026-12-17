@@ -134,6 +134,17 @@ pub struct Form {
     pub verified: Signal<Option<Vec<wright_engine::org::RunCheck>>>,
     pub message: Signal<String>,
     pub scroll: ScrollState,
+    /// Agents & tools: the system agent whose instructions are open, and
+    /// the text being edited.
+    pub agent_open: Signal<Option<&'static str>>,
+    pub agent_text: Signal<TextEditingValue>,
+    /// Agents & tools: a new command tool.
+    pub cmd_name: Signal<TextEditingValue>,
+    pub cmd_run: Signal<TextEditingValue>,
+    pub cmd_summary: Signal<TextEditingValue>,
+    /// Bumped when files under Wright's home change (edited prompts, the
+    /// library), so what reads them reads again.
+    pub disk_rev: Signal<u64>,
 }
 
 fn tv(s: impl Into<String>) -> TextEditingValue {
@@ -169,6 +180,12 @@ impl Form {
             verified: rt.signal(None),
             message: rt.signal(String::new()),
             scroll: ScrollState::new(rt),
+            agent_open: rt.signal(None),
+            agent_text: rt.signal(tv("")),
+            cmd_name: rt.signal(tv("")),
+            cmd_run: rt.signal(tv("")),
+            cmd_summary: rt.signal(tv("")),
+            disk_rev: rt.signal(0),
         }
     }
 
@@ -302,7 +319,13 @@ impl Form {
             c.save_file()
         });
         match result {
-            Ok(path) => self.message.set(format!("Saved to {}", path.display())),
+            Ok(path) => {
+                self.message.set(format!("Saved to {}", path.display()));
+                // What the page shows follows the file at once.
+                if let Ok(merged) = Config::load() {
+                    self.config.set(Some(merged));
+                }
+            }
             Err(e) => self.message.set(format!("Not saved: {e}")),
         }
     }
@@ -858,44 +881,138 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
 /// for knowing what is there.
 fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
     use wright_core::palette::{Capability, Effect, PALETTE};
+    let f = ui.form.clone();
+    let _ = f.disk_rev.get();
+    let home = wright_runtime::config::wright_home();
+    let cfg = f.config.get().unwrap_or_else(Config::builtin);
+    let file = Config::load_file().unwrap_or_else(|_| Config::builtin());
     let mut rows = vec![section(
         p,
         "Wright's own agents",
-        "Built in, always there. You never write these: Wright brings each one in when a plan needs it, and every one follows a fixed contract. The agents of your own project are the ones your plan names; they appear on the plan card and in the Engine view (hold Space).",
+        "Built in, always there: Wright brings each one in when a plan needs it. Open one to change how it works. Your edit is used for every project on this machine, every run notes it, and Reset brings back the original.",
     )];
+    let open = f.agent_open.get();
     for a in wright_agents::WORKFORCE {
-        rows.push(card(
-            p,
-            column(
-                space::XS,
+        let (text, edited) = wright_agents::prompt_in(a.kind, Some(&home));
+        let is_open = open == Some(a.name);
+        let mut head = vec![b(a.name, size::BODY, p.ink)];
+        if edited {
+            head.push(pill("edited", p.accent_ink, p.accent_soft));
+        }
+        head.push(gap());
+        head.push(pill(format!("joins at {}", a.injected_by), p.muted, p.surface2));
+        let mut lines = vec![row(space::S, head), para(a.duty, size::UI, p.muted)];
+        if is_open {
+            let (save, reset, close) = (f.clone(), f.clone(), f.clone());
+            let kind = a.kind;
+            let name = a.name;
+            lines.push(
+                Container::new()
+                    .color(p.surface2)
+                    .radius(corner::FIELD)
+                    .border(Border::new(p.accent, 1.0))
+                    .padding(EdgeInsets::all(space::M))
+                    .child({
+                        let v = f.agent_text.clone();
+                        TextField::new(f.agent_text.get())
+                            .wrap(true)
+                            .show_cursor(ui.is_typing_in("Instructions"))
+                            .placeholder("Instructions".to_string())
+                            .size(size::UI)
+                            .color(p.ink)
+                            .cursor(p.accent_ink, 2.0)
+                            .on_changed(std::rc::Rc::new(move |x: TextEditingValue| v.set(x)))
+                    })
+                    .into(),
+            );
+            let keep: Vec<&str> = wright_agents::CONTRACT_WORDS
+                .iter()
+                .copied()
+                .filter(|w| a.prompt.contains(w))
+                .collect();
+            if !keep.is_empty() {
+                lines.push(t(
+                    format!("Keep the words {} — Wright reads them back from what this agent writes.", keep.join(", ")),
+                    size::SMALL,
+                    p.muted,
+                ));
+            }
+            lines.push(row(
+                space::S,
                 vec![
-                    row(
-                        space::S,
-                        vec![
-                            b(a.name, size::BODY, p.ink),
-                            gap(),
-                            pill(format!("joins at {}", a.injected_by), p.muted, p.surface2),
-                        ],
-                    ),
-                    para(a.duty, size::UI, p.muted),
+                    button(p, "Save", Look::Primary, true, move || {
+                        let text = save.agent_text.get().text;
+                        match wright_agents::save_edit(&wright_runtime::config::wright_home(), kind, &text) {
+                            Ok(()) => {
+                                save.message.set(format!("{name} now follows your instructions."));
+                                save.agent_open.set(None);
+                                save.disk_rev.update(|r| *r += 1);
+                            }
+                            Err(e) => save.message.set(e),
+                        }
+                    }),
+                    button(p, "Reset to the original", Look::Secondary, edited, move || {
+                        let _ = wright_agents::reset_edit(&wright_runtime::config::wright_home(), kind);
+                        reset.agent_text.set(tv(wright_agents::spec(kind).prompt));
+                        reset.message.set(format!("{name} is back to Wright's original."));
+                        reset.disk_rev.update(|r| *r += 1);
+                    }),
+                    gap(),
+                    button(p, "Close", Look::Quiet, true, move || close.agent_open.set(None)),
                 ],
-            ),
-        ));
+            ));
+        } else {
+            let (o, txt) = (f.clone(), text.clone());
+            let name = a.name;
+            lines.push(row(
+                space::S,
+                vec![button(p, "Edit how it works", Look::Secondary, true, move || {
+                    o.agent_text.set(tv(txt.clone()));
+                    o.agent_open.set(Some(name));
+                })],
+            ));
+        }
+        rows.push(card(p, column(space::XS, lines)));
     }
+
+    // How the Interviewer works with small models.
+    rows.push(divider(p));
+    rows.push(section(
+        p,
+        "Small models",
+        "Small models (the built-in one, \"mini\" and \"flash\" models) invent tools and plans when asked to write a whole blueprint. Guided, they build it one checked step at a time and can only pick real tools; Wright writes the blueprint. Auto guides the models that need it.",
+    ));
+    let guided = if file.interview_guided.is_empty() { "auto".to_string() } else { file.interview_guided.clone() };
+    let mut choices = Vec::new();
+    for (value, label) in [("auto", "Auto"), ("on", "Always guide"), ("off", "Never guide")] {
+        let f2 = f.clone();
+        let on = guided == value;
+        let u2 = ui.clone();
+        choices.push(super::edit::toggle_chip(p, label, on, move || {
+            f2.edit_file(|c| c.interview_guided = if value == "auto" { String::new() } else { value.to_string() });
+            u2.forget_config();
+        }));
+    }
+    rows.push(row(space::S, choices));
+    let model = cfg.interview_model.clone();
+    let now = wright_engine::guided::needs_guidance(&model, wright_engine::guided::Guidance::parse(&guided).unwrap_or_default());
+    rows.push(t(
+        format!("Your Interviewer, {model}, {} guided.", if now { "is" } else { "is not" }),
+        size::SMALL,
+        p.muted,
+    ));
+
+    // The built-in tools, each with its switch.
     rows.push(divider(p));
     rows.push(section(
         p,
         "Tools",
-        "What an agent can be given. A plan grants each agent only the tools it needs, inside the project folder; anything that reaches outside this machine stops and asks you first.",
+        "What an agent can be given. A plan grants each agent only the tools it needs, inside the project folder; anything that reaches outside this machine stops and asks you first. Turn a tool off and no plan on this machine can use it.",
     ));
-    for tool in PALETTE {
+    for tool in PALETTE.iter().filter(|t| !["write-output", "command"].contains(&t.name)) {
         let (effect, fg, bg) = match tool.effect {
             Effect::None => ("only reads", p.good, p.good_soft),
-            Effect::Workspace => (
-                "changes the project (undoable)",
-                p.accent_ink,
-                p.accent_soft,
-            ),
+            Effect::Workspace => ("changes the project (undoable)", p.accent_ink, p.accent_soft),
             Effect::World => ("touches the world · asks first", p.wait, p.wait_soft),
         };
         let needs: Vec<&str> = tool
@@ -909,52 +1026,202 @@ fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
                 Capability::Spawn => "run programs",
             })
             .collect();
-        let mut head = vec![b(tool.name, size::BODY, p.ink), pill(effect, fg, bg)];
+        let on = cfg.tool_on(tool.name);
+        let mut head = vec![b(tool.name, size::BODY, if on { p.ink } else { p.muted }), pill(effect, fg, bg)];
         if !tool.implemented {
             head.push(pill("not yet", p.bad, p.surface2));
         }
-        let mut lines = vec![
-            row(space::S, head),
-            para(tool.summary, size::SMALL, p.muted),
-        ];
+        head.push(gap());
+        let (f2, u2, name) = (f.clone(), ui.clone(), tool.name);
+        head.push(switch(p, on, move || {
+            f2.edit_file(|c| {
+                if c.tools_off.iter().any(|t| t == name) {
+                    c.tools_off.retain(|t| t != name);
+                } else {
+                    c.tools_off.push(name.to_string());
+                }
+            });
+            u2.forget_config();
+        }));
+        let mut lines = vec![row(space::S, head), para(tool.summary, size::SMALL, p.muted)];
         if !needs.is_empty() {
-            lines.push(t(
-                format!("Needs: {}", needs.join(", ")),
-                size::CAPTION,
-                p.muted,
+            lines.push(t(format!("Needs: {}", needs.join(", ")), size::CAPTION, p.muted));
+        }
+        rows.push(fade(if on { 1.0 } else { 0.62 }, column(space::XS, lines)));
+    }
+
+    // The person's own tools.
+    rows.push(divider(p));
+    rows.push(section(
+        p,
+        "Your own tools",
+        "A command of yours, given to agents as a tool: it runs exactly as written, in the project's sandbox, and its output goes back to the agent. Give one to an agent in the plan editor (Engine → Edit plan).",
+    ));
+    for c in &file.commands {
+        let (f2, u2, name) = (f.clone(), ui.clone(), c.name.clone());
+        rows.push(card(
+            p,
+            row(
+                space::M,
+                vec![
+                    grow(stretch(
+                        2.0,
+                        vec![
+                            b(c.name.clone(), size::BODY, p.ink),
+                            mono(c.run.clone(), size::SMALL, p.muted),
+                            t(if c.summary.is_empty() { "No description".to_string() } else { c.summary.clone() }, size::SMALL, p.muted),
+                        ],
+                    )),
+                    button(p, "Remove", Look::Quiet, true, move || {
+                        f2.edit_file(|cfg| cfg.commands.retain(|x| x.name != name));
+                        u2.forget_config();
+                    }),
+                ],
+            ),
+        ));
+    }
+    rows.push(field(ui, p, "Name (what a card calls it)", &f.cmd_name, "lint", false));
+    rows.push(field(ui, p, "Command line", &f.cmd_run, "ruff check .", false));
+    rows.push(field(ui, p, "What it does", &f.cmd_summary, "Checks the Python code for mistakes", false));
+    let (add, u3) = (f.clone(), ui.clone());
+    rows.push(row(
+        space::S,
+        vec![button(p, "Add this tool", Look::Primary, true, move || {
+            let name = add.cmd_name.get().text.trim().to_string();
+            let run = add.cmd_run.get().text.trim().to_string();
+            let summary = add.cmd_summary.get().text.trim().to_string();
+            if !wright_runtime::config::valid_command_name(&name) {
+                add.message.set("A tool's name is one word: letters, digits, - and _.".into());
+                return;
+            }
+            if run.is_empty() {
+                add.message.set("Write the command line it runs.".into());
+                return;
+            }
+            add.edit_file(|c| {
+                c.commands.retain(|x| x.name != name);
+                c.commands.push(wright_runtime::config::CommandEntry {
+                    name: name.clone(),
+                    run: run.clone(),
+                    summary: summary.clone(),
+                    timeout_secs: 120,
+                });
+            });
+            add.cmd_name.set(tv(""));
+            add.cmd_run.set(tv(""));
+            add.cmd_summary.set(tv(""));
+            u3.forget_config();
+        })],
+    ));
+    if !file.mcp_servers.is_empty() {
+        rows.push(t("MCP servers on this machine (pinned):", size::SMALL, p.muted));
+        for m in &file.mcp_servers {
+            let (f2, u2, name) = (f.clone(), ui.clone(), m.name.clone());
+            rows.push(row(
+                space::M,
+                vec![
+                    grow(stretch(2.0, vec![b(m.name.clone(), size::BODY, p.ink), mono(m.command.clone(), size::SMALL, p.muted)])),
+                    button(p, "Remove", Look::Quiet, true, move || {
+                        f2.edit_file(|cfg| cfg.mcp_servers.retain(|x| x.name != name));
+                        u2.forget_config();
+                    }),
+                ],
             ));
         }
-        rows.push(column(space::XS, lines));
     }
+    rows.push(row(
+        space::S,
+        vec![
+            t("Add an MCP server, pinned to its exact version:", size::SMALL, p.muted),
+            copyable_mono("wright mcp install <name> npm:<package>@<version>", size::SMALL, p.ink),
+        ],
+    ));
+
+    // The library.
+    rows.push(divider(p));
+    rows.push(section(
+        p,
+        "Your agent library",
+        "Agents you saved from a plan, ready to drop into another (Engine → Edit plan → From library).",
+    ));
+    let (lib, bad) = wright_engine::edit::library(&home);
+    if lib.is_empty() {
+        rows.push(t("Nothing saved yet.", size::SMALL, p.muted));
+    }
+    for a in lib {
+        let (f2, name) = (f.clone(), a.name.clone());
+        rows.push(row(
+            space::M,
+            vec![
+                grow(stretch(
+                    2.0,
+                    vec![
+                        b(a.name.clone(), size::BODY, p.ink),
+                        line(
+                            format!("{} · {}", a.goal, if a.tools.is_empty() { "no tools".into() } else { a.tools.join(", ") }),
+                            size::SMALL,
+                            p.muted,
+                        ),
+                    ],
+                )),
+                button(p, "Remove", Look::Quiet, true, move || {
+                    let _ = wright_engine::edit::remove_from_library(&wright_runtime::config::wright_home(), &name);
+                    f2.disk_rev.update(|r| *r += 1);
+                }),
+            ],
+        ));
+    }
+    if !bad.is_empty() {
+        rows.push(t(format!("Could not read: {}", bad.join(", ")), size::SMALL, p.wait));
+    }
+
     if let Some(plan) = ui.current_session().and_then(|s| s.plan.get()) {
         rows.push(divider(p));
         rows.push(section(
             p,
             &format!("In this project: {}", plan.name),
-            "The agents this plan names, and the tools each one was given.",
+            "The agents this plan names, and the tools each one was given. Change them in the Engine view: Edit plan.",
         ));
         for c in plan.cards() {
-            let tools = if c.tools.is_empty() {
-                "no tools".to_string()
-            } else {
-                c.tools.join(", ")
-            };
+            let tools = if c.tools.is_empty() { "no tools".to_string() } else { c.tools.join(", ") };
             rows.push(column(
                 space::XS,
                 vec![
-                    row(
-                        space::S,
-                        vec![
-                            b(c.name.clone(), size::BODY, p.ink),
-                            pill(c.role, p.muted, p.surface2),
-                        ],
-                    ),
+                    row(space::S, vec![b(c.name.clone(), size::BODY, p.ink), pill(c.role, p.muted, p.surface2)]),
                     t(format!("{} · {tools}", c.model), size::SMALL, p.muted),
                 ],
             ));
         }
     }
     stretch(space::M, rows)
+}
+
+/// An on/off switch whose knob springs across.
+fn switch(p: &Pal, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+    let p = *p;
+    Pressable::sensed(move |sense: Sense| {
+        Spring::new(if on { 1.0 } else { 0.0 })
+            .build(move |k| {
+                let k1 = k.clamp(0.0, 1.0);
+                Container::new()
+                    .width(38.0)
+                    .height(22.0)
+                    .radius(11.0)
+                    .color(p.line_strong.lerp(p.accent, k1).lerp(p.ink, 0.06 * sense.hover))
+                    .alignment(Alignment::CENTER_LEFT)
+                    .padding(EdgeInsets::symmetric(3.0, 0.0))
+                    .child(shift(
+                        16.0 * k,
+                        0.0,
+                        SizedBox::from_size(Size::new(16.0, 16.0))
+                            .child(Container::new().radius(8.0).color(Color::hex(0xffffff))),
+                    ))
+                    .into()
+            })
+            .into()
+    })
+    .on_tap(on_tap)
+    .into()
 }
 
 fn defaults(ui: &Ui, p: &Pal) -> WidgetNode {
