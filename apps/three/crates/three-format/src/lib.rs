@@ -96,9 +96,6 @@ fn crc32(data: &[u8]) -> u32 {
 
 struct W(Vec<u8>);
 impl W {
-    fn u8(&mut self, v: u8) {
-        self.0.push(v);
-    }
     fn u16(&mut self, v: u16) {
         self.0.extend_from_slice(&v.to_le_bytes());
     }
@@ -133,9 +130,6 @@ impl<'a> R<'a> {
         let s = &self.b[self.at..end];
         self.at = end;
         Ok(s)
-    }
-    fn u8(&mut self) -> Result<u8, FormatError> {
-        Ok(self.take(1)?[0])
     }
     fn u16(&mut self) -> Result<u16, FormatError> {
         Ok(u16::from_le_bytes(self.take(2)?.try_into().expect("2")))

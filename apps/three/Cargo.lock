@@ -135,6 +135,10 @@ dependencies = [
 [[package]]
 name = "three-social"
 version = "0.1.0"
+dependencies = [
+ "three-core",
+ "three-format",
+]
 
 [[package]]
 name = "three-viewer"

@@ -1,8 +1,11 @@
 [package]
 name = "three-social"
+description = "The social side of 3: accounts, 3D posts, likes, comments, follows, feeds"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+three-core.workspace = true
+three-format.workspace = true
