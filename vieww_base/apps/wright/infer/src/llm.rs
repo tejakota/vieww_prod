@@ -6,6 +6,11 @@
 //!    -> sample, run, sample, run ... until <|im_end|> or max_tokens
 //!    -> chat::parse -> CompletionResponse (text + tool uses)
 //! ```
+//!
+//! Inside a `<tool_call>`, sampling is guided ([`crate::guide`]): only
+//! tokens that keep the call a valid prefix of one the request's tools
+//! accept are candidates, so the model cannot name a tool, field or choice
+//! that is not on offer, or leave the JSON broken.
 
 use std::sync::Mutex;
 
@@ -14,6 +19,7 @@ use wright_runtime::models::{
 };
 
 use crate::chat;
+use crate::guide::{self, ToolGrammar};
 use crate::qwen3::{Cache, Model};
 use crate::sample::Sampler;
 
@@ -57,7 +63,9 @@ impl Llm {
             .iter()
             .flat_map(|(text, control)| self.model.tokenizer.encode(text, *control))
             .collect();
-        let (out, n_out, stop) = self.generate(&ids, req.max_tokens as usize, sampler, on_delta)?;
+        let grammar = ToolGrammar::new(req.tools.iter().map(|t| (t.name.as_str(), t.schema.as_str())));
+        let (out, n_out, stop) =
+            self.generate_guided(&ids, req.max_tokens as usize, sampler, grammar.as_ref(), on_delta)?;
         let blocks = chat::parse(&out);
         let stop = if blocks.iter().any(|b| matches!(b, Block::ToolUse { .. })) {
             StopReason::ToolUse
@@ -83,7 +91,19 @@ impl Llm {
         &self,
         prompt: &[u32],
         max_tokens: usize,
+        sampler: Sampler,
+        on_delta: &mut dyn FnMut(&Delta),
+    ) -> Result<(String, u64, StopReason), String> {
+        self.generate_guided(prompt, max_tokens, sampler, None, on_delta)
+    }
+
+    /// [`generate`](Self::generate), with tool calls held to `grammar`.
+    pub fn generate_guided(
+        &self,
+        prompt: &[u32],
+        max_tokens: usize,
         mut sampler: Sampler,
+        grammar: Option<&ToolGrammar>,
         on_delta: &mut dyn FnMut(&Delta),
     ) -> Result<(String, u64, StopReason), String> {
         let mut cache = self.cache.lock().unwrap_or_else(|p| p.into_inner());
@@ -95,8 +115,31 @@ impl Llm {
         let room = CONTEXT.saturating_sub(cache.len());
         let limit = max_tokens.max(1).min(room);
         let mut stop = StopReason::MaxTokens;
+        let token_text = |t: u32| {
+            let b = self.model.tokenizer.token_bytes(t);
+            // A token ending mid-character: its whole part is what counts.
+            Some(valid_prefix(&b).to_string())
+        };
         for _ in 0..limit {
-            let tok = sampler.sample(&logits);
+            // Inside an open tool call, only fitting tokens are candidates.
+            let open_call = grammar.and_then(|g| {
+                let text = valid_prefix(&bytes);
+                let at = text.rfind("<tool_call>")?;
+                let body = &text[at + "<tool_call>".len()..];
+                (!body.contains("</tool_call>")).then_some((g, body))
+            });
+            let tok = match open_call {
+                Some((g, body)) => match guide::mask(g, body, &logits, &token_text, &self.stops) {
+                    Some(masked) => sampler.sample(&masked),
+                    // Nothing fits (should not happen): stop here; the
+                    // unfinished call stays text and the agent is told.
+                    None => {
+                        stop = StopReason::EndTurn;
+                        break;
+                    }
+                },
+                None => sampler.sample(&logits),
+            };
             if self.stops.contains(&tok) {
                 stop = StopReason::EndTurn;
                 // Keep the end marker in the cache: the next turn's prompt

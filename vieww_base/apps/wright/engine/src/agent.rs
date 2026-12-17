@@ -305,9 +305,11 @@ impl FiringEnv {
                     }
                 }
                 user.push_str("\nDo your job now.");
+                let home = wright_runtime::config::wright_home();
+                let (prompt, _) = wright_agents::prompt_in(spec.kind, Some(&home));
                 format!(
                     "{}\n\nYou are working inside a Wright project that follows the universal project convention (src/, tests/, logs/, artifacts/; see AGENTS.md in the project root). Work only with your tools. Nobody is watching: do not ask questions.\n\n{}",
-                    spec.prompt,
+                    prompt,
                     wright_agents::DATA_RULE
                 )
             }
@@ -382,11 +384,23 @@ impl FiringEnv {
 
         let mut tool_ctx = self.tools.clone();
         if let TaskKind::Project(n) = &task.kind {
-            tool_ctx.outputs = self
-                .bp
-                .agent(n)
-                .map(|a| a.outputs.clone())
-                .unwrap_or_default();
+            if let Some(a) = self.bp.agent(n) {
+                tool_ctx.outputs = a.outputs.clone();
+                // The card's MCP server and command tools, as this machine
+                // configured them (ADR-029: a server not configured here is
+                // simply absent, and the call says so).
+                tool_ctx.mcp_server = a
+                    .mcp_server
+                    .as_deref()
+                    .and_then(|m| self.config.mcp_for(m))
+                    .cloned();
+                tool_ctx.mcp_allow = a.mcp_allow.clone();
+                tool_ctx.commands = a
+                    .commands
+                    .iter()
+                    .filter_map(|c| self.config.command_for(c).cloned())
+                    .collect();
+            }
         }
         // "You never fix the product yourself": the Testwright's contract,
         // held by its tools rather than its manners.
@@ -398,10 +412,28 @@ impl FiringEnv {
             .iter()
             .filter_map(|t| palette::find(t))
             .filter(|t| t.implemented)
-            .map(|t| ToolDef {
-                name: t.name.into(),
-                description: t.summary.into(),
-                schema: t.schema.into(),
+            .map(|t| {
+                let mut def = ToolDef {
+                    name: t.name.into(),
+                    description: t.summary.into(),
+                    schema: t.schema.into(),
+                };
+                // The command tool names exactly this card's commands, so a
+                // model cannot reach for one that is not there.
+                if t.name == "command" && !tool_ctx.commands.is_empty() {
+                    let names: Vec<String> = tool_ctx.commands.iter().map(|c| format!("\"{}\"", c.name)).collect();
+                    let lines: Vec<String> = tool_ctx
+                        .commands
+                        .iter()
+                        .map(|c| format!("{}: {}", c.name, if c.summary.is_empty() { &c.run } else { &c.summary }))
+                        .collect();
+                    def.description = format!("{} Yours: {}.", t.summary, lines.join("; "));
+                    def.schema = format!(
+                        r#"{{"type":"object","properties":{{"name":{{"type":"string","enum":[{}]}}}},"required":["name"]}}"#,
+                        names.join(",")
+                    );
+                }
+                def
             })
             .collect();
 

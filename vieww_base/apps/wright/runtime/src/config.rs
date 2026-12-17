@@ -17,6 +17,8 @@
 //! builtin fallback=true
 //! worker "claude-code" command="claude" args="-p" timeout=900
 //! mcp "weather" command="uvx" args="mcp-server-weather,--local" hash="blake3:..." timeout=60
+//! tools disabled="browser,http-post"
+//! command "lint" run="ruff check ." summary="Lint the Python code" timeout=120
 //! tls ca-file="/etc/ssl/certs/corp-root.pem"
 //! env "HTTPS_PROXY" value="http://proxy.corp.example:3128"
 //! env "PIP_INDEX_URL" value="https://pypi.corp.example/simple"
@@ -39,6 +41,15 @@
 //! (ADR-025). A signature by a key nobody pinned proves only that the
 //! bytes were not changed after signing, not WHO signed them, so
 //! `wright recipe install` and `wright verify` refuse it.
+//!
+//! **Tools.** `tools disabled=` turns built-in tools off on this machine: the
+//! Interviewer does not offer them and a plan that uses one is refused
+//! before it runs. `command` lines are the person's own tools: one fixed
+//! command line each, run in the same sandbox as `run-tests`, given to an
+//! agent with `tools "command"` and `commands "lint"` on its card.
+//! `interview guided="auto|on|off"` decides whether the Interviewer
+//! builds plans in small checked steps (small models) or writes the
+//! blueprint itself (see `wright_engine::guided`).
 //!
 //! Workers (ADR-026) are the external coding agents a blueprint can
 //! hand a step to: `claude-code`, `codex`, `kimi-code`, `zcode` are
@@ -203,6 +214,26 @@ pub fn check_env_pair(name: &str, value: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// One of the person's own tools: a fixed command line (`command "lint"
+/// run="ruff check ." summary="..." timeout=120`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandEntry {
+    /// What a card names (`commands "lint"`): letters, digits, `-`, `_`.
+    pub name: String,
+    /// The command line, run with `/bin/sh -c` in the project sandbox.
+    pub run: String,
+    /// One line for the agent and for Settings.
+    pub summary: String,
+    pub timeout_secs: u64,
+}
+
+/// Whether `name` can name a command tool.
+pub fn valid_command_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 40
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 /// One hash-pinned MCP server (ADR-029).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct McpEntry {
@@ -268,6 +299,12 @@ pub struct Config {
     pub workers: Vec<WorkerEntry>,
     /// Hash-pinned MCP servers (ADR-029).
     pub mcp_servers: Vec<McpEntry>,
+    /// The person's own command tools (`command "name" run="..."`).
+    pub commands: Vec<CommandEntry>,
+    /// Built-in tools turned off on this machine (`tools disabled="a,b"`).
+    pub tools_off: Vec<String>,
+    /// `interview guided="auto|on|off"`; empty = auto.
+    pub interview_guided: String,
     /// Fall back to the built-in models when a model has no provider or
     /// no key (`builtin fallback=false` turns it off). `None`: not set in
     /// this file (the default, on, applies).
@@ -606,6 +643,9 @@ impl Config {
                 worker("zcode", "zcode", "--headless", &[]),
             ],
             mcp_servers: Vec::new(),
+            commands: Vec::new(),
+            tools_off: Vec::new(),
+            interview_guided: String::new(),
             builtin_fallback: Some(true),
             ca_file: None,
             env: Vec::new(),
@@ -665,6 +705,9 @@ impl Config {
             voice_language: String::new(),
             workers: Vec::new(),
             mcp_servers: Vec::new(),
+            commands: Vec::new(),
+            tools_off: Vec::new(),
+            interview_guided: String::new(),
             builtin_fallback: None,
             ca_file: None,
             env: Vec::new(),
@@ -726,6 +769,38 @@ impl Config {
                 }
                 "interview" => {
                     cfg.interview_model = s("model").ok_or_else(|| format!("{source}: line {}: interview needs model=\"...\"", node.line))?;
+                    if let Some(g) = s("guided") {
+                        if !["auto", "on", "off"].contains(&g.as_str()) {
+                            return Err(format!("{source}: line {}: interview guided= is auto, on or off", node.line));
+                        }
+                        cfg.interview_guided = g;
+                    }
+                }
+                "tools" => {
+                    for t in s("disabled").unwrap_or_default().split(',').map(str::trim).filter(|t| !t.is_empty()) {
+                        if wright_core::palette::find(t).is_none() {
+                            return Err(format!("{source}: line {}: there is no built-in tool '{t}' to turn off", node.line));
+                        }
+                        if !cfg.tools_off.iter().any(|x| x == t) {
+                            cfg.tools_off.push(t.to_string());
+                        }
+                    }
+                }
+                "command" => {
+                    let name = node.arg_str().ok_or_else(|| format!("{source}: line {}: command needs a name (command \"lint\" run=\"...\")", node.line))?.to_string();
+                    if !valid_command_name(&name) {
+                        return Err(format!("{source}: line {}: '{name}' is not a usable command name (letters, digits, - and _)", node.line));
+                    }
+                    let run = s("run").filter(|r| !r.trim().is_empty()).ok_or_else(|| format!("{source}: line {}: command '{name}' needs run=\"...\"", node.line))?;
+                    if cfg.commands.iter().any(|c| c.name == name) {
+                        return Err(format!("{source}: line {}: two commands are both named '{name}'", node.line));
+                    }
+                    cfg.commands.push(CommandEntry {
+                        name,
+                        run,
+                        summary: s("summary").unwrap_or_default(),
+                        timeout_secs: num("timeout").unwrap_or(120.0).clamp(1.0, 3600.0) as u64,
+                    });
                 }
                 "voice" => {
                     cfg.voice_model = s("model").ok_or_else(|| format!("{source}: line {}: voice needs model=\"...\"", node.line))?;
@@ -871,7 +946,23 @@ impl Config {
             ));
         }
         if !self.interview_model.is_empty() {
-            out.push_str(&format!("interview model={}\n", q(&self.interview_model)));
+            out.push_str(&format!("interview model={}", q(&self.interview_model)));
+            if !self.interview_guided.is_empty() {
+                out.push_str(&format!(" guided={}", q(&self.interview_guided)));
+            }
+            out.push('\n');
+        }
+        if !self.tools_off.is_empty() {
+            out.push_str(&format!("tools disabled={}\n", q(&self.tools_off.join(","))));
+        }
+        for c in &self.commands {
+            out.push_str(&format!(
+                "command {} run={} summary={} timeout={}\n",
+                q(&c.name),
+                q(&c.run),
+                q(&c.summary),
+                q(&c.timeout_secs.to_string())
+            ));
         }
         if !self.voice_model.is_empty() {
             out.push_str(&format!("voice model={}", q(&self.voice_model)));
@@ -949,6 +1040,15 @@ impl Config {
     }
 
     /// A configured MCP server by name.
+    pub fn command_for(&self, name: &str) -> Option<&CommandEntry> {
+        self.commands.iter().find(|c| c.name == name)
+    }
+
+    /// Whether a built-in tool is on for this machine.
+    pub fn tool_on(&self, name: &str) -> bool {
+        !self.tools_off.iter().any(|t| t == name)
+    }
+
     pub fn mcp_for(&self, name: &str) -> Option<&McpEntry> {
         self.mcp_servers.iter().find(|m| m.name == name)
     }
@@ -1141,6 +1241,28 @@ price model=\"llama*\" in=0 out=0\ninterview model=\"qwen3\"\nvoice model=\"whis
                 .cost_micro(1_000_000, 0, 0),
             3_000_000
         );
+    }
+
+    #[test]
+    fn tools_and_commands_round_trip_and_bad_ones_are_refused() {
+        let text = "interview model=\"qwen3-1.7b\" guided=\"on\"\ntools disabled=\"browser,http-post\"\ncommand \"lint\" run=\"ruff check .\" summary=\"Lint the code\" timeout=90\n";
+        let a = Config::parse_file_only(text, "t").unwrap();
+        assert_eq!(a.tools_off, vec!["browser".to_string(), "http-post".into()]);
+        assert!(!a.tool_on("browser") && a.tool_on("shell"));
+        assert_eq!(a.interview_guided, "on");
+        let c = a.command_for("lint").unwrap();
+        assert_eq!((c.run.as_str(), c.timeout_secs), ("ruff check .", 90));
+        let b = Config::parse_file_only(&a.to_kdl(), "t").unwrap();
+        assert_eq!((b.tools_off, b.commands, b.interview_guided), (a.tools_off, a.commands, a.interview_guided));
+        for bad in [
+            "tools disabled=\"teleport\"",
+            "command \"bad name\" run=\"x\"",
+            "command \"x\"",
+            "command \"x\" run=\"a\"\ncommand \"x\" run=\"b\"",
+            "interview model=\"m\" guided=\"maybe\"",
+        ] {
+            assert!(Config::parse_file_only(bad, "t").is_err(), "{bad}");
+        }
     }
 
     #[test]

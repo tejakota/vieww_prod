@@ -83,6 +83,9 @@ pub struct ToolCtx {
     pub mcp_server: Option<crate::config_shim::McpEntry>,
     /// The server tools this card may call (empty = none).
     pub mcp_allow: Vec<String>,
+    /// The person's own commands this card may run (resolved from config;
+    /// a name the card lists that this machine lacks is simply absent).
+    pub commands: Vec<crate::config_shim::CommandEntry>,
     /// The organization's network allow-list (`network allow=...` in its
     /// policy): http tools reach only these hosts. None = no such rule.
     pub allowed_hosts: Option<Vec<String>>,
@@ -116,6 +119,7 @@ impl ToolCtx {
             worker_timeout_secs: 0,
             mcp_server: None,
             mcp_allow: Vec::new(),
+            commands: Vec::new(),
             allowed_hosts: None,
         })
     }
@@ -182,6 +186,7 @@ pub fn run(permit: Permit, input: &Value, ctx: &ToolCtx) -> Result<ToolOutput, T
         "http-post" => http_post(&permit, input, ctx),
         "worker" => worker::run(&permit, input, ctx),
         "mcp-call" => mcp::run(&permit, input, ctx),
+        "command" => command(&permit, input, ctx),
         "browser" => browser::run(&permit, input, ctx),
         other => Err(ToolError::Failed(format!(
             "tool '{other}' has no implementation"
@@ -624,6 +629,23 @@ fn degraded_run(
     Err(ToolError::Failed(why))
 }
 
+/// One of the person's own commands: a fixed command line from Settings, in
+/// the sandbox like `run-tests`. The agent chooses which, never what it runs.
+fn command(permit: &Permit, input: &Value, ctx: &ToolCtx) -> Result<ToolOutput, ToolError> {
+    let name = s(input, "name")?;
+    let Some(c) = ctx.commands.iter().find(|c| c.name == name) else {
+        let have: Vec<&str> = ctx.commands.iter().map(|c| c.name.as_str()).collect();
+        return Err(ToolError::Failed(format!(
+            "'{name}' is not one of your commands (yours: {}). A command not on the card does not exist.",
+            if have.is_empty() { "none".into() } else { have.join(", ") }
+        )));
+    };
+    let out = sandbox::run("/bin/sh", &["-c", &c.run], &policy(permit, ctx, c.timeout_secs))
+        .map_err(ToolError::Failed)?;
+    // A failing command is a RESULT the agent must see, like a test run.
+    ok(format!("$ {}\n{}", c.run, out.report()))
+}
+
 fn shell(permit: &Permit, input: &Value, ctx: &ToolCtx) -> Result<ToolOutput, ToolError> {
     let cmd = s(input, "command")?;
     let timeout = input
@@ -1013,6 +1035,24 @@ mod tests {
             std::fs::read_to_string(c.project.join("a.txt")).unwrap(),
             "ONE\ntwo\n"
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_command_runs_only_if_it_is_on_the_card() {
+        let mut c = ctx("command");
+        let e = call("command", r#"{"name":"greet"}"#, &c).unwrap_err();
+        assert!(e.to_string().contains("not one of your commands"), "{e}");
+        c.commands = vec![crate::config_shim::CommandEntry {
+            name: "greet".into(),
+            run: "echo hello from my tool > greeting.txt && cat greeting.txt".into(),
+            summary: "Say hello".into(),
+            timeout_secs: 30,
+        }];
+        let out = call("command", r#"{"name":"greet"}"#, &c).unwrap();
+        assert!(out.text.starts_with("$ echo hello"), "{}", out.text);
+        assert!(out.text.contains("hello from my tool"), "{}", out.text);
+        assert!(call("command", r#"{"name":"rm"}"#, &c).is_err());
     }
 
     #[cfg(target_os = "linux")]

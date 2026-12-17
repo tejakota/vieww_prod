@@ -350,6 +350,17 @@ pub const PALETTE: &[ToolSpec] = &[
         implemented: true,
     },
     ToolSpec {
+        name: "command",
+        caps: &[Capability::ReadFiles, Capability::Spawn],
+        version: 1,
+        reads: Reads::Workspace,
+        effect: Effect::Workspace,
+        legs: Legs::private_data(),
+        summary: "Run one of the person's own commands named on your card (set up in Settings → Tools), in the sandbox; returns its output.",
+        schema: r#"{"type":"object","properties":{"name":{"type":"string","description":"One of the commands on your card"}},"required":["name"]}"#,
+        implemented: true,
+    },
+    ToolSpec {
         name: "mcp-call",
         caps: &[Capability::Spawn, Capability::Network],
         version: 1,

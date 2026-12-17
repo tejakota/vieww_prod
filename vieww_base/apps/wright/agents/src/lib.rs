@@ -397,6 +397,88 @@ pub fn spec(kind: SystemKind) -> &'static SystemAgentSpec {
         .expect("every SystemKind has a workforce entry — add one when you add a kind")
 }
 
+// ── your edits to the workforce ──────────────────────────────────
+
+/// Where an edited prompt lives: `<wright home>/agents/<Name>.md`.
+pub fn edited_path(home: &std::path::Path, kind: SystemKind) -> std::path::PathBuf {
+    home.join("agents").join(format!("{}.md", spec(kind).name))
+}
+
+/// The prompt this machine uses for `kind`: the person's edit when there
+/// is one, else the built-in. The flag says which (receipts and the
+/// window name an edited one). `home` is Wright's home folder; `None` =
+/// always the built-in.
+pub fn prompt_in(kind: SystemKind, home: Option<&std::path::Path>) -> (String, bool) {
+    if let Some(h) = home {
+        if let Ok(t) = std::fs::read_to_string(edited_path(h, kind)) {
+            if !t.trim().is_empty() && contract_kept(kind, &t).is_ok() {
+                return (t, true);
+            }
+        }
+    }
+    (spec(kind).prompt.to_string(), false)
+}
+
+/// The words a system agent's prompt must keep: the ones Wright reads
+/// back out of what the agent writes (`ACCEPT 1: PASS`, `APPROVE`) or the
+/// tool it must call. An edit that drops one would break the run quietly,
+/// so it is refused instead.
+pub const CONTRACT_WORDS: &[&str] = &[
+    "propose_blueprint",
+    "ACCEPT",
+    "APPROVE",
+    "REJECT",
+    "PASS",
+    "FAIL",
+];
+
+/// Ok, or the contract words `text` dropped from the built-in prompt.
+pub fn contract_kept(kind: SystemKind, text: &str) -> Result<(), Vec<&'static str>> {
+    let original = spec(kind).prompt;
+    let missing: Vec<&'static str> = CONTRACT_WORDS
+        .iter()
+        .copied()
+        .filter(|w| original.contains(w) && !text.contains(w))
+        .collect();
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(missing)
+    }
+}
+
+/// Save an edit of `kind`'s prompt (refused if it drops a contract word).
+/// Saving the built-in text itself removes the edit.
+pub fn save_edit(home: &std::path::Path, kind: SystemKind, text: &str) -> Result<(), String> {
+    if text.trim() == spec(kind).prompt.trim() {
+        return reset_edit(home, kind);
+    }
+    if text.trim().len() < 40 {
+        return Err("That is too short to be a job description.".into());
+    }
+    contract_kept(kind, text).map_err(|m| {
+        format!(
+            "Keep {} — Wright reads {} back from what the {} writes.",
+            m.join(", "),
+            if m.len() == 1 { "it" } else { "them" },
+            spec(kind).name
+        )
+    })?;
+    let path = edited_path(home, kind);
+    std::fs::create_dir_all(path.parent().expect("agents dir"))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Go back to the built-in prompt.
+pub fn reset_edit(home: &std::path::Path, kind: SystemKind) -> Result<(), String> {
+    match std::fs::remove_file(edited_path(home, kind)) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// One-line roster, for `doctor` and the Inspector.
 pub fn roster() -> Vec<(&'static str, &'static str)> {
     WORKFORCE.iter().map(|s| (s.name, s.duty)).collect()
@@ -405,6 +487,26 @@ pub fn roster() -> Vec<(&'static str, &'static str)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn edits_are_used_kept_honest_and_reset() {
+        let home = std::env::temp_dir().join(format!("wright-agents-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let k = SystemKind::Testwright;
+        assert_eq!(prompt_in(k, Some(&home)), (spec(k).prompt.to_string(), false));
+        let err = save_edit(&home, k, "You test things. Write tests carefully and report clearly what failed.").unwrap_err();
+        assert!(err.contains("ACCEPT"), "{err}");
+        let edit = format!("{}\nAlways test the empty input too.", spec(k).prompt);
+        save_edit(&home, k, &edit).unwrap();
+        assert_eq!(prompt_in(k, Some(&home)), (edit, true));
+        // A broken file on disk is ignored rather than trusted.
+        std::fs::write(edited_path(&home, k), "short").unwrap();
+        assert!(!prompt_in(k, Some(&home)).1);
+        reset_edit(&home, k).unwrap();
+        assert!(!prompt_in(k, Some(&home)).1);
+        reset_edit(&home, k).unwrap();
+        let _ = std::fs::remove_dir_all(&home);
+    }
 
     #[test]
     fn every_kind_has_a_spec() {

@@ -113,6 +113,20 @@ pub fn summary(bp: &Blueprint, graph: &TaskGraph) -> Vec<Line> {
                 true,
             ));
         }
+        // Command tools: the person's own, by name (their command lines are
+        // in Settings, where the person wrote them).
+        if !a.commands.is_empty() {
+            out.push(line(
+                format!("agent:{}", a.name),
+                format!(
+                    "  {} may run only your own command{} {}, in the sandbox.",
+                    a.name,
+                    if a.commands.len() == 1 { "" } else { "s" },
+                    a.commands.join(", ")
+                ),
+                true,
+            ));
+        }
         // MCP cards: name the server and the exact tools allowed (ADR-029).
         if let Some(server) = &a.mcp_server {
             out.push(line(

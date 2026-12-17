@@ -1,6 +1,10 @@
 //! DECLARE: the interview that turns words into a confirmed blueprint.
 //!
-//! The Interviewer is a model with exactly one tool, `propose_blueprint`.
+//! The Interviewer is a model with two tools: `propose_blueprint`, and
+//! `ask_person` (one question with choices, shown as a card to tap). A
+//! small model gets the guided steps instead of `propose_blueprint`
+//! (`crate::guided`): it builds the plan in checked pieces and never writes
+//! the KDL itself.
 //! Wright — not the model — validates every proposal (parse, validate,
 //! compile) and sends the errors back in plain words until it is valid.
 //! Then the Confirm Gate shows the person the summary GENERATED FROM THE
@@ -17,6 +21,10 @@ use wright_core::blueprint::{canon, parse, validate, Blueprint};
 use wright_core::compiler;
 use wright_core::confirm::{self, Line};
 use wright_core::palette::PALETTE;
+use wright_core::wire::json::Value;
+
+pub use crate::guided::Question;
+use crate::guided::{self, Draft, Guidance};
 use wright_runtime::config::{Config, ProviderEntry};
 use wright_runtime::local;
 use wright_runtime::models::{self, Block, CompletionRequest, Endpoint, Message, Role, ToolDef};
@@ -61,6 +69,32 @@ pub trait InterviewIo {
     fn earlier(&mut self) -> Vec<(bool, String)> {
         Vec::new()
     }
+    /// Ask the person one question with choices. The window shows a card
+    /// to tap; this default writes it as a numbered list and takes a
+    /// number or words back. None = they left.
+    fn clarify(&mut self, q: &Question) -> Option<String> {
+        let mut text = q.text.clone();
+        for (i, o) in q.options.iter().enumerate() {
+            text.push_str(&format!("\n  {}. {o}", i + 1));
+        }
+        self.say(&text);
+        let a = self.ask()?;
+        Some(answer_from(q, &a))
+    }
+}
+
+/// A typed answer to a question: "2" or "1, 3" pick choices; anything else
+/// is the person's own words.
+pub fn answer_from(q: &Question, typed: &str) -> String {
+    let picks: Option<Vec<&str>> = typed
+        .split([',', ' '])
+        .filter(|w| !w.is_empty())
+        .map(|w| w.parse::<usize>().ok().and_then(|n| q.options.get(n.wrapping_sub(1))).map(String::as_str))
+        .collect();
+    match picks {
+        Some(p) if !p.is_empty() => p.join(", "),
+        _ => typed.trim().to_string(),
+    }
 }
 
 const FORMAT_REFERENCE: &str = r#"
@@ -100,17 +134,43 @@ An agent that holds private data, untrusted input AND an outbound channel needs 
 "#;
 
 fn system_prompt(models_hint: &str, config: &Config) -> String {
-    let spec = wright_agents::spec(compiler::SystemKind::Interviewer);
+    let home = wright_runtime::config::wright_home();
+    let (prompt, _) = wright_agents::prompt_in(compiler::SystemKind::Interviewer, Some(&home));
     let mut tools = String::from("\nTOOL PALETTE\n");
     for t in PALETTE.iter().filter(|t| {
-        t.name != "write-output" && t.name != "worker" && t.name != "mcp-call" && t.implemented
+        !["write-output", "worker", "mcp-call", "command"].contains(&t.name)
+            && t.implemented
+            && config.tool_on(t.name)
     }) {
         tools.push_str(&format!("- {}: {}\n", t.name, t.summary));
     }
+    if !config.commands.is_empty() {
+        tools.push_str("\nTHE PERSON'S OWN COMMANDS (give one with `commands \"name\"` on a card)\n");
+        for c in &config.commands {
+            tools.push_str(&format!("- {}: {}\n", c.name, if c.summary.is_empty() { &c.run } else { &c.summary }));
+        }
+    }
     format!(
-        "{}\n{FORMAT_REFERENCE}{tools}{}\nUse these model ids in the models section unless told otherwise: {models_hint}.\nAsk at most one short question at a time. If the request is already clear, propose immediately.",
-        spec.prompt,
+        "{}\n{FORMAT_REFERENCE}{tools}{}\nUse these model ids in the models section unless told otherwise: {models_hint}.\nWhen you need a decision from the person, call ask_person with one short question and 2-4 choices. If the request is already clear, propose immediately.",
+        prompt,
         hands_on_this_machine(config)
+    )
+}
+
+/// The Interviewer's instructions in guided mode: short, concrete, and
+/// about the step tools only — a small model follows ten lines, not a
+/// format reference.
+fn guided_prompt(draft: &Draft) -> String {
+    format!(
+        "You are Wright's Interviewer. You turn what a person wants into a plan of agents that will do it.\n\
+\n\
+How you work:\n\
+1. If something only the person can decide is unclear (what goes in, what comes out, when it runs), ask with ask_person: one short question with 2-4 short choices. Never ask about technology.\n\
+2. Build the plan with the step tools, one call at a time: set_project, then add_agent for each job (usually 1-4 agents; later ones list the earlier ones in `after`), set_schedule only if it should run on a schedule, set_done, then finish_plan.\n\
+3. Every step answers with the plan so far. Trust that answer over your memory. If a step is refused, read why and fix exactly that.\n\
+\n\
+Rules: use only the tools in the add_agent list ({}). Give an agent no tools when it only thinks or writes. Never invent facts about the person's systems, files or accounts — ask. Keep your own words to one or two short sentences.",
+        draft.tools.join(", ")
     )
 }
 
@@ -207,6 +267,7 @@ fn has_placeholder(promise: &str) -> bool {
 /// within the rules instead of the person finding out later.
 pub fn check_proposal_with(kdl: &str, config: &Config) -> Result<Blueprint, String> {
     let bp = check_proposal(kdl)?;
+    crate::org::machine_check(&bp, config).map_err(|e| format!("It cannot run here: {e}"))?;
     crate::org::enforce(&bp, config).map_err(|e| format!("It breaks the rules: {e}"))?;
     Ok(bp)
 }
@@ -298,6 +359,35 @@ pub fn interview(
     );
     let client = entry.client();
     let net = NetConfig::from_env();
+    let mut call = |req: &CompletionRequest, on_delta: &mut dyn FnMut(&models::Delta)| {
+        let ep = [Endpoint {
+            model: req.model.clone(),
+            provider: client.as_ref(),
+            api_key: key.as_ref().map(|k| k.expose().to_string()),
+        }];
+        let mut on_retry = |_: &str| {};
+        models::call(&ep, req, &net, 3, on_delta, &mut on_retry)
+    };
+    interview_with(project_dir, config, io, &model, &mut call)
+}
+
+/// How the interview reaches its model: one completion per call. The real
+/// one goes through providers and retries; tests script one.
+pub type ModelCall<'a> = dyn FnMut(&CompletionRequest, &mut dyn FnMut(&models::Delta)) -> Result<models::CompletionResponse, String>
+    + 'a;
+
+/// The interview loop, with the model behind `call`.
+pub fn interview_with(
+    project_dir: &Path,
+    config: &Config,
+    io: &mut dyn InterviewIo,
+    model: &str,
+    call: &mut ModelCall<'_>,
+) -> Result<Option<Blueprint>, String> {
+    let model = model.to_string();
+    let setting = Guidance::parse(&config.interview_guided).unwrap_or_default();
+    let is_guided = guided::needs_guidance(&model, setting);
+    let mut draft = Draft::new(Draft::offered_tools(&config.tools_off));
 
     let earlier = io.earlier();
     let first = match io.ask() {
@@ -305,8 +395,16 @@ pub fn interview(
         _ => return Ok(None),
     };
     let mut req = CompletionRequest::new(model.clone());
-    req.system = system_prompt(&model, config);
-    req.tools = vec![propose_tool()];
+    if is_guided {
+        req.system = guided_prompt(&draft);
+        req.tools = draft.step_tools();
+        // Small models wander when hot.
+        req.temperature = Some(0.2);
+    } else {
+        req.system = system_prompt(&model, config);
+        req.tools = vec![propose_tool()];
+    }
+    req.tools.push(guided::ask_tool());
     req.messages = resumed(&earlier, first);
 
     let mut proposal: Option<Blueprint> = None;
@@ -318,11 +416,6 @@ pub fn interview(
     let base_system = req.system.clone();
     for _turn in 0..40 {
         stats.turns += 1;
-        let ep = [Endpoint {
-            model: model.clone(),
-            provider: client.as_ref(),
-            api_key: key.as_ref().map(|k| k.expose().to_string()),
-        }];
         io.working("Thinking");
         io.thinking("");
         let mut so_far = String::new();
@@ -334,8 +427,12 @@ pub fn interview(
                     so_far.push_str(t);
                     io.partial(so_far.trim_start());
                 }
-                models::Delta::ToolStarted(name) if name == "propose_blueprint" => {
+                models::Delta::ToolStarted(name) if name == "propose_blueprint" || name == "finish_plan" => {
                     io.working("Drafting the plan")
+                }
+                models::Delta::ToolStarted(name) if name == "ask_person" => io.working("Writing a question"),
+                models::Delta::ToolStarted(name) if name.starts_with("add_") || name.starts_with("set_") || name.ends_with("_agent") => {
+                    io.working("Shaping the plan")
                 }
                 models::Delta::ToolStarted(_) => {}
                 models::Delta::Status(s) => io.working(s),
@@ -344,8 +441,7 @@ pub fn interview(
                     io.thinking(thought.trim_start());
                 }
             };
-            let mut on_retry = |_: &str| {};
-            models::call(&ep, &req, &net, 3, &mut on_delta, &mut on_retry)?
+            call(&req, &mut on_delta)?
         };
         req.messages.push(Message {
             role: Role::Assistant,
@@ -359,8 +455,32 @@ pub fn interview(
         if !uses.is_empty() {
             let mut results = Vec::new();
             for (id, name, input) in uses {
-                let content = if name != "propose_blueprint" {
-                    format!("Unknown tool '{name}'. Use propose_blueprint.")
+                let content = if name == "ask_person" {
+                    match guided::parse_question(input) {
+                        Err(e) => e,
+                        Ok(q) => {
+                            stats.questions += 1;
+                            match io.clarify(&q) {
+                                Some(a) => format!("The person answered: {a}"),
+                                None => return Ok(None),
+                            }
+                        }
+                    }
+                } else if is_guided {
+                    match guided_step(&mut draft, name, input, &model, config, &mut stats) {
+                        Ok((text, bp)) => {
+                            if let Some(bp) = bp {
+                                proposal = Some(bp);
+                            }
+                            text
+                        }
+                        Err(e) => {
+                            stats.rejected += 1;
+                            format!("REFUSED: {e}")
+                        }
+                    }
+                } else if name != "propose_blueprint" {
+                    format!("Unknown tool '{name}'. Use propose_blueprint or ask_person.")
                 } else {
                     io.working("Checking the draft plan");
                     stats.proposals += 1;
@@ -387,7 +507,8 @@ pub fn interview(
                 };
                 results.push(Block::ToolResult {
                     id: id.to_string(),
-                    is_error: !content.starts_with("VALID"),
+                    is_error: content.starts_with("REFUSED")
+                        || (!is_guided && name == "propose_blueprint" && !content.starts_with("VALID")),
                     content,
                 });
             }
@@ -416,6 +537,38 @@ pub fn interview(
     Err("the interview went on too long without a confirmed blueprint".into())
 }
 
+/// One guided step. Ok: what the model reads next, and the blueprint when
+/// `finish_plan` produced a valid one.
+fn guided_step(
+    draft: &mut Draft,
+    name: &str,
+    input: &Value,
+    model: &str,
+    config: &Config,
+    stats: &mut InterviewStats,
+) -> Result<(String, Option<Blueprint>), String> {
+    if name != "finish_plan" {
+        return draft.apply(name, input).map(|t| (t, None));
+    }
+    stats.proposals += 1;
+    let missing = draft.missing();
+    if !missing.is_empty() {
+        return Err(format!("not finished yet: {}.", missing.join("; ")));
+    }
+    let models_hint = if model == local::TEXT_MODEL { "" } else { model };
+    let kdl = draft.to_kdl(models_hint);
+    match check_proposal_with(&kdl, config) {
+        Ok(bp) => Ok((
+            "VALID. Wright will now show the person the plan. Say one short sentence about it.".into(),
+            Some(bp),
+        )),
+        // Wright wrote the KDL, so what is left is a choice the model made
+        // (two agents feeding each other, a schedule that never fires):
+        // say it in the plan's terms, not the format's.
+        Err(e) => Err(e.replace("It is not valid:", "The plan does not work yet:")),
+    }
+}
+
 /// Misses in a row before the format hint moves into the system prompt.
 const STRICT_AFTER: u32 = 3;
 
@@ -424,6 +577,8 @@ const STRICT_AFTER: u32 = 3;
 /// confirmed, so a slow model shows up as a number, not an impression.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InterviewStats {
+    /// Questions asked with `ask_person`.
+    pub questions: u32,
     /// The Interviewer's model.
     pub model: String,
     /// Model turns taken.
@@ -454,6 +609,7 @@ fn record_stats(project_dir: &Path, stats: &InterviewStats) {
         ("turns", Value::int(i64::from(stats.turns))),
         ("proposals", Value::int(i64::from(stats.proposals))),
         ("rejected", Value::int(i64::from(stats.rejected))),
+        ("questions", Value::int(i64::from(stats.questions))),
     ]));
     let path = store.root().join("interviews.jsonl");
     let mut text = std::fs::read_to_string(&path).unwrap_or_default();
@@ -484,6 +640,7 @@ pub fn interview_history(project_dir: &Path) -> Vec<InterviewStats> {
                 turns: n("turns"),
                 proposals: n("proposals"),
                 rejected: n("rejected"),
+                questions: n("questions"),
                 failed_in_a_row: 0,
             }
         })
@@ -551,6 +708,145 @@ mod tests {
         let err = check_proposal(bad).unwrap_err();
         assert!(err.contains("not allowed to use the network"), "{err}");
         assert!(check_proposal("garbage {").unwrap_err().contains("parse"));
+    }
+
+    use wright_core::wire::json;
+    use wright_runtime::models::{CompletionResponse, StopReason, Usage};
+
+    /// A scripted model: one response per call, each a list of
+    /// (tool name, JSON input) uses or text. Records every request.
+    struct Scripted2 {
+        turns: Vec<Vec<(&'static str, &'static str)>>,
+        seen: Vec<CompletionRequest>,
+    }
+
+    impl Scripted2 {
+        fn call(&mut self, req: &CompletionRequest) -> Result<CompletionResponse, String> {
+            self.seen.push(req.clone());
+            let turn = if self.turns.is_empty() { vec![("", "Done.")] } else { self.turns.remove(0) };
+            let blocks = turn
+                .into_iter()
+                .enumerate()
+                .map(|(i, (name, body))| {
+                    if name.is_empty() {
+                        Block::Text(body.into())
+                    } else {
+                        Block::ToolUse { id: format!("t{i}"), name: name.into(), input: json::parse(body).unwrap() }
+                    }
+                })
+                .collect();
+            Ok(CompletionResponse { blocks, usage: Usage::default(), stop: StopReason::EndTurn, model: req.model.clone() })
+        }
+    }
+
+    /// A person who answers questions by picking choice 2 and confirms.
+    struct Person {
+        transcript: Vec<String>,
+        asked: Vec<Question>,
+        first: Option<String>,
+    }
+
+    impl InterviewIo for Person {
+        fn say(&mut self, text: &str) {
+            self.transcript.push(format!("wright: {text}"));
+        }
+        fn ask(&mut self) -> Option<String> {
+            self.first.take()
+        }
+        fn confirm(&mut self, _lines: &[Line]) -> bool {
+            true
+        }
+        fn clarify(&mut self, q: &Question) -> Option<String> {
+            self.asked.push(q.clone());
+            q.options.get(1).cloned()
+        }
+    }
+
+    fn run(model: &str, guided: &str, script: Vec<Vec<(&'static str, &'static str)>>) -> (Option<Blueprint>, Person, Scripted2) {
+        let dir = std::env::temp_dir().join(format!("wright-iv-{}-{model}-{guided}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut cfg = Config::builtin();
+        cfg.interview_guided = guided.into();
+        let mut person = Person { transcript: Vec::new(), asked: Vec::new(), first: Some("email me the top HN stories every morning".into()) };
+        let mut m = Scripted2 { turns: script, seen: Vec::new() };
+        let bp = {
+            let mut call = |r: &CompletionRequest, _: &mut dyn FnMut(&models::Delta)| m.call(r);
+            interview_with(&dir, &cfg, &mut person, model, &mut call).unwrap()
+        };
+        let _ = std::fs::remove_dir_all(&dir);
+        (bp, person, m)
+    }
+
+    #[test]
+    fn a_small_model_that_invents_things_is_steered_to_a_valid_plan() {
+        let (bp, person, m) = run(
+            "qwen3-1.7b",
+            "",
+            vec![
+                vec![("ask_person", r#"{"question":"What time?","options":["7am","8am","9am"]}"#)],
+                vec![("set_project", r#"{"name":"HN morning","summary":"Top HN stories by email each morning"}"#)],
+                // Two inventions in one turn: a tool and an agent.
+                vec![
+                    ("add_agent", r#"{"name":"Scraper","goal":"Get the stories","tools":["web_search"]}"#),
+                    ("add_agent", r#"{"name":"Mailer","goal":"Email them","tools":["http-post"],"after":["Summarizer"]}"#),
+                ],
+                vec![
+                    ("add_agent", r#"{"name":"Scraper","goal":"Get the stories","tools":["http-read"]}"#),
+                    ("add_agent", r#"{"name":"Mailer","goal":"Email them","tools":["http-post"],"after":["scraper"]}"#),
+                ],
+                vec![("set_schedule", r#"{"cron":"0 8 * * *","timezone":"Asia/Kolkata"}"#)],
+                vec![("finish_plan", "{}")],
+                vec![("set_done", r#"{"check":"The email arrives by 08:05 with every story"}"#), ("finish_plan", "{}")],
+                vec![("", "Here is the plan.")],
+            ],
+        );
+        let bp = bp.expect("a confirmed plan");
+        assert_eq!(person.asked.len(), 1, "the question became a card");
+        assert_eq!(person.asked[0].options, vec!["7am", "8am", "9am"]);
+        assert!(bp.agent("Mailer").unwrap().permissions.allows(wright_core::palette::Capability::Network));
+        // The model saw the refusals, with the real names in them.
+        let results: Vec<String> = m.seen.iter().flat_map(|r| r.messages.iter()).flat_map(|msg| msg.blocks.iter()).filter_map(|b| match b {
+            Block::ToolResult { content, .. } => Some(content.clone()),
+            _ => None,
+        }).collect();
+        assert!(results.iter().any(|c| c.contains("The person answered: 8am")), "{results:?}");
+        assert!(results.iter().any(|c| c.contains("no tool 'web_search'") && c.contains("http-read")), "{results:?}");
+        assert!(results.iter().any(|c| c.contains("no agent 'Summarizer'")), "{results:?}");
+        assert!(results.iter().any(|c| c.contains("not finished yet") && c.contains("set_done")), "{results:?}");
+        // Guided mode never offered the KDL tool.
+        assert!(m.seen[0].tools.iter().all(|t| t.name != "propose_blueprint"));
+        assert!(m.seen[0].tools.iter().any(|t| t.name == "ask_person"));
+        let _ = person.transcript;
+    }
+
+    #[test]
+    fn a_big_model_writes_the_blueprint_and_can_still_ask() {
+        let kdl = r#"{"kdl":"meta { name \"x\" }\nintent { summary \"s\" confirmed \"\" }\nagent A { goal \"g\" }\ndeliverable kind=\"k\" { check \"c\" }"}"#;
+        let (bp, person, m) = run(
+            "claude-opus-4.6",
+            "",
+            vec![
+                vec![("ask_person", r#"{"question":"Which list?","options":["Top","New"]}"#)],
+                vec![("propose_blueprint", kdl)],
+                vec![("", "Ready.")],
+            ],
+        );
+        assert!(bp.is_some());
+        assert_eq!(person.asked.len(), 1);
+        assert!(m.seen[0].tools.iter().any(|t| t.name == "propose_blueprint"));
+        assert!(m.seen[0].tools.iter().all(|t| t.name != "add_agent"));
+        // "on" guides even a big model.
+        let (_, _, m) = run("claude-opus-4.6", "on", vec![vec![("", "Hi")]]);
+        assert!(m.seen[0].tools.iter().any(|t| t.name == "add_agent"));
+    }
+
+    #[test]
+    fn typed_answers_pick_choices_by_number() {
+        let q = Question { text: "When?".into(), options: vec!["Daily".into(), "Weekly".into(), "Monthly".into()], multiple: true, other: true };
+        assert_eq!(answer_from(&q, "2"), "Weekly");
+        assert_eq!(answer_from(&q, "1, 3"), "Daily, Monthly");
+        assert_eq!(answer_from(&q, "every 2 days"), "every 2 days");
+        assert_eq!(answer_from(&q, "9"), "9");
     }
 
     #[test]

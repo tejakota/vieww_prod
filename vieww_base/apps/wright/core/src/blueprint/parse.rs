@@ -701,6 +701,14 @@ fn map_agent(node: &KdlNode) -> Result<AgentDef, ParseError> {
                     .filter(|t| !t.is_empty())
                     .collect();
             }
+            "commands" => {
+                for c in want_str(child, "agent.commands")?.split(',') {
+                    let c = c.trim();
+                    if !c.is_empty() && !a.commands.iter().any(|x| x == c) {
+                        a.commands.push(c.to_string());
+                    }
+                }
+            }
             other => {
                 return Err(ParseError::new(
                     child.line,
@@ -724,6 +732,9 @@ fn map_agent(node: &KdlNode) -> Result<AgentDef, ParseError> {
     }
     if a.mcp_server.is_some() && !a.tools.iter().any(|t| t == "mcp-call") {
         a.tools.push("mcp-call".into());
+    }
+    if !a.commands.is_empty() && !a.tools.iter().any(|t| t == "command") {
+        a.tools.push("command".into());
     }
     Ok(a)
 }

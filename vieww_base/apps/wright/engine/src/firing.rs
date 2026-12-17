@@ -230,6 +230,7 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
     };
     // The organization's policy, when there is one: a plan it does not
     // allow does not fire (and a policy that cannot be trusted stops all).
+    crate::org::machine_check(&bp, &config)?;
     let policy = crate::org::enforce(&bp, &config)?;
 
     // Daily budget: what is left today caps this firing too.
@@ -348,6 +349,20 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
             ("app", Value::str(APP_VERSION)),
         ])),
     )?;
+
+    // An edited system agent is part of the record: the receipt says which.
+    let home = wright_runtime::config::wright_home();
+    for spec in wright_agents::WORKFORCE {
+        if wright_agents::prompt_in(spec.kind, Some(&home)).1
+            && graph.tasks.iter().any(|t| matches!(&t.kind, TaskKind::System(k) if *k == spec.kind))
+        {
+            env.spine.note(
+                EventKind::Note,
+                None,
+                format!("the {} follows your edited instructions (Settings → Agents)", spec.name),
+            );
+        }
+    }
 
     // Secrets are checked up front: a missing key fails now, not at 3AM
     // halfway through a firing.
@@ -777,9 +792,12 @@ fn key_for(env: &FiringEnv, task: &Task) -> Option<String> {
             let setup = matches!(kind, SystemKind::Logwright | SystemKind::Firewright);
             // Setup agents depend on the project shape only; checkers on
             // everything produced (all artifacts + the workspace).
+            // The prompt this machine actually uses: an edit changes the key.
+            let (prompt, _) =
+                wright_agents::prompt_in(spec.kind, Some(&wright_runtime::config::wright_home()));
             let mut def = format!(
                 "{}\nprompt-template=v{}\nmax-tokens={}\n{:?}\n{:?}\n",
-                spec.prompt,
+                prompt,
                 wright_agents::PROMPT_VERSION,
                 crate::agent::MAX_TOKENS,
                 bp.project,

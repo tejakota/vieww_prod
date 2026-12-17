@@ -234,6 +234,17 @@ pub fn validate(bp: &Blueprint) -> Result<(), Vec<String>> {
                 ));
             }
         }
+        if a.tools.iter().any(|t| t == "command") && a.commands.is_empty() {
+            errs.push(format!(
+                "Agent '{}' has the 'command' tool but names no commands — add commands \"name\" (from Settings → Tools) or remove the tool.",
+                a.name
+            ));
+        }
+        for c in &a.commands {
+            if c.is_empty() || !c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') {
+                errs.push(format!("Agent '{}' names the command '{}', which is not a usable command name.", a.name, c));
+            }
+        }
         if let Some(server) = &a.mcp_server {
             if a.mcp_allow.is_empty() {
                 errs.push(format!(

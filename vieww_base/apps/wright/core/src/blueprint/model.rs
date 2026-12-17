@@ -213,6 +213,10 @@ pub struct AgentDef {
     /// The server tools this agent may call (`mcp allow="tool1,tool2"`).
     /// Empty = none — the card must name them explicitly.
     pub mcp_allow: Vec<String>,
+    /// The person's own command tools this agent may run (`commands
+    /// "lint,fmt"`), as named in config.kdl (`command "lint" run=...`).
+    /// Reached through the `command` tool; empty = none.
+    pub commands: Vec<String>,
     /// The blueprint secrets this agent's identity may use
     /// (`secret "smtp"`, one line each). No agent shares another's
     /// credentials. When NO card in a blueprint names any, the legacy rule
@@ -238,6 +242,7 @@ impl Default for AgentDef {
             worker_timeout_secs: 300,
             mcp_server: None,
             mcp_allow: Vec::new(),
+            commands: Vec::new(),
             secrets: Vec::new(),
         }
     }

@@ -78,6 +78,9 @@ pub fn agent_canon(a: &AgentDef) -> String {
             escape_string(&allow)
         ));
     }
+    if !a.commands.is_empty() {
+        s.push_str(&format!("  commands \"{}\"\n", escape_string(&a.commands.join(","))));
+    }
     s.push_str("}\n");
     s
 }

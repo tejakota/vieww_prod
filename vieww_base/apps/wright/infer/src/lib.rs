@@ -19,6 +19,7 @@ pub mod audio;
 pub mod backend;
 pub mod chat;
 pub mod gguf;
+pub mod guide;
 pub mod linear;
 pub mod llm;
 pub mod num;

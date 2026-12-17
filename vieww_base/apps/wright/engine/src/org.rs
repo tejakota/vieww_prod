@@ -22,6 +22,37 @@ use wright_runtime::config::Config;
 use wright_runtime::policy::{self, Policy};
 use wright_runtime::store::{write_atomic, Store};
 
+/// What THIS machine's settings say about a plan (no organization needed):
+/// a built-in tool turned off in Settings, or a command a card names that
+/// is not set up here. Checked when a plan is drafted and again before it
+/// fires, so neither the Interviewer nor a hand edit can use one.
+pub fn machine_check(bp: &Blueprint, config: &Config) -> Result<(), String> {
+    let mut problems = Vec::new();
+    for a in &bp.agents {
+        for t in &a.tools {
+            if !config.tool_on(t) {
+                problems.push(format!(
+                    "{} uses the tool '{t}', which is turned off on this machine (Settings → Tools)",
+                    a.name
+                ));
+            }
+        }
+        for c in &a.commands {
+            if config.command_for(c).is_none() {
+                problems.push(format!(
+                    "{} runs your command '{c}', which is not set up on this machine (Settings → Tools)",
+                    a.name
+                ));
+            }
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(problems.join("; "))
+    }
+}
+
 /// Everything in `bp` that `p` does not allow. Empty = allowed.
 pub fn check_plan(p: &Policy, bp: &Blueprint, config: &Config) -> Vec<String> {
     let mut out = Vec::new();
@@ -306,4 +337,31 @@ pub fn fleet_report(checks: &[RunCheck], as_json: bool) -> String {
 /// A short, stable id for an administrator key (for display).
 pub fn key_id(public_hex: &str) -> String {
     hash::short(public_hex).to_string()
+}
+
+#[cfg(test)]
+mod machine_tests {
+    use super::*;
+    use wright_core::blueprint::parse;
+
+    #[test]
+    fn this_machines_tool_settings_hold_for_every_plan() {
+        let bp = parse::blueprint(
+            "meta { name \"x\" }\nintent { summary \"s\" confirmed \"\" }\nagent A { goal \"g\" tools \"http-read\" commands \"lint\" permissions network=true files-read=true spawn=true }\ndeliverable kind=\"k\" { check \"c\" }",
+        )
+        .unwrap();
+        let mut cfg = Config::builtin();
+        let e = machine_check(&bp, &cfg).unwrap_err();
+        assert!(e.contains("'lint', which is not set up"), "{e}");
+        cfg.commands.push(wright_runtime::config::CommandEntry {
+            name: "lint".into(),
+            run: "true".into(),
+            summary: String::new(),
+            timeout_secs: 10,
+        });
+        machine_check(&bp, &cfg).unwrap();
+        cfg.tools_off.push("http-read".into());
+        let e = machine_check(&bp, &cfg).unwrap_err();
+        assert!(e.contains("turned off on this machine"), "{e}");
+    }
 }
