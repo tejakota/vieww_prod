@@ -9,6 +9,11 @@ version = "0.1.0"
 [[package]]
 name = "three-capture"
 version = "0.1.0"
+dependencies = [
+ "three-core",
+ "three-recon",
+ "three-sim",
+]
 
 [[package]]
 name = "three-cli"

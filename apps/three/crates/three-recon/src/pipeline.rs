@@ -84,6 +84,8 @@ pub struct FrameReport {
     /// increasing counter-clockwise seen from above) and elevation, radians.
     pub azimuth: f32,
     pub elevation: f32,
+    /// Horizontal distance from the subject's axis, metres.
+    pub distance: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -160,6 +162,8 @@ pub struct Reconstructor {
     tracked: usize,
     total: usize,
     source: Option<three_core::DepthSource>,
+    /// Azimuth of the first capture frame (so it reads 0).
+    az0: f32,
 }
 
 impl Reconstructor {
@@ -177,6 +181,7 @@ impl Reconstructor {
             tracked: 0,
             total: 0,
             source: None,
+            az0: 0.0,
         }
     }
 
@@ -191,13 +196,20 @@ impl Reconstructor {
         covered as f32 / b as f32
     }
 
-    /// Where a camera (camera-to-model) sits around the subject.
-    fn az_el(&self, pose: &Pose) -> (f32, f32) {
-        let Some(s) = self.setup else { return (0.0, 0.0) };
+    /// Where a camera (camera-to-model) sits around the subject: azimuth,
+    /// elevation and horizontal distance. Azimuth 0 is the first capture
+    /// frame's direction.
+    fn az_el(&self, pose: &Pose) -> (f32, f32, f32) {
+        let Some(s) = self.setup else { return (0.0, 0.0, 0.0) };
         let d = pose.position() - s.anchor;
-        let az = d.x.atan2(d.z).rem_euclid(TAU);
-        let el = d.y.atan2((d.x * d.x + d.z * d.z).sqrt());
-        (az, el)
+        let az = d.x.atan2(d.z) - self.az0;
+        let h = (d.x * d.x + d.z * d.z).sqrt();
+        (az.rem_euclid(TAU), d.y.atan2(h), h)
+    }
+
+    /// The subject's anchor (a point on its vertical axis), once found.
+    pub fn anchor(&self) -> Option<Vec3> {
+        self.setup.map(|s| s.anchor)
     }
 
     pub fn push(&mut self, frame: RgbdFrame, role: Role) -> Option<FrameReport> {
@@ -235,7 +247,13 @@ impl Reconstructor {
             let r = icp::align(&frame.depth, &frame.depth_k, &map, &t_pred, &t_pred, &keep);
             (r.pose, r.ok, r.rmse, r.inliers)
         };
-        let (azimuth, elevation) = self.az_el(&pose);
+        if self.tracked == 0 {
+            if let Some(s) = self.setup {
+                let d = pose.position() - s.anchor;
+                self.az0 = d.x.atan2(d.z);
+            }
+        }
+        let (azimuth, elevation, distance) = self.az_el(&pose);
         if ok {
             let vol = self.track.as_mut().expect("made with setup");
             vol.integrate(&frame.depth, &frame.depth_k, &pose, &keep);
@@ -276,6 +294,7 @@ impl Reconstructor {
             pose,
             azimuth,
             elevation,
+            distance,
         })
     }
 

@@ -1,8 +1,14 @@
 [package]
 name = "three-capture"
+description = "The guided capture for 3: target angles, timing, prompts"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+three-core.workspace = true
+three-recon.workspace = true
+
+[dev-dependencies]
+three-sim.workspace = true
