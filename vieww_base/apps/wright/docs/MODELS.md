@@ -44,6 +44,9 @@ last in the list (`config.kdl`):
 * **Voice** uses `whisper-base` by default (`voice model="whisper-base"`);
   set `voice model="whisper-1"` (or any model an OpenAI-compatible provider
   serves) to use a cloud model instead.
+  Add `language="hi"` (ISO 639-1) to tell that provider what is being
+  spoken; without it the model detects the language. The built-in Whisper
+  does not read this setting.
 * **Agents and the interview** use the models the blueprint and config
   name. When such a model has **no provider or no key**, Wright falls back
   to `qwen3-1.7b` and says so in the event river ("model 'claude-haiku-5-5'

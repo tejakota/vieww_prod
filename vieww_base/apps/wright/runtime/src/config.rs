@@ -13,6 +13,7 @@
 //! price model="claude-opus-*" in=15 out=75 cached=1.5
 //! interview model="claude-sonnet-5-5"
 //! voice model="whisper-base"
+//! // optional, for a provider's speech model: voice model="..." language="hi"
 //! builtin fallback=true
 //! worker "claude-code" command="claude" args="-p" timeout=900
 //! mcp "weather" command="uvx" args="mcp-server-weather,--local" hash="blake3:..." timeout=60
@@ -249,6 +250,9 @@ pub struct Config {
     /// Served by whichever OpenAI-compatible provider matches it, at
     /// `<base>/audio/transcriptions`, or by the built-in Whisper.
     pub voice_model: String,
+    /// The spoken language (`voice language="hi"`, ISO 639-1), sent to a
+    /// provider's `/audio/transcriptions`. Empty: the model detects it.
+    pub voice_language: String,
     /// External coding agents blueprints can hand steps to (ADR-026).
     pub workers: Vec<WorkerEntry>,
     /// Hash-pinned MCP servers (ADR-029).
@@ -564,6 +568,7 @@ impl Config {
             ],
             interview_model: "claude-sonnet-5-5".into(),
             voice_model: crate::local::SPEECH_MODEL.into(),
+            voice_language: String::new(),
             workers: vec![
                 worker(
                     "claude-code",
@@ -637,6 +642,7 @@ impl Config {
             prices: Vec::new(),
             interview_model: String::new(),
             voice_model: String::new(),
+            voice_language: String::new(),
             workers: Vec::new(),
             mcp_servers: Vec::new(),
             builtin_fallback: None,
@@ -693,6 +699,7 @@ impl Config {
                 }
                 "voice" => {
                     cfg.voice_model = s("model").ok_or_else(|| format!("{source}: line {}: voice needs model=\"...\"", node.line))?;
+                    cfg.voice_language = s("language").unwrap_or_default();
                 }
                 "builtin" => {
                     cfg.builtin_fallback = Some(match node.prop("fallback") {
@@ -833,7 +840,11 @@ impl Config {
             out.push_str(&format!("interview model={}\n", q(&self.interview_model)));
         }
         if !self.voice_model.is_empty() {
-            out.push_str(&format!("voice model={}\n", q(&self.voice_model)));
+            out.push_str(&format!("voice model={}", q(&self.voice_model)));
+            if !self.voice_language.is_empty() {
+                out.push_str(&format!(" language={}", q(&self.voice_language)));
+            }
+            out.push('\n');
         }
         for w in &self.workers {
             out.push_str(&format!(

@@ -80,13 +80,16 @@ pub fn wav(samples: &[f32]) -> Vec<u8> {
 }
 
 /// The multipart body for one transcription request.
-fn multipart(boundary: &str, model: &str, wav: &[u8]) -> Vec<u8> {
+fn multipart(boundary: &str, model: &str, language: &str, wav: &[u8]) -> Vec<u8> {
     let mut b = Vec::with_capacity(wav.len() + 512);
     let field = |b: &mut Vec<u8>, name: &str, value: &str| {
         b.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").as_bytes());
     };
     field(&mut b, "model", model);
     field(&mut b, "response_format", "json");
+    if !language.is_empty() {
+        field(&mut b, "language", language);
+    }
     b.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.wav\"\r\nContent-Type: audio/wav\r\n\r\n").as_bytes());
     b.extend_from_slice(wav);
     b.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
@@ -132,7 +135,7 @@ pub fn transcribe(cfg: &Config, wav: &[u8]) -> Result<String, String> {
             "Content-Type",
             &format!("multipart/form-data; boundary={boundary}"),
         )
-        .body(multipart(&boundary, model, wav));
+        .body(multipart(&boundary, model, &cfg.voice_language, wav));
     if let Some(reference) = &p.key {
         let key = secrets::resolve(reference)
             .map_err(|e| format!("voice needs the {} key: {e}", p.name))?;
@@ -181,11 +184,28 @@ mod tests {
 
     #[test]
     fn multipart_carries_the_model_and_the_file() {
-        let body = multipart("XYZ", "whisper-1", b"RIFFdata");
+        let body = multipart("XYZ", "whisper-1", "", b"RIFFdata");
         let text = String::from_utf8_lossy(&body);
         assert!(text.contains("name=\"model\"\r\n\r\nwhisper-1\r\n"));
         assert!(text.contains("filename=\"voice.wav\""));
         assert!(text.ends_with("--XYZ--\r\n"));
+    }
+
+    #[test]
+    fn the_language_is_sent_only_when_set() {
+        let text =
+            |l| String::from_utf8_lossy(&multipart("XYZ", "whisper-1", l, b"RIFF")).into_owned();
+        assert!(text("hi").contains("name=\"language\"\r\n\r\nhi\r\n"));
+        assert!(!text("").contains("name=\"language\""));
+    }
+
+    #[test]
+    fn the_voice_language_survives_a_save() {
+        let cfg =
+            Config::parse_file_only("voice model=\"whisper-1\" language=\"hi\"\n", "test").unwrap();
+        assert_eq!(cfg.voice_language, "hi");
+        let again = Config::parse_file_only(&cfg.to_kdl(), "test").unwrap();
+        assert_eq!(again.voice_language, "hi");
     }
 
     #[test]
