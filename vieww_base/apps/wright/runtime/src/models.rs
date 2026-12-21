@@ -216,6 +216,34 @@ pub trait Provider: Send + Sync {
     fn is_local(&self) -> bool {
         false
     }
+    /// Where a call to this provider goes: its host, or "this machine"
+    /// for one that runs here (the built-in models, a loopback server).
+    /// Recorded on every model call, so a run's story can say what left.
+    fn destination(&self) -> String {
+        THIS_MACHINE.into()
+    }
+}
+
+/// [`Provider::destination`] of a provider that never leaves this machine.
+pub const THIS_MACHINE: &str = "this machine";
+
+/// The host a base URL sends to, or [`THIS_MACHINE`] for a loopback one.
+pub fn destination_of(base_url: &str) -> String {
+    match parse_url(base_url) {
+        Ok(u) => {
+            let h = u.host.trim_start_matches('[').trim_end_matches(']').to_ascii_lowercase();
+            let loopback = h == "localhost"
+                || h.ends_with(".localhost")
+                || h == "::1"
+                || h.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback());
+            if loopback {
+                THIS_MACHINE.into()
+            } else {
+                h
+            }
+        }
+        Err(_) => base_url.to_string(),
+    }
 }
 
 /// The built-in models (`local.rs`), as a provider: no HTTP, no key.
@@ -371,6 +399,9 @@ fn push_sampling(body: &mut Vec<(&'static str, Value)>, req: &CompletionRequest,
 impl Provider for OpenAiCompatible {
     fn name(&self) -> &str {
         "openai-compatible"
+    }
+    fn destination(&self) -> String {
+        destination_of(&self.base_url)
     }
 
     fn build_request(
@@ -626,6 +657,9 @@ impl Default for Anthropic {
 impl Provider for Anthropic {
     fn name(&self) -> &str {
         "anthropic"
+    }
+    fn destination(&self) -> String {
+        destination_of(&self.base_url)
     }
 
     fn build_request(
@@ -1079,6 +1113,17 @@ pub fn call(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn destinations_name_the_host_or_this_machine() {
+        assert_eq!(destination_of("https://api.z.ai/api/paas/v4"), "api.z.ai");
+        assert_eq!(destination_of("https://API.Anthropic.com"), "api.anthropic.com");
+        assert_eq!(destination_of("http://127.0.0.1:11434/v1"), THIS_MACHINE);
+        assert_eq!(destination_of("http://localhost:8080/v1"), THIS_MACHINE);
+        assert_eq!(destination_of("http://[::1]:8080/v1"), THIS_MACHINE);
+        assert_eq!(destination_of("https://abc.gradio.live/v1"), "abc.gradio.live");
+        assert_eq!(Builtin.destination(), THIS_MACHINE);
+    }
+
     use super::*;
 
     fn tool_req() -> CompletionRequest {

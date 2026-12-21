@@ -103,12 +103,25 @@ pub fn story_of_run(store: &Store, run: u64) -> Result<String, String> {
         })
         .collect();
     out.push_str("\nWHAT IT SENT\n");
-    if sends.is_empty() {
-        out.push_str("  nothing left this machine\n");
-    } else {
-        for e in sends {
-            out.push_str(&format!("  → {}  {}\n", who(e), first_sentence(&e.note)));
+    // Model calls leave the machine too: each prompt carries what the
+    // agents read. Grouped by where they went (recorded per call).
+    let model_sends = model_destinations(events);
+    for (to, calls, tokens_in) in &model_sends {
+        if to.is_empty() {
+            out.push_str(&format!(
+                "  → {calls} model call(s) whose destination this run did not record (a Wright from before destinations were kept) — {tokens_in} tokens of prompt\n"
+            ));
+        } else {
+            out.push_str(&format!(
+                "  → {calls} model call(s) to {to} — {tokens_in} tokens of prompt, carrying what the agents read\n"
+            ));
         }
+    }
+    for e in &sends {
+        out.push_str(&format!("  → {}  {}\n", who(e), first_sentence(&e.note)));
+    }
+    if sends.is_empty() && model_sends.is_empty() {
+        out.push_str("  nothing left this machine\n");
     }
     let asks: Vec<&Event> = events
         .iter()
@@ -273,6 +286,38 @@ fn short_time(ms: u64) -> String {
     )
 }
 
+/// Model calls that left this machine, by destination: (host, calls,
+/// prompt tokens), in first-seen order. Calls recorded as going to "this
+/// machine" (built-in models, loopback servers) are not listed; calls
+/// from before destinations were recorded are, under an empty host.
+fn model_destinations(events: &[Event]) -> Vec<(String, u64, u64)> {
+    let mut out: Vec<(String, u64, u64)> = Vec::new();
+    for e in events.iter().filter(|e| e.kind == EventKind::TokensRecorded) {
+        let data = wright_core::wire::json::parse(&e.data).ok();
+        let to = data
+            .as_ref()
+            .and_then(|d| d.str_of("to"))
+            .unwrap_or("")
+            .to_string();
+        if to == wright_runtime::models::THIS_MACHINE {
+            continue;
+        }
+        let tokens = data
+            .as_ref()
+            .and_then(|d| d.get("in"))
+            .and_then(|n| n.as_u64())
+            .unwrap_or(0);
+        match out.iter_mut().find(|(h, _, _)| *h == to) {
+            Some(slot) => {
+                slot.1 += 1;
+                slot.2 += tokens;
+            }
+            None => out.push((to, 1, tokens)),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,5 +351,44 @@ mod tests {
             "Upgraded to v1.2 today"
         );
         assert_eq!(first_sentence("Cost $0.50.\nMore"), "Cost $0.50.");
+    }
+
+    fn tokens(to: Option<&str>, tokens_in: u64) -> Event {
+        let mut pairs = vec![("in", Value::int(tokens_in as i64))];
+        if let Some(to) = to {
+            pairs.push(("to", Value::str(to)));
+        }
+        Event {
+            seq: 1,
+            run: 1,
+            at_ms: 0,
+            kind: EventKind::TokensRecorded,
+            agent: Some("Reporter".into()),
+            note: String::new(),
+            data: json::to_string(&Value::obj(pairs)),
+        }
+    }
+
+    /// `explain` once said "nothing left this machine" for a run whose
+    /// every prompt went to a cloud model. Model calls leave too.
+    #[test]
+    fn model_calls_that_leave_the_machine_are_what_it_sent() {
+        let events = vec![
+            tokens(Some("api.z.ai"), 1000),
+            tokens(Some("this machine"), 500),
+            tokens(Some("api.z.ai"), 200),
+            tokens(Some("api.anthropic.com"), 50),
+            tokens(None, 7),
+        ];
+        assert_eq!(
+            model_destinations(&events),
+            vec![
+                ("api.z.ai".to_string(), 2, 1200),
+                ("api.anthropic.com".to_string(), 1, 50),
+                (String::new(), 1, 7),
+            ]
+        );
+        let local = vec![tokens(Some("this machine"), 500)];
+        assert!(model_destinations(&local).is_empty(), "built-in calls stay home");
     }
 }

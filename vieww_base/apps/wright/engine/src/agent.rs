@@ -468,6 +468,17 @@ impl FiringEnv {
                     ("cached", Value::int(resp.usage.cached_input_tokens as i64)),
                     ("out", Value::int(resp.usage.output_tokens as i64)),
                     ("model", Value::str(resp.model.clone())),
+                    // Where the prompt went: a vendor's host, or "this
+                    // machine". The story of the run says what left.
+                    (
+                        "to",
+                        Value::str(
+                            eps.iter()
+                                .find(|e| e.model == resp.model)
+                                .map(|e| e.provider.destination())
+                                .unwrap_or_default(),
+                        ),
+                    ),
                     ("cost_micro_usd", Value::int(cost as i64)),
                     // What was asked of the provider (WR-09); null = its
                     // default. Anthropic has no seed: recorded as sent.
