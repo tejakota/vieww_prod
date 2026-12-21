@@ -196,6 +196,12 @@ deliverable kind=\"report\" {{ check \"a digest exists\" accept \"the digest say
         vc_text.contains("\"cryptosuite\":\"eddsa-jcs-2022\""),
         "{vc_text}"
     );
+    // A credential travels; the local folder path (who you are, where
+    // you keep things) stays in the store's receipt, not in it.
+    assert!(!vc_text.contains("project_dir"), "{vc_text}");
+    assert!(std::fs::read_to_string(&summary.receipt)
+        .unwrap()
+        .contains("project_dir"));
     let forged = vc_text.replace("digest-demo", "digest-forged");
     let forged_doc = wright_core::wire::json::parse(&forged).unwrap();
     let err = wright_engine::credential::verify(&forged_doc, &[]).unwrap_err();

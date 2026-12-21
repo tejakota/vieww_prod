@@ -56,7 +56,16 @@ pub fn issue(receipt: &Value, key: &SigningKey) -> Result<Value, String> {
             receipt.str_of("blueprint").unwrap_or("unknown")
         )),
     )];
-    subject.extend(fields.iter().filter(|(k, _)| k != "signature").cloned());
+    // A credential travels — that is its point — so it leaves behind the
+    // one field that only means something on this machine and says who
+    // you are: the project's local folder path (often under the user's
+    // home). The signed receipt in the store keeps it.
+    subject.extend(
+        fields
+            .iter()
+            .filter(|(k, _)| k != "signature" && k != "project_dir")
+            .cloned(),
+    );
     let mut doc = Value::obj(vec![
         ("@context", Value::Arr(vec![Value::str(CONTEXT)])),
         (
