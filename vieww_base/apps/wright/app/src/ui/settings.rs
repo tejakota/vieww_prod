@@ -687,7 +687,14 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
                 ],
             ),
             copyable_mono(
-                format!("{}  ·  {}", prov.base_url, prov.models.join(", ")),
+                match &prov.reasoning {
+                    Some(r) => format!(
+                        "{}  ·  {}  ·  thinking: {r}",
+                        prov.base_url,
+                        prov.models.join(", ")
+                    ),
+                    None => format!("{}  ·  {}", prov.base_url, prov.models.join(", ")),
+                },
                 size::CAPTION,
                 p.muted,
             ),
@@ -824,6 +831,7 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
                     } else {
                         models
                     },
+                    reasoning: None,
                 };
                 form.edit_file(move |c| {
                     c.providers.retain(|x| x.name != entry.name);

@@ -702,6 +702,7 @@ mod tests {
         let mock = MockProvider::start(0).unwrap();
         let p = OpenAiCompatible {
             base_url: mock.base_url(),
+            reasoning_effort: None,
         };
         let mut req = CompletionRequest::new("mock-1");
         req.system = "You are Fetcher, one agent in a Wright project.\n\nYour goal: Fetch https://example.com/top\n\nYour outputs: stories.json. Write each one".into();
@@ -730,6 +731,7 @@ mod tests {
         let mock = MockProvider::start(0).unwrap();
         let p = OpenAiCompatible {
             base_url: mock.base_url(),
+            reasoning_effort: None,
         };
         let mut req = CompletionRequest::new("mock-down");
         req.messages.push(Message::user_text("hi"));

@@ -129,6 +129,16 @@ pub struct Usage {
     pub output_tokens: u64,
     /// Tokens served from the provider's prompt cache (cheaper).
     pub cached_input_tokens: u64,
+    /// Of `output_tokens`, those spent thinking before answering: the
+    /// provider's count when it gives one, else estimated from the
+    /// thinking text streamed. 0 for a model that does not think.
+    pub reasoning_tokens: u64,
+}
+
+/// A thinking text's rough token count, for providers that stream
+/// thinking without counting it (about four characters a token).
+fn tokens_of_thinking(chars: usize) -> u64 {
+    (chars as u64).div_ceil(4)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -289,6 +299,9 @@ fn tool_input_value(text: &str) -> Value {
 #[derive(Debug, Clone)]
 pub struct OpenAiCompatible {
     pub base_url: String,
+    /// Sent as `reasoning_effort` when set (a provider entry's
+    /// `reasoning=`): how hard a thinking model may think.
+    pub reasoning_effort: Option<String>,
 }
 
 impl OpenAiCompatible {
@@ -420,6 +433,9 @@ impl Provider for OpenAiCompatible {
             ("max_tokens", Value::int(req.max_tokens as i64)),
         ];
         push_sampling(&mut body, req, true);
+        if let Some(effort) = &self.reasoning_effort {
+            body.push(("reasoning_effort", Value::str(effort.clone())));
+        }
         if !req.tools.is_empty() {
             let tools: Vec<Value> = req
                 .tools
@@ -521,6 +537,10 @@ fn openai_usage(u: Option<&Value>) -> Usage {
             .and_then(|n| n.as_u64())
             .or_else(|| u.get("prompt_cache_hit_tokens").and_then(|n| n.as_u64()))
             .unwrap_or(0),
+        reasoning_tokens: u
+            .path("completion_tokens_details", &["reasoning_tokens"])
+            .and_then(|n| n.as_u64())
+            .unwrap_or(0),
     }
 }
 
@@ -536,6 +556,8 @@ fn openai_stop(s: &str) -> StopReason {
 #[derive(Default)]
 struct OpenAiDecoder {
     text: String,
+    /// Characters of thinking streamed (for providers that do not count it).
+    thought_chars: usize,
     /// (id, name, argument text) by tool-call index.
     calls: Vec<(String, String, String)>,
     usage: Usage,
@@ -570,6 +592,7 @@ impl StreamDecoder for OpenAiDecoder {
                 for field in ["reasoning", "reasoning_content"] {
                     if let Some(t) = delta.str_of(field) {
                         if !t.is_empty() {
+                            self.thought_chars += t.chars().count();
                             out.push(Delta::Thinking(t.to_string()));
                         }
                     }
@@ -634,9 +657,14 @@ impl StreamDecoder for OpenAiDecoder {
         let stop = self
             .stop
             .ok_or("the stream ended before the model finished (no finish_reason)")?;
+        let mut usage = self.usage;
+        if usage.reasoning_tokens == 0 && self.thought_chars > 0 {
+            usage.reasoning_tokens =
+                tokens_of_thinking(self.thought_chars).min(usage.output_tokens.max(1));
+        }
         Ok(CompletionResponse {
             blocks,
-            usage: self.usage,
+            usage,
             stop,
             model: self.model,
         })
@@ -831,6 +859,8 @@ fn anthropic_stop(s: &str) -> StopReason {
 struct AnthropicDecoder {
     /// (kind, id, name, accumulated text or json) by content index.
     blocks: Vec<(String, String, String, String)>,
+    /// Characters of thinking streamed (Anthropic does not count them apart).
+    thought_chars: usize,
     usage: Usage,
     stop: Option<StopReason>,
     model: String,
@@ -893,6 +923,7 @@ impl StreamDecoder for AnthropicDecoder {
                         Some("thinking_delta") => {
                             let t = d.str_of("thinking").unwrap_or("");
                             if !t.is_empty() {
+                                self.thought_chars += t.chars().count();
                                 out.push(Delta::Thinking(t.to_string()));
                             }
                         }
@@ -936,9 +967,14 @@ impl StreamDecoder for AnthropicDecoder {
         let stop = self
             .stop
             .ok_or("the stream ended before the model finished (no stop_reason)")?;
+        let mut usage = self.usage;
+        if usage.reasoning_tokens == 0 && self.thought_chars > 0 {
+            usage.reasoning_tokens =
+                tokens_of_thinking(self.thought_chars).min(usage.output_tokens.max(1));
+        }
         Ok(CompletionResponse {
             blocks,
-            usage: self.usage,
+            usage,
             stop,
             model: self.model,
         })
@@ -1119,6 +1155,26 @@ pub fn call(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn reasoning_effort_is_sent_only_when_set() {
+        let body = |effort: Option<&str>| {
+            let p = OpenAiCompatible {
+                base_url: "https://api.z.ai/api/paas/v4".into(),
+                reasoning_effort: effort.map(String::from),
+            };
+            let r = p
+                .build_request(&CompletionRequest::new("glm-5.3-flash"), None)
+                .unwrap();
+            String::from_utf8(r.body.clone()).unwrap()
+        };
+        assert!(
+            body(Some("low")).contains("\"reasoning_effort\":\"low\""),
+            "{}",
+            body(Some("low"))
+        );
+        assert!(!body(None).contains("reasoning_effort"));
+    }
+
+    #[test]
     fn destinations_name_the_host_or_this_machine() {
         assert_eq!(destination_of("https://api.z.ai/api/paas/v4"), "api.z.ai");
         assert_eq!(
@@ -1169,6 +1225,7 @@ mod tests {
     fn openai_request_carries_tools_and_results() {
         let p = OpenAiCompatible {
             base_url: "https://api.deepseek.com/v1".into(),
+            reasoning_effort: None,
         };
         let http = p.build_request(&tool_req(), Some("sk-test")).unwrap();
         assert_eq!(http.url.path, "/v1/chat/completions");
@@ -1222,6 +1279,7 @@ mod tests {
         );
         let mut dec = OpenAiCompatible {
             base_url: String::new(),
+            reasoning_effort: None,
         }
         .decoder();
         let deltas = feed(&mut dec, raw);
@@ -1253,6 +1311,7 @@ mod tests {
         );
         let mut dec = OpenAiCompatible {
             base_url: String::new(),
+            reasoning_effort: None,
         }
         .decoder();
         let deltas = feed(&mut dec, raw);
@@ -1322,6 +1381,7 @@ mod tests {
             Usage {
                 input_tokens: 90,
                 output_tokens: 25,
+                reasoning_tokens: 0,
                 cached_input_tokens: 40
             }
         );
@@ -1342,6 +1402,7 @@ mod tests {
         let body = br#"{"model":"m","choices":[{"message":{"content":"pong","tool_calls":[{"id":"x","function":{"name":"edit","arguments":"{}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":12,"completion_tokens":3}}"#;
         let r = OpenAiCompatible {
             base_url: String::new(),
+            reasoning_effort: None,
         }
         .parse_response(body)
         .unwrap();

@@ -70,6 +70,7 @@ impl Llm {
                 input_tokens: ids.len() as u64,
                 output_tokens: n_out,
                 cached_input_tokens: 0,
+                reasoning_tokens: 0,
             },
             stop,
             model: self.name.clone(),

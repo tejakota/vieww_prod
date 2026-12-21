@@ -34,6 +34,7 @@ impl LocalBackend for Stand {
                 input_tokens: 100,
                 output_tokens: 8,
                 cached_input_tokens: 0,
+                reasoning_tokens: 0,
             },
             stop: StopReason::EndTurn,
             model: req.model.clone(),

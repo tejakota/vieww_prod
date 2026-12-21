@@ -81,7 +81,17 @@ pub struct ProviderEntry {
     /// `keychain:` reference, or None for keyless endpoints (local, mock).
     pub key: Option<String>,
     pub models: Vec<String>,
+    /// How hard a thinking model may think, sent as `reasoning_effort`
+    /// (OpenAI-compatible providers only): one of [`REASONING_EFFORTS`].
+    /// None = the provider's default. A model that thinks without limit
+    /// can spend a whole turn's output on thinking and write nothing.
+    pub reasoning: Option<String>,
 }
+
+/// The `reasoning=` values a provider entry accepts. Vendors support
+/// different subsets (Z.ai: low, high, max; OpenAI: minimal to high;
+/// Ollama: none to high); a value a vendor refuses comes back as its error.
+pub const REASONING_EFFORTS: &[&str] = &["none", "minimal", "low", "medium", "high", "max"];
 
 impl ProviderEntry {
     pub fn matches(&self, model: &str) -> bool {
@@ -95,6 +105,7 @@ impl ProviderEntry {
             }),
             ProviderKind::OpenAi => Box::new(OpenAiCompatible {
                 base_url: self.base_url.clone(),
+                reasoning_effort: self.reasoning.clone(),
             }),
             ProviderKind::Builtin => Box::new(Builtin),
         }
@@ -480,6 +491,7 @@ impl Config {
             base_url: base.into(),
             key: Some(format!("keychain:wright/{name}")),
             models: models.split(',').map(String::from).collect(),
+            reasoning: None,
         };
         let price = |m: &str, i: f64, o: f64, c: f64| {
             (
@@ -531,12 +543,19 @@ impl Config {
                     "https://api.deepseek.com/v1",
                     "deepseek-*",
                 ),
-                p(
-                    "zai",
-                    ProviderKind::OpenAi,
-                    "https://api.z.ai/api/paas/v4",
-                    "glm-*",
-                ),
+                // GLM models always think; left at Z.ai's default effort they
+                // can spend a whole turn's output thinking (92% of a real
+                // run's tokens, three turns cut off). "low" kept every GLM
+                // model answering; reasoning="high" in config.kdl undoes it.
+                ProviderEntry {
+                    reasoning: Some("low".into()),
+                    ..p(
+                        "zai",
+                        ProviderKind::OpenAi,
+                        "https://api.z.ai/api/paas/v4",
+                        "glm-*",
+                    )
+                },
                 p(
                     "moonshot",
                     ProviderKind::OpenAi,
@@ -553,6 +572,7 @@ impl Config {
                         .iter()
                         .map(|m| m.id.to_string())
                         .collect(),
+                    reasoning: None,
                 },
             ],
             prices: vec![
@@ -676,6 +696,15 @@ impl Config {
                             return Err(format!("{source}: line {}: provider keys must be keychain: references, never values", node.line));
                         }
                     }
+                    let reasoning = s("reasoning");
+                    if let Some(r) = &reasoning {
+                        if kind != ProviderKind::OpenAi {
+                            return Err(format!("{source}: line {}: reasoning= is for OpenAI-compatible providers (kind=\"openai\")", node.line));
+                        }
+                        if !REASONING_EFFORTS.contains(&r.as_str()) {
+                            return Err(format!("{source}: line {}: reasoning=\"{r}\" is not one of {}", node.line, REASONING_EFFORTS.join(", ")));
+                        }
+                    }
                     let base_url = match kind {
                         ProviderKind::Builtin => s("base").unwrap_or_default(),
                         _ => s("base").ok_or_else(|| format!("{source}: line {}: provider needs base=\"https://...\"", node.line))?,
@@ -686,6 +715,7 @@ impl Config {
                         base_url,
                         key,
                         models: s("models").unwrap_or_else(|| "*".into()).split(',').map(|m| m.trim().to_string()).collect(),
+                        reasoning,
                     });
                 }
                 "price" => {
@@ -825,7 +855,11 @@ impl Config {
             if let Some(k) = &p.key {
                 out.push_str(&format!(" key={}", q(k)));
             }
-            out.push_str(&format!(" models={}\n", q(&p.models.join(","))));
+            out.push_str(&format!(" models={}", q(&p.models.join(","))));
+            if let Some(r) = &p.reasoning {
+                out.push_str(&format!(" reasoning={}", q(r)));
+            }
+            out.push('\n');
         }
         for (m, pr) in &self.prices {
             out.push_str(&format!(
@@ -1228,5 +1262,53 @@ worker \"claude-code\" command=\"claude\" args=\"--print\" env=\"ANTHROPIC_API_K
             .is_err(),
             "a tree pin needs its tree"
         );
+    }
+
+    /// A thinking model left to its own devices spent 92% of a real run's
+    /// output thinking; `reasoning=` on its provider limits that.
+    #[test]
+    fn reasoning_is_parsed_checked_and_written_back() {
+        let cfg = Config::parse_file_only(
+            "provider \"zai\" kind=\"openai\" base=\"https://api.z.ai/api/paas/v4\" key=\"keychain:wright/zai\" models=\"glm-*\" reasoning=\"low\"\n",
+            "t",
+        )
+        .unwrap();
+        let p = cfg.provider_for("glm-5.3-flash").unwrap();
+        assert_eq!(p.reasoning.as_deref(), Some("low"));
+        let back = Config::parse_file_only(&cfg.to_kdl(), "t").unwrap();
+        assert_eq!(
+            back.providers[0].reasoning.as_deref(),
+            Some("low"),
+            "{}",
+            cfg.to_kdl()
+        );
+
+        let bad = Config::parse_file_only(
+            "provider \"x\" kind=\"openai\" base=\"https://x\" reasoning=\"turbo\"\n",
+            "t",
+        )
+        .unwrap_err();
+        assert!(bad.contains("is not one of"), "{bad}");
+        let wrong_kind = Config::parse_file_only(
+            "provider \"a\" kind=\"anthropic\" base=\"https://x\" reasoning=\"low\"\n",
+            "t",
+        )
+        .unwrap_err();
+        assert!(wrong_kind.contains("OpenAI-compatible"), "{wrong_kind}");
+        // Unset stays unset, and is not written.
+        assert_eq!(
+            Config::builtin()
+                .provider_for("glm-5.3-flash")
+                .unwrap()
+                .reasoning
+                .as_deref(),
+            Some("low"),
+            "the built-in Z.ai provider keeps GLM's thinking in bounds"
+        );
+        let plain =
+            Config::parse_file_only("provider \"p\" kind=\"openai\" base=\"https://x\"\n", "t")
+                .unwrap();
+        assert!(plain.providers[0].reasoning.is_none());
+        assert!(!plain.to_kdl().contains("reasoning"));
     }
 }

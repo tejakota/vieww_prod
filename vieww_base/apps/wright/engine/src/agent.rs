@@ -519,7 +519,7 @@ impl FiringEnv {
             let uses = resp.tool_uses();
             if uses.is_empty() {
                 if resp.stop == StopReason::MaxTokens {
-                    return Err("the model hit its output limit before finishing".into());
+                    return Err(output_limit_reason(&resp, &text));
                 }
                 result.final_text = text;
                 return Ok(result);
@@ -741,6 +741,23 @@ fn compact(messages: &mut [Message]) {
     }
 }
 
+/// Why a turn that hit the output limit failed, in words that say what
+/// to do. A thinking model can spend its whole allowance thinking and
+/// write nothing — that has a fix (`reasoning=` on its provider), unlike
+/// an answer that is simply too long.
+fn output_limit_reason(resp: &models::CompletionResponse, text: &str) -> String {
+    let out = resp.usage.output_tokens;
+    let thought = resp.usage.reasoning_tokens;
+    if text.trim().is_empty() && out > 0 && thought * 10 >= out * 9 {
+        format!(
+            "{} spent its whole output limit ({out} tokens) thinking and wrote nothing — limit its thinking with reasoning=\"low\" on its provider in config.kdl",
+            resp.model
+        )
+    } else {
+        "the model hit its output limit before finishing".into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -778,5 +795,30 @@ mod tests {
     fn summaries_never_carry_file_contents() {
         let input = json::parse(r#"{"path":"a.txt","content":"SECRET-ISH CONTENT"}"#).unwrap();
         assert_eq!(input_summary("files-write", &input), "a.txt (18 bytes)");
+    }
+
+    #[test]
+    fn an_output_spent_on_thinking_says_so_and_names_the_fix() {
+        let resp = |out: u64, thought: u64| models::CompletionResponse {
+            blocks: vec![],
+            usage: models::Usage {
+                output_tokens: out,
+                reasoning_tokens: thought,
+                ..Default::default()
+            },
+            stop: StopReason::MaxTokens,
+            model: "glm-5.3-flash".into(),
+        };
+        let why = output_limit_reason(&resp(8192, 8192), "");
+        assert!(
+            why.contains("glm-5.3-flash spent its whole output limit (8192 tokens) thinking"),
+            "{why}"
+        );
+        assert!(why.contains("reasoning=\"low\""), "{why}");
+        // An answer that ran long is a different failure.
+        assert_eq!(
+            output_limit_reason(&resp(8192, 100), "a very long answer"),
+            "the model hit its output limit before finishing"
+        );
     }
 }
