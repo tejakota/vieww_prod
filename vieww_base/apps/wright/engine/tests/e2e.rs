@@ -455,3 +455,44 @@ fn a_cached_approval_never_outlives_a_new_test_failure() {
         "only the first, green run delivered"
     );
 }
+
+/// A later run that writes the same artifact is the project moving on,
+/// not tampering: an earlier receipt still verifies (its copy is intact
+/// in the store), and says which run replaced the file. A file that no
+/// run produced still fails, with both hashes named.
+#[test]
+fn an_earlier_receipt_survives_a_later_run_but_not_a_hand_edit() {
+    env();
+    let (news1, _) = site(r#"[{"id":1,"title":"First edition"}]"#);
+    let (news2, _) = site(r#"[{"id":2,"title":"Second edition"}]"#);
+    let (mail, _) = site(r#"{"ok":true}"#);
+    let dir = project("receipts-move-on", &digest(news1, mail, ""));
+    let s1 = fire(&dir, opts(true)).unwrap();
+    assert!(s1.ok, "{}", s1.headline);
+    let first = std::fs::read(dir.join("artifacts/stories.json")).unwrap();
+
+    // The news changes: run 2 writes a different stories.json.
+    std::fs::write(dir.join("blueprint.kdl"), digest(news2, mail, "")).unwrap();
+    let s2 = fire(&dir, opts(true)).unwrap();
+    assert!(s2.ok, "{}", s2.headline);
+    let second = std::fs::read(dir.join("artifacts/stories.json")).unwrap();
+    assert_ne!(first, second, "the second run wrote a new artifact");
+
+    let v1 = wright_engine::verify::project_run(&dir, Some(1)).unwrap();
+    assert!(v1.ok, "run 1 still verifies after run 2:\n{}", v1.report());
+    assert!(
+        v1.report().contains("replaced by run 2"),
+        "and says who replaced the file:\n{}",
+        v1.report()
+    );
+    let v2 = wright_engine::verify::project_run(&dir, Some(2)).unwrap();
+    assert!(v2.ok, "{}", v2.report());
+
+    // A hand edit is not a run: both receipts that name the file fail.
+    std::fs::write(dir.join("artifacts/stories.json"), b"[]").unwrap();
+    for run in [1, 2] {
+        let v = wright_engine::verify::project_run(&dir, Some(run)).unwrap();
+        assert!(!v.ok, "run {run} must fail after a hand edit");
+        assert!(v.report().contains("no later run produced it"), "{}", v.report());
+    }
+}

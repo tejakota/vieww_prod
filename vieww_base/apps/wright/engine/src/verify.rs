@@ -25,7 +25,9 @@
 //! 3. **The artifacts.** Every artifact the receipt lists must be in
 //!    the object store, byte-identical to its recorded hash; and every
 //!    file in the project's artifacts/ dir that the receipt names must
-//!    match too. A swapped file fails here, with both hashes named.
+//!    match too — or be the recorded output of a later run (the project
+//!    moving on, not tampering). A file no run produced fails here, with
+//!    both hashes named.
 //! 4. **The inputs.** Receipt v2 records the hashes of every input the
 //!    plan consumed; each one must still be in the store and byte-true.
 //!    (Receipts v1 — from before this existed — are reported as such,
@@ -934,9 +936,20 @@ fn check_artifacts(store: &Store, v: &Value, checks: &mut Vec<Check>) -> bool {
                 if now == claimed {
                     continue;
                 }
+                // A later run writing the same artifact is the project
+                // moving on, not tampering: the store copy checked above
+                // is this run's durable witness. Only a file no run made
+                // is a swap.
+                let this_run = v.get("run").and_then(|r| r.as_u64()).unwrap_or(0);
+                if let Some(later) = later_producer(store, this_run, name, &now) {
+                    notes.push(format!(
+                        "artifacts/{name} was since replaced by run {later}'s output (this run's copy is intact in the store)"
+                    ));
+                    continue;
+                }
                 all_ok = false;
                 notes.push(format!(
-                    "artifacts/{name} was swapped after the run: receipt says {}, file now is {}",
+                    "artifacts/{name} was swapped after the run: receipt says {}, file now is {} — and no later run produced it",
                     hash::short(claimed),
                     hash::short(&now)
                 ));
@@ -952,17 +965,20 @@ fn check_artifacts(store: &Store, v: &Value, checks: &mut Vec<Check>) -> bool {
         }
     }
     if all_ok {
+        let mut note = format!(
+            "{} artifact(s) are byte-identical to their recorded hashes in the store",
+            list.len()
+        );
+        if !notes.is_empty() {
+            note.push_str(" (");
+            note.push_str(&notes.join("; "));
+            note.push(')');
+        }
         checks.push(Check {
             name: "artifacts",
             ok: true,
-            note: format!(
-                "{} artifact(s) are byte-identical to their recorded hashes in the store",
-                list.len()
-            ),
+            note,
         });
-        if !notes.is_empty() {
-            // Informational only; keep the note honest but short.
-        }
         true
     } else {
         checks.push(Check {
@@ -972,6 +988,33 @@ fn check_artifacts(store: &Store, v: &Value, checks: &mut Vec<Check>) -> bool {
         });
         false
     }
+}
+
+/// The first run after `run` whose receipt lists `name` with hash `now`
+/// and whose object the store still holds byte-true: proof that the file
+/// on disk is that run's output rather than an edit nobody recorded.
+fn later_producer(store: &Store, run: u64, name: &str, now: &str) -> Option<u64> {
+    for later in store.runs().into_iter().filter(|r| *r > run) {
+        let Ok(text) = std::fs::read_to_string(store.run_dir(later).join("receipt.json")) else {
+            continue;
+        };
+        let Ok(r) = json::parse(&text) else { continue };
+        let listed = r
+            .get("artifacts")
+            .and_then(|a| a.as_arr())
+            .is_some_and(|arts| {
+                arts.iter()
+                    .any(|a| a.str_of("name") == Some(name) && a.str_of("blake3") == Some(now))
+            });
+        if listed
+            && store
+                .get_object(now)
+                .is_ok_and(|bytes| hash::blake3_hex(&bytes) == now)
+        {
+            return Some(later);
+        }
+    }
+    None
 }
 
 fn check_inputs(store: &Store, v: &Value, checks: &mut Vec<Check>) -> bool {
