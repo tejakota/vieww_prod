@@ -19,6 +19,14 @@ header="run: ${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID} · vieww
 python3 vieww_base/examples/market-watch/compare_report.py --farm in/farm --machines in/machines \
   --out report --header "$header" > /dev/null
 cat report/COMPARE.md >> "$GITHUB_STEP_SUMMARY"
+# The `compare-report` [[job.upload]] (SCORE-01: "the report as an artifact,
+# so the results job builds the per-app scorecard from it") fires only where
+# the job marks it done — CI_UPLOAD_0=yes in $GITHUB_ENV ("each fires where
+# its marker step sits", ci/README.md). This job declared the upload and
+# never wrote the marker, so the artifact the scorecard reads never reached
+# the run. `if-no-files-found = "warn"` on it, so a report the script could
+# not produce warns rather than fails the leg.
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
 '''
 
 [[step]]

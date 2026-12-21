@@ -45,4 +45,13 @@ for line in open("target/ci-build.json"):
         shutil.copy2(m["executable"], "target/ci-dist/")
         print("dist:", m["executable"])
 PY
+# The [[job.upload]] on this job in ci/kinds/desktop-app.toml fires only
+# where the job marks it done — CI_UPLOAD_0=yes in $GITHUB_ENV ("each fires
+# where its marker step sits", ci/README.md). This build never wrote the
+# marker, so 3-build built every leg's executable and uploaded none of
+# them: viewwstudio 2026-12-17 — linux, macos and windows all green, no
+# viewwstudio-{platform} executable on the run. With the marker written
+# only once the dist is filled, `if-no-files-found = "error"` turns a
+# package with no bins into the loud failure it always should have been.
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
 '''

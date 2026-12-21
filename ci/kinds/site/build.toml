@@ -28,4 +28,12 @@ ls -la "${{ matrix.dir }}/dist"
   echo
   echo "Built \`${{ matrix.dir }}/dist\` ($(du -sh "${{ matrix.dir }}/dist" | cut -f1)); artifact \`site-${{ matrix.site }}\`."
 } >> "$GITHUB_STEP_SUMMARY"
+# The `site-{name}` [[job.upload]] on this job in ci/kinds/site.toml ("in
+# Build the dist/ folder as an artifact") fires only where the job marks it
+# done — CI_UPLOAD_0=yes in $GITHUB_ENV ("each fires where its marker step
+# sits", ci/README.md). The marker never existed, so the artifact was
+# declared and never arrived: viewwsite 2026-11-19 — build PASS, the run's
+# artifact list empty — and Release → Publish's deploy job downloads
+# `site-{name}`, which that phase would have had nothing to fetch.
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
 '''
