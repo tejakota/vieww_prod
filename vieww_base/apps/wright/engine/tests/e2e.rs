@@ -567,3 +567,140 @@ fn the_reported_cost_is_the_models_cost() {
     assert_eq!(models, 0, "every model here is priced at zero");
     assert_eq!(s.cost_micro_usd, 0, "and so is the run: {}", s.headline);
 }
+
+/// One agent fetching scores, with a promise the person approved, and
+/// the project's own test command (empty = the convention's, which runs
+/// whatever checks the Testwright wrote).
+fn scores(site: u16, test: &str) -> String {
+    let test_line = if test.is_empty() {
+        String::new()
+    } else {
+        format!("  test {test:?}\n")
+    };
+    format!(
+        r#"meta {{ name "Scores (break-it)" }}
+intent {{ summary "Fetch the scores and keep them." confirmed "v1" }}
+project {{
+  language "python"
+{test_line}}}
+agent Fetcher {{
+  goal "Fetch the scores from http://127.0.0.1:{site}/top"
+  tools "http-read"
+  out "stories.json"
+  permissions network=true
+}}
+chips {{ logging off tests on }}
+guardrails {{ budget per-firing=500000 daily=3000000 wall-clock 300 max-turns 60 }}
+deliverable kind="file" {{
+  check "stories.json holds the fetched scores."
+  accept "stories.json carries the scores 250 and 99 exactly as fetched."
+}}
+models {{ tier cheap prefer="mock-1" tier quality prefer="mock-2" }}
+"#
+    )
+}
+
+const SCORES: &str = r#"[{"id":11,"score":250,"title":"A"},{"id":12,"score":99,"title":"B"}]"#;
+
+/// The checks a run passes must be able to fail. The mock Testwright's
+/// own checks only ask that the file exists, is non-empty and parses —
+/// so when every number in the deliverable is changed, they still pass.
+/// Wright breaks the deliverable on purpose, sees that, and refuses: the
+/// promise is not proven, and nothing is delivered.
+#[test]
+fn checks_that_cannot_fail_are_refused_by_the_break_it_check() {
+    env();
+    let (site, _) = site(SCORES);
+    let dir = project("teeth-weak", &scores(site, ""));
+    let s = fire(&dir, opts(true)).unwrap();
+    assert!(!s.ok, "{}", s.headline);
+    assert!(
+        matches!(status_of(&s, "Testwright"), TaskStatus::Failed(r) if r.contains("still pass on a broken deliverable")),
+        "{:?}",
+        status_of(&s, "Testwright")
+    );
+    assert!(
+        s.headline
+            .contains("artifacts/stories.json with every number changed"),
+        "the refusal names the breakage that slipped through: {}",
+        s.headline
+    );
+    // The deliverable itself is untouched by the probing.
+    let body = std::fs::read_to_string(dir.join("artifacts/stories.json")).unwrap();
+    assert!(body.contains("250") && body.contains("99"), "{body}");
+    // Every probe is in the signed log.
+    let store = Store::open(&dir).unwrap();
+    let log = store.read_events(s.run).unwrap();
+    let probes: Vec<String> = log
+        .events()
+        .iter()
+        .filter_map(|e| {
+            let v = e.data_value()?;
+            let arr = v.get("break_it")?.as_arr()?.to_vec();
+            Some(
+                arr.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .flatten()
+        .collect();
+    assert!(
+        probes.iter().any(|p| p.contains("emptied: caught")),
+        "{probes:?}"
+    );
+    assert!(
+        probes
+            .iter()
+            .any(|p| p.contains("every number changed: NOT caught")),
+        "{probes:?}"
+    );
+    // And the retry was told why.
+    assert!(
+        log.events()
+            .iter()
+            .any(|e| e.kind == EventKind::AgentRetrying
+                && e.note.contains("still pass on a broken deliverable")),
+        "the Testwright was retried with the reason"
+    );
+    let v = wright_engine::verify::project_run(&dir, Some(s.run)).unwrap();
+    assert!(
+        v.ok,
+        "the refusal is itself a verified record:\n{}",
+        v.report()
+    );
+}
+
+/// Checks that test what ships — here, the project's test command reads
+/// the delivered file and demands the fetched scores — fail on every
+/// breakage, so the run passes and the receipt carries the proof.
+#[test]
+fn checks_with_teeth_pass_the_break_it_check() {
+    env();
+    let (site, _) = site(SCORES);
+    let strict = "python3 -c \"import json; d = json.load(open('artifacts/stories.json')); assert '250' in d['excerpt'] and '99' in d['excerpt'], d\"";
+    let dir = project("teeth-strong", &scores(site, strict));
+    let s = fire(&dir, opts(true)).unwrap();
+    assert!(s.ok, "{}\n{:?}", s.headline, s.tasks);
+    let store = Store::open(&dir).unwrap();
+    let log = store.read_events(s.run).unwrap();
+    let note = log
+        .events()
+        .iter()
+        .find(|e| e.note.starts_with("break-it check:"))
+        .map(|e| e.note.clone())
+        .expect("the break-it check ran and was recorded");
+    assert!(note.contains("caught"), "{note}");
+    let v = wright_engine::verify::project_run(&dir, Some(s.run)).unwrap();
+    assert!(v.ok, "{}", v.report());
+    let story = wright_engine::explain::story_of_run(&store, s.run).unwrap();
+    assert!(story.contains("THE CHECKS, CHECKED"), "{story}");
+    assert!(
+        story.contains("artifacts/stories.json emptied: caught"),
+        "{story}"
+    );
+    assert!(
+        story.contains("artifacts/stories.json with every number changed: caught"),
+        "{story}"
+    );
+}

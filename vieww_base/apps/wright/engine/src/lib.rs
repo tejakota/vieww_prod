@@ -47,6 +47,7 @@ pub mod recipe;
 pub mod scheduler;
 pub mod spend;
 pub mod spine;
+pub mod teeth;
 pub mod test_support;
 pub mod unattended;
 pub mod verify;

@@ -323,6 +323,7 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
         reports: Mutex::new(BTreeMap::new()),
         written: Mutex::new(BTreeMap::new()),
         accepts: Mutex::new(BTreeMap::new()),
+        retry_notes: Mutex::new(BTreeMap::new()),
         bp: bp.clone(),
         graph: graph.clone(),
     });
@@ -1321,6 +1322,10 @@ fn run_task_body(
                         me,
                         format!("attempt {attempt} failed: {last_err}; retrying"),
                     );
+                    env.retry_notes
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .insert(name.clone(), last_err.clone());
                 } else {
                     break;
                 }
@@ -1371,8 +1376,61 @@ fn check_contract(
                 }
             }
         }
+        // A PASS is a claim; the break-it check is the proof.
+        if kind == SystemKind::Testwright
+            && wright_agents::parse_verdict(kind, &r.final_text).is_ok()
+        {
+            prove_the_checks(env, task)?;
+        }
     }
     Ok(r)
+}
+
+/// The break-it check (see [`crate::teeth`]): break each deliverable on
+/// purpose, rerun the tests, and refuse a PASS whose checks catch nothing.
+/// Every probe is written to the event log, so the receipt signs it.
+fn prove_the_checks(env: &FiringEnv, task: &Task) -> Result<(), String> {
+    let me = Some(task.name());
+    let deliverables: Vec<String> = env
+        .bp
+        .agents
+        .iter()
+        .flat_map(|a| a.outputs.iter().cloned())
+        .filter(|o| env.tools.artifacts_dir().join(o).is_file())
+        .collect();
+    if deliverables.is_empty() || env.tools.test_cmd.is_empty() {
+        env.spine.note(
+            EventKind::Note,
+            me.as_deref(),
+            "break-it check: nothing to break (no deliverable files or no test command)",
+        );
+        return Ok(());
+    }
+    let left = env.deadline.saturating_duration_since(Instant::now());
+    let per_run = left.min(Duration::from_secs(120));
+    if per_run < Duration::from_secs(2) {
+        return Err("no time left on the firing's clock to prove the checks".into());
+    }
+    let promises = env.bp.deliverables.iter().any(|d| !d.accept.is_empty());
+    let teeth = crate::teeth::check(&env.tools, &deliverables, promises, per_run)?;
+    let lines = teeth.lines();
+    let _ = env.spine.emit(
+        EventKind::Note,
+        me.as_deref(),
+        format!(
+            "break-it check: {} of {} breakage(s) caught",
+            teeth.probes.iter().filter(|p| p.caught).count(),
+            teeth.probes.len()
+        ),
+        json::to_string(&Value::obj(vec![(
+            "break_it",
+            Value::Arr(lines.iter().map(|l| Value::str(l.clone())).collect()),
+        )])),
+    );
+    match teeth.refusal() {
+        Some(why) => Err(why),
+        None => Ok(()),
+    }
 }
 
 fn record_verdict(

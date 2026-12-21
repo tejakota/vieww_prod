@@ -67,6 +67,9 @@ pub struct FiringEnv {
     /// Testwright's ACCEPT lines; the Reviewer may not approve a run
     /// with a broken promise, and the receipt carries every one.
     pub accepts: Mutex<BTreeMap<usize, bool>>,
+    /// Why a task's last attempt was refused, by task name: the retry is
+    /// told, so it can fix that instead of repeating it.
+    pub retry_notes: Mutex<BTreeMap<String, String>>,
     /// `wright run --reproducible` (WR-09): temperature 0 and seed 0
     /// wherever the blueprint pinned neither.
     pub reproducible: bool,
@@ -180,6 +183,16 @@ impl FiringEnv {
     fn prompts(&self, task: &Task) -> (String, String) {
         let bp = &self.bp;
         let mut user = String::new();
+        if let Some(why) = self
+            .retry_notes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&Self::task_name(task))
+        {
+            user.push_str(&format!(
+                "Your previous attempt was refused: {why}\nDo it again and fix that.\n\n"
+            ));
+        }
         let system = match &task.kind {
             TaskKind::Project(name) => {
                 let agent = bp.agent(name).expect("compiled from this blueprint");

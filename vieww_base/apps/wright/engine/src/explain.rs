@@ -186,6 +186,27 @@ pub fn story_of_run(store: &Store, run: u64) -> Result<String, String> {
     } else {
         out.push_str("  no receipt was written for this run\n");
     }
+    // The break-it check: Wright broke the deliverables on purpose to see
+    // the checks fail. The last record per run is the one that counted.
+    if let Some(lines) = events
+        .iter()
+        .rev()
+        .filter_map(|e| {
+            let v = json::parse(&e.data).ok()?;
+            let arr = v.get("break_it")?.as_arr()?.to_vec();
+            Some(
+                arr.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .next()
+    {
+        out.push_str("\nTHE CHECKS, CHECKED  (Wright broke the deliverables on purpose)\n");
+        for l in lines {
+            out.push_str(&format!("  {l}\n"));
+        }
+    }
 
     // ── the numbers ─────────────────────────────────────────────
     out.push_str("\nTHE NUMBERS\n");

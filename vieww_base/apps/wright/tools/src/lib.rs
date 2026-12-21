@@ -544,7 +544,27 @@ fn run_tests(permit: &Permit, ctx: &ToolCtx) -> Result<ToolOutput, ToolError> {
         return Err(ToolError::Failed("this project has no test command (set project.language or project.test in the blueprint)".into()));
     }
     let pol = policy(permit, ctx, 300);
-    let out = match sandbox::run("/bin/sh", &["-c", &ctx.test_cmd], &pol) {
+    let out = run_test_command(ctx, &pol)?;
+    // A failing test run is a RESULT, not a tool error: the agent must see it.
+    ok(format!("$ {}\n{}", ctx.test_cmd, out.report()))
+}
+
+/// Run the project's tests the way the checks run them — sandboxed,
+/// network off — for Wright's own break-it check (no agent, no permit).
+/// The output says whether they passed; an error means they could not run.
+pub fn run_project_tests(ctx: &ToolCtx, timeout_secs: u64) -> Result<sandbox::RunOutput, String> {
+    if ctx.test_cmd.is_empty() {
+        return Err("this project has no test command".into());
+    }
+    let mut pol = sandbox::Policy::new(&ctx.project);
+    pol.allow_network = false;
+    pol.timeout = Duration::from_secs(timeout_secs.clamp(1, 900));
+    pol.extra_rw = ctx.sandbox_extra_rw.clone();
+    run_test_command(ctx, &pol).map_err(|e| e.to_string())
+}
+
+fn run_test_command(ctx: &ToolCtx, pol: &sandbox::Policy) -> Result<sandbox::RunOutput, ToolError> {
+    let out = match sandbox::run("/bin/sh", &["-c", &ctx.test_cmd], pol) {
         Ok(out) => out,
         Err(e) => {
             // The degraded native runner takes the command's words, not
@@ -557,11 +577,10 @@ fn run_tests(permit: &Permit, ctx: &ToolCtx) -> Result<ToolOutput, ToolError> {
                     ctx.test_cmd
                 )));
             }
-            degraded_run(words[0], &words[1..], &pol, e)?
+            degraded_run(words[0], &words[1..], pol, e)?
         }
     };
-    // A failing test run is a RESULT, not a tool error: the agent must see it.
-    ok(format!("$ {}\n{}", ctx.test_cmd, out.report()))
+    Ok(out)
 }
 
 /// WR-14(b): the honest degraded fallback. When the POSIX sandbox's
