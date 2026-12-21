@@ -258,6 +258,22 @@ impl FiringEnv {
                 if !any {
                     user.push_str("(none)\n");
                 }
+                // Checkers once tested a copy of the deliverable (src/report.md)
+                // instead of the file that ships. Name the real ones.
+                if matches!(kind, SystemKind::Testwright | SystemKind::Reviewer) {
+                    let delivered: Vec<String> = bp
+                        .agents
+                        .iter()
+                        .flat_map(|a| a.outputs.iter())
+                        .map(|o| format!("artifacts/{o}"))
+                        .collect();
+                    if !delivered.is_empty() {
+                        user.push_str(&format!(
+                            "\nThe deliverables are exactly these files: {}. Check them there — a copy anywhere else (src/, logs/, tests/) is not what ships.\n",
+                            delivered.join(", ")
+                        ));
+                    }
+                }
                 let written = self.written.lock().unwrap_or_else(|p| p.into_inner());
                 if !written.is_empty() {
                     user.push_str("\nFiles changed in this firing:\n");
@@ -359,6 +375,11 @@ impl FiringEnv {
                 .agent(n)
                 .map(|a| a.outputs.clone())
                 .unwrap_or_default();
+        }
+        // "You never fix the product yourself": the Testwright's contract,
+        // held by its tools rather than its manners.
+        if task.kind == TaskKind::System(SystemKind::Testwright) {
+            tool_ctx.write_only_under = vec!["tests/".into()];
         }
         let tool_defs: Vec<ToolDef> = task
             .tools

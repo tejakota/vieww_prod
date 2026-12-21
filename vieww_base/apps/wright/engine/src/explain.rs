@@ -292,7 +292,10 @@ fn short_time(ms: u64) -> String {
 /// from before destinations were recorded are, under an empty host.
 fn model_destinations(events: &[Event]) -> Vec<(String, u64, u64)> {
     let mut out: Vec<(String, u64, u64)> = Vec::new();
-    for e in events.iter().filter(|e| e.kind == EventKind::TokensRecorded) {
+    for e in events
+        .iter()
+        .filter(|e| e.kind == EventKind::TokensRecorded)
+    {
         let data = wright_core::wire::json::parse(&e.data).ok();
         let to = data
             .as_ref()
@@ -389,6 +392,9 @@ mod tests {
             ]
         );
         let local = vec![tokens(Some("this machine"), 500)];
-        assert!(model_destinations(&local).is_empty(), "built-in calls stay home");
+        assert!(
+            model_destinations(&local).is_empty(),
+            "built-in calls stay home"
+        );
     }
 }

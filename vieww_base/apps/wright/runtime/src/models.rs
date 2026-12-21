@@ -231,11 +231,16 @@ pub const THIS_MACHINE: &str = "this machine";
 pub fn destination_of(base_url: &str) -> String {
     match parse_url(base_url) {
         Ok(u) => {
-            let h = u.host.trim_start_matches('[').trim_end_matches(']').to_ascii_lowercase();
+            let h = u
+                .host
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .to_ascii_lowercase();
             let loopback = h == "localhost"
                 || h.ends_with(".localhost")
                 || h == "::1"
-                || h.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback());
+                || h.parse::<std::net::Ipv4Addr>()
+                    .is_ok_and(|ip| ip.is_loopback());
             if loopback {
                 THIS_MACHINE.into()
             } else {
@@ -1116,11 +1121,17 @@ mod tests {
     #[test]
     fn destinations_name_the_host_or_this_machine() {
         assert_eq!(destination_of("https://api.z.ai/api/paas/v4"), "api.z.ai");
-        assert_eq!(destination_of("https://API.Anthropic.com"), "api.anthropic.com");
+        assert_eq!(
+            destination_of("https://API.Anthropic.com"),
+            "api.anthropic.com"
+        );
         assert_eq!(destination_of("http://127.0.0.1:11434/v1"), THIS_MACHINE);
         assert_eq!(destination_of("http://localhost:8080/v1"), THIS_MACHINE);
         assert_eq!(destination_of("http://[::1]:8080/v1"), THIS_MACHINE);
-        assert_eq!(destination_of("https://abc.gradio.live/v1"), "abc.gradio.live");
+        assert_eq!(
+            destination_of("https://abc.gradio.live/v1"),
+            "abc.gradio.live"
+        );
         assert_eq!(Builtin.destination(), THIS_MACHINE);
     }
 

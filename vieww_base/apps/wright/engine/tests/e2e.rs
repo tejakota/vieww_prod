@@ -493,7 +493,11 @@ fn an_earlier_receipt_survives_a_later_run_but_not_a_hand_edit() {
     for run in [1, 2] {
         let v = wright_engine::verify::project_run(&dir, Some(run)).unwrap();
         assert!(!v.ok, "run {run} must fail after a hand edit");
-        assert!(v.report().contains("no later run produced it"), "{}", v.report());
+        assert!(
+            v.report().contains("no later run produced it"),
+            "{}",
+            v.report()
+        );
     }
 }
 
@@ -521,7 +525,10 @@ fn a_failed_checker_is_not_reported_as_a_reviewer_rejection() {
         s.tasks
     );
     assert!(
-        !matches!(status_of(&s, "Reviewer"), TaskStatus::Ran { .. } | TaskStatus::Cached { .. }),
+        !matches!(
+            status_of(&s, "Reviewer"),
+            TaskStatus::Ran { .. } | TaskStatus::Cached { .. }
+        ),
         "{:?}",
         s.tasks
     );

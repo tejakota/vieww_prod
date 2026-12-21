@@ -86,6 +86,10 @@ pub struct ToolCtx {
     /// The organization's network allow-list (`network allow=...` in its
     /// policy): http tools reach only these hosts. None = no such rule.
     pub allowed_hosts: Option<Vec<String>>,
+    /// Folders (project-relative, `/`-terminated) the file tools may
+    /// write under; empty = anywhere but `artifacts/`. A checker's
+    /// contract made binding: the Testwright writes `tests/` only.
+    pub write_only_under: Vec<String>,
 }
 
 impl ToolCtx {
@@ -95,6 +99,7 @@ impl ToolCtx {
                 .canonicalize()
                 .map_err(|e| format!("project dir {}: {e}", project.display()))?,
             outputs: Vec::new(),
+            write_only_under: Vec::new(),
             test_cmd: String::new(),
             secrets: Vec::new(),
             net: NetConfig::from_env(),
@@ -195,6 +200,41 @@ fn resolve(ctx: &ToolCtx, rel: &str) -> Result<PathBuf, ToolError> {
     paths::resolve(&ctx.project, rel).map_err(ToolError::Failed)
 }
 
+/// Whether the file tools may change `full`. A deliverable in
+/// `artifacts/` is written only by the agent whose card declares it — so
+/// no helper or other agent can produce or replace one; and a scoped
+/// agent (the Testwright) writes only its folders.
+fn check_writable(ctx: &ToolCtx, full: &Path) -> Result<(), ToolError> {
+    let rel = rel_of(ctx, full);
+    if rel == "artifacts" || rel.starts_with("artifacts/") {
+        let declared = rel
+            .strip_prefix("artifacts/")
+            .is_some_and(|name| ctx.outputs.iter().any(|o| o == name));
+        if !declared {
+            return Err(ToolError::Failed(format!(
+                "'{rel}' is a deliverable this agent does not produce: only the agent whose card declares it may write it{}",
+                if ctx.outputs.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (yours: {})", ctx.outputs.join(", "))
+                }
+            )));
+        }
+    }
+    if !ctx.write_only_under.is_empty()
+        && !ctx
+            .write_only_under
+            .iter()
+            .any(|d| rel.starts_with(d.as_str()))
+    {
+        return Err(ToolError::Failed(format!(
+            "'{rel}' is outside what this agent may change (only {})",
+            ctx.write_only_under.join(", ")
+        )));
+    }
+    Ok(())
+}
+
 fn write_file(ctx: &ToolCtx, rel: &str, content: &str) -> Result<PathBuf, ToolError> {
     if content.len() > WRITE_LIMIT {
         return Err(ToolError::BadInput(format!(
@@ -203,6 +243,7 @@ fn write_file(ctx: &ToolCtx, rel: &str, content: &str) -> Result<PathBuf, ToolEr
         )));
     }
     let full = resolve(ctx, rel)?;
+    check_writable(ctx, &full)?;
     if full.is_dir() {
         return Err(ToolError::Failed(format!("'{rel}' is a directory")));
     }
@@ -349,6 +390,7 @@ fn apply_patch(input: &Value, ctx: &ToolCtx) -> Result<ToolOutput, ToolError> {
     let mut writes: Vec<(String, Option<String>)> = Vec::new();
     for fp in &fps {
         let full = resolve(ctx, &fp.path)?;
+        check_writable(ctx, &full)?;
         let old = if fp.create {
             String::new()
         } else {
@@ -791,6 +833,74 @@ mod tests {
         assert_eq!(r.wrote, vec!["artifacts/out.json"]);
         assert!(call("write-output", r#"{"name":"other.json","content":"x"}"#, &c).is_err());
         assert!(call("write-output", r#"{"name":"../escape","content":"x"}"#, &c).is_err());
+    }
+
+    /// A helper once wrote the deliverable itself (the Logwright, four
+    /// times in one run). Only the agent whose card declares an artifact
+    /// may write it — by any route — and a scoped agent stays in scope.
+    #[test]
+    fn deliverables_and_scopes_hold_on_every_write_route() {
+        let mut helper = ctx("scope-helper");
+        helper.outputs.clear();
+        std::fs::create_dir_all(helper.project.join("artifacts")).unwrap();
+        std::fs::write(helper.project.join("artifacts/report.md"), "# real\n").unwrap();
+        for (tool, input) in [
+            ("files-write", r#"{"path":"artifacts/report.md","content":"fake"}"#),
+            ("edit", r#"{"path":"artifacts/report.md","old":"real","new":"fake"}"#),
+            (
+                "apply-patch",
+                "{\"patch\":\"--- a/artifacts/report.md\\n+++ b/artifacts/report.md\\n@@ -1,1 +1,1 @@\\n-# real\\n+# fake\\n\"}",
+            ),
+            ("files-write", r#"{"path":"artifacts/new.md","content":"x"}"#),
+        ] {
+            let err = call(tool, input, &helper).expect_err(tool);
+            assert!(format!("{err:?}").contains("deliverable"), "{tool}: {err:?}");
+        }
+        assert_eq!(
+            std::fs::read_to_string(helper.project.join("artifacts/report.md")).unwrap(),
+            "# real\n",
+            "the deliverable is untouched"
+        );
+
+        // The declaring agent still writes its own output, either way.
+        let mut maker = ctx("scope-maker");
+        maker.outputs = vec!["report.md".into()];
+        call(
+            "files-write",
+            r#"{"path":"artifacts/report.md","content":"ok"}"#,
+            &maker,
+        )
+        .unwrap();
+        call(
+            "write-output",
+            r#"{"name":"report.md","content":"ok2"}"#,
+            &maker,
+        )
+        .unwrap();
+        assert!(call(
+            "files-write",
+            r#"{"path":"artifacts/other.md","content":"x"}"#,
+            &maker
+        )
+        .is_err());
+
+        // A checker scoped to tests/ cannot fix the product.
+        let mut checker = ctx("scope-checker");
+        checker.outputs.clear();
+        checker.write_only_under = vec!["tests/".into()];
+        call(
+            "files-write",
+            r#"{"path":"tests/test_x.py","content":"pass"}"#,
+            &checker,
+        )
+        .unwrap();
+        let err = call(
+            "files-write",
+            r#"{"path":"src/app.py","content":"x"}"#,
+            &checker,
+        )
+        .unwrap_err();
+        assert!(format!("{err:?}").contains("only tests/"), "{err:?}");
     }
 
     #[test]
