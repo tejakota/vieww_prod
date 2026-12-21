@@ -539,3 +539,31 @@ fn a_failed_checker_is_not_reported_as_a_reviewer_rejection() {
     );
     assert!(s.headline.contains("not checked through"), "{}", s.headline);
 }
+
+/// The run's cost is what its models cost — the sum `wright spend`
+/// shows — not the budget meter's tool-call allowances. A receipt once
+/// said $0.00037 for a run whose models were all priced at zero.
+#[test]
+fn the_reported_cost_is_the_models_cost() {
+    env();
+    let (news, _) = site(r#"[{"id":1,"title":"Cost"}]"#);
+    let (mail, _) = site(r#"{"ok":true}"#);
+    let dir = project("cost-is-models", &digest(news, mail, ""));
+    let mut o = opts(true);
+    o.config = Some(config(
+        "price model=\"mock-*\" in=\"0\" out=\"0\" cached=\"0\"\n",
+    ));
+    let s = fire(&dir, o).unwrap();
+    assert!(s.ok, "{}", s.headline);
+    let store = Store::open(&dir).unwrap();
+    let models: u64 = store
+        .read_events(s.run)
+        .unwrap()
+        .events()
+        .iter()
+        .filter(|e| e.kind == EventKind::TokensRecorded)
+        .filter_map(|e| e.data_value()?.get("cost_micro_usd")?.as_u64())
+        .sum();
+    assert_eq!(models, 0, "every model here is priced at zero");
+    assert_eq!(s.cost_micro_usd, 0, "and so is the run: {}", s.headline);
+}

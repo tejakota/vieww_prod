@@ -206,7 +206,9 @@ fn handoff_md(
             out.push_str("The Reviewer approved the work; every acceptance sentence passed.\n\n")
         }
         Some(other) => out.push_str(&format!("The verdict was: {other}\n\n")),
-        None => out.push_str("No Reviewer verdict was recorded (the tests chip did not run).\n\n"),
+        None => {
+            out.push_str("No Reviewer verdict was recorded (no Reviewer ran in this firing).\n\n")
+        }
     }
     out.push_str(&format!(
         "Every run's receipt is in `receipts/`. Check any of them without Wright:\n\

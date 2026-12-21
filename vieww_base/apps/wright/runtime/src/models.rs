@@ -992,16 +992,56 @@ pub struct CallError {
     pub retry_after: Option<u64>,
 }
 
-fn error_message(body: &[u8]) -> String {
+/// A provider's error body as one short line: the JSON error's message
+/// when there is one; for an HTML page (a tunnel, proxy or login page
+/// answering instead of the API), its title and what that means; else
+/// the text with its whitespace folded, cut at 200 characters. A whole
+/// error page once landed in run histories, once per retry.
+pub fn error_message(body: &[u8]) -> String {
     let text = String::from_utf8_lossy(body);
-    json::parse(&text)
-        .ok()
-        .and_then(|v| {
-            v.path("error", &["message"])
-                .and_then(|m| m.as_str())
-                .map(String::from)
-        })
-        .unwrap_or_else(|| text.chars().take(300).collect())
+    if let Ok(v) = json::parse(&text) {
+        let found = v
+            .path("error", &["message"])
+            .and_then(|m| m.as_str())
+            .or_else(|| v.get("error").and_then(|e| e.as_str()))
+            .or_else(|| v.get("message").and_then(|m| m.as_str()))
+            .or_else(|| v.get("detail").and_then(|m| m.as_str()));
+        if let Some(m) = found {
+            return one_line(m, 200);
+        }
+    }
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("<html") || lower.trim_start().starts_with("<!doctype") {
+        let title = lower
+            .find("<title>")
+            .and_then(|i| {
+                let start = i + "<title>".len();
+                lower[start..]
+                    .find("</title>")
+                    .map(|j| text[start..start + j].trim().to_string())
+            })
+            .filter(|t| !t.is_empty());
+        return match title {
+            Some(t) => format!(
+                "an HTML page titled \"{}\" answered instead of the model API (is the server behind this address running?)",
+                one_line(&t, 80)
+            ),
+            None => "an HTML page answered instead of the model API (is the server behind this address running?)".into(),
+        };
+    }
+    one_line(&text, 200)
+}
+
+/// `s` with runs of whitespace folded to one space, at most `max` chars.
+fn one_line(s: &str, max: usize) -> String {
+    let folded = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    if folded.chars().count() > max {
+        let mut cut: String = folded.chars().take(max).collect();
+        cut.push('…');
+        cut
+    } else {
+        folded
+    }
 }
 
 /// One attempt: send, stream, decode. `on_delta` sees text as it arrives.
@@ -1423,5 +1463,23 @@ mod tests {
             "Overloaded"
         );
         assert_eq!(error_message(b"plain text"), "plain text");
+        assert_eq!(
+            error_message(br#"{"detail":"Not authenticated"}"#),
+            "Not authenticated"
+        );
+        assert_eq!(
+            error_message(br#"{"error":"Invalid API key"}"#),
+            "Invalid API key"
+        );
+        // A tunnel's error page, as gradio.live serves it when the app behind it is down.
+        let page = b"<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>No interface is running</title>\n</head>\n<style>\n body{ color: #888; }\n</style>\n<body><div id=\"main\"></div></body></html>";
+        let m = error_message(page);
+        assert_eq!(
+            m,
+            "an HTML page titled \"No interface is running\" answered instead of the model API (is the server behind this address running?)"
+        );
+        assert!(!m.contains('\n'));
+        let long = "x ".repeat(500);
+        assert!(error_message(long.as_bytes()).chars().count() <= 201);
     }
 }

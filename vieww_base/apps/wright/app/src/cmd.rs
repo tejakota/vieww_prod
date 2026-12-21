@@ -221,9 +221,14 @@ pub fn plan(args: &[String]) -> i32 {
                 let d = bpdiff::diff(&prev, &bp);
                 println!("REFIRE PREVIEW (vs. committed version {})", last.seq);
                 if d.is_empty() {
-                    println!("  No changes since the last firing.");
+                    println!("  No changes to the plan since it was committed.");
                 } else {
                     println!("  {}", bpdiff::refire_plan(&d, &bp).sentence());
+                }
+                // The plan may not have changed, but a run that stopped
+                // short leaves work undone: say so, not "nothing to run".
+                if let Some(line) = unfinished_last_run(&store) {
+                    println!("  {line}");
                 }
                 if !never.is_empty() {
                     println!(
@@ -235,6 +240,36 @@ pub fn plan(args: &[String]) -> i32 {
         }
     }
     0
+}
+
+/// When the last run did not finish, one line naming it and the agents
+/// that did not complete (they run on the next firing); None otherwise.
+fn unfinished_last_run(store: &Store) -> Option<String> {
+    let run = *store.runs().last()?;
+    let text = std::fs::read_to_string(store.run_dir(run).join("receipt.json")).ok()?;
+    let r = wright_core::wire::json::parse(&text).ok()?;
+    if r.get("ok").and_then(|v| v.as_bool()) != Some(false) {
+        return None;
+    }
+    let undone: Vec<String> = r
+        .get("tasks")
+        .and_then(|t| t.as_arr())
+        .map(|tasks| {
+            tasks
+                .iter()
+                .filter(|t| !matches!(t.str_of("status"), Some("ran") | Some("cached")))
+                .filter_map(|t| t.str_of("name").map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(if undone.is_empty() {
+        format!("The last firing (run {run}) did not finish; the next one runs again.")
+    } else {
+        format!(
+            "The last firing (run {run}) did not finish: {} did not complete and will run on the next firing.",
+            undone.join(", ")
+        )
+    })
 }
 
 // ── run / resume ─────────────────────────────────────────────────

@@ -407,11 +407,18 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
             )
         })
         .collect();
+    // What the models actually cost — the figure `wright spend` adds up.
+    // The budget meter also holds a small allowance per tool call (so a
+    // tool loop cannot run free); that guards the cap, it is not money
+    // spent, and a receipt once said $0.00037 for a run whose models
+    // cost nothing.
     let cost: u64 = env
-        .budget
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .spent_micro_usd;
+        .spine
+        .events()
+        .iter()
+        .filter(|e| e.kind == EventKind::TokensRecorded)
+        .filter_map(|e| e.data_value()?.get("cost_micro_usd")?.as_u64())
+        .sum();
     let failed: Vec<&(String, TaskStatus)> = tasks
         .iter()
         .filter(|(_, s)| matches!(s, TaskStatus::Failed(_)))

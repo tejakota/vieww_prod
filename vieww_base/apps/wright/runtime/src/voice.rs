@@ -147,7 +147,7 @@ pub fn transcribe(cfg: &Config, wav: &[u8]) -> Result<String, String> {
             "{} returned HTTP {} for speech-to-text: {}",
             p.name,
             resp.status,
-            resp.body_text().chars().take(200).collect::<String>()
+            crate::models::error_message(resp.body_text().as_bytes())
         ));
     }
     let v = json::parse(&resp.body_text())

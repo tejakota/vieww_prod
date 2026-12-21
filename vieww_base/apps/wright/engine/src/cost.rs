@@ -15,7 +15,7 @@
 //! guardrails stay the hard ceiling regardless of what was promised.
 
 use wright_core::blueprint::Blueprint;
-use wright_core::compiler::TaskGraph;
+use wright_core::compiler::{SystemKind, TaskGraph, TaskKind};
 use wright_runtime::config::Config;
 
 /// The promise shown before a run.
@@ -35,7 +35,7 @@ pub struct CostPlan {
 const PROMPT_TOKENS: u64 = 900;
 
 /// Estimate the plan's cost from its compiled shape.
-pub fn estimate(bp: &Blueprint, graph: &TaskGraph, cfg: &Config) -> CostPlan {
+pub fn estimate(_bp: &Blueprint, graph: &TaskGraph, cfg: &Config) -> CostPlan {
     let mut total: u64 = 0;
     let mut model_tasks = 0u64;
     for t in &graph.tasks {
@@ -49,16 +49,21 @@ pub fn estimate(bp: &Blueprint, graph: &TaskGraph, cfg: &Config) -> CostPlan {
         model_tasks += 1;
     }
     let builtin_possible = cfg.falls_back_to_builtin() && wright_runtime::local::available();
-    let checks_line = if bp.chips.tests {
-        "with Testwright and Reviewer checking the work before anything leaves"
-    } else {
-        "without the tests chip — nothing checks the work before it ships"
+    // What the compiled plan actually holds, not the chip alone: promises
+    // bring the Testwright and the Reviewer in with the chip off, and a
+    // run once announced "nothing checks the work" while both ran.
+    let has = |k: SystemKind| graph.tasks.iter().any(|t| t.kind == TaskKind::System(k));
+    let checks_line = match (has(SystemKind::Testwright), has(SystemKind::Reviewer)) {
+        (true, true) => "with Testwright and Reviewer checking the work before anything leaves",
+        (true, false) => "with Testwright checking the work (no Reviewer)",
+        (false, true) => "with the Reviewer checking the work (no Testwright)",
+        (false, false) => "with no checks: nothing checks the work before it ships",
     };
     let sentence = if model_tasks == 0 {
         format!("nothing here calls a model; the checks cost nothing. {checks_line}")
     } else if total == 0 {
         format!(
-            "about ${:.4} for {} model step(s) — every model on this plan is free (mock or built-in). {checks_line}",
+            "about ${:.4} for {} model step(s) — every model on this plan is free at its configured price. {checks_line}",
             0.0,
             model_tasks
         )
@@ -124,6 +129,32 @@ mod tests {
         assert!(plan.sentence.contains("model step(s)"), "{}", plan.sentence);
         assert!(
             plan.sentence.contains("guardrails stay the ceiling"),
+            "{}",
+            plan.sentence
+        );
+    }
+
+    /// Promises bring the checkers in with the tests chip off; the line
+    /// once said "nothing checks the work" while both of them ran.
+    #[test]
+    fn the_checks_line_follows_the_compiled_plan_not_the_chip() {
+        let (bp, g) = graph_for(&format!(
+            "{HEAD}agent A {{ goal \"one\" out \"r.md\" }}\nchips {{ tests off }}\ndeliverable kind=\"file\" {{ check \"c\" accept \"r.md has a total\" }}"
+        ));
+        assert!(!bp.chips.tests, "the chip is off");
+        assert!(g
+            .tasks
+            .iter()
+            .any(|t| t.kind == TaskKind::System(SystemKind::Testwright)));
+        let plan = estimate(&bp, &g, &Config::builtin());
+        assert!(
+            plan.sentence
+                .contains("with Testwright and Reviewer checking the work"),
+            "{}",
+            plan.sentence
+        );
+        assert!(
+            !plan.sentence.contains("nothing checks"),
             "{}",
             plan.sentence
         );
