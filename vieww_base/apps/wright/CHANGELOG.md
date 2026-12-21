@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased — checks that can fail, and receipts that tell the truth
+
+Found by running Wright end to end against real models (a local
+Qwen3.5-9B through a tunnel, and GLM-5.3-Flash on Z.ai), then fixed.
+
+- **The break-it check.** A PASS from the Testwright is now proven:
+  Wright breaks each final deliverable on purpose — emptied, and with
+  every number changed — reruns the tests, and refuses the run if they
+  still pass. The reason goes back to the Testwright's retry; every
+  probe is in the signed log and under THE CHECKS, CHECKED in
+  `wright explain`. (A real run's "sorted" test read nothing and passed.)
+- **Deliverables have one author.** Only the agent whose card declares an
+  artifact may write it, by any file tool; the Testwright writes `tests/`
+  only. Checkers are told exactly which files ship. (A logging helper
+  once wrote the report itself, four times.)
+- **Thinking models in bounds.** `reasoning="low|high|…"` on an
+  OpenAI-compatible provider is sent as `reasoning_effort`; the built-in
+  Z.ai provider defaults to `low` (GLM spent 92% of a run's output
+  thinking). A turn spent wholly on thinking now says so and names the fix.
+  The UI shows a thinking model's reasoning live while you wait.
+- **Receipts tell the truth.** An earlier receipt keeps verifying after a
+  later run replaces its artifact (only a file no run made is a swap);
+  `explain` lists model calls that left the machine, by host; the run's
+  cost is what the models cost; a shared credential no longer carries
+  your local folder path; a credential verifies whatever its file name.
+- **Honest messages.** A checker that fails is no longer reported as a
+  Reviewer rejection; provider errors are one line (no HTML pages);
+  `wright plan` says when the last run did not finish; the cost line
+  names the checks the compiled plan really has.
+- **Interview.** The format example is a shape, not a plan to copy (no
+  stock schedule, email delivery or agent names); promises with
+  placeholders (`$X.XX`, "product Y") go back to the model.
+- **CLI.** `wright bench` says it fires real runs, asks first (or
+  `--yes`) and never approves sends for you; `handoff` and `receipt vc`
+  use the last finished run; `export` notes unchecked work in a .zip; a
+  moved or renamed project keeps its history (a copy starts its own).
+
 ## 1.0.2 — 2026-10-23 — the reply, rendered and interruptible
 
 The conversation was the last place the app talked down: replies
