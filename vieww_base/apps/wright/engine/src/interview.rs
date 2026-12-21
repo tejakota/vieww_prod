@@ -39,6 +39,10 @@ pub trait InterviewIo {
     /// The Interviewer's words so far, while it is still writing them (the
     /// whole text each time, not the new part). Nothing by default.
     fn partial(&mut self, _so_far: &str) {}
+    /// The model's thinking so far on this turn (the whole text each time),
+    /// for a model that thinks before it answers. Shown while you wait,
+    /// never kept. Nothing by default.
+    fn thinking(&mut self, _so_far: &str) {}
     /// The conversation so far, when this interview picks one up (a session
     /// reopened from Saved): `(you, text)`, oldest first. The next `ask` is
     /// what comes after it.
@@ -266,7 +270,9 @@ pub fn interview(
             api_key: key.as_ref().map(|k| k.expose().to_string()),
         }];
         io.working("Thinking");
+        io.thinking("");
         let mut so_far = String::new();
+        let mut thought = String::new();
         let resp = {
             let io = &mut *io;
             let mut on_delta = |d: &models::Delta| match d {
@@ -279,6 +285,10 @@ pub fn interview(
                 }
                 models::Delta::ToolStarted(_) => {}
                 models::Delta::Status(s) => io.working(s),
+                models::Delta::Thinking(t) => {
+                    thought.push_str(t);
+                    io.thinking(thought.trim_start());
+                }
             };
             let mut on_retry = |_: &str| {};
             models::call(&ep, &req, &net, 3, &mut on_delta, &mut on_retry)?

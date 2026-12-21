@@ -494,6 +494,9 @@ pub struct Pending {
     pub what: String,
     /// The reply as it streams in (empty until the first words).
     pub text: String,
+    /// The model's thinking on this turn as it streams in (empty for a
+    /// model that does not think, or has not started to).
+    pub thinking: String,
     pub since: Instant,
 }
 
@@ -509,9 +512,10 @@ pub(crate) struct Shared {
     pub(crate) interview_done: Mutex<Option<Result<bool, String>>>,
     exported: Mutex<Option<Result<Exported, String>>>,
     to_interview: Mutex<Option<Sender<Reply>>>,
-    /// What the interview is doing and its words so far (`working`,
-    /// `partial`); `None` once it is waiting for you again.
-    live: Mutex<Option<Option<(String, String)>>>,
+    /// What the interview is doing, its words so far and its thinking so
+    /// far (`working`, `partial`, `thinking`); `None` once it is waiting
+    /// for you again.
+    live: Mutex<Option<Option<(String, String, String)>>>,
     /// Set by [`Session::stop_reply`]: the interview's further words are
     /// swallowed and its next question ends it. The flag is read by the
     /// worker's I/O (all it can reach) rather than signalled to the
@@ -550,8 +554,9 @@ impl WakeHandle {
 /// window runs on.
 pub(crate) struct ChannelIo {
     pub(crate) earlier: Vec<(bool, String)>,
-    /// What is on screen while it works: (doing, written so far).
-    pub(crate) now: (String, String),
+    /// What is on screen while it works: (doing, written so far, thinking
+    /// so far).
+    pub(crate) now: (String, String, String),
     pub(crate) first: Option<String>,
     pub(crate) rx: Receiver<Reply>,
     pub(crate) shared: Arc<Shared>,
@@ -567,7 +572,7 @@ impl ChannelIo {
     }
 
     /// Change what the screen shows while you wait.
-    fn live(&mut self, change: impl FnOnce(&mut (String, String))) {
+    fn live(&mut self, change: impl FnOnce(&mut (String, String, String))) {
         if self.cancelled() {
             // Stopped: the screen is back to idle, whatever streams in.
             self.idle();
@@ -597,8 +602,12 @@ impl InterviewIo for ChannelIo {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .push((false, text.to_string()));
-        // The words are in the conversation now; nothing is half-written.
-        self.live(|l| l.1.clear());
+        // The words are in the conversation now; nothing is half-written,
+        // and the thinking behind them is done.
+        self.live(|l| {
+            l.1.clear();
+            l.2.clear();
+        });
     }
     fn earlier(&mut self) -> Vec<(bool, String)> {
         std::mem::take(&mut self.earlier)
@@ -610,6 +619,10 @@ impl InterviewIo for ChannelIo {
     fn partial(&mut self, so_far: &str) {
         let text = so_far.to_string();
         self.live(|l| l.1 = text);
+    }
+    fn thinking(&mut self, so_far: &str) {
+        let text = so_far.to_string();
+        self.live(|l| l.2 = text);
     }
     fn ask(&mut self) -> Option<String> {
         if self.cancelled() {
@@ -758,6 +771,9 @@ pub struct Session {
     /// The Export menu, the export in progress, and the latest results
     /// (newest first).
     pub export_menu: Signal<bool>,
+    /// The model's whole thinking under a reply on its way, not only its
+    /// latest lines. Off by default; kept while the session is open.
+    pub show_thinking: Signal<bool>,
     pub exporting: Signal<Option<Kind>>,
     pub exports: Signal<Vec<Result<Exported, String>>>,
     /// How many messages of `chat` drafted the plan (all of them, until
@@ -816,6 +832,7 @@ impl Session {
             scroll: super::kit::ScrollState::new(rt),
             card_drag: rt.signal(0.0),
             export_menu: rt.signal(false),
+            show_thinking: rt.signal(false),
             exporting: rt.signal(None),
             exports: rt.signal(Vec::new()),
             drafted: rt.signal(drafted),
@@ -922,7 +939,7 @@ impl Session {
             .unwrap_or_else(|p| p.into_inner())
             .take()
         {
-            let next = live.map(|(what, text)| {
+            let next = live.map(|(what, text, thinking)| {
                 let since = self.pending.get().map_or_else(Instant::now, |p| p.since);
                 Pending {
                     what: if what.is_empty() {
@@ -931,6 +948,7 @@ impl Session {
                         what
                     },
                     text,
+                    thinking,
                     since,
                 }
             });
@@ -1113,6 +1131,7 @@ impl Session {
         self.pending.set(Some(Pending {
             what: "Reading your message".into(),
             text: String::new(),
+            thinking: String::new(),
             since: Instant::now(),
         }));
         // An interview already waiting for an answer gets this one.
@@ -1198,6 +1217,7 @@ impl Session {
                 "Noting what to change".into()
             },
             text: String::new(),
+            thinking: String::new(),
             since: Instant::now(),
         }));
         if let Some(tx) = self

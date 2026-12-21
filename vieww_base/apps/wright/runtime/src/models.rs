@@ -179,6 +179,12 @@ impl CompletionResponse {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Delta {
     Text(String),
+    /// The model's thinking before it answers, as it streams in: shown to
+    /// the person while they wait, never kept in the conversation and
+    /// never sent back to the model. OpenAI-compatible servers send it as
+    /// `reasoning` (Ollama) or `reasoning_content` (DeepSeek, vLLM);
+    /// Anthropic as a `thinking_delta`.
+    Thinking(String),
     ToolStarted(String),
     /// Not output: something worth a line while the person waits (the
     /// built-in model downloading on first use, say).
@@ -525,6 +531,13 @@ impl StreamDecoder for OpenAiDecoder {
         let mut out = Vec::new();
         if let Some(choice) = v.path("choices", &["0"]) {
             if let Some(delta) = choice.get("delta") {
+                for field in ["reasoning", "reasoning_content"] {
+                    if let Some(t) = delta.str_of(field) {
+                        if !t.is_empty() {
+                            out.push(Delta::Thinking(t.to_string()));
+                        }
+                    }
+                }
                 if let Some(t) = delta.str_of("content") {
                     if !t.is_empty() {
                         self.text.push_str(t);
@@ -835,6 +848,14 @@ impl StreamDecoder for AnthropicDecoder {
                         }
                         Some("input_json_delta") => {
                             slot.3.push_str(d.str_of("partial_json").unwrap_or(""))
+                        }
+                        // Shown while the person waits; not kept in the
+                        // block, so it is never replayed to the model.
+                        Some("thinking_delta") => {
+                            let t = d.str_of("thinking").unwrap_or("");
+                            if !t.is_empty() {
+                                out.push(Delta::Thinking(t.to_string()));
+                            }
                         }
                         _ => {}
                     }
@@ -1158,6 +1179,67 @@ mod tests {
         assert_eq!(uses[0].2.str_of("path"), Some("a.txt"));
         assert_eq!(resp.usage.input_tokens, 120);
         assert_eq!(resp.model, "deepseek-v4-flash");
+    }
+
+    /// A model that thinks before it answers (Ollama's `reasoning`, the
+    /// `reasoning_content` of DeepSeek and vLLM): the thinking streams out
+    /// as `Thinking`, and none of it lands in the reply that is kept and
+    /// sent back to the model next turn.
+    #[test]
+    fn openai_stream_thinking_is_shown_not_kept() {
+        let raw = concat!(
+            "data: {\"model\":\"qwen3.5:9b\",\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning\":\"Thinking\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"reasoning\":\" it over.\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\" Done.\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hello there.\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+            "data: [DONE]\n\n"
+        );
+        let mut dec = OpenAiCompatible {
+            base_url: String::new(),
+        }
+        .decoder();
+        let deltas = feed(&mut dec, raw);
+        assert_eq!(
+            deltas,
+            vec![
+                Delta::Thinking("Thinking".into()),
+                Delta::Thinking(" it over.".into()),
+                Delta::Thinking(" Done.".into()),
+                Delta::Text("Hello there.".into()),
+            ]
+        );
+        let resp = dec.finish().unwrap();
+        assert_eq!(resp.text(), "Hello there.");
+        assert_eq!(resp.blocks.len(), 1, "no thinking block is kept");
+    }
+
+    #[test]
+    fn anthropic_stream_thinking_is_shown_not_kept() {
+        let raw = concat!(
+            "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-x\",\"usage\":{\"input_tokens\":5,\"output_tokens\":1}}}\n\n",
+            "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"Weighing it.\"}}\n\n",
+            "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"Hi.\"}}\n\n",
+            "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":9}}\n\n",
+            "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+        );
+        let mut dec = Anthropic {
+            base_url: String::new(),
+        }
+        .decoder();
+        let deltas = feed(&mut dec, raw);
+        assert_eq!(
+            deltas,
+            vec![
+                Delta::Thinking("Weighing it.".into()),
+                Delta::Text("Hi.".into()),
+            ]
+        );
+        let resp = dec.finish().unwrap();
+        assert_eq!(resp.text(), "Hi.");
+        assert_eq!(resp.blocks.len(), 1, "no thinking block is kept");
     }
 
     #[test]

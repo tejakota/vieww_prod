@@ -613,6 +613,7 @@ deliverable kind=\"message\" {{ check \"the hook got a hello\" }}\nmodels {{ tie
         "7-light",
         "8-export",
         "9-thinking",
+        "9b-thinking-model",
         "10-stopped",
         "11-receipt",
         "12-light-session",
@@ -1395,6 +1396,115 @@ fn the_chat_takes_a_chat_apps_share_of_the_window() {
     );
 }
 
+/// A model that thinks before it answers: its thinking shows, live, under
+/// the spinner while nothing else is written — the latest lines, with
+/// "Show all" for the rest — and goes once the answer starts or lands.
+#[test]
+fn a_thinking_model_shows_its_thinking_while_you_wait() {
+    let _home = home_lock();
+    let home = temp("thinking");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let size = Size::new(1280.0, 800.0);
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    let dir = temp("thinking-proj").canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir, 7_005);
+
+    use wright_engine::interview::InterviewIo as _;
+    let (_tx, rx) = std::sync::mpsc::channel::<super::session::Reply>();
+    let mut io = super::session::ChannelIo {
+        earlier: Vec::new(),
+        now: Default::default(),
+        first: None,
+        rx,
+        shared: std::sync::Arc::clone(&s.shared),
+        wake: super::session::WakeHandle(None),
+    };
+    io.working("Thinking");
+    io.thinking("The person wants OpenWeatherMap data as markdown.");
+    s.pump();
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(
+        tree.contains("OpenWeatherMap data as markdown"),
+        "thinking shows: {tree}"
+    );
+    assert!(
+        !tree.contains("Show all"),
+        "short thinking has nothing hidden"
+    );
+
+    // Long thinking: the latest lines, the start cut, a way to see it all.
+    let long: String = (1..=40)
+        .map(|i| format!("Step {i} of the reasoning.\n"))
+        .collect();
+    io.thinking(&long);
+    s.pump();
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(
+        tree.contains("Step 40 of the reasoning."),
+        "the latest line: {tree}"
+    );
+    assert!(
+        !tree.contains("Step 1 of the reasoning."),
+        "the start is cut"
+    );
+    assert!(tree.contains("Show all"));
+    s.show_thinking.set(true);
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(
+        tree.contains("Step 1 of the reasoning."),
+        "all of it: {tree}"
+    );
+    assert!(tree.contains("Show less"));
+    s.show_thinking.set(false);
+
+    // The answer starts: the thinking steps aside for it.
+    io.partial("Here is the plan");
+    s.pump();
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(tree.contains("Here is the plan"));
+    assert!(
+        !tree.contains("Step 40 of the reasoning."),
+        "thinking gone: {tree}"
+    );
+
+    // The answer lands: nothing of the thinking is kept.
+    io.say("Here is the plan.");
+    s.pump();
+    assert_eq!(s.pending.get().map(|p| p.thinking), Some(String::new()));
+    assert!(
+        !s.chat.get().iter().any(|(_, t)| t.contains("reasoning")),
+        "thinking is never part of the conversation"
+    );
+}
+
+#[test]
+fn thinking_tail_keeps_the_latest_lines_from_a_whole_word() {
+    use super::thread::{thinking_tail, THINKING_TAIL_CHARS, THINKING_TAIL_LINES};
+    assert_eq!(thinking_tail("  short  "), ("short", false));
+    let lines: String = (1..=20).map(|i| format!("line {i}\n")).collect();
+    let (tail, cut) = thinking_tail(&lines);
+    assert!(cut);
+    assert_eq!(tail.lines().count(), THINKING_TAIL_LINES);
+    assert!(tail.starts_with("line 13"), "{tail}");
+    // One long line: cut by size, at a word, never mid-character.
+    let words = "héllo wörld ".repeat(200);
+    let (tail, cut) = thinking_tail(&words);
+    assert!(cut);
+    assert!(tail.len() <= THINKING_TAIL_CHARS);
+    assert!(
+        tail.starts_with("héllo") || tail.starts_with("wörld"),
+        "{tail}"
+    );
+}
+
 /// The send button is stop while a reply is on its way: the same circle,
 /// the opposite deed, and a tap ends the wait and swallows the rest of
 /// the stream — the worker's words are not kept, not shown, not written.
@@ -1425,6 +1535,7 @@ fn the_send_button_becomes_stop_and_stops() {
     s.pending.set(Some(super::session::Pending {
         what: "Thinking".into(),
         text: String::new(),
+        thinking: String::new(),
         since: Instant::now(),
     }));
     let tree = vieww::debug_tree(super::thread::page(&ui, &s));
@@ -1505,6 +1616,7 @@ fn esc_stops_a_reply_on_its_way() {
     s.pending.set(Some(super::session::Pending {
         what: "Thinking".into(),
         text: String::new(),
+        thinking: String::new(),
         since: Instant::now(),
     }));
     assert!(ui.handle_key(&KeyEvent::down(

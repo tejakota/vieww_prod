@@ -311,6 +311,11 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
 fn pending(ui: &Ui, s: &Session) -> Option<WidgetNode> {
     let now = s.pending.get()?;
     let mut rows: Vec<WidgetNode> = Vec::new();
+    // A model that thinks before it answers: its thinking, live, until the
+    // answer itself starts — so a long wait shows what is happening.
+    if now.text.trim().is_empty() && !now.thinking.trim().is_empty() {
+        rows.push(thinking_panel(&ui.pal(), s, &now.thinking));
+    }
     if !now.text.trim().is_empty() {
         // The half-written reply previews exactly as the finished one
         // will: same renderer, same size — plus the caret, so the eye
@@ -340,6 +345,67 @@ fn pending(ui: &Ui, s: &Session) -> Option<WidgetNode> {
     };
     rows.push(status);
     Some(column(space::S, rows))
+}
+
+/// How much of a model's thinking shows by default: its latest lines.
+pub(crate) const THINKING_TAIL_CHARS: usize = 600;
+pub(crate) const THINKING_TAIL_LINES: usize = 8;
+
+/// The end of `thinking`: at most [`THINKING_TAIL_LINES`] lines and
+/// [`THINKING_TAIL_CHARS`] bytes, starting at a whole word, and whether
+/// anything was cut from the front.
+pub(crate) fn thinking_tail(thinking: &str) -> (&str, bool) {
+    let text = thinking.trim();
+    let mut start = 0;
+    if let Some((i, _)) = text.rmatch_indices('\n').nth(THINKING_TAIL_LINES - 1) {
+        start = i + 1;
+    }
+    if text.len() - start > THINKING_TAIL_CHARS {
+        let mut cut = text.len() - THINKING_TAIL_CHARS;
+        while !text.is_char_boundary(cut) {
+            cut += 1;
+        }
+        // Begin at the next word, not halfway through one.
+        start = text[cut..]
+            .find(char::is_whitespace)
+            .map_or(cut, |w| cut + w);
+    }
+    let tail = text[start..].trim_start();
+    (tail, start > 0)
+}
+
+/// The model's thinking while a reply is on its way: quiet, small, the
+/// latest lines by default with a tap for all of it. Never kept: it goes
+/// when the answer starts.
+fn thinking_panel(p: &Pal, s: &Session, thinking: &str) -> WidgetNode {
+    let all = s.show_thinking.get();
+    let (tail, cut) = thinking_tail(thinking);
+    let shown = if all {
+        thinking.trim().to_string()
+    } else if cut {
+        format!("…{tail}")
+    } else {
+        tail.to_string()
+    };
+    let mut body = vec![para(shown, size::SMALL, p.muted)];
+    if cut || all {
+        let toggle = s.show_thinking.clone();
+        body.push(tap(
+            t(
+                if all { "Show less" } else { "Show all" },
+                size::SMALL,
+                p.accent_ink,
+            ),
+            move || toggle.set(!toggle.get()),
+        ));
+    }
+    Container::new()
+        .color(p.surface2.with_alpha(110))
+        .radius(corner::CARD)
+        .border(Border::new(p.line, 1.0))
+        .padding(EdgeInsets::symmetric(space::M, space::S))
+        .child(column(space::XS, body))
+        .into()
 }
 
 /// Wright's reply: rendered markdown — the smaller models answer in

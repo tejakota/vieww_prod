@@ -1018,16 +1018,26 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
         s.pending.set(Some(super::session::Pending {
             what: "Drafting the plan".into(),
             text: "Got it: a weekly summary of the sales folder. I'll draft a plan with one reader and one writer".into(),
+            thinking: String::new(),
             since: std::time::Instant::now() - std::time::Duration::from_secs(7),
         }));
         s.scroll.to_end();
         shot(&mut driver, "9-thinking", 600)?;
+        // A model that thinks before it answers: its thinking, live.
+        s.pending.set(Some(super::session::Pending {
+            what: "Thinking".into(),
+            text: String::new(),
+            thinking: "The person wants current weather from OpenWeatherMap, shown as formatted markdown.\nThat is one reader (the API call, which needs the network and a key) and one writer (the markdown file).\nThe key should be a keychain reference, never a value in the plan.\nAcceptance: the markdown names the city, today's temperature and the next three days.\nNo schedule was asked for, so it runs when started.".into(),
+            since: std::time::Instant::now() - std::time::Duration::from_secs(41),
+        }));
+        s.scroll.to_end();
+        shot(&mut driver, "9b-thinking-model", 600)?;
         s.pending.set(None);
         // The kill switch, as the window shows it (drawn, not pulled).
         ui.stopped.set(Some("a test of the stop banner".into()));
         shot(&mut driver, "10-stopped", 300)?;
         ui.stopped.set(None);
-        n += 3;
+        n += 4;
         // The receipt, as the window proves a run: every check in
         // verify's words, over the session page.
         if s.receipt.get().is_some() {
