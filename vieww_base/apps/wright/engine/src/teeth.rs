@@ -266,4 +266,27 @@ mod tests {
         // Binary: only emptied.
         assert_eq!(breakages(&[0xff, 0xfe, 0x00, 0x01], true).len(), 1);
     }
+
+    /// A pass-through hand-off (an agent copying the input for the next
+    /// one) is not what ships; only the end of the line is broken on
+    /// purpose. A real plan's copy of sales.csv would otherwise have been
+    /// emptied and its correct checks refused.
+    #[test]
+    fn only_final_outputs_are_what_ships() {
+        let bp = wright_core::blueprint::parse::blueprint(
+            "meta { name \"x\" }\nintent { summary \"s\" confirmed \"v1\" }\n\
+             agent Source { goal \"pass it on\" out \"sales.csv\" }\n\
+             agent Reporter { goal \"report\" in \"sales.csv\" out \"report.md\" }\n\
+             edge from=\"Source\" to=\"Reporter\"\n",
+        )
+        .unwrap();
+        assert_eq!(bp.final_outputs(), vec!["report.md".to_string()]);
+        let ends_by_sending = wright_core::blueprint::parse::blueprint(
+            "meta { name \"x\" }\nintent { summary \"s\" confirmed \"v1\" }\n\
+             agent A { goal \"a\" out \"x.json\" }\nagent B { goal \"b\" in \"x.json\" }\n\
+             edge from=\"A\" to=\"B\"\n",
+        )
+        .unwrap();
+        assert_eq!(ends_by_sending.final_outputs(), vec!["x.json".to_string()]);
+    }
 }

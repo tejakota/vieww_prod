@@ -1393,9 +1393,8 @@ fn prove_the_checks(env: &FiringEnv, task: &Task) -> Result<(), String> {
     let me = Some(task.name());
     let deliverables: Vec<String> = env
         .bp
-        .agents
-        .iter()
-        .flat_map(|a| a.outputs.iter().cloned())
+        .final_outputs()
+        .into_iter()
         .filter(|o| env.tools.artifacts_dir().join(o).is_file())
         .collect();
     if deliverables.is_empty() || env.tools.test_cmd.is_empty() {

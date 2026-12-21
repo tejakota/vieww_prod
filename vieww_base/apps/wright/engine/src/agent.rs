@@ -275,9 +275,8 @@ impl FiringEnv {
                 // instead of the file that ships. Name the real ones.
                 if matches!(kind, SystemKind::Testwright | SystemKind::Reviewer) {
                     let delivered: Vec<String> = bp
-                        .agents
+                        .final_outputs()
                         .iter()
-                        .flat_map(|a| a.outputs.iter())
                         .map(|o| format!("artifacts/{o}"))
                         .collect();
                     if !delivered.is_empty() {

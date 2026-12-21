@@ -481,6 +481,29 @@ pub struct Blueprint {
 }
 
 impl Blueprint {
+    /// What ships: every agent output that no agent takes as input — the
+    /// end of the line, not a hand-off between agents. When every output
+    /// feeds another agent (a plan that ends by sending), all of them.
+    pub fn final_outputs(&self) -> Vec<String> {
+        let consumed: std::collections::BTreeSet<&String> =
+            self.agents.iter().flat_map(|a| a.inputs.iter()).collect();
+        let all: Vec<String> = self
+            .agents
+            .iter()
+            .flat_map(|a| a.outputs.iter().cloned())
+            .collect();
+        let last: Vec<String> = all
+            .iter()
+            .filter(|o| !consumed.contains(o))
+            .cloned()
+            .collect();
+        if last.is_empty() {
+            all
+        } else {
+            last
+        }
+    }
+
     pub fn agent(&self, name: &str) -> Option<&AgentDef> {
         self.agents.iter().find(|a| a.name == name)
     }
