@@ -1695,12 +1695,25 @@ impl RenderTree {
             None => effect,
         };
 
-        // The bounds are handed over already in the enclosing boundary's space,
-        // so an object that clips to itself has no coordinate arithmetic to get
-        // wrong — see `RenderObject::layer_clip`.
+        // The bounds are handed over at `origin` — offsets accumulated since the
+        // enclosing boundary — so an object that clips to itself has no
+        // coordinate arithmetic to get wrong (see `RenderObject::layer_clip`).
+        //
+        // **Then through `matrix`.** `origin` is only the offsets; a transform
+        // declared between the enclosing boundary and here (a `Fitted` scale,
+        // a zoom) is in `matrix`, and the clip has to go through it to be in
+        // the enclosing boundary's space, which is where a layer's declared
+        // clip lives (`LayerTree::composite_into` maps it with the *parent's*
+        // transform only). Without this, a clip under a scale kept its
+        // offsets unscaled: the studio's preview at 31% with the page moved
+        // down 44 points clipped the page 44 pixels down rather than 13.7,
+        // and the screen's first lines of text — inside the clip in layout,
+        // outside it on screen — vanished, while everything lower drew. With
+        // an identity `matrix`, which is every clip not under a transform,
+        // this is the same rectangle as before.
         let bounds = Rect::from_origin_size(origin, node.size);
         let effect = match object.and_then(|o| o.layer_clip(bounds)) {
-            Some(mine) => effect.clipped_to(mine),
+            Some(mine) => effect.clipped_to(matrix.apply_rect(mine)),
             None => effect,
         };
 
@@ -2377,6 +2390,62 @@ mod boundary_cache_tests {
                 clip: false,
             })
         }
+    }
+
+    /// A non-boundary that declares a transform, the way `Fitted` scales its
+    /// child into a box.
+    #[derive(Debug)]
+    struct Scaler(f32);
+
+    impl RenderObject for Scaler {
+        fn layout(&mut self, _ctx: &mut LayoutCtx<'_>, constraints: Constraints) -> Size {
+            constraints.biggest()
+        }
+        fn transform(&self) -> Option<Transform> {
+            Some(Transform::scale(self.0, self.0))
+        }
+        fn debug_name(&self) -> &'static str {
+            "Scaler"
+        }
+    }
+
+    /// root (boundary)
+    /// └─ scaler (×0.5, non-boundary)
+    ///    └─ clipper (non-boundary, clips to self, at (0, 100) under the scale)
+    ///       └─ b (boundary)
+    ///
+    /// The clip `b` inherits is the clipper's rectangle *on screen*: offset
+    /// and size both halved. It used to keep the offset unscaled — the clip
+    /// 100 down while the content it clips sat 50 down — which cut the top
+    /// off whatever a scaled, offset, clipped boundary drew.
+    #[test]
+    fn a_clip_under_a_scale_is_scaled_with_its_offset() {
+        let mut t = RenderTree::new();
+        let root = t.insert(None, Stub::boundary());
+        let scaler = t.insert(Some(root), Box::new(Scaler(0.5)));
+        let clipper = t.insert(Some(scaler), Stub::clipper());
+        let b = t.insert(Some(clipper), Stub::boundary());
+        t.set_children(root, vec![scaler]);
+        t.set_children(scaler, vec![clipper]);
+        t.set_children(clipper, vec![b]);
+        t.set_offset(clipper, Offset::new(0.0, 100.0));
+        t.layout(root, Constraints::tight(Size::new(200.0, 200.0)));
+
+        let boundaries = t.boundaries();
+        let inner = boundaries
+            .iter()
+            .find(|boundary| boundary.id == b)
+            .expect("b is a boundary");
+        let clip = inner.effect.clip.expect("b inherits the clipper's clip");
+        assert_eq!(
+            clip.top, 50.0,
+            "the offset goes through the scale: {clip:?}"
+        );
+        assert_eq!(
+            boundaries,
+            t.boundaries_uncached(),
+            "cache and oracle agree"
+        );
     }
 
     impl RenderObject for Stub {

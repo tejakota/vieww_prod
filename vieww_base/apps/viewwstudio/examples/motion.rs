@@ -295,6 +295,26 @@ fn scenes() -> Vec<Scene> {
             ],
         },
         Scene {
+            // The right pane's tabs, on the slide track: Preview to Devices
+            // to Generated Rust, then back to Preview in one move.
+            name: "right",
+            length: 2800,
+            beats: vec![
+                (
+                    300,
+                    Box::new(|studio, _| studio.right_tab.set(RightTab::Devices)),
+                ),
+                (
+                    1100,
+                    Box::new(|studio, _| studio.right_tab.set(RightTab::GeneratedRust)),
+                ),
+                (
+                    1900,
+                    Box::new(|studio, _| studio.right_tab.set(RightTab::Preview)),
+                ),
+            ],
+        },
+        Scene {
             name: "views",
             length: 3400,
             beats: vec![

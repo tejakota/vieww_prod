@@ -276,7 +276,7 @@ fn screen_profile(ctx: &BuildContext, handle: &Handle) -> WidgetNode {
                 }
 ).into());
             // say: profile.say:10  a card
-            children.push(Container::new().padding(EdgeInsets::all(16.0)).radius(8.0).child({
+            children.push(Container::new().color(ThemeData::of(ctx).colors.surface_variant).padding(EdgeInsets::all(16.0)).radius(8.0).child({
                     let mut children: Vec<WidgetNode> = Vec::new();
                     if children.len() == 1 {
                         children.remove(0)
@@ -308,7 +308,7 @@ fn screen_profile(ctx: &BuildContext, handle: &Handle) -> WidgetNode {
                                     let rows_1: Vec<WidgetNode> = posts.iter().enumerate().flat_map(|(_i, post)| {
                                         let mut children: Vec<WidgetNode> = Vec::new();
                                         // say: profile.say:19  a card
-                                        children.push(Container::new().padding(EdgeInsets::all(16.0)).child({
+                                        children.push(Container::new().color(ThemeData::of(ctx).colors.surface_variant).radius(12.0).padding(EdgeInsets::all(16.0)).child({
                                                 let mut children: Vec<WidgetNode> = Vec::new();
                                                 // say: profile.say:20  a text
                                                 children.push(Text::new(format!("{}", post)).style(theme.text.body).into());

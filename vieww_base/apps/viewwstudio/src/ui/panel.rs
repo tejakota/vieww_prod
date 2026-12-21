@@ -48,52 +48,57 @@ impl Widget for Panel {
 
         if open {
             column.push(hairline(chrome.line));
-            let scroll = self.studio.panel_scroll(tab).clone();
+            // **The tabs are pages on one track** (`ui::slide`): choosing
+            // another slides its contents in from the side it sits on.
+            let studio = self.studio.clone();
+            let track =
+                crate::ui::slide::track(ctx, "panel", tab.index(), chrome.chrome_1, |index| {
+                    let tab = PanelTab::ALL[index];
+                    let scroll = studio.panel_scroll(tab).clone();
+                    let chrome: &StudioTheme = &chrome;
+                    Stack::new()
+                        .fit(vieww_widget::StackFit::Expand)
+                        .alignment(Alignment::TOP_LEFT)
+                        .children(children![
+                            vieww_widget::Clip::rect().child(
+                                Scrollable::vertical(scroll.offset())
+                                    .key(tab.label())
+                                    .on_drag(scroll.on_drag())
+                                    .on_drag_end(scroll.on_drag_end())
+                                    .on_extents(follow_the_end(&scroll))
+                                    .child(body(
+                                        ctx,
+                                        &Contents {
+                                            studio: &studio,
+                                            chrome,
+                                            colors: theme.colors,
+                                            tab,
+                                            diagnostics: &diagnostics,
+                                            output: &output,
+                                            timings: &timings,
+                                        },
+                                    )),
+                            ),
+                            // Over the log rather than beside it: the panel
+                            // is 176 points tall and a column of chrome
+                            // taken out of it is a line of the build you
+                            // cannot read.
+                            Positioned::new().right(2.0).top(2.0).bottom(2.0).child(
+                                crate::ui::scrollbar::Scrollbar {
+                                    scroll: scroll.clone(),
+                                    axis: vieww_foundation::Axis::Vertical,
+                                    chrome: *chrome,
+                                    color: chrome.chrome_3,
+                                }
+                            ),
+                        ])
+                        .into()
+                });
             column.push(
                 Container::new()
                     .color(chrome.chrome_1)
-                    // Dragged through the seam above; see `ui::divider`. It was
-                    // a constant until the seam existed, and the constant is
-                    // still the height the studio opens at.
                     .height(self.studio.panel_height.get())
-                    .child(
-                        Stack::new()
-                            .fit(vieww_widget::StackFit::Expand)
-                            .alignment(Alignment::TOP_LEFT)
-                            .children(children![
-                                vieww_widget::Clip::rect().child(
-                                    Scrollable::vertical(scroll.offset())
-                                        .key(tab.label())
-                                        .on_drag(scroll.on_drag())
-                                        .on_drag_end(scroll.on_drag_end())
-                                        .on_extents(follow_the_end(&scroll))
-                                        .child(body(
-                                            ctx,
-                                            &Contents {
-                                                studio: &self.studio,
-                                                chrome: &chrome,
-                                                colors: theme.colors,
-                                                tab,
-                                                diagnostics: &diagnostics,
-                                                output: &output,
-                                                timings: &timings,
-                                            },
-                                        )),
-                                ),
-                                // Over the log rather than beside it: the panel
-                                // is 176 points tall and a column of chrome
-                                // taken out of it is a line of the build you
-                                // cannot read.
-                                Positioned::new().right(2.0).top(2.0).bottom(2.0).child(
-                                    crate::ui::scrollbar::Scrollbar {
-                                        scroll: scroll.clone(),
-                                        axis: vieww_foundation::Axis::Vertical,
-                                        chrome: *chrome,
-                                        color: chrome.chrome_3,
-                                    }
-                                ),
-                            ]),
-                    )
+                    .child(track)
                     .into(),
             );
         }

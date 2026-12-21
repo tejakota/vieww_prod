@@ -57,6 +57,13 @@ impl Project {
             &Dependency::Path(PathBuf::from("/somewhere/vieww")),
         )
         .expect("scaffolding a project");
+        // **As it is once every platform has been exported to.** New Project
+        // no longer writes the platform folders; each export writes its own
+        // the first time (`export::prepare`). What these tests pin — that the
+        // plans and the platform files agree — is about the project at that
+        // point, so the folders are written the same way an export would.
+        viewwstudio::harness::ensure(&root, name, &viewwstudio::harness::PLATFORM_DIRS)
+            .expect("writing the platform folders");
         Self {
             base,
             root,

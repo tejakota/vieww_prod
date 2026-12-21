@@ -5,8 +5,8 @@ use vieww_foundation::{Border, BoxDecoration, Color, EdgeInsets, Key, Offset, Si
 
 use crate::controls::touch_target;
 use crate::{
-    widget_node_from, Animated, BuildContext, ColorScheme, DecoratedBox, Flex, Handler,
-    MainAxisAlignment, Padding, Pressable, SemanticRole, Semantics, SizedBox, ThemeData,
+    widget_node_from, Animated, BuildContext, ColorScheme, CrossAxisAlignment, DecoratedBox, Flex,
+    Handler, MainAxisAlignment, Padding, Pressable, SemanticRole, Semantics, SizedBox, ThemeData,
     Transformed, Widget, WidgetKind, WidgetNode,
 };
 
@@ -271,8 +271,13 @@ impl Switch {
         // Centred vertically whatever size it is, so a small knob sits on the
         // track's midline rather than on its top edge.
         let lift = (shape.thumb_on - diameter) / 2.0;
+        //
+        // `Start` on the cross axis too: the row's default is `Center`, which
+        // already centres a small knob, and `lift` on top of that put the
+        // Android knob `lift` points *below* the midline.
         let slot = Flex::row()
             .main_axis_alignment(MainAxisAlignment::Start)
+            .cross_axis_alignment(CrossAxisAlignment::Start)
             .push(Transformed::translate(Offset::new(travel * at, lift)).child(thumb));
 
         let body = DecoratedBox::new(track).child(

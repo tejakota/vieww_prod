@@ -84,7 +84,7 @@ pub fn run_widget_from(root: &Path, name: &str) -> Result<String, String> {
 /// project (a parameter so a test can pass a scratch one; the commands
 /// pass the project around the current directory).
 fn run_template_in(root: &Path, template: Template, name: &str) -> Result<String, String> {
-    let made = scaffold::scaffold(template, name).map_err(|error| error.to_string())?;
+    let made = scaffold::scaffold_in(root, template, name).map_err(|error| error.to_string())?;
     let path = root.join(&made.path);
     if path.exists() {
         return Err(format!(

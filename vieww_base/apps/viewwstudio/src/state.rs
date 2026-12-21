@@ -414,7 +414,7 @@ pub struct Device {
 
 impl Device {
     /// Every preset, grouped by platform in the order the tab lists them.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self {
             name: "Phone (small)",
             width: 360.0,
@@ -471,6 +471,22 @@ impl Device {
             platform: Platform::Desktop,
             landscape: false,
         },
+        // The website, in a browser: a laptop window, and a narrow one to
+        // check the layout responds the way a phone's browser will see it.
+        Self {
+            name: "Browser",
+            width: 1280.0,
+            height: 800.0,
+            platform: Platform::Web,
+            landscape: false,
+        },
+        Self {
+            name: "Browser (narrow)",
+            width: 390.0,
+            height: 844.0,
+            platform: Platform::Web,
+            landscape: false,
+        },
     ];
 
     /// The same device turned on its side.
@@ -507,7 +523,7 @@ impl Device {
             device_pixel_ratio: match self.platform {
                 Platform::Ios => 3.0,
                 Platform::Android => 2.625,
-                Platform::Desktop => 1.0,
+                Platform::Desktop | Platform::Web => 1.0,
             },
             safe_area: self.safe_area(),
             // No soft keyboard is simulated — see `Platform::view_metrics`.
@@ -534,7 +550,7 @@ impl Device {
     #[must_use]
     fn safe_area(self) -> vieww_foundation::EdgeInsets {
         let (top, bottom) = self.platform.insets();
-        if !self.landscape || matches!(self.platform, Platform::Desktop) {
+        if !self.landscape || matches!(self.platform, Platform::Desktop | Platform::Web) {
             return vieww_foundation::EdgeInsets::only(0.0, top, 0.0, bottom);
         }
         let side = match self.platform {
@@ -543,16 +559,20 @@ impl Device {
             // Android's punch-hole is small enough that the status bar's own
             // height is what an app is actually kept clear of.
             Platform::Android => top,
-            Platform::Desktop => 0.0,
+            Platform::Desktop | Platform::Web => 0.0,
         };
         let indicator = match self.platform {
             Platform::Ios => 21.0,
             Platform::Android => bottom,
-            Platform::Desktop => 0.0,
+            Platform::Desktop | Platform::Web => 0.0,
         };
         vieww_foundation::EdgeInsets::only(side, 0.0, side, indicator)
     }
 }
+
+/// A browser window's toolbar, in points: the strip a website cannot draw in,
+/// published as the Web platform's top inset and drawn by the preview.
+pub const BROWSER_BAR: f32 = 44.0;
 
 /// The platform the preview simulates. Read at Render time, never live.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -560,10 +580,13 @@ pub enum Platform {
     Ios,
     Android,
     Desktop,
+    /// A browser tab: the screen as a website, at browser widths, told it is
+    /// on the web (`TargetPlatform::Web`) — what the Web export ships.
+    Web,
 }
 
 impl Platform {
-    pub const ALL: [Self; 3] = [Self::Ios, Self::Android, Self::Desktop];
+    pub const ALL: [Self; 4] = [Self::Ios, Self::Android, Self::Desktop, Self::Web];
 
     #[must_use]
     pub const fn label(self) -> &'static str {
@@ -571,6 +594,7 @@ impl Platform {
             Self::Ios => "iOS",
             Self::Android => "Android",
             Self::Desktop => "Desktop",
+            Self::Web => "Web",
         }
     }
 
@@ -581,6 +605,9 @@ impl Platform {
             Self::Ios => (393.0, 852.0),
             Self::Android => (412.0, 915.0),
             Self::Desktop => (1280.0, 800.0),
+            // A laptop's browser window; the page's viewport is this less the
+            // toolbar, which is the top inset.
+            Self::Web => (1280.0, 800.0),
         }
     }
 
@@ -596,6 +623,7 @@ impl Platform {
             Self::Ios => vieww_foundation::TargetPlatform::IOS,
             Self::Android => vieww_foundation::TargetPlatform::Android,
             Self::Desktop => vieww_foundation::TargetPlatform::current(),
+            Self::Web => vieww_foundation::TargetPlatform::Web,
         }
     }
 
@@ -609,7 +637,7 @@ impl Platform {
             device_pixel_ratio: match self {
                 Self::Ios => 3.0,
                 Self::Android => 2.625,
-                Self::Desktop => 1.0,
+                Self::Desktop | Self::Web => 1.0,
             },
             safe_area: vieww_foundation::EdgeInsets::only(0.0, top, 0.0, bottom),
             // No soft keyboard is simulated: the studio has no way to raise one
@@ -630,6 +658,7 @@ impl Platform {
             Self::Ios => (47.0, 34.0),
             Self::Android => (30.0, 24.0),
             Self::Desktop => (0.0, 0.0),
+            Self::Web => (BROWSER_BAR, 0.0),
         }
     }
 
@@ -2096,6 +2125,12 @@ pub struct Studio {
     /// The recursive directory tree the Explorer renders (N1). Empty for a
     /// scratch workspace.
     pub tree: Signal<crate::file_tree::FileTree>,
+    /// The Explorer shows the folder tree rather than the App view
+    /// (`crate::app_outline`). Off by default: the App view is the project
+    /// read by what each file is; the tree is one click away.
+    pub explorer_files: Signal<bool>,
+    /// The App view's "Behind the scenes" group is open.
+    pub explorer_behind: Signal<bool>,
     /// Whether `root` is a vieww project — what lights up Build/Export per the
     /// plan's §5.3. `false` for a scratch workspace.
     pub is_vieww: Signal<bool>,
@@ -2284,6 +2319,18 @@ pub struct Studio {
     /// The modifier keys held, as the last key event reported them: what a
     /// click is read with (⌘/Ctrl adds an Inspector row, Shift a range).
     pub held_modifiers: Rc<std::cell::Cell<vieww_foundation::Modifiers>>,
+    /// Alt (Option) is down: the preview shows its "click to jump to the
+    /// code" layer. A signal, unlike `held_modifiers`, because the preview
+    /// has to rebuild when it changes.
+    pub alt_held: Signal<bool>,
+    /// An Alt/Option-click on the previewed screen, in the screen's own
+    /// points, waiting for a frame to capture the tree and resolve it to a
+    /// source line (`Studio::jump_to_source_at`).
+    pub source_pick: Signal<Option<(f32, f32)>>,
+    /// "Eject to Rust Project" was asked once and is waiting for the second
+    /// asking that confirms it — it restructures the project, so one stray
+    /// palette pick must not do it.
+    pub eject_armed: Signal<bool>,
     /// Paint the regions the last frame actually repainted.
     ///
     /// The framework's central performance claim is damage-driven repaint — a
@@ -2851,6 +2898,8 @@ impl Studio {
             }),
             root: runtime.signal(workspace.root),
             tree: runtime.signal(workspace.tree),
+            explorer_files: runtime.signal(false),
+            explorer_behind: runtime.signal(false),
             is_vieww: runtime.signal(workspace.is_vieww),
             caret: runtime.signal(caret),
             highlighter: Rc::new(RefCell::new(Highlighter::new())),
@@ -2910,6 +2959,9 @@ impl Studio {
             inspect_filter: runtime.signal(String::new()),
             inspect_keys: runtime.signal(false),
             held_modifiers: Rc::new(std::cell::Cell::new(vieww_foundation::Modifiers::NONE)),
+            alt_held: runtime.signal(false),
+            source_pick: runtime.signal(None),
+            eject_armed: runtime.signal(false),
             show_damage: runtime.signal(false),
             show_semantics: runtime.signal(false),
             pick_mode: runtime.signal(false),

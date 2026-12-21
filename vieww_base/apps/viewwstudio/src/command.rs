@@ -224,6 +224,10 @@ pub enum Command {
     PlatformIos,
     PlatformAndroid,
     PlatformDesktop,
+    PlatformWeb,
+    /// The screen as a website in the machine's own browser: the CLI's
+    /// `preview`, started for the open project at browser size.
+    OpenInBrowser,
     ToggleSafeArea,
     /// Toggle the previewed screen between light and dark themes.
     ///
@@ -371,6 +375,12 @@ pub enum Command {
     ToggleDamageOverlay,
     ToggleSemanticsOverlay,
     PickWidget,
+    /// The next click on the preview jumps to the code that drew it — the
+    /// same as Alt/Option-clicking, for a window manager that keeps
+    /// Alt-click for itself.
+    ClickToCode,
+    /// A Say-only project into the Rust layout (`crate::layout::eject`).
+    EjectToRust,
     /// ST-01: arm canvas editing — drag handles and arrow nudges rewrite the
     /// picked say line's pure properties straight from the preview.
     ToggleCanvasEdit,
@@ -494,7 +504,7 @@ pub enum Command {
 
 impl Command {
     /// Every command, in palette order.
-    pub const ALL: [Self; 130] = [
+    pub const ALL: [Self; 134] = [
         Self::Render,
         Self::CancelRender,
         Self::Build,
@@ -561,6 +571,8 @@ impl Command {
         Self::PlatformIos,
         Self::PlatformAndroid,
         Self::PlatformDesktop,
+        Self::PlatformWeb,
+        Self::OpenInBrowser,
         Self::ShowExplorer,
         Self::ShowSearch,
         Self::ShowProblems,
@@ -596,6 +608,8 @@ impl Command {
         Self::ZoomOut,
         Self::ZoomFit,
         Self::PickWidget,
+        Self::ClickToCode,
+        Self::EjectToRust,
         Self::ToggleCanvasEdit,
         Self::ToggleDamageOverlay,
         Self::ToggleSemanticsOverlay,
@@ -648,6 +662,8 @@ impl Command {
             Self::PlatformIos => "Preview as iOS",
             Self::PlatformAndroid => "Preview as Android",
             Self::PlatformDesktop => "Preview as Desktop",
+            Self::PlatformWeb => "Preview as Website",
+            Self::OpenInBrowser => "Open Website Preview in Browser",
             Self::ToggleSafeArea => "Toggle Safe-Area Overlay",
             Self::TogglePreviewDark => "Toggle Preview Dark Mode",
             Self::ToggleDeviceMatrix => "Preview: Several Devices Side by Side",
@@ -690,6 +706,8 @@ impl Command {
             Self::ToggleDamageOverlay => "Show Repainted Regions",
             Self::ToggleSemanticsOverlay => "Show Semantics Tree",
             Self::PickWidget => "Pick a Widget to Inspect",
+            Self::ClickToCode => "Click to Jump to Code",
+            Self::EjectToRust => "Eject to Rust Project",
             Self::ToggleCanvasEdit => "Preview: Edit Say on Canvas",
             Self::ToggleComment => "Toggle Comment",
             Self::Indent => "Indent",
@@ -858,8 +876,10 @@ impl Command {
             | Self::ToggleDamageOverlay
             | Self::ToggleSemanticsOverlay
             | Self::PickWidget
+            | Self::ClickToCode
             | Self::ToggleCanvasEdit
             | Self::ToggleAutoRender => Menu::Render,
+            Self::EjectToRust => Menu::Build,
             Self::Render
             | Self::CancelRender
             | Self::ToggleSafeArea
@@ -876,7 +896,9 @@ impl Command {
             | Self::RestoreFlow
             | Self::PlatformIos
             | Self::PlatformAndroid
-            | Self::PlatformDesktop => Menu::Render,
+            | Self::PlatformDesktop
+            | Self::PlatformWeb
+            | Self::OpenInBrowser => Menu::Render,
             Self::Build | Self::BuildRelease | Self::BuildAndRun | Self::CancelBuild => Menu::Build,
             Self::Export
             | Self::ExportSelected
@@ -986,6 +1008,7 @@ impl Command {
             Self::PlatformIos => Chord::cmd("1"),
             Self::PlatformAndroid => Chord::cmd("2"),
             Self::PlatformDesktop => Chord::cmd("3"),
+            Self::PlatformWeb => Chord::cmd("4"),
             Self::Build => Chord::cmd("b").with_shift(),
             Self::BuildRelease => Chord::cmd("b").with_alt(),
             Self::BuildAndRun => Chord::cmd("r"),
@@ -1052,6 +1075,8 @@ impl Command {
             | Self::ToggleDamageOverlay
             | Self::ToggleSemanticsOverlay
             | Self::PickWidget
+            | Self::ClickToCode
+            | Self::EjectToRust
             | Self::ToggleCanvasEdit
             | Self::ShowTokens
             | Self::ToggleAnalyzer
@@ -1094,7 +1119,8 @@ impl Command {
             | Self::CheckForUpdates
             | Self::DownloadUpdate
             | Self::DownloadSdk
-            | Self::CreateLiveFile => return None,
+            | Self::CreateLiveFile
+            | Self::OpenInBrowser => return None,
             // The chord every editor uses for completion, and the one people
             // press without thinking.
             Self::Complete => Chord::cmd_named(NamedKey::Space),

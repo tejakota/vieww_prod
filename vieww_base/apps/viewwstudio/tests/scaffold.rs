@@ -189,10 +189,12 @@ fn a_scaffolded_say_project_builds_and_contains_its_screen() {
     // `--bin`, the same narrowing the studio's own Build uses: the cdylib and
     // the staticlib are an Android and an iOS artefact and this test wants
     // neither, nor the gigabyte they weigh.
+    // A Say project builds in its generated package (`layout::crate_root`),
+    // the folder the studio's Build and every export run cargo in.
     let output = Command::new("cargo")
         .args(["build", "--bin", "say_build_check", "--target-dir"])
         .arg(&target_dir)
-        .current_dir(&scratch.0)
+        .current_dir(viewwstudio::layout::crate_root(&scratch.0))
         .output()
         .expect("cargo should run");
 

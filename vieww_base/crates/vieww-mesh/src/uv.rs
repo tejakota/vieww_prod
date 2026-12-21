@@ -29,10 +29,13 @@
 
 use std::collections::HashMap;
 
-use crate::Mesh;
 use crate::geom::{
-    Sparse, V3, add, conjugate_gradient, cross, dot, face_cross, len, norm, scale, sub, tri, weld,
+    add, conjugate_gradient, cross, dot, face_cross, len, norm, scale, sub, tri, weld, Sparse, V3,
 };
+use crate::Mesh;
+
+/// One flattened chart: its vertices, their UVs, and the faces it holds.
+type ChartUv = (Vec<u32>, Vec<[f64; 2]>, Vec<usize>);
 
 /// How to unwrap.
 #[derive(Debug, Clone)]
@@ -88,7 +91,9 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
     let ix = &w.indices;
     let nt = ix.len() / 3;
     let fnorm: Vec<V3> = (0..nt).map(|t| norm(face_cross(tri(ps, ix, t)))).collect();
-    let farea: Vec<f32> = (0..nt).map(|t| 0.5 * len(face_cross(tri(ps, ix, t)))).collect();
+    let farea: Vec<f32> = (0..nt)
+        .map(|t| 0.5 * len(face_cross(tri(ps, ix, t))))
+        .collect();
 
     // Edge → faces, and the seam set (in welded indices).
     let key = |a: u32, b: u32| (a.min(b), a.max(b));
@@ -170,6 +175,10 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
             count[c as usize] += 1;
         }
         let mut merged = false;
+        #[expect(
+            clippy::needless_range_loop,
+            reason = "chart `c` is both the count index and the value compared in `chart`"
+        )]
         for c in 0..nch as usize {
             if count[c] == 0 || count[c] >= opts.min_chart_faces {
                 continue;
@@ -182,14 +191,15 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
                 for (f, e) in face_nb(t) {
                     let o = chart[f as usize];
                     if o as usize != c {
-                        *border.entry(o).or_default() += crate::geom::dist(ps[e.0 as usize], ps[e.1 as usize]);
+                        *border.entry(o).or_default() +=
+                            crate::geom::dist(ps[e.0 as usize], ps[e.1 as usize]);
                     }
                 }
             }
             if let Some((&to, _)) = border.iter().max_by(|a, b| a.1.total_cmp(b.1)) {
-                for t in 0..nt {
-                    if chart[t] as usize == c {
-                        chart[t] = to;
+                for slot in &mut chart {
+                    if *slot as usize == c {
+                        *slot = to;
                     }
                 }
                 merged = true;
@@ -218,7 +228,7 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
     // to the nearer seed by hops — and each half flattened again, until
     // every chart is injective.
     let mut fallbacks = 0;
-    let mut charts_uv: Vec<(Vec<u32>, Vec<[f64; 2]>, Vec<usize>)> = Vec::with_capacity(nch);
+    let mut charts_uv: Vec<ChartUv> = Vec::with_capacity(nch);
     let mut queue: Vec<Vec<usize>> = faces_of;
     while let Some(faces) = queue.pop() {
         let mut local: HashMap<u32, u32> = HashMap::new();
@@ -254,7 +264,6 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
         charts_uv.push((verts, uv, faces));
     }
     let nch = charts_uv.len();
-    let mut chart = chart;
     for (ci, (_, _, faces)) in charts_uv.iter().enumerate() {
         for &t in faces {
             #[allow(clippy::cast_possible_truncation)]
@@ -270,7 +279,9 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
         let a3: f64 = faces.iter().map(|&t| f64::from(farea[t])).sum();
         // Principal axis of the UV points.
         let n = uv.len().max(1) as f64;
-        let (mx, my) = uv.iter().fold((0.0, 0.0), |s, p| (s.0 + p[0] / n, s.1 + p[1] / n));
+        let (mx, my) = uv
+            .iter()
+            .fold((0.0, 0.0), |s, p| (s.0 + p[0] / n, s.1 + p[1] / n));
         let (mut sxx, mut syy, mut sxy) = (0.0, 0.0, 0.0);
         for p in uv.iter() {
             let (dx, dy) = (p[0] - mx, p[1] - my);
@@ -297,11 +308,17 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
             let c = uv[lidx[&ix[3 * t + 2]]];
             auv += 0.5 * ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs();
         }
-        let mut s = if auv > 1e-30 { (boxes[ci].1 / auv).sqrt() } else { 1.0 };
+        let mut s = if auv > 1e-30 {
+            (boxes[ci].1 / auv).sqrt()
+        } else {
+            1.0
+        };
         if let Some(density) = opts.density {
             #[allow(clippy::cast_precision_loss)]
             let c = scale(
-                verts.iter().fold([0.0; 3], |acc, v| add(acc, ps[*v as usize])),
+                verts
+                    .iter()
+                    .fold([0.0; 3], |acc, v| add(acc, ps[*v as usize])),
                 1.0 / verts.len().max(1) as f32,
             );
             s *= f64::from(density(c).max(0.05));
@@ -418,7 +435,10 @@ pub fn unwrap(mesh: &Mesh, opts: &UnwrapOptions) -> Unwrapped {
 }
 
 /// Split a chart's faces in two by hop distance from two far-apart seeds.
-fn split_chart(faces: &[usize], face_nb: &dyn Fn(usize) -> Vec<(u32, (u32, u32))>) -> (Vec<usize>, Vec<usize>) {
+fn split_chart(
+    faces: &[usize],
+    face_nb: &dyn Fn(usize) -> Vec<(u32, (u32, u32))>,
+) -> (Vec<usize>, Vec<usize>) {
     let inside: std::collections::HashSet<usize> = faces.iter().copied().collect();
     let bfs = |seeds: &[usize]| -> HashMap<usize, (u32, usize)> {
         let mut d: HashMap<usize, (u32, usize)> = HashMap::new();
@@ -475,26 +495,47 @@ fn self_overlap(uv: &[[f64; 2]], tris: &[[usize; 3]]) -> f64 {
         }
     }
     let ext = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1e-30);
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     let res = ((tris.len() as f64).sqrt() * 4.0).clamp(32.0, 1024.0) as usize;
     #[allow(clippy::cast_precision_loss)]
     let s = res as f64 / ext;
     let mut count = vec![0u8; res * res];
     for t in tris {
         let q = t.map(|i| [(uv[i][0] - lo[0]) * s, (uv[i][1] - lo[1]) * s]);
-        let area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
+        let area =
+            (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
         if area.abs() < 1e-18 {
             continue;
         }
-        let bl = [q[0][0].min(q[1][0]).min(q[2][0]), q[0][1].min(q[1][1]).min(q[2][1])];
-        let bh = [q[0][0].max(q[1][0]).max(q[2][0]), q[0][1].max(q[1][1]).max(q[2][1])];
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+        let bl = [
+            q[0][0].min(q[1][0]).min(q[2][0]),
+            q[0][1].min(q[1][1]).min(q[2][1]),
+        ];
+        let bh = [
+            q[0][0].max(q[1][0]).max(q[2][0]),
+            q[0][1].max(q[1][1]).max(q[2][1]),
+        ];
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss
+        )]
         for y in (bl[1].floor().max(0.0) as usize)..(bh[1].ceil() as usize).min(res) {
             for x in (bl[0].floor().max(0.0) as usize)..(bh[0].ceil() as usize).min(res) {
                 let c = [x as f64 + 0.5, y as f64 + 0.5];
-                let e = |a: [f64; 2], b: [f64; 2]| (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+                let e = |a: [f64; 2], b: [f64; 2]| {
+                    (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+                };
                 let w = [e(q[1], q[2]), e(q[2], q[0]), e(q[0], q[1])];
-                let inside = if area > 0.0 { w.iter().all(|v| *v > 1e-12) } else { w.iter().all(|v| *v < -1e-12) };
+                let inside = if area > 0.0 {
+                    w.iter().all(|v| *v > 1e-12)
+                } else {
+                    w.iter().all(|v| *v < -1e-12)
+                };
                 if inside {
                     count[y * res + x] = count[y * res + x].saturating_add(1);
                 }
@@ -527,11 +568,17 @@ fn planar(pos: &[V3]) -> Vec<[f64; 2]> {
             }
         }
     }
-    let least = (0..3).min_by(|a, b| cov[*a][*a].total_cmp(&cov[*b][*b])).unwrap_or(2);
+    let least = (0..3)
+        .min_by(|a, b| cov[*a][*a].total_cmp(&cov[*b][*b]))
+        .unwrap_or(2);
     let mut axis = [0.0; 3];
     axis[least] = 1.0;
     let nrm = if len(nrm) > 1e-12 { norm(nrm) } else { axis };
-    let helper = if nrm[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+    let helper = if nrm[0].abs() < 0.9 {
+        [1.0, 0.0, 0.0]
+    } else {
+        [0.0, 1.0, 0.0]
+    };
     let e1 = norm(cross(nrm, helper));
     let e2 = cross(nrm, e1);
     pos.iter()
@@ -560,7 +607,8 @@ fn lscm(pos: &[V3], tris: &[[usize; 3]]) -> (Vec<[f64; 2]>, bool) {
     let far = |from: usize| {
         (0..n)
             .max_by(|a, b| {
-                crate::geom::dist(pos[*a], pos[from]).total_cmp(&crate::geom::dist(pos[*b], pos[from]))
+                crate::geom::dist(pos[*a], pos[from])
+                    .total_cmp(&crate::geom::dist(pos[*b], pos[from]))
             })
             .unwrap_or(0)
     };
@@ -623,17 +671,25 @@ fn lscm(pos: &[V3], tris: &[[usize; 3]]) -> (Vec<[f64; 2]>, bool) {
     }
     let mut mxp = vec![0.0; 2 * n];
     m.mul(&xp, &mut mxp);
-    let b: Vec<f64> = (0..2 * n).map(|i| if pinned(i) { 0.0 } else { -mxp[i] + reg * x[i] }).collect();
+    let b: Vec<f64> = (0..2 * n)
+        .map(|i| if pinned(i) { 0.0 } else { -mxp[i] + reg * x[i] })
+        .collect();
     let apply = |v: &[f64], out: &mut [f64]| {
-        let free: Vec<f64> = (0..v.len()).map(|i| if pinned(i) { 0.0 } else { v[i] }).collect();
+        let free: Vec<f64> = (0..v.len())
+            .map(|i| if pinned(i) { 0.0 } else { v[i] })
+            .collect();
         m.mul(&free, out);
         for i in 0..out.len() {
             out[i] = if pinned(i) { v[i] } else { out[i] + reg * v[i] };
         }
     };
-    let pdiag: Vec<f64> = (0..2 * n).map(|i| if pinned(i) { 1.0 } else { diag[i] + reg }).collect();
+    let pdiag: Vec<f64> = (0..2 * n)
+        .map(|i| if pinned(i) { 1.0 } else { diag[i] + reg })
+        .collect();
     // Solve for the free part only: start from the planar guess with pins zeroed.
-    let mut z: Vec<f64> = (0..2 * n).map(|i| if pinned(i) { 0.0 } else { x[i] }).collect();
+    let mut z: Vec<f64> = (0..2 * n)
+        .map(|i| if pinned(i) { 0.0 } else { x[i] })
+        .collect();
     conjugate_gradient(&apply, &pdiag, &b, &mut z, 1e-9, 4000);
     for i in 0..2 * n {
         if !pinned(i) {
@@ -678,9 +734,16 @@ pub fn overlap_fraction(mesh: &Mesh, res: usize) -> f32 {
             let u = mesh.uvs[i as usize];
             [u[0] * r, u[1] * r]
         });
-        let lo = [p[0][0].min(p[1][0]).min(p[2][0]), p[0][1].min(p[1][1]).min(p[2][1])];
-        let hi = [p[0][0].max(p[1][0]).max(p[2][0]), p[0][1].max(p[1][1]).max(p[2][1])];
-        let area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+        let lo = [
+            p[0][0].min(p[1][0]).min(p[2][0]),
+            p[0][1].min(p[1][1]).min(p[2][1]),
+        ];
+        let hi = [
+            p[0][0].max(p[1][0]).max(p[2][0]),
+            p[0][1].max(p[1][1]).max(p[2][1]),
+        ];
+        let area =
+            (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
         if area.abs() < 1e-12 {
             continue;
         }
@@ -689,7 +752,9 @@ pub fn overlap_fraction(mesh: &Mesh, res: usize) -> f32 {
             for x in (lo[0].floor().max(0.0) as usize)..(hi[0].ceil().min(r) as usize) {
                 #[allow(clippy::cast_precision_loss)]
                 let c = [x as f32 + 0.5, y as f32 + 0.5];
-                let e = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+                let e = |a: [f32; 2], b: [f32; 2]| {
+                    (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+                };
                 let (w0, w1, w2) = (e(p[1], p[2]), e(p[2], p[0]), e(p[0], p[1]));
                 let inside = if area > 0.0 {
                     w0 > 0.0 && w1 > 0.0 && w2 > 0.0
@@ -740,7 +805,7 @@ pub fn angle_distortion(mesh: &Mesh) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::implicit::{Sdf, polygonize};
+    use crate::implicit::{polygonize, Sdf};
 
     #[test]
     fn sphere_unwraps_without_overlap_or_folds() {
@@ -758,7 +823,11 @@ mod tests {
         let u = unwrap(&m, &UnwrapOptions::default());
         assert!(u.charts >= 4 && u.charts < 40, "{} charts", u.charts);
         assert_eq!(u.mesh.triangles(), m.triangles());
-        assert!(u.mesh.uvs.iter().all(|p| (0.0..=1.0).contains(&p[0]) && (0.0..=1.0).contains(&p[1])));
+        assert!(u
+            .mesh
+            .uvs
+            .iter()
+            .all(|p| (0.0..=1.0).contains(&p[0]) && (0.0..=1.0).contains(&p[1])));
         let ov = overlap_fraction(&u.mesh, 512);
         assert!(ov < 0.002, "overlap {ov}");
         let ad = angle_distortion(&u.mesh);
@@ -776,10 +845,28 @@ mod tests {
         // folds over itself unless it is split.
         let f = Sdf::SmoothUnion(
             vec![
-                Sdf::RoundCone { a: [0.0, 1.0, 0.0], b: [0.0, 0.4, 0.0], ra: 0.16, rb: 0.24 },
-                Sdf::Ellipsoid { center: [0.0, 1.3, 0.0], radii: [0.17, 0.2, 0.11] },
-                Sdf::RoundCone { a: [0.18, 1.4, 0.0], b: [0.55, 0.95, 0.05], ra: 0.06, rb: 0.04 },
-                Sdf::RoundCone { a: [-0.18, 1.4, 0.0], b: [-0.55, 0.95, 0.05], ra: 0.06, rb: 0.04 },
+                Sdf::RoundCone {
+                    a: [0.0, 1.0, 0.0],
+                    b: [0.0, 0.4, 0.0],
+                    ra: 0.16,
+                    rb: 0.24,
+                },
+                Sdf::Ellipsoid {
+                    center: [0.0, 1.3, 0.0],
+                    radii: [0.17, 0.2, 0.11],
+                },
+                Sdf::RoundCone {
+                    a: [0.18, 1.4, 0.0],
+                    b: [0.55, 0.95, 0.05],
+                    ra: 0.06,
+                    rb: 0.04,
+                },
+                Sdf::RoundCone {
+                    a: [-0.18, 1.4, 0.0],
+                    b: [-0.55, 0.95, 0.05],
+                    ra: 0.06,
+                    rb: 0.04,
+                },
             ],
             0.04,
         );
@@ -804,7 +891,9 @@ mod tests {
                 .filter(|t| pick(mm.positions[t[0] as usize]))
                 .map(|t| {
                     let q = t.map(|i| mm.uvs[i as usize]);
-                    0.5 * ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])).abs()
+                    0.5 * ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1])
+                        - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]))
+                        .abs()
                 })
                 .sum()
         };
@@ -812,13 +901,21 @@ mod tests {
         let body = |p: [f32; 3]| p[0].abs() < 0.1;
         let ratio_plain = uv_area(&u.mesh, &arm) / uv_area(&u.mesh, &body);
         let ratio_dense = uv_area(&dense.mesh, &arm) / uv_area(&dense.mesh, &body);
-        assert!(ratio_dense > ratio_plain * 2.0, "{ratio_plain} → {ratio_dense}");
+        assert!(
+            ratio_dense > ratio_plain * 2.0,
+            "{ratio_plain} → {ratio_dense}"
+        );
     }
 
     #[test]
     fn a_flat_quad_maps_isometrically() {
         let mut m = Mesh {
-            positions: vec![[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+            positions: vec![
+                [0.0, 0.0, 0.0],
+                [2.0, 0.0, 0.0],
+                [2.0, 1.0, 0.0],
+                [0.0, 1.0, 0.0],
+            ],
             normals: vec![],
             uvs: vec![],
             indices: vec![0, 1, 2, 0, 2, 3],

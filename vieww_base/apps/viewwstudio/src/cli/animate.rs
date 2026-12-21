@@ -68,6 +68,28 @@ const FRAME_BUDGET_BYTES: usize = 1_500_000_000;
 /// The text is none of the promised shapes, or the window it names is
 /// shorter than one frame or longer than a minute.
 pub(crate) fn parse_duration(text: &str) -> Result<Duration, String> {
+    let seconds = parse_seconds("--duration", text)?;
+    if seconds * f64::from(DEFAULT_FPS) < 1.0 {
+        return Err(format!(
+            "--duration {text} is shorter than one frame at {DEFAULT_FPS} fps"
+        ));
+    }
+    Ok(Duration::from_secs_f64(seconds))
+}
+
+/// `--settle`: the same syntax as `--duration`, under its own name.
+///
+/// It used to go through [`parse_duration`], so `--settle 30ms` was refused
+/// as "`--duration` 30ms is shorter than one frame" — the wrong option, and a
+/// rule that does not apply: a settle is a wait before one still, not a window
+/// to sample frames from, so any length down to zero is a real request.
+pub(crate) fn parse_settle(text: &str) -> Result<Duration, String> {
+    parse_seconds("--settle", text).map(Duration::from_secs_f64)
+}
+
+/// A length in `5s`, `250ms` or bare-seconds form, for the option `flag`;
+/// at most a minute.
+fn parse_seconds(flag: &str, text: &str) -> Result<f64, String> {
     let raw = text.trim().to_lowercase();
     let (number, unit) = match raw.strip_suffix("ms") {
         Some(digits) => (digits, "ms"),
@@ -78,23 +100,18 @@ pub(crate) fn parse_duration(text: &str) -> Result<Duration, String> {
     };
     let value: f64 = number
         .parse()
-        .map_err(|_| format!("--duration needs a number — {text} is not one"))?;
+        .map_err(|_| format!("{flag} needs a number — {text} is not one"))?;
     if value < 0.0 {
-        return Err(format!("--duration cannot run backwards — {text}"));
+        return Err(format!("{flag} cannot run backwards — {text}"));
     }
     let seconds = if unit == "ms" { value / 1000.0 } else { value };
-    if seconds * f64::from(DEFAULT_FPS) < 1.0 {
-        return Err(format!(
-            "--duration {text} is shorter than one frame at {DEFAULT_FPS} fps"
-        ));
-    }
     if seconds > 60.0 {
         return Err(format!(
-            "--duration {text} is more than a minute — that is what --frames-dir and a \
+            "{flag} {text} is more than a minute — that is what --frames-dir and a \
              video encoder are for"
         ));
     }
-    Ok(Duration::from_secs_f64(seconds))
+    Ok(seconds)
 }
 
 /// `animate`: compile the screen, step the clock through the window, and
@@ -306,6 +323,10 @@ mod tests {
         assert!(parse_duration("1ms").unwrap_err().contains("one frame"));
         // Longer than the command exists for.
         assert!(parse_duration("90s").unwrap_err().contains("a minute"));
+        // `--settle` speaks for itself, and has no one-frame floor.
+        assert_eq!(parse_settle("30ms").unwrap(), Duration::from_millis(30));
+        assert_eq!(parse_settle("0").unwrap(), Duration::ZERO);
+        assert!(parse_settle("soon").unwrap_err().starts_with("--settle"));
     }
 
     #[test]

@@ -245,10 +245,19 @@ fn rustup_installed_targets() -> Vec<String> {
         // timeout, and a half-killed rustup is worse than one that finishes
         // talking to itself.
         std::thread::spawn(move || {
-            let targets = match std::process::Command::new("rustup")
-                .args(["target", "list", "--installed"])
-                .output()
-            {
+            // **For the pinned toolchain, not whichever one this directory
+            // picks.** rustup answers for the `rust-toolchain.toml` nearest
+            // the working directory, else the default — so a Say project,
+            // whose pin is in its generated `.vieww/`, was told the default
+            // toolchain's targets and refused a web export the pinned one
+            // could build. Projects pin the studio's own channel, so that is
+            // the one asked about.
+            let mut command = std::process::Command::new("rustup");
+            command.args(["target", "list", "--installed"]);
+            if let Some(channel) = crate::compile::host_channel() {
+                command.args(["--toolchain", &channel]);
+            }
+            let targets = match command.output() {
                 Ok(output) if output.status.success() => {
                     parse_installed_targets(&String::from_utf8_lossy(&output.stdout))
                 }

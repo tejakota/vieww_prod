@@ -611,13 +611,15 @@ impl Studio {
         };
         let mut name = stem.to_owned();
         for suffix in 2..1000_u32 {
-            if !root.join("src/screens").join(format!("{name}.rs")).exists() {
+            let taken = crate::scaffold::scaffold_in(&root, template, &name)
+                .is_ok_and(|made| root.join(made.path).exists());
+            if !taken {
                 break;
             }
             name = format!("{stem}_{suffix}");
         }
 
-        let made = match crate::scaffold::scaffold(template, &name) {
+        let made = match crate::scaffold::scaffold_in(&root, template, &name) {
             Ok(made) => made,
             Err(error) => {
                 self.notify(&format!("{}: {error}", template.title()));
@@ -1266,6 +1268,7 @@ impl Studio {
         };
         // Nothing to serve. `Client::start` would spawn a server that indexes an
         // empty project and answers nothing.
+        let root = crate::layout::crate_root(&root);
         if !root.join("Cargo.toml").is_file() {
             return;
         }
@@ -1462,6 +1465,99 @@ impl Studio {
         }
     }
 
+    /// Move the editor to the source line of whatever the previewed screen
+    /// draws at `point` (in the screen's own points): the end of an
+    /// Alt/Option-click on the preview.
+    ///
+    /// The element is the *deepest* captured row whose box contains the
+    /// point — the label, not the card around it — and among those the
+    /// deepest that maps to a `.say` line, through the same structural match
+    /// canvas editing uses (`canvas_edit`). The Inspector's selection
+    /// follows, so opening it shows the same element. What cannot be mapped
+    /// says so: a Rust screen has no line map.
+    pub fn jump_to_source_at(&self, point: vieww_foundation::Offset) {
+        // One click per arming, whether it came from Alt or the command.
+        self.alt_held.set(false);
+        let containing: Vec<usize> = {
+            let rows = self.tree_snapshot.borrow();
+            let mut origins: Vec<vieww_foundation::Offset> = Vec::with_capacity(rows.len());
+            let mut hits = Vec::new();
+            for (index, (_, node)) in rows.iter().enumerate() {
+                let parent = crate::outline::parent(&rows[..], index);
+                let base = parent.map_or(vieww_foundation::Offset::ZERO, |p| origins[p]);
+                let origin = base + node.offset;
+                origins.push(origin);
+                if vieww_foundation::Rect::from_origin_size(origin, node.size).contains(point) {
+                    hits.push(index);
+                }
+            }
+            hits
+        };
+        if containing.is_empty() {
+            self.notify("Nothing on the screen there to jump to.");
+            return;
+        }
+        // **The words under the click, first.** A button, a switch, a text
+        // field are composites the structural match leaves to their parent
+        // (canvas editing must not guess at them), but each draws its own
+        // label, and its `.say` line declares that literal — `a button "Add
+        // one"`. A text under the point whose words start with a line's
+        // literal names that line, which is the line a person means.
+        let say = self.say_widget_lines().unwrap_or_default();
+        let texts: Vec<String> = {
+            let rows = self.tree_snapshot.borrow();
+            containing
+                .iter()
+                .rev()
+                .filter_map(|&row| {
+                    let node = &rows[row].1;
+                    (node.name == "RenderText")
+                        .then(|| {
+                            node.properties
+                                .iter()
+                                .find(|(key, _)| *key == "text")
+                                // Reported as a Rust literal, quotes and
+                                // escapes included: the words are inside.
+                                .map(|(_, text)| {
+                                    let inner = text.trim_matches('"');
+                                    inner.replace("\\\"", "\"").replace("\\\\", "\\")
+                                })
+                        })
+                        .flatten()
+                })
+                .collect()
+        };
+        let by_words = texts.iter().find_map(|text| {
+            say.iter().find(|widget| {
+                widget
+                    .value
+                    .as_deref()
+                    .is_some_and(|literal| !literal.trim().is_empty() && text.starts_with(literal))
+            })
+        });
+
+        // Then the structure: deepest first — the pre-order walk lists a box
+        // after its ancestors — the first row that maps to a line.
+        for &row in containing.iter().rev() {
+            self.inspect_selected.set(Some(row));
+            if let Some(structural) = self.picked_say_line() {
+                let widget = by_words.cloned().unwrap_or(structural);
+                self.jump_to(widget.line, 1);
+                self.notify(&format!("Line {} — {}", widget.line, widget.phrase));
+                return;
+            }
+        }
+        if let Some(widget) = by_words {
+            self.jump_to(widget.line, 1);
+            self.notify(&format!("Line {} — {}", widget.line, widget.phrase));
+            return;
+        }
+        self.notify(
+            "Jump to code maps Say screens to their lines — this element has no line \
+             (open the Inspector to see it).",
+        );
+    }
+
     /// Read the damage and the semantics tree, and resolve a pending pick.
     ///
     /// All three need a `FrameDriver` and none of them can be asked for during
@@ -1471,11 +1567,19 @@ impl Studio {
     /// Each half returns early when its overlay is off, so a studio with none
     /// of them on pays three boolean reads a frame.
     pub fn capture_overlays(&self, driver: &mut vieww_render::FrameDriver) {
+        // An Alt/Option-click on the preview: this frame's rows, then the
+        // line. Before the pick below, which it never shares a frame with.
+        if let Some((x, y)) = self.source_pick.peek() {
+            self.source_pick.set(None);
+            self.capture_tree_now(driver);
+            self.jump_to_source_at(vieww_foundation::Offset::new(x, y));
+        }
         // A pick is resolved first: it is a thing the user just did, and the
         // overlays below are a picture of a frame that has already happened.
         if let Some((x, y)) = self.pick_request.peek() {
             self.pick_request.set(None);
-            if let Some(id) = driver.hit_test_identify(vieww_foundation::Offset::new(x, y)) {
+            let hit = driver.hit_test_identify(vieww_foundation::Offset::new(x, y));
+            if let Some(id) = hit {
                 // The snapshot is a flat list in the same order
                 // `describe_subtree` walked, so the row is a search by id
                 // rather than a second traversal.
@@ -1564,6 +1668,13 @@ impl Studio {
         if !self.right_open.peek() || self.right_tab.peek() != RightTab::Inspector {
             return;
         }
+        self.capture_tree_now(driver);
+    }
+
+    /// [`capture_tree`](Self::capture_tree) without the "only while the
+    /// Inspector is showing" rule: a jump-to-code click on the Preview tab
+    /// needs this frame's rows to map, though nobody is looking at them.
+    pub fn capture_tree_now(&self, driver: &mut vieww_render::FrameDriver) {
         // The guest's state values (ST-22), from the same frame.
         let fields = {
             let elements = driver.elements();

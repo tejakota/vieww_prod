@@ -62,7 +62,7 @@
 //! `packaging/Info.plist`'s shape, which has, with the studio's own values
 //! swapped for a new project's.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// A crate name as Rust will see it: `my-app` is `my_app` to the linker.
 ///
@@ -99,6 +99,59 @@ pub fn files(name: &str) -> Vec<(PathBuf, String)> {
     out.extend(macos(name));
     out.extend(linux(name));
     out
+}
+
+/// The folders a platform's files live in, which only an export to that
+/// platform needs.
+pub const PLATFORM_DIRS: [&str; 5] = ["android", "ios", "web", "macos", "linux"];
+
+/// The default text of one platform file, by its path in a project.
+#[must_use]
+pub fn default_file(name: &str, relative: &Path) -> Option<String> {
+    files(name)
+        .into_iter()
+        .find(|(path, _)| path == relative)
+        .map(|(_, text)| text)
+}
+
+/// Write the files under `dirs` that a project does not have yet.
+///
+/// # Why platform folders are written late
+///
+/// A new project used to be born with all five — Gradle, Xcode, a web page,
+/// an Info.plist, a Debian control file — so a Say project of 27 files had
+/// one, `home.say`, that its author was ever meant to open. The other 26 sat
+/// at the same level as it in the Explorer, and nothing said which was which.
+/// Now an export writes its own platform's folder the first time it runs,
+/// and a project only carries the platforms it has been built for.
+///
+/// Never overwrites: a file that exists is somebody's, edited or not.
+///
+/// # Errors
+///
+/// If a directory or file cannot be written.
+pub fn ensure(root: &Path, name: &str, dirs: &[&str]) -> std::io::Result<Vec<PathBuf>> {
+    let mut written = Vec::new();
+    for (relative, text) in files(name) {
+        let under = relative
+            .components()
+            .next()
+            .and_then(|c| c.as_os_str().to_str())
+            .is_some_and(|first| dirs.contains(&first));
+        if !under {
+            continue;
+        }
+        let path = root.join(&relative);
+        if path.exists() {
+            continue;
+        }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&path, text)?;
+        written.push(relative);
+    }
+    Ok(written)
 }
 
 // ---------------------------------------------------------------------------

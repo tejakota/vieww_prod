@@ -31,7 +31,7 @@ use std::path::Path;
 use crate::export;
 use crate::toolchains::Env;
 
-use super::{package_name, project_at, run_spec};
+use super::{project_at, run_spec};
 
 /// A format's command-line name — the spellings `--format` takes, mapping
 /// onto the studio's own [`export::Format`] one for one.
@@ -140,15 +140,10 @@ pub fn run_export(
     all: bool,
     list: bool,
 ) -> Result<String, String> {
-    let root = resolve_project(project).ok_or_else(|| {
-        "export needs a project — pass one, or stand inside it (the directory with the Cargo.toml)".to_owned()
+    let project = resolve_project(project).ok_or_else(|| {
+        "export needs a project — pass one, or stand inside it (the folder with app.toml or Cargo.toml)".to_owned()
     })?;
-    let name = package_name(&root).ok_or_else(|| {
-        format!(
-            "{} has no Cargo.toml with a package name in it — export exports a project, not a file",
-            root.display()
-        )
-    })?;
+    let (root, name) = build_target(&project, "export")?;
 
     if list {
         return Ok(listing(&root, &name));
@@ -161,6 +156,12 @@ pub fn run_export(
         for format in ExportName::ALL {
             match export::plan(&env, &root, &name, format.format()) {
                 Ok(plan) => {
+                    export::prepare(&root, &name, format.format()).map_err(|error| {
+                        format!(
+                            "{} — cannot write its platform files: {error}",
+                            format.as_str()
+                        )
+                    })?;
                     for step in &plan.steps {
                         run_spec(&step.spec).map_err(|why| {
                             format!("{} — {why} ({})", step.spec.label, format.as_str())
@@ -201,13 +202,24 @@ pub fn run_export(
 ///
 /// A refusal (named, with the install lines), or a step that failed.
 pub fn run_web(project: &Path) -> Result<String, String> {
-    let name = package_name(project).ok_or_else(|| {
+    let (root, name) = build_target(project, "web")?;
+    run_one(&root, &name, ExportName::Web)
+}
+
+/// Where an export of `project` builds, and the app's name.
+///
+/// A Say-only project builds in its generated `.vieww/` package
+/// (`crate::layout`), which is regenerated first if anything is missing; a
+/// Rust project builds at its root.
+fn build_target(project: &Path, verb: &str) -> Result<(std::path::PathBuf, String), String> {
+    crate::layout::ensure_build_crate(project)?;
+    let name = crate::layout::app_name(project).ok_or_else(|| {
         format!(
-            "{} has no Cargo.toml with a package name in it — web exports a project, not a file",
+            "{} has no app.toml or Cargo.toml naming the app — {verb} exports a project, not a file",
             project.display()
         )
     })?;
-    run_one(project, &name, ExportName::Web)
+    Ok((crate::layout::crate_root(project), name))
 }
 
 /// Plan one format and run its steps, the way the export sheet previews
@@ -216,6 +228,22 @@ fn run_one(root: &Path, name: &str, format: ExportName) -> Result<String, String
     let env = Env::host();
     let plan = export::plan(&env, root, name, format.format())
         .map_err(|refusal| format!("{} — {refusal}", format.as_str()))?;
+    // The platform's folder, written now if this is the project's first
+    // export to it — after the plan, so a refusal writes nothing.
+    let made = export::prepare(root, name, format.format()).map_err(|error| {
+        format!(
+            "{} — cannot write its platform files: {error}",
+            format.as_str()
+        )
+    })?;
+    if !made.is_empty() {
+        println!(
+            "first {} export: wrote {} platform files under {}/",
+            format.as_str(),
+            made.len(),
+            export::platform_dirs(format.format()).join("/, ")
+        );
+    }
     println!("{} — {} steps", plan.title, plan.steps.len());
     for step in &plan.steps {
         println!("  {} — {}", step.spec.label, step.spec.command_line());

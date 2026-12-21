@@ -108,9 +108,9 @@ pub fn run_test(
                 path.display()
             )
         })?;
-        let screens = root.join("src").join("screens");
+        let screens = crate::layout::screens_dir(&root);
         let mut files: Vec<PathBuf> = std::fs::read_dir(&screens)
-            .map_err(|_| format!("no src/screens/ under {}", root.display()))?
+            .map_err(|_| format!("no {} under {}", screens.display(), root.display()))?
             .flatten()
             .map(|entry| entry.path())
             // `mod.rs` is the module list, not a screen — the one file in the

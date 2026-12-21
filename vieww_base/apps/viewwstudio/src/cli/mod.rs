@@ -76,7 +76,7 @@
 mod animate;
 mod devices;
 mod export_cmd;
-mod preview;
+pub mod preview;
 mod project_cmd;
 mod test_cmd;
 
@@ -224,6 +224,12 @@ pub enum Command {
         /// A project directory (the one with the `Cargo.toml`).
         project: PathBuf,
     },
+    /// `eject` — turn a Say-only project into the Rust layout
+    /// (`crate::layout::eject`).
+    Eject {
+        /// The project; `None` means the one around the current directory.
+        project: Option<PathBuf>,
+    },
     /// `test` — compile, render, exercise, compare.
     Test {
         /// A `.say`/`.rs` file, or a project directory; `None` means the
@@ -274,6 +280,7 @@ USAGE:
     viewwstudio-cli preview [path] [options]     the interactive preview, in a browser
     viewwstudio-cli export [project] [options]   the export sheet: every format
     viewwstudio-cli web <project>                the interactive wasm web export
+    viewwstudio-cli eject [project]              a Say project's build files into the project, as Rust
     viewwstudio-cli test [path] [options]        compile, render, exercise, compare
     viewwstudio-cli screens <path>               list the screens a .say file defines
     viewwstudio-cli devices                      the device presets --device takes
@@ -411,6 +418,12 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             })
         }
         "devices" => Ok(Command::Devices),
+        "eject" => Ok(Command::Eject {
+            project: match positional(rest) {
+                Some(path) => Some(absolute(&path)?),
+                None => None,
+            },
+        }),
         "assets" => Ok(Command::Assets {
             project: match positional(rest) {
                 Some(path) => Some(absolute(&path)?),
@@ -676,7 +689,7 @@ fn parse_visual(command: &str, rest: &[String]) -> Result<Command, String> {
                 }
             }
             "--settle" if command == "render" => {
-                present.settle = animate::parse_duration(flags.value("--settle")?)?;
+                present.settle = animate::parse_settle(flags.value("--settle")?)?;
             }
             other => return Err(format!("{command} does not take {other}")),
         }
@@ -937,6 +950,27 @@ pub(crate) struct Screen {
 /// several screens are there — it is the one a fresh project opens with, and
 /// the one "render my project" means; anything else wants naming on the
 /// command line, and the error says which names exist.
+/// `eject`: the Say-only project around `project` (or the current
+/// directory) into the Rust layout — `crate::layout::eject`, with a summary
+/// of what moved.
+///
+/// # Errors
+///
+/// No project, a Rust project already, or a move the layout refuses.
+pub fn run_eject(project: Option<&Path>) -> Result<String, String> {
+    let root = match project {
+        Some(path) => project_at(path),
+        None => std::env::current_dir().ok().as_deref().and_then(project_at),
+    }
+    .ok_or_else(|| "eject needs a project — pass one, or stand inside it".to_owned())?;
+    let moved = crate::layout::eject(&root)?;
+    Ok(format!(
+        "ejected {} to the Rust layout:\n  {}\nCargo.toml, build.rs and src/ are yours to edit now.",
+        root.display(),
+        moved.join("\n  ")
+    ))
+}
+
 pub(crate) fn resolve_input(input: &Path) -> Result<Screen, String> {
     if input.is_file() {
         let kind = input
@@ -954,11 +988,16 @@ pub(crate) fn resolve_input(input: &Path) -> Result<Screen, String> {
         });
     }
     if input.is_dir() {
-        let screens = input.join("src").join("screens");
+        let screens = crate::layout::screens_dir(input);
         let mut found: Vec<PathBuf> = std::fs::read_dir(&screens)
             .map_err(|_| {
                 format!(
-                    "no src/screens/ under {} — pass a .say file directly",
+                    "no {} under {} — pass a .say file directly",
+                    if crate::layout::is_say_only(input) {
+                        "screens/"
+                    } else {
+                        "src/screens/"
+                    },
                     input.display()
                 )
             })?
@@ -991,23 +1030,14 @@ pub(crate) fn resolve_input(input: &Path) -> Result<Screen, String> {
 /// studio asks of an opened folder, answered by walking up because a screen
 /// can sit any number of modules deep.
 pub(crate) fn project_root_of(path: &Path) -> Option<PathBuf> {
-    let mut dir = path.parent()?;
-    loop {
-        if dir.join("Cargo.toml").is_file() {
-            return Some(dir.to_path_buf());
-        }
-        dir = dir.parent()?;
-    }
+    crate::layout::project_root_of(path.parent()?)
 }
 
 /// The project around `dir`, when the command was given no path at all —
 /// `preview`, `test`, `export` and `assets` all mean "the one I am standing
 /// in" more often than they mean anything else.
 pub(crate) fn project_at(dir: &Path) -> Option<PathBuf> {
-    if dir.join("Cargo.toml").is_file() {
-        return Some(dir.to_path_buf());
-    }
-    project_root_of(dir)
+    crate::layout::project_root_of(dir)
 }
 
 /// `--out`'s default, once the input is resolved. `<project>/target/render/

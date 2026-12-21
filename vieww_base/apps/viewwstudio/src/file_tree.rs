@@ -271,6 +271,11 @@ pub struct Match {
 /// and a version dependency `vieww = "0.2"` both match.
 #[must_use]
 pub fn is_vieww_project(root: &Path) -> bool {
+    // A Say-only project (`crate::layout`) is a vieww project by definition:
+    // its `app.toml` says where vieww comes from.
+    if crate::layout::is_say_only(root) {
+        return true;
+    }
     let Ok(manifest) = fs::read_to_string(root.join("Cargo.toml")) else {
         return false;
     };

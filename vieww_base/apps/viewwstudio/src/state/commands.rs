@@ -289,6 +289,103 @@ impl Studio {
         }
     }
 
+    /// "Eject to Rust Project": the open Say-only project into the Rust
+    /// layout (`crate::layout::eject`).
+    ///
+    /// Asked twice: the first time says exactly what will happen and arms it;
+    /// the second does it. It moves the build files into the project and
+    /// removes `app.toml`, which there is no command to undo.
+    pub fn eject_to_rust(&self) {
+        let Some(root) = self.root.get().as_ref().cloned() else {
+            self.notify("Open a Say project first.");
+            return;
+        };
+        if !crate::layout::is_say_only(&root) {
+            self.notify(
+                "This is already a Rust project — Cargo.toml, build.rs and src/ are yours.",
+            );
+            return;
+        }
+        if !self.eject_armed.peek() {
+            self.eject_armed.set(true);
+            self.notify(
+                "Eject moves the build files from .vieww/ into the project, the screens into \
+                 src/screens/, and removes app.toml. Run Eject to Rust Project again to do it.",
+            );
+            return;
+        }
+        self.eject_armed.set(false);
+        match crate::layout::eject(&root) {
+            Ok(moved) => {
+                self.append_output(
+                    std::iter::once(format!("Ejected {} to the Rust layout:", root.display()))
+                        .chain(moved.into_iter().map(|line| format!("  {line}")))
+                        .collect(),
+                );
+                self.rescan_tree();
+                self.notify("Ejected — Cargo.toml, build.rs and src/ are yours to edit now.");
+            }
+            Err(error) => {
+                self.append_output(vec![format!("Eject refused: {error}")]);
+                self.show_output();
+            }
+        }
+    }
+
+    /// The open project (or the file being edited) as a website, in the
+    /// machine's own browser.
+    ///
+    /// The CLI's `preview` is the server — compile, serve the frames, forward
+    /// taps — so this starts it beside the studio, at the Browser preset, and
+    /// lets it open the browser itself. It keeps serving until the studio's
+    /// Tasks panel or the process is stopped; the URL goes to Output either
+    /// way, for a machine whose browser did not open.
+    pub fn open_in_browser(&self) {
+        let target = self
+            .root
+            .get()
+            .as_ref()
+            .cloned()
+            .or_else(|| self.active().and_then(|buffer| buffer.path.clone()));
+        let Some(target) = target else {
+            self.notify("Open a project or save the file first — the browser preview serves a file on disk.");
+            return;
+        };
+        let Some(cli) = std::env::current_exe().ok().and_then(|exe| {
+            let dir = exe.parent()?.to_path_buf();
+            let name = if cfg!(windows) {
+                "viewwstudio-cli.exe"
+            } else {
+                "viewwstudio-cli"
+            };
+            [dir.join(name), dir.parent()?.join(name)]
+                .into_iter()
+                .find(|path| path.is_file())
+        }) else {
+            self.notify("The browser preview needs viewwstudio-cli beside the studio — build it with `cargo build -p viewwstudio --bins`.");
+            return;
+        };
+        let spawned = std::process::Command::new(&cli)
+            .arg("preview")
+            .arg(&target)
+            .args(["--device", "browser"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+        match spawned {
+            Ok(_) => {
+                self.append_output(vec![format!(
+                    "Website preview: serving {} at http://localhost:{} — opening your browser.",
+                    target.display(),
+                    crate::cli::preview::DEFAULT_PORT
+                )]);
+                self.notify("Opening the website preview in your browser…");
+            }
+            Err(error) => self.notify(&format!("The browser preview did not start — {error}")),
+        }
+    }
+
     /// Say something in the status bar.
     pub fn notify(&self, message: &str) {
         // ST-16: every status-bar message in the interface language.

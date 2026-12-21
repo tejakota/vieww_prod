@@ -58,7 +58,13 @@ const BAR: f32 = 35.0;
 /// never because it already does not.
 ///
 /// Public for `tests/seam.rs`, which pins the reflow it governs.
-pub const COMPACT_BAR_BELOW: f32 = 440.0;
+///
+/// 520 since the bar gained a fourth platform (Web): at 440 the one-row bar
+/// needed ~500 points and pushed Render off its edge.
+pub const COMPACT_BAR_BELOW: f32 = 520.0;
+
+/// The same, on Web, where the bar also carries "Open in browser".
+pub const COMPACT_BAR_BELOW_WEB: f32 = 630.0;
 
 #[derive(Debug)]
 pub struct PreviewPane {
@@ -78,12 +84,52 @@ impl Widget for PreviewPane {
         let chrome = StudioTheme::of(ctx);
         let theme = ThemeData::of(ctx);
         let width = self.studio.preview_width.get();
-        let platform = self.studio.platform.get();
-        let state = self.studio.preview.get();
 
         let tab = self.studio.right_tab.get();
-        let mut column: Vec<WidgetNode> =
-            vec![self.tabs(&chrome, theme.colors), hairline(chrome.line)];
+        let index = crate::state::RightTab::ALL
+            .iter()
+            .position(|t| *t == tab)
+            .unwrap_or(0);
+        // **The tabs are pages on one track** (`ui::slide`): the strip stays
+        // put and everything under it slides — the stage, the devices list,
+        // the generated Rust — in tab order.
+        let track = crate::ui::slide::track(ctx, "right", index, chrome.chrome_1, |i| {
+            self.page(ctx, &chrome, &theme, crate::state::RightTab::ALL[i])
+        });
+        Container::new()
+            .color(chrome.chrome_1)
+            .width(width)
+            .child(
+                Flex::column()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(children![
+                        self.tabs(&chrome, theme.colors),
+                        hairline(chrome.line),
+                        Flexible::expanded(1).child(track),
+                    ]),
+            )
+            .into()
+    }
+}
+
+widget_node_from!(PreviewPane);
+
+impl PreviewPane {
+    /// Everything under the tab strip, for one tab.
+    fn page(
+        &self,
+        ctx: &BuildContext,
+        chrome: &StudioTheme,
+        theme: &ThemeData,
+        tab: crate::state::RightTab,
+    ) -> WidgetNode {
+        let chrome = *chrome;
+        let theme = *theme;
+        let width = self.studio.preview_width.get();
+        let platform = self.studio.platform.get();
+        let state = self.studio.preview.get();
+        let mut column: Vec<WidgetNode> = Vec::new();
+
         if tab == crate::state::RightTab::Devices {
             // Scrolled, not cut: the list is nine fixed rows under a paragraph
             // of explanation, which is taller than the pane on a laptop.
@@ -102,14 +148,9 @@ impl Widget for PreviewPane {
                     )
                     .into(),
             );
-            return Container::new()
-                .color(chrome.chrome_1)
-                .width(width)
-                .child(
-                    Flex::column()
-                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                        .children(column),
-                )
+            return Flex::column()
+                .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                .children(column)
                 .into();
         }
         // The Inspector shares the pane with the stage (ST-06, ST-22, ST-09):
@@ -158,14 +199,9 @@ impl Widget for PreviewPane {
                     .into(),
             };
             column.push(Flexible::expanded(1).child(body).into());
-            return Container::new()
-                .color(chrome.chrome_1)
-                .width(width)
-                .child(
-                    Flex::column()
-                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                        .children(column),
-                )
+            return Flex::column()
+                .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                .children(column)
                 .into();
         }
         column.push(self.bar(ctx, &chrome, theme.colors, platform, state, width));
@@ -209,14 +245,9 @@ impl Widget for PreviewPane {
                 if inspecting {
                     self.push_inspector(&mut column, &chrome);
                 }
-                return Container::new()
-                    .color(chrome.chrome_1)
-                    .width(width)
-                    .child(
-                        Flex::column()
-                            .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                            .children(column),
-                    )
+                return Flex::column()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(column)
                     .into();
             }
         }
@@ -226,6 +257,7 @@ impl Widget for PreviewPane {
                     &chrome,
                     self.studio.stage_scroll.clone(),
                     Stage {
+                        jump: self.studio.alt_held.get().then(|| self.studio.clone()),
                         colors: theme.colors,
                         // The previewed app is themed by *its own* code, not by
                         // the studio around it. Until M3 compiles that code it
@@ -298,22 +330,12 @@ impl Widget for PreviewPane {
         if inspecting {
             self.push_inspector(&mut column, &chrome);
         }
-
-        Container::new()
-            .color(chrome.chrome_1)
-            .width(width)
-            .child(
-                Flex::column()
-                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                    .children(column),
-            )
+        Flex::column()
+            .cross_axis_alignment(CrossAxisAlignment::Stretch)
+            .children(column)
             .into()
     }
-}
 
-widget_node_from!(PreviewPane);
-
-impl PreviewPane {
     /// The Inspector under the stage, sharing the height with it.
     fn push_inspector(&self, column: &mut Vec<WidgetNode>, chrome: &StudioTheme) {
         column.push(hairline(chrome.line));
@@ -726,7 +748,41 @@ impl PreviewPane {
         // top-right corner it occupies in the one-row layout, and a person
         // dragging the divider never watches the button they were aiming at
         // move to a different row mid-drag. Row two takes the toggles.
-        if width < COMPACT_BAR_BELOW {
+        // **Web: the same page in a real browser.** Beside the toggles only
+        // when the preview is a website, so the bar for a phone is unchanged.
+        let browser: WidgetNode = if platform == Platform::Web {
+            let studio = self.studio.clone();
+            let chrome = *chrome;
+            clickable(
+                move || {
+                    Container::new()
+                        .color(chrome.chrome_1)
+                        .radius(5.0)
+                        .height(24.0)
+                        .padding(EdgeInsets::symmetric(8.0, 0.0))
+                        .alignment(Alignment::CENTER)
+                        .child(label_bold("Open in browser", 11.0, colors.primary))
+                        .into()
+                },
+                move || studio.run(crate::command::Command::OpenInBrowser),
+            )
+            .into()
+        } else {
+            SizedBox::shrink().into()
+        };
+
+        let one_row_from = if platform == Platform::Web {
+            COMPACT_BAR_BELOW_WEB
+        } else {
+            COMPACT_BAR_BELOW
+        };
+        if width < one_row_from {
+            // **Picker on its own row.** Four platforms no longer leave room
+            // for Render beside them at the pane's floor; the picker takes
+            // the first row, the toggles and Render the second (Render at its
+            // right end, so it is still the top bar's rightmost action), and
+            // on Web the browser button a third.
+            let web = platform == Platform::Web;
             return Container::new()
                 .color(chrome.chrome_1)
                 // No fixed height: two rows of 26 and 24 plus this padding
@@ -737,7 +793,7 @@ impl PreviewPane {
                 .child(Flex::column().spacing(5.0).children(children![
                             Flex::row()
                                 .cross_axis_alignment(CrossAxisAlignment::Center)
-                                .children(children![picker, gap(), render]),
+                                .children(children![picker]),
                             Flex::row()
                                 .cross_axis_alignment(CrossAxisAlignment::Center)
                                 .spacing(6.0)
@@ -745,7 +801,14 @@ impl PreviewPane {
                                     inset_toggle,
                                     dark_toggle,
                                     live_toggle,
+                                    gap(),
+                                    render,
                                 ]),
+                            if web {
+                                Flex::row().children(children![browser]).into()
+                            } else {
+                                WidgetNode::from(SizedBox::shrink())
+                            },
                         ]))
                 .into();
         }
@@ -763,6 +826,7 @@ impl PreviewPane {
                         inset_toggle,
                         dark_toggle,
                         live_toggle,
+                        browser,
                         space(6.0),
                         render,
                     ]),
@@ -901,6 +965,9 @@ impl PreviewPane {
 /// two `bool`s or two `ColorScheme`s compiles and is wrong.
 #[derive(Debug)]
 pub struct Stage {
+    /// Alt/Option is held: draw the jump-to-code layer over the screen, which
+    /// hands its clicks to this studio (`Studio::jump_to_source_at`).
+    pub jump: Option<Studio>,
     pub colors: ColorScheme,
     /// The scheme the *previewed app* is themed with, which has nothing to do
     /// with the studio's own chrome. Conflating them is how a preview stops
@@ -983,6 +1050,7 @@ pub struct CanvasEdit {
 fn stage(chrome: &StudioTheme, scroll: vieww_element::ScrollController, spec: Stage) -> WidgetNode {
     let chrome = *chrome;
     let Stage {
+        jump,
         colors,
         device_colors,
         show_insets,
@@ -1049,6 +1117,7 @@ fn stage(chrome: &StudioTheme, scroll: vieww_element::ScrollController, spec: St
             // badge, one for someone glancing at the pane.
             Opacity::new(0.55)
                 .child(device(Frame {
+                    jump: jump.clone(),
                     colors: device_colors,
                     show_insets,
                     platform,
@@ -1072,6 +1141,7 @@ fn stage(chrome: &StudioTheme, scroll: vieww_element::ScrollController, spec: St
                 .into()
         } else {
             device(Frame {
+                jump: jump.clone(),
                 colors: device_colors,
                 show_insets,
                 platform,
@@ -1313,7 +1383,7 @@ pub fn scale_percent(scale: f32) -> u32 {
 const fn frame_height(platform: Platform) -> f32 {
     match platform {
         Platform::Ios | Platform::Android => 560.0,
-        Platform::Desktop => 300.0,
+        Platform::Desktop | Platform::Web => 300.0,
     }
 }
 
@@ -1338,6 +1408,8 @@ const fn frame_height(platform: Platform) -> f32 {
 /// three are `(f32, f32)`-shaped is a call nobody can read.
 #[derive(Debug)]
 pub struct Frame<'a> {
+    /// See [`Stage::jump`].
+    pub jump: Option<Studio>,
     pub colors: ColorScheme,
     pub show_insets: bool,
     pub platform: Platform,
@@ -1398,11 +1470,13 @@ pub(crate) const fn shell_metrics(platform: Platform) -> (f32, f32) {
         Platform::Ios => (56.0, 14.0),
         Platform::Android => (34.0, 12.0),
         Platform::Desktop => (12.0, 0.0),
+        Platform::Web => (10.0, 0.0),
     }
 }
 
 fn device(frame: Frame<'_>) -> WidgetNode {
     let Frame {
+        jump,
         colors,
         show_insets,
         platform,
@@ -1448,7 +1522,11 @@ fn device(frame: Frame<'_>) -> WidgetNode {
     // "Tablet" frame publishes a 834×1194 size with the right DPR rather than
     // the 393×852 of an iPhone. Rotation is in there too, because the device
     // is rotated before its metrics are taken.
-    let view_metrics = simulated_metrics(metrics, show_insets);
+    // A browser's toolbar is always there, so a website's top inset is
+    // published whatever the safe-area toggle says: the toggle is about a
+    // phone's cutouts, and turning it off must not slide the page under the
+    // address bar.
+    let view_metrics = simulated_metrics(metrics, show_insets || platform == Platform::Web);
 
     // Tinted when the overlay is on, so what the app may not draw into is
     // visible without opening a second window to compare against. Drawn as an
@@ -1659,6 +1737,75 @@ fn device(frame: Frame<'_>) -> WidgetNode {
     if show_insets {
         layers.extend(cutouts(colors, platform, landscape, screen_size));
     }
+    // **A website is drawn in a browser window.** The toolbar is drawn over
+    // the top of the page, the way a phone's status bar is, and the page is
+    // told that strip is not its to draw in (`Platform::insets`), so its
+    // content starts under the address bar — which is what a browser's
+    // viewport is (see the note on `browser_bar`).
+    if platform == Platform::Web {
+        layers.push(
+            Positioned::new()
+                .left(0.0)
+                .top(0.0)
+                .child(browser_bar(screen_size.0, dark))
+                .into(),
+        );
+    }
+    // **Alt/Option-click jumps to the code.** While Alt is held, a layer
+    // over the screen takes the click instead of the app under it — a button
+    // clicked to *find* it is not a button pressed — and hands the point, in
+    // the screen's own points (it lies in the screen's space, under the
+    // frame's zoom), to `Studio::jump_to_source_at`, which moves the editor
+    // to the `.say` line that drew it. No mode to enter, and nothing on
+    // screen while Alt is up.
+    if let Some(studio) = jump {
+        let hint = colors.primary;
+        let hint_top = view_metrics.safe_area.top;
+        layers.push(
+            Positioned::new()
+                .left(0.0)
+                .top(0.0)
+                .right(0.0)
+                .bottom(0.0)
+                .child(
+                    GestureDetector::new()
+                        .on_tap(move |details: vieww_foundation::TapDetails| {
+                            studio
+                                .source_pick
+                                .set(Some((details.local.dx, details.local.dy)));
+                        })
+                        .child(
+                            Container::new()
+                                .color(hint.with_alpha(16))
+                                .border(vieww_foundation::Border {
+                                    color: hint.with_alpha(170),
+                                    width: 3.0,
+                                })
+                                // At the top, under the status bar: the bottom
+                                // of a tall screen is often scrolled out of the
+                                // stage, and a hint nobody sees explains nothing.
+                                .alignment(Alignment::TOP_CENTER)
+                                .padding(EdgeInsets::only(12.0, hint_top + 10.0, 12.0, 0.0))
+                                .child(
+                                    // Translucent, and no obstacle: the jump goes
+                                    // by where the click lands, not what is on
+                                    // top, so clicking through it reaches what
+                                    // is under it.
+                                    Container::new()
+                                        .color(hint.with_alpha(0xD0))
+                                        .radius(10.0)
+                                        .padding(EdgeInsets::symmetric(14.0, 7.0))
+                                        .child(label_bold(
+                                            "Click anything to jump to its code",
+                                            16.0,
+                                            colors.on_primary,
+                                        )),
+                                ),
+                        ),
+                )
+                .into(),
+        );
+    }
 
     // **The bezel is drawn, not filled.**
     //
@@ -1696,6 +1843,73 @@ fn device(frame: Frame<'_>) -> WidgetNode {
     Container::new()
         .size(device_width * scale, device_height * scale)
         .child(Fitted::new().child(frame))
+        .into()
+}
+
+use crate::state::BROWSER_BAR;
+
+/// A browser's toolbar: the window's three buttons and an address bar. Drawn,
+/// not interactive — it says "this is a website", which is the whole of its
+/// job; the page under it is the live screen.
+///
+/// # Over the page, not above it
+///
+/// A browser's toolbar is an unsafe strip at the top of the window, so it is
+/// drawn over the page and published as the Web platform's top inset, the way
+/// a phone's status bar is. (Stacking it above the page and moving the page
+/// down first exposed a renderer bug — a clip under the preview's zoom kept
+/// its offset unscaled and cut off the page's first lines — fixed in
+/// `vieww-render`'s boundary walk; see `a_clip_under_a_scale_is_scaled_with_
+/// its_offset`.)
+fn browser_bar(width: f32, dark: bool) -> WidgetNode {
+    let (bar, field, text) = if dark {
+        (
+            Color::rgba(0x2A, 0x2A, 0x2E, 0xFE),
+            Color::rgba(0x1B, 0x1B, 0x1E, 0xFE),
+            Color::rgb(0xB4, 0xB4, 0xBC),
+        )
+    } else {
+        (
+            Color::rgba(0xE9, 0xE9, 0xED, 0xFE),
+            Color::rgba(0xFF, 0xFF, 0xFF, 0xFE),
+            Color::rgb(0x5C, 0x5C, 0x66),
+        )
+    };
+    let dot = |color: Color| -> WidgetNode {
+        Container::new()
+            .color(color)
+            .radius(6.0)
+            .size(12.0, 12.0)
+            .into()
+    };
+    Container::new()
+        .color(bar)
+        .size(width, BROWSER_BAR)
+        .padding(EdgeInsets::symmetric(14.0, 0.0))
+        .child(
+            Flex::row()
+                .cross_axis_alignment(CrossAxisAlignment::Center)
+                .spacing(8.0)
+                .children(children![
+                    dot(Color::rgb(0xFF, 0x5F, 0x57)),
+                    dot(Color::rgb(0xFE, 0xBC, 0x2E)),
+                    dot(Color::rgb(0x28, 0xC8, 0x40)),
+                    SizedBox::width(10.0),
+                    Flexible::expanded(1).child(
+                        Container::new()
+                            .color(field)
+                            .radius(8.0)
+                            .height(28.0)
+                            .padding(EdgeInsets::symmetric(12.0, 0.0))
+                            .alignment(Alignment::CENTER_LEFT)
+                            .child(
+                                Text::new("localhost:8788".to_owned())
+                                    .size(13.0)
+                                    .color(text)
+                            )
+                    ),
+                ]),
+        )
         .into()
 }
 
@@ -1956,7 +2170,7 @@ pub(crate) fn cutouts(
                 )
                 .into(),
         ],
-        Platform::Desktop => Vec::new(),
+        Platform::Desktop | Platform::Web => Vec::new(),
     }
 }
 
@@ -2735,6 +2949,7 @@ fn matrix_stage(
                     ),
                 ]);
             let frame = device(Frame {
+                jump: None,
                 colors,
                 show_insets: studio.show_insets.peek(),
                 platform: d.platform,

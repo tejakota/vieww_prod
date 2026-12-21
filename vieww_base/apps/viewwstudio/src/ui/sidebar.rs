@@ -60,6 +60,26 @@ impl Widget for Sidebar {
             return SizedBox::shrink().into();
         }
 
+        // **The views are pages on one track** (`ui::slide`): choosing
+        // another slides the one being left out and the one chosen in, in
+        // activity-bar order, instead of swapping them in a frame.
+        let track =
+            crate::ui::slide::track(ctx, "sidebar", view.index(), chrome.chrome_1, |index| {
+                self.page(&chrome, &theme, View::ALL[index])
+            });
+
+        Container::new()
+            .color(chrome.chrome_1)
+            .width(width)
+            .child(track)
+            .into()
+    }
+}
+
+impl Sidebar {
+    /// One view's page: its header and its scrolled body.
+    fn page(&self, chrome: &StudioTheme, theme: &ThemeData, view: View) -> WidgetNode {
+        let chrome = *chrome;
         let content = match view {
             View::Explorer => self.explorer(&chrome, theme.colors),
             View::Assets => self.assets(&chrome, theme.colors),
@@ -176,12 +196,7 @@ impl Widget for Sidebar {
                     ),
                 Flexible::expanded(1).child(body),
             ]);
-
-        Container::new()
-            .color(chrome.chrome_1)
-            .width(width)
-            .child(column)
-            .into()
+        column.into()
     }
 }
 
@@ -2119,6 +2134,23 @@ impl Sidebar {
 
     /// Open buffers, the session's scratch renders, and the widget catalogue.
     fn explorer(&self, chrome: &StudioTheme, colors: ColorScheme) -> WidgetNode {
+        // **The App view first** (`crate::app_outline`): the project read by
+        // what each file is — screens, components, images, theme, platforms —
+        // with the machinery folded away and explained. The folder tree below
+        // is the "Files" side of the same switch.
+        let has_root = self.studio.tree.get().root().is_some();
+        let files_mode = self.studio.explorer_files.get();
+        if has_root && !files_mode {
+            return Flex::column()
+                .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                .children(
+                    [self.mode_switch(chrome, colors, false)]
+                        .into_iter()
+                        .chain(self.app_view(chrome, colors))
+                        .collect::<Vec<_>>(),
+                )
+                .into();
+        }
         // `tabs`, not `buffers`. The open-buffer list is names and dots; the
         // *statistics* below it are the only thing in this view that needs the
         // text, and they read it from their own element — see `FileStats`.
@@ -2247,8 +2279,10 @@ impl Sidebar {
         Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .children(
-                [section("Project files", colors)]
+                has_root
+                    .then(|| self.mode_switch(chrome, colors, true))
                     .into_iter()
+                    .chain([section("Project files", colors)])
                     .chain(tree_rows)
                     .chain([hairline(chrome.line), section("Open buffers", colors)])
                     .chain(buffer_rows)
@@ -2267,6 +2301,192 @@ impl Sidebar {
                     .collect::<Vec<_>>(),
             )
             .into()
+    }
+
+    /// "App | Files": which way the Explorer reads the project.
+    fn mode_switch(&self, chrome: &StudioTheme, colors: ColorScheme, files: bool) -> WidgetNode {
+        let choice = |text: &'static str, chosen: bool, to_files: bool| -> WidgetNode {
+            let signal = self.studio.explorer_files.clone();
+            let chrome = *chrome;
+            Flexible::expanded(1)
+                .child(clickable(
+                    move || {
+                        Container::new()
+                            .height(24.0)
+                            .radius(6.0)
+                            .color(if chosen {
+                                chrome.chrome_4
+                            } else {
+                                Color::TRANSPARENT
+                            })
+                            .alignment(Alignment::CENTER)
+                            .child(if chosen {
+                                label_bold(text, 11.5, colors.on_surface)
+                            } else {
+                                label(text, 11.5, colors.on_surface_variant)
+                            })
+                            .into()
+                    },
+                    move || signal.set(to_files),
+                ))
+                .into()
+        };
+        Container::new()
+            .padding(EdgeInsets::only(10.0, 6.0, 10.0, 6.0))
+            .child(
+                Container::new()
+                    .radius(8.0)
+                    .color(chrome.chrome_2)
+                    .padding(EdgeInsets::all(2.0))
+                    .child(Flex::row().children(children![
+                        choice("App", !files, false),
+                        choice("Files", files, true),
+                    ])),
+            )
+            .into()
+    }
+
+    /// The App view's rows: see `crate::app_outline`.
+    fn app_view(&self, chrome: &StudioTheme, colors: ColorScheme) -> Vec<WidgetNode> {
+        let tree = self.studio.tree.get();
+        let Some(root) = self.studio.root.get().as_ref().cloned() else {
+            return Vec::new();
+        };
+        let outline = crate::app_outline::outline(&root, &tree.files());
+        let active_path = self
+            .studio
+            .tabs
+            .get()
+            .get(self.studio.active_buffer.get())
+            .and_then(|tab| tab.path.clone());
+        let mut out: Vec<WidgetNode> = Vec::new();
+
+        let open_row = |entry: &crate::app_outline::Entry, studio: &Studio| -> WidgetNode {
+            let studio = studio.clone();
+            let path = entry.path.clone();
+            let line = entry.line;
+            row(
+                RowSpec {
+                    text: entry.title.clone(),
+                    trailing: (!entry.detail.is_empty())
+                        .then(|| Trailing::Text(entry.detail.clone())),
+                    selected: active_path.as_deref() == Some(entry.path.as_path())
+                        && entry.line.is_none(),
+                    indent: 26.0,
+                    leading: Leading::File,
+                },
+                chrome,
+                colors,
+                move || {
+                    studio.open_path(path.clone());
+                    if let Some(line) = line {
+                        studio.jump_to(line, 1);
+                    }
+                },
+            )
+        };
+
+        let groups: [(&str, &[crate::app_outline::Entry], &str); 6] = [
+            (
+                "Screens",
+                &outline.screens,
+                "No screens yet. A screen is a `screen \"Name\":` line in a .say file.",
+            ),
+            ("Components", &outline.components, ""),
+            (
+                "Images & fonts",
+                &outline.assets,
+                "Drop images and fonts into assets/.",
+            ),
+            ("Theme", &outline.theme, ""),
+            ("Settings", &outline.settings, ""),
+            ("Your code", &outline.code, ""),
+        ];
+        for (title, entries, empty) in groups {
+            if entries.is_empty() && empty.is_empty() {
+                continue;
+            }
+            out.push(section(title, colors));
+            if entries.is_empty() {
+                out.push(note(colors, empty));
+            }
+            for entry in entries {
+                out.push(open_row(entry, &self.studio));
+            }
+        }
+
+        // Platforms: one row each, saying whether the project has been built
+        // for it yet. The folder is written by the first export, so a row
+        // opens the Export view rather than a folder that may not exist.
+        out.push(hairline(chrome.line));
+        out.push(section("Platforms", colors));
+        for platform in &outline.platforms {
+            let studio = self.studio.clone();
+            out.push(row(
+                RowSpec {
+                    text: platform.name.to_owned(),
+                    trailing: Some(Trailing::Text(if platform.set_up {
+                        "set up".to_owned()
+                    } else {
+                        "on first export".to_owned()
+                    })),
+                    selected: false,
+                    indent: 26.0,
+                    leading: Leading::None,
+                },
+                chrome,
+                colors,
+                move || studio.view.set(View::Export),
+            ));
+        }
+
+        // Behind the scenes: folded by default, every file with a sentence.
+        out.push(hairline(chrome.line));
+        let open = self.studio.explorer_behind.get();
+        let toggle = self.studio.explorer_behind.clone();
+        out.push(row(
+            RowSpec {
+                text: format!("Behind the scenes ({})", outline.behind.len()),
+                trailing: None,
+                selected: false,
+                indent: 8.0,
+                leading: Leading::Directory { expanded: open },
+            },
+            chrome,
+            colors,
+            move || toggle.set(!toggle.peek()),
+        ));
+        if open {
+            out.push(note(
+                colors,
+                "Files the studio and the build look after. You rarely need to open them.",
+            ));
+            for entry in &outline.behind {
+                let studio = self.studio.clone();
+                let path = entry.path.clone();
+                out.push(row(
+                    RowSpec {
+                        text: entry.title.clone(),
+                        trailing: None,
+                        selected: active_path.as_deref() == Some(entry.path.as_path()),
+                        indent: 26.0,
+                        leading: Leading::File,
+                    },
+                    chrome,
+                    colors,
+                    move || studio.open_path(path.clone()),
+                ));
+                if !entry.detail.is_empty() {
+                    out.push(
+                        Container::new()
+                            .padding(EdgeInsets::only(46.0, 0.0, 12.0, 4.0))
+                            .child(label(&entry.detail, 10.5, colors.on_surface_variant))
+                            .into(),
+                    );
+                }
+            }
+        }
+        out
     }
 
     /// Render one tree node and, for an expanded directory, its children.

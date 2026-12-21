@@ -94,12 +94,15 @@ fn phone() -> cli::Viewport {
 fn scaffolded_project(dir: &Path) -> PathBuf {
     let summary = cli::run_new(dir, "demo-app", false).expect("the scaffold writes");
     assert!(
-        summary.contains("27 files"),
+        summary.contains("10 files"),
         "the Say project's file count: {summary}"
     );
     let root = dir.join("demo-app");
-    assert!(root.join("Cargo.toml").is_file());
-    assert!(root.join("src").join("screens").join("home.say").is_file());
+    // The Say-only layout: `app.toml` and the screens at the root, the
+    // package generated under `.vieww/`.
+    assert!(root.join("app.toml").is_file());
+    assert!(root.join(".vieww").join("Cargo.toml").is_file());
+    assert!(root.join("screens").join("home.say").is_file());
     root
 }
 
@@ -223,13 +226,13 @@ fn render_all_screens_writes_one_png_per_screen() {
     // scaffold's home screen is one, and one PNG named for it is the
     // degenerate case this test would otherwise prove nothing with.
     std::fs::write(
-        project.join("src").join("screens").join("flow.say"),
+        project.join("screens").join("flow.say"),
         "screen \"Home\":\n    a label \"from flow\"\n\nscreen \"Settings\":\n    a label \"also flow\"\n",
     )
     .unwrap();
 
     let summary = match cli::run_render(
-        &project.join("src").join("screens").join("flow.say"),
+        &project.join("screens").join("flow.say"),
         None,
         &phone(),
         false,
@@ -259,7 +262,7 @@ fn render_all_screens_writes_one_png_per_screen() {
 
     // And `--screen Settings` alone is one PNG, suffixed the same way.
     let summary = cli::run_render(
-        &project.join("src").join("screens").join("flow.say"),
+        &project.join("screens").join("flow.say"),
         None,
         &phone(),
         false,
@@ -275,7 +278,7 @@ fn render_all_screens_writes_one_png_per_screen() {
 
     // A screen nobody defined is refused before rustc is paid.
     let error = cli::run_render(
-        &project.join("src").join("screens").join("flow.say"),
+        &project.join("screens").join("flow.say"),
         None,
         &phone(),
         false,
@@ -403,28 +406,26 @@ fn a_rust_screen_without_an_entry_point_is_refused_before_rustc() {
 }
 
 #[test]
-fn a_missing_page_refuses_the_web_export_before_building() {
-    let dir = scratch("web-refusal");
+fn a_new_project_has_no_platform_folders_and_listing_writes_none() {
+    // Platform folders are written by a project's first export to each
+    // platform (`export::prepare`), never by New Project — and never by
+    // `--list`, which is a planner: it judges the defaults it would write.
+    let dir = scratch("web-lazy");
     let project = scaffolded_project(&dir);
-    // The one file the plan asks for by name — a project without it is the
-    // documented refusal ("copy `web/` across from a freshly scaffolded
-    // project"), and deleting it from a fresh scaffold is the cheapest way
-    // to reach that branch without building anything.
-    std::fs::remove_file(project.join("web").join("index.html")).unwrap();
-
-    let error = cli::run_web(&project).expect_err("the plan refuses");
-    if !error.contains("web/index.html") {
-        // A machine without the wasm toolchain is told about *that* first —
-        // refusal-before-start is the plan's own design, and the page check
-        // this test pins is behind it. The stated skip, as the header's
-        // toolchain caveat puts it.
-        eprintln!("skipping: {error}");
-        return;
+    for platform in viewwstudio::harness::PLATFORM_DIRS {
+        assert!(!project.join(platform).exists(), "{platform}/ at creation");
     }
+    let listing = cli::run_export(Some(&project), None, false, true).expect("the listing");
     assert!(
-        error.contains("web/index.html"),
-        "the refusal names the file: {error}"
+        !listing.contains("web/index.html"),
+        "the missing page is not a refusal: {listing}"
     );
+    for platform in viewwstudio::harness::PLATFORM_DIRS {
+        assert!(
+            !project.join(platform).exists(),
+            "{platform}/ written by --list"
+        );
+    }
 }
 
 #[test]
@@ -520,19 +521,20 @@ fn a_screen_from_the_template_lands_in_the_project() {
     // walk the command does from the command line, exercised from a test
     // that cannot stand in the scratch directory.
     let made = cli::run_screen_from(&project, "login").expect("the template writes");
-    assert!(made.contains("login.rs"), "{made}");
-    assert!(project
-        .join("src")
-        .join("screens")
-        .join("login.rs")
-        .is_file());
-    let mod_rs = std::fs::read_to_string(project.join("src").join("screens").join("mod.rs"))
-        .expect("the scaffold writes a mod.rs");
+    // A Say project's new screen is Say, in `screens/`, where the generated
+    // build script finds it with no module list to update.
+    assert!(made.contains("login.say"), "{made}");
+    let screen = std::fs::read_to_string(project.join("screens").join("login.say"))
+        .expect("the screen is written");
+    assert!(screen.contains("screen \"Login\":"), "{screen}");
     assert!(
-        mod_rs.contains("pub mod login;") || !mod_rs.contains("pub mod home;"),
-        "a Say project's build.rs walks the directory and needs no module line; a Rust \
-         project's mod.rs gains one. Either way the screen is reachable: {mod_rs}"
+        vieww_say_codegen::compile("login.say", &screen).is_ok(),
+        "the template compiles"
     );
+    // And a Rust widget is refused, with the way to get one.
+    let refusal =
+        cli::run_widget_from(&project, "price_tag").expect_err("no Rust in a Say project");
+    assert!(refusal.contains("Eject"), "{refusal}");
 }
 
 #[test]

@@ -6,8 +6,8 @@
 //! capability table and what each subcommand shares with the app.
 //!
 //! Exit codes are the interface, as `vieww-cli` puts it: 0 for a written
-//! artefact, 1 for anything else, with the reason on stderr and the usage
-//! beside any argument error. The one exception is `preview`, which serves
+//! artefact, 1 for anything else, with the reason on stderr and a pointer to
+//! `help` beside any argument error. The one exception is `preview`, which serves
 //! until it is killed — Ctrl-C is its success path.
 
 use std::process::ExitCode;
@@ -21,7 +21,12 @@ fn main() -> ExitCode {
             return ExitCode::from(64); // EX_USAGE: the argument list was wrong
         }
         Err(error) => {
-            eprintln!("viewwstudio-cli: {error}\n\n{}", viewwstudio::cli::usage());
+            // The sentence, and where the rest is — not the whole manual
+            // again: a hundred lines of usage after a one-line mistake push
+            // the mistake off the top of the terminal.
+            eprintln!(
+                "viewwstudio-cli: {error}\n(viewwstudio-cli help shows every command and option)"
+            );
             return ExitCode::from(64);
         }
     };
@@ -108,6 +113,7 @@ fn main() -> ExitCode {
             list,
         } => viewwstudio::cli::run_export(project.as_deref(), *format, *all, *list),
         Command::Web { project } => viewwstudio::cli::run_web(project),
+        Command::Eject { project } => viewwstudio::cli::run_eject(project.as_deref()),
         Command::Test {
             input,
             viewport,

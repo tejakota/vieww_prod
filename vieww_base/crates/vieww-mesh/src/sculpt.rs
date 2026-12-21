@@ -38,10 +38,13 @@
 //! (Loop) or [`SculptMesh::remesh`] (voxel, [`crate::remesh`]) rebuild it;
 //! both drop UVs, as they must, so do them *before* unwrapping.
 
-use crate::Mesh;
 use crate::geom::{
-    Bvh, V3, add, dot, len, norm, scale, sub, vertex_neighbors, vertex_normals, weld,
+    add, dot, len, norm, scale, sub, vertex_neighbors, vertex_normals, weld, Bvh, V3,
 };
+use crate::Mesh;
+
+/// Source vertex to welded vertex, the source's UVs, and its indices.
+type SourceLayout = (Vec<u32>, Vec<[f32; 2]>, Vec<u32>);
 
 /// How a brush's influence fades from its centre (1) to its rim (0).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -245,7 +248,10 @@ impl View {
 
     fn ray(&self, s: [f32; 2]) -> (V3, V3) {
         (
-            add(self.origin, add(scale(self.right, s[0]), scale(self.up, s[1]))),
+            add(
+                self.origin,
+                add(scale(self.right, s[0]), scale(self.up, s[1])),
+            ),
             self.forward,
         )
     }
@@ -269,7 +275,7 @@ pub struct SculptMesh {
     on_plane: Vec<[bool; 3]>,
     /// The source layout to write back into (source vertex → welded
     /// vertex, and the source's UVs and indices), until topology changes.
-    source: Option<(Vec<u32>, Vec<[f32; 2]>, Vec<u32>)>,
+    source: Option<SourceLayout>,
 }
 
 impl SculptMesh {
@@ -429,7 +435,9 @@ impl SculptMesh {
             .positions
             .iter()
             .enumerate()
-            .min_by(|a, b| dot(sub(*a.1, c), sub(*a.1, c)).total_cmp(&dot(sub(*b.1, c), sub(*b.1, c))))?
+            .min_by(|a, b| {
+                dot(sub(*a.1, c), sub(*a.1, c)).total_cmp(&dot(sub(*b.1, c), sub(*b.1, c)))
+            })?
             .0;
         let facing = self.normals[near];
         let probe = Brush {
@@ -554,7 +562,10 @@ impl SculptMesh {
                     let tangent = sub(to, scale(an, dot(to, an)));
                     *p = add(
                         *p,
-                        add(scale(an, sign * w * s * r * 0.05), scale(tangent, w * s * 0.25)),
+                        add(
+                            scale(an, sign * w * s * r * 0.05),
+                            scale(tangent, w * s * 0.25),
+                        ),
                     );
                 }
             }
@@ -623,7 +634,9 @@ impl SculptMesh {
             let snapped = self
                 .positions
                 .iter()
-                .min_by(|a, b| dot(sub(**a, p), sub(**a, p)).total_cmp(&dot(sub(**b, p), sub(**b, p))))
+                .min_by(|a, b| {
+                    dot(sub(**a, p), sub(**a, p)).total_cmp(&dot(sub(**b, p), sub(**b, p)))
+                })
                 .copied()
                 .unwrap_or(p);
             self.dab(brush, snapped);
@@ -704,7 +717,8 @@ impl SculptMesh {
         let m = crate::modifiers::Modifier::Subdivide {
             levels: 1,
             smooth: true,
-        }.apply(&Mesh {
+        }
+        .apply(&Mesh {
             positions: self.positions.clone(),
             normals: Vec::new(),
             uvs: Vec::new(),
@@ -743,13 +757,17 @@ fn bounds(ps: &[V3]) -> (V3, V3) {
             hi[k] = hi[k].max(p[k]);
         }
     }
-    if ps.is_empty() { ([0.0; 3], [0.0; 3]) } else { (lo, hi) }
+    if ps.is_empty() {
+        ([0.0; 3], [0.0; 3])
+    } else {
+        (lo, hi)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::implicit::{Sdf, polygonize};
+    use crate::implicit::{polygonize, Sdf};
 
     fn sphere(res: usize) -> Mesh {
         polygonize(
@@ -767,7 +785,9 @@ mod tests {
 
     fn radius_at(s: &SculptMesh, dir: V3) -> f32 {
         let bvh = s.bvh();
-        let h = bvh.raycast([0.0; 3], dir, 0.0, 10.0).expect("inside the sphere");
+        let h = bvh
+            .raycast([0.0; 3], dir, 0.0, 10.0)
+            .expect("inside the sphere");
         h.t
     }
 
@@ -780,7 +800,10 @@ mod tests {
             s.dab(&Brush::new(BrushKind::Draw, 0.4, 1.0), top);
         }
         assert!(radius_at(&s, [0.0, 1.0, 0.0]) > 1.1, "the top rose");
-        assert!((radius_at(&s, [1.0, 0.0, 0.0]) - side).abs() < 1e-4, "the side is untouched");
+        assert!(
+            (radius_at(&s, [1.0, 0.0, 0.0]) - side).abs() < 1e-4,
+            "the side is untouched"
+        );
         let mut t = SculptMesh::new(&sphere(32));
         for _ in 0..10 {
             t.dab(&Brush::new(BrushKind::Draw, 0.4, 1.0).inverted(), top);
@@ -856,14 +879,19 @@ mod tests {
             .filter(|p| p[0].hypot(p[2]) < 0.25 && p[1] > 0.5)
             .map(|p| p[1])
             .collect();
-        let spread = top.iter().copied().fold(f32::MIN, f32::max) - top.iter().copied().fold(f32::MAX, f32::min);
+        let spread = top.iter().copied().fold(f32::MIN, f32::max)
+            - top.iter().copied().fold(f32::MAX, f32::min);
         assert!(spread < 0.02, "the cap is flat: spread {spread}");
     }
 
     #[test]
     fn view_strokes_land_on_the_surface_and_uvs_survive() {
         let mut m = sphere(24);
-        m.uvs = m.positions.iter().map(|p| [p[0] * 0.5 + 0.5, p[1] * 0.5 + 0.5]).collect();
+        m.uvs = m
+            .positions
+            .iter()
+            .map(|p| [p[0] * 0.5 + 0.5, p[1] * 0.5 + 0.5])
+            .collect();
         let mut s = SculptMesh::new(&m);
         let n = s.stroke_view(
             &Brush::new(BrushKind::Crease, 0.15, 1.0).inverted(),
@@ -874,14 +902,21 @@ mod tests {
         let out = s.to_mesh();
         assert_eq!(out.uvs, m.uvs);
         assert_eq!(out.indices, m.indices);
-        assert!(radius_at(&s, [0.0, 0.0, 1.0]) < 0.99, "the groove was carved");
+        assert!(
+            radius_at(&s, [0.0, 0.0, 1.0]) < 0.99,
+            "the groove was carved"
+        );
     }
 
     #[test]
     fn grab_moves_a_region() {
         let mut s = SculptMesh::new(&sphere(24));
         s.symmetry = Symmetry::NONE;
-        s.grab(&Brush::new(BrushKind::Grab, 0.5, 1.0), [0.0, 1.0, 0.0], [0.0, 1.5, 0.0]);
+        s.grab(
+            &Brush::new(BrushKind::Grab, 0.5, 1.0),
+            [0.0, 1.0, 0.0],
+            [0.0, 1.5, 0.0],
+        );
         assert!(radius_at(&s, [0.0, 1.0, 0.0]) > 1.4);
     }
 }

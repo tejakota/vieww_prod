@@ -586,6 +586,7 @@ const fn platform_byte(p: Platform) -> u8 {
         Platform::Ios => 0,
         Platform::Android => 1,
         Platform::Desktop => 2,
+        Platform::Web => 3,
     }
 }
 
@@ -594,6 +595,7 @@ fn platform_of(b: u8) -> io::Result<Platform> {
         0 => Ok(Platform::Ios),
         1 => Ok(Platform::Android),
         2 => Ok(Platform::Desktop),
+        3 => Ok(Platform::Web),
         _ => Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "unknown platform",

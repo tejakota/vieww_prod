@@ -219,7 +219,7 @@ fn screen_names(ctx: &BuildContext, handle: &Handle) -> WidgetNode {
                 let rows_1: Vec<WidgetNode> = names.iter().enumerate().flat_map(|(_i, name)| {
                     let mut children: Vec<WidgetNode> = Vec::new();
                     // say: scroll.say:9  a card
-                    children.push(Container::new().padding(EdgeInsets::all(24.0)).child({
+                    children.push(Container::new().color(ThemeData::of(ctx).colors.surface_variant).radius(12.0).padding(EdgeInsets::all(24.0)).child({
                             let mut children: Vec<WidgetNode> = Vec::new();
                             // say: scroll.say:10  a text
                             children.push(Text::new(format!("{}", name)).style(theme.text.body).into());

@@ -105,6 +105,11 @@ impl RenderShortcuts {
 pub fn dispatch(studio: &Studio, event: &KeyEvent, host: TargetPlatform) -> bool {
     // Every key event says which modifiers are down; a click reads them.
     studio.held_modifiers.set(event.modifiers);
+    // Alt held shows the preview's jump-to-code layer; set only on a change,
+    // so the keys typed into the editor do not rebuild the preview.
+    if studio.alt_held.peek() != event.modifiers.alt() {
+        studio.alt_held.set(event.modifiers.alt());
+    }
     // The palette owns the arrow keys and Enter while it is open. Checked
     // before the command table so that Enter in the palette runs the highlighted
     // command rather than doing whatever Enter would otherwise mean.

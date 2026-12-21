@@ -57,7 +57,7 @@ use super::{compile_mounted, resolve_input, theme_data, MountFailure};
 /// The port the server listens on when nobody chose one — high enough to be
 /// out of the dev-server ranges everything else grabs (3000, 5000, 8080),
 /// memorable enough to type: `8788`.
-pub(crate) const DEFAULT_PORT: u16 = 8788;
+pub const DEFAULT_PORT: u16 = 8788;
 
 /// How much wall time one frame request may advance the guest clock by. A
 /// tab that slept for an hour and woke up must not hand the guest an hour
@@ -597,7 +597,7 @@ pub(super) fn preview_page(
     let radius = match device.platform {
         Platform::Ios => 44,
         Platform::Android => 30,
-        Platform::Desktop => 10,
+        Platform::Desktop | Platform::Web => 10,
     };
     let notch = matches!(device.platform, Platform::Ios) && width < height && device.width <= 500.0;
     let notch_on = if notch { "block" } else { "none" };

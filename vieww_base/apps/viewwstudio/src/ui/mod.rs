@@ -25,6 +25,7 @@ pub mod preview;
 pub mod scrollbar;
 pub mod shortcuts;
 pub mod sidebar;
+pub mod slide;
 pub mod splash;
 pub mod status_bar;
 pub mod title_bar;

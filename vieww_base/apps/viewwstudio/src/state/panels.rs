@@ -83,7 +83,7 @@ impl Studio {
             self.panel_open.set(true);
             return;
         }
-        let Some(root) = self.root.get().as_ref().cloned() else {
+        let Some(root) = self.build_root() else {
             return;
         };
 

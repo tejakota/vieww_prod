@@ -226,10 +226,14 @@ fn a_development_checkout_has_no_manifest_and_is_not_punished_for_it() {
     std::fs::write(dir.path().join("deps/libvieww-aaaa.rlib"), b"x").expect("write");
 
     let toolchain = Toolchain::discover(dir.path()).expect("a plain target directory");
-    assert_eq!(
-        toolchain.rustc,
-        PathBuf::from("rustc"),
-        "nothing bundled, so PATH it is"
+    // Nothing bundled, so the compiler is the host's own: found through
+    // rustup by the channel the studio was built with when rustup can name
+    // it (an absolute path, so the answer does not depend on the directory
+    // the studio was started from), else `rustc` on PATH.
+    assert!(
+        toolchain.rustc.as_os_str() == "rustc" || toolchain.rustc.is_absolute(),
+        "nothing bundled, so the host's rustc: {}",
+        toolchain.rustc.display()
     );
     assert!(!toolchain.is_bundled());
     assert!(

@@ -449,19 +449,22 @@ fn the_narrow_toolbar_reflows_onto_two_rows() {
         TOOLBAR.len(),
         "the narrow toolbar shows everything"
     );
+    // Since Web made the picker four wide, the picker has the first row to
+    // itself and Render ends the toggles' row.
     assert!(
-        (y("\"iOS\"") - y("\"Render\"")).abs() < 5.0,
-        "narrow: the picker and the Render button should share a row"
+        (y("\"Safe area\"") - y("\"Render\"")).abs() < 5.0,
+        "narrow: Render should end the toggles' row"
     );
     assert!(
-        y("\"Safe area\"") > y("\"Render\"") + 10.0,
+        y("\"Safe area\"") > y("\"iOS\"") + 10.0,
         "narrow: the toggles should sit below the picker's row"
     );
 
-    // Wide: everything on one row. The studio handle is not needed here — the
-    // default shell is already wide — so it is bound to `_` rather than left
-    // to warn.
-    let (mut driver, _studio) = shell();
+    // Wide: everything on one row, at a pane just past the reflow.
+    let (mut driver, studio) = shell();
+    studio
+        .preview_width
+        .set(viewwstudio::ui::preview::COMPACT_BAR_BELOW + 20.0);
     driver.draw_frame();
     let wide = toolbar_controls(&driver);
     let y = |needle: &str| {

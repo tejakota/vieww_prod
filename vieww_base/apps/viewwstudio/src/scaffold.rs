@@ -97,6 +97,9 @@ pub enum Error {
     /// user's own `~/src` is exactly the directory they will pick by accident.
     NotEmpty(PathBuf),
     Io(std::io::Error),
+    /// A Rust widget asked of a Say-only project, which has no Rust of its
+    /// own to put one in (`crate::layout`).
+    SayOnly(&'static str),
 }
 
 impl fmt::Display for Error {
@@ -109,6 +112,7 @@ impl fmt::Display for Error {
                 path.display()
             ),
             Self::Io(error) => write!(f, "{error}"),
+            Self::SayOnly(why) => write!(f, "{why}"),
         }
     }
 }
@@ -242,6 +246,51 @@ pub fn scaffold(template: Template, name: &str) -> Result<Scaffolded, Error> {
         // generated `mod.rs` walks and a widget nobody can `use` is a file.
         module_line: Some(format!("pub mod {name};")),
     })
+}
+
+/// [`scaffold`], for the project at `root`: in a Say-only project
+/// (`crate::layout`) a new screen is a `.say` file in `screens/` — which the
+/// generated build script compiles with no list to update — and a Rust widget
+/// is refused with the way to get one (eject). Elsewhere, [`scaffold`].
+///
+/// # Errors
+///
+/// As [`scaffold`], and [`Error::SayOnly`] for a widget in a Say project.
+pub fn scaffold_in(root: &Path, template: Template, name: &str) -> Result<Scaffolded, Error> {
+    if !crate::layout::is_say_only(root) {
+        return scaffold(template, name);
+    }
+    check_module_name(name)?;
+    match template {
+        Template::Screen => {
+            let title = upper_camel(name)
+                .chars()
+                .enumerate()
+                .flat_map(|(i, c)| {
+                    let space = (i > 0 && c.is_uppercase()).then_some(' ');
+                    space.into_iter().chain(std::iter::once(c))
+                })
+                .collect::<String>();
+            Ok(Scaffolded {
+                path: PathBuf::from("screens").join(format!("{name}.say")),
+                contents: format!(
+                    "-- say-language: 1\n\
+                     -- The {title} screen. Rename the file and the title to suit.\n\
+                     \n\
+                     screen \"{title}\":\n\
+                     \x20   a scroll view:\n\
+                     \x20       a column, spaced 16, padded 24, children aligned to the start:\n\
+                     \x20           a heading \"{title}\", size 30, bold\n\
+                     \x20           a text \"Say what this screen is for.\"\n"
+                ),
+                module_line: None,
+            })
+        }
+        Template::Widget => Err(Error::SayOnly(
+            "a Say project's screens are all Say — a Rust widget needs a Rust project; \
+             Eject to Rust Project turns this one into one",
+        )),
+    }
 }
 
 /// The screen a New Screen produces.
@@ -433,6 +482,9 @@ pub fn files(name: &str, dependency: &Dependency) -> Vec<(PathBuf, String)> {
 /// renders, which the library itself does not name.
 #[must_use]
 pub fn files_for(name: &str, dependency: &Dependency, kind: ProjectKind) -> Vec<(PathBuf, String)> {
+    if kind == ProjectKind::Say {
+        return say_only_files(name, dependency);
+    }
     let mut out = vec![
         (
             PathBuf::from("Cargo.toml"),
@@ -474,12 +526,81 @@ pub fn files_for(name: &str, dependency: &Dependency, kind: ProjectKind) -> Vec<
         PathBuf::from("assets/.gitkeep"),
         "# Images, fonts and data files. Reach them with an AssetBundle.\n".to_string(),
     ));
-    // The Gradle and Xcode projects. Appended rather than interleaved so the
-    // Rust a person opens first is the first thing written, and because
-    // `harness` owns every path under `android/` and `ios/` — including the
-    // ones `export` runs its second step in.
-    out.extend(crate::harness::files(name));
+    // **No platform folders.** The Gradle and Xcode projects, the web page,
+    // the plist and the Debian control file are written by the first export
+    // to each platform (`harness::ensure`, from `export::prepare`), not here:
+    // a project carries only the platforms it has been built for, and a new
+    // one opens as the few files its author actually edits.
     out
+}
+
+/// A Say project, in the Say-only layout (`crate::layout`): the files its
+/// author edits at the root, and the generated package under `.vieww/`.
+fn say_only_files(name: &str, dependency: &Dependency) -> Vec<(PathBuf, String)> {
+    let mut out = vec![
+        (
+            PathBuf::from(crate::layout::APP_FILE),
+            crate::layout::app_toml(name, dependency),
+        ),
+        (PathBuf::from("screens/home.say"), HOME_SAY.to_string()),
+        (
+            PathBuf::from("assets/.gitkeep"),
+            "# Images, fonts and data files. Reach them with an AssetBundle.\n".to_string(),
+        ),
+        // The generated package is regenerated from `app.toml` whenever it
+        // is missing, so version control can leave it out; `target/` holds
+        // renders and test pictures.
+        (
+            PathBuf::from(".gitignore"),
+            "/.vieww/\n/target/\n".to_string(),
+        ),
+    ];
+    out.extend(
+        build_crate_files(name, dependency)
+            .into_iter()
+            .map(|(path, text)| (Path::new(crate::layout::BUILD_DIR).join(path), text)),
+    );
+    out
+}
+
+/// The Cargo package that builds a Say-only project, relative to its
+/// `.vieww/` folder: the manifest, the toolchain pin, the entry points, and a
+/// build script that compiles the root's `screens/*.say`.
+///
+/// Generated, never edited by hand in the ordinary run of things —
+/// `layout::ensure_build_crate` writes whichever of these are missing before
+/// anything builds, and `layout::eject` moves them to the root for whoever
+/// wants to take them over.
+#[must_use]
+pub fn build_crate_files(name: &str, dependency: &Dependency) -> Vec<(PathBuf, String)> {
+    vec![
+        (
+            PathBuf::from("Cargo.toml"),
+            cargo_toml(name, dependency, ProjectKind::Say),
+        ),
+        (PathBuf::from("rust-toolchain.toml"), TOOLCHAIN.to_string()),
+        (PathBuf::from("src/main.rs"), main_rs(name)),
+        (PathBuf::from("src/lib.rs"), lib_rs_say(name)),
+        (
+            PathBuf::from("src/screens/mod.rs"),
+            SCREENS_MOD_SAY.to_string(),
+        ),
+        // The build script reads the screens from the project root, one
+        // folder up — the only difference from the Rust layout's.
+        (
+            PathBuf::from("build.rs"),
+            BUILD_RS_SAY
+                .replace("Path::new(\"src/screens\")", "Path::new(\"../screens\")")
+                .replace(
+                    "rerun-if-changed=src/screens",
+                    "rerun-if-changed=../screens",
+                )
+                .replace(
+                    "Every `src/screens/*.say`",
+                    "Every `../screens/*.say` (the project's `screens/`)",
+                ),
+        ),
+    ]
 }
 
 fn cargo_toml(name: &str, dependency: &Dependency, kind: ProjectKind) -> String {
@@ -719,7 +840,9 @@ pub mod screens;
 /// The window's size at startup. Phone-shaped, because the screen in
 /// `screens/home.rs` is laid out for one — change both together.
 ///
-/// Ignored on a phone, where the window is whatever the device is.
+/// Ignored on a phone, where the window is whatever the device is, and not
+/// compiled for the browser, where the page sizes the canvas.
+#[cfg(not(target_arch = "wasm32"))]
 const WINDOW: Size = Size {{
     width: 420.0,
     height: 880.0,
@@ -865,6 +988,7 @@ use vieww_platform_winit::App;
 
 pub mod screens;
 
+#[cfg(not(target_arch = "wasm32"))]
 const WINDOW: Size = Size {{
     width: 420.0,
     height: 880.0,
@@ -1684,6 +1808,8 @@ pub fn checkout_root() -> Option<PathBuf> {
 /// build controls it just made possible.
 #[must_use]
 pub fn is_vieww_project(root: &Path) -> bool {
+    // A Say-only project's manifest is in its generated package.
+    let root = &crate::layout::crate_root(root);
     let Ok(manifest) = std::fs::read_to_string(root.join("Cargo.toml")) else {
         return false;
     };
@@ -1711,6 +1837,7 @@ pub fn is_vieww_project(root: &Path) -> bool {
 /// caller falls back to that.
 #[must_use]
 pub fn binary_name(root: &Path) -> Option<String> {
+    let root = &crate::layout::crate_root(root);
     let manifest = std::fs::read_to_string(root.join("Cargo.toml")).ok()?;
     let mut in_bin = false;
     let mut package_name = None;
@@ -1796,25 +1923,18 @@ mod tests {
             "src/screens/home.rs",
             "assets/.gitkeep",
             "live.rs",
-            // The Android and iOS harnesses. A new project can reach a phone
-            // without anybody writing a `build.gradle` by hand, which is the
-            // whole difference between "exports an app" and "exports an app
-            // you brought the harness for".
-            "android/settings.gradle",
-            "android/build.gradle",
-            "android/gradle.properties",
-            "android/gradle/wrapper/gradle-wrapper.properties",
-            "android/app/build.gradle",
-            "android/app/src/main/AndroidManifest.xml",
-            "android/README.md",
-            "ios/my-app.xcodeproj/project.pbxproj",
-            "ios/my-app.xcodeproj/xcshareddata/xcschemes/my-app.xcscheme",
-            "ios/App/main.m",
-            "ios/App/Info.plist",
-            "ios/ExportOptions.plist",
-            "ios/README.md",
         ] {
             assert!(paths.contains(&expected.to_string()), "missing {expected}");
+        }
+        // **And no platform folders.** Gradle, Xcode, the web page, the plist
+        // and the Debian control file are written by a project's first export
+        // to each platform (`export::prepare`), so a new project is only the
+        // files its author edits.
+        for dir in crate::harness::PLATFORM_DIRS {
+            assert!(
+                !paths.iter().any(|p| p.starts_with(&format!("{dir}/"))),
+                "{dir}/ is written by the first export, not by New Project"
+            );
         }
     }
 
@@ -1869,11 +1989,18 @@ mod tests {
     #[test]
     fn the_mobile_entry_points_match_the_platform_api() {
         for kind in [ProjectKind::Rust, ProjectKind::Say] {
+            // A Say project's package is generated under `.vieww/`.
+            let prefix = if kind == ProjectKind::Say {
+                format!("{}/", crate::layout::BUILD_DIR)
+            } else {
+                String::new()
+            };
             let files = files_for("app", &dependency(), kind);
             let get = |p: &str| {
+                let p = format!("{prefix}{p}");
                 files
                     .iter()
-                    .find(|(path, _)| path == &PathBuf::from(p))
+                    .find(|(path, _)| path == &PathBuf::from(&p))
                     .map(|(_, c)| c.clone())
                     .unwrap_or_default()
             };
@@ -1903,23 +2030,44 @@ mod tests {
                 .err()
                 .map(|d| d.iter().map(|d| d.to_string()).collect::<Vec<_>>())
         );
-        // And the tree it produces is the promised shape: same Cargo.toml,
-        // same src/screens/, home.say where Rust puts home.rs.
+        // And the tree it produces is the promised shape: the Say-only
+        // layout (`crate::layout`) — `app.toml` and `screens/home.say` at the
+        // root, the package generated under `.vieww/` — where Rust has the
+        // ordinary Cargo layout with `home.rs`.
         let say_files = files_for("app", &dependency(), ProjectKind::Say);
         let rust_files = files_for("app", &dependency(), ProjectKind::Rust);
         assert!(say_files
             .iter()
-            .any(|(p, _)| p == &PathBuf::from("src/screens/home.say")));
+            .any(|(p, _)| p == &PathBuf::from("screens/home.say")));
+        assert!(say_files
+            .iter()
+            .any(|(p, _)| p == &PathBuf::from(crate::layout::APP_FILE)));
+        let visible: Vec<String> = say_files
+            .iter()
+            .map(|(p, _)| p.to_string_lossy().replace('\\', "/"))
+            .filter(|p| !p.starts_with(".vieww/"))
+            .collect();
+        assert_eq!(
+            visible,
+            [
+                "app.toml",
+                "screens/home.say",
+                "assets/.gitkeep",
+                ".gitignore"
+            ],
+            "the files a Say author sees"
+        );
         assert!(!say_files
             .iter()
             .any(|(p, _)| p == &PathBuf::from("src/screens/home.rs")));
         assert!(rust_files
             .iter()
             .any(|(p, _)| p == &PathBuf::from("src/screens/home.rs")));
-        for required in ["Cargo.toml", "src/main.rs"] {
+        for required in ["Cargo.toml", "src/main.rs", "build.rs"] {
+            let generated = PathBuf::from(crate::layout::BUILD_DIR).join(required);
             assert!(
-                say_files.iter().any(|(p, _)| p == &PathBuf::from(required)),
-                "a Say project is missing {required}"
+                say_files.iter().any(|(p, _)| p == &generated),
+                "a Say project's package is missing {required}"
             );
         }
     }

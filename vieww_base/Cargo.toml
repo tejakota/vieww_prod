@@ -438,6 +438,13 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.vieww-effects]
 opt-level = 3
+# The codecs are per-pixel work of the same kind. `viewwstudio-cli animate`
+# quantises and LZW-packs every frame through `vieww-image`'s GIF encoder, and
+# unoptimised that took about eight minutes for 79 frames of a phone screen —
+# a command that looked hung. PNG and JPEG decode for the asset browser go
+# through the same crate.
+[profile.dev.package.vieww-image]
+opt-level = 3
 [profile.dev.package.vieww-foundation]
 # Geometry, colour and `Transform` — small functions called from inside the
 # rasterizer's inner loops, where "not inlined" is the whole cost.

@@ -41,6 +41,7 @@ pub fn device_flag(device: Device) -> String {
         (None, Platform::Ios) => "phone".to_owned(),
         (None, Platform::Android) => "android".to_owned(),
         (None, Platform::Desktop) => "desktop".to_owned(),
+        (None, Platform::Web) => "browser".to_owned(),
     }
 }
 
@@ -125,7 +126,7 @@ pub fn run_devices() -> Result<String, String> {
         let density = match device.platform {
             Platform::Ios => "3×",
             Platform::Android => "2.625×",
-            Platform::Desktop => "1×",
+            Platform::Desktop | Platform::Web => "1×",
         };
         out.push_str(&format!(
             "  {:<16} {:>9}   {:<8} {}\n",

@@ -51,7 +51,11 @@ pub(crate) fn dist(a: V3, b: V3) -> f32 {
 #[inline]
 pub(crate) fn norm(a: V3) -> V3 {
     let l = len(a);
-    if l > 1e-20 { scale(a, 1.0 / l) } else { [0.0, 0.0, 0.0] }
+    if l > 1e-20 {
+        scale(a, 1.0 / l)
+    } else {
+        [0.0, 0.0, 0.0]
+    }
 }
 
 /// The positions of triangle `t`.
@@ -90,7 +94,9 @@ pub fn weld(mesh: &Mesh, eps: f32) -> Welded {
     let eps = if eps > 0.0 {
         eps
     } else {
-        mesh.bounds().map_or(1e-6, |(lo, hi)| dist(lo, hi) * 1e-6).max(1e-9)
+        mesh.bounds()
+            .map_or(1e-6, |(lo, hi)| dist(lo, hi) * 1e-6)
+            .max(1e-9)
     };
     let inv = 1.0 / eps;
     #[allow(clippy::cast_possible_truncation)]
@@ -406,7 +412,13 @@ impl Bvh {
         if self.tris.is_empty() {
             return None;
         }
-        let inv = dir.map(|v| if v.abs() > 1e-30 { 1.0 / v } else { 1e30_f32.copysign(v) });
+        let inv = dir.map(|v| {
+            if v.abs() > 1e-30 {
+                1.0 / v
+            } else {
+                1e30_f32.copysign(v)
+            }
+        });
         let mut best: Option<Hit> = None;
         let mut tmax = t_max;
         let mut stack = vec![0usize];
@@ -457,6 +469,10 @@ impl Bvh {
         while let Some(ni) = stack.pop() {
             let n = &self.nodes[ni];
             let mut d2 = 0.0;
+            #[expect(
+                clippy::needless_range_loop,
+                reason = "the three axes of a point and a box's two corners, in step"
+            )]
             for k in 0..3 {
                 let v = (n.lo[k] - p[k]).max(0.0).max(p[k] - n.hi[k]);
                 d2 += v * v;
@@ -502,7 +518,11 @@ pub(crate) fn conjugate_gradient(
     }
     let pre = |r: &[f64], z: &mut [f64]| {
         for i in 0..n {
-            z[i] = if diag[i].abs() > 1e-300 { r[i] / diag[i] } else { r[i] };
+            z[i] = if diag[i].abs() > 1e-300 {
+                r[i] / diag[i]
+            } else {
+                r[i]
+            };
         }
     };
     let bnorm = b.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-300);
@@ -605,7 +625,11 @@ pub(crate) fn cotan_laplacian(positions: &[V3], indices: &[u32]) -> (Sparse, Vec
         if t[0] == t[1] || t[1] == t[2] || t[0] == t[2] {
             continue;
         }
-        let p = [positions[t[0] as usize], positions[t[1] as usize], positions[t[2] as usize]];
+        let p = [
+            positions[t[0] as usize],
+            positions[t[1] as usize],
+            positions[t[2] as usize],
+        ];
         let a2 = f64::from(len(face_cross(p)));
         if a2 < 1e-20 {
             continue;
@@ -618,7 +642,8 @@ pub(crate) fn cotan_laplacian(positions: &[V3], indices: &[u32]) -> (Sparse, Vec
             let (i, j) = (t[(k + 1) % 3], t[(k + 2) % 3]);
             let u = sub(p[(k + 1) % 3], p[k]);
             let v = sub(p[(k + 2) % 3], p[k]);
-            let cot = (f64::from(dot(u, v)) / f64::from(len(cross(u, v))).max(1e-20)).clamp(-1e3, 1e3);
+            let cot =
+                (f64::from(dot(u, v)) / f64::from(len(cross(u, v))).max(1e-20)).clamp(-1e3, 1e3);
             let w = 0.5 * cot;
             trip.push((i, j, -w));
             trip.push((j, i, -w));
@@ -655,7 +680,10 @@ mod tests {
         assert_eq!(w.positions.len(), 4);
         assert_eq!(w.remap[0], w.remap[3]);
         assert_eq!(w.remap[2], w.remap[4]);
-        assert_eq!(vertex_neighbors(4, &w.indices)[w.remap[0] as usize].len(), 3);
+        assert_eq!(
+            vertex_neighbors(4, &w.indices)[w.remap[0] as usize].len(),
+            3
+        );
     }
 
     #[test]
@@ -666,7 +694,9 @@ mod tests {
         };
         let mesh = crate::implicit::polygonize(&m, [-1.2; 3], [1.2; 3], 24, 0.0, false);
         let b = Bvh::new(&mesh.positions, &mesh.indices);
-        let h = b.raycast([0.0, 0.0, 5.0], [0.0, 0.0, -1.0], 0.0, 100.0).expect("hits the sphere");
+        let h = b
+            .raycast([0.0, 0.0, 5.0], [0.0, 0.0, -1.0], 0.0, 100.0)
+            .expect("hits the sphere");
         assert!((h.t - 4.0).abs() < 0.02, "t = {}", h.t);
         let (q, _, _, d) = b.nearest([0.0, 2.0, 0.0], 10.0).expect("near");
         assert!((d - 1.0).abs() < 0.02 && (q[1] - 1.0).abs() < 0.02);
@@ -679,7 +709,14 @@ mod tests {
         // [[4,1],[1,3]] x = [1,2] → x = [1/11, 7/11]
         let a = Sparse::from_triplets(2, vec![(0, 0, 4.0), (0, 1, 1.0), (1, 0, 1.0), (1, 1, 3.0)]);
         let mut x = vec![0.0; 2];
-        conjugate_gradient(&|v, o| a.mul(v, o), &a.diagonal(), &[1.0, 2.0], &mut x, 1e-12, 50);
+        conjugate_gradient(
+            &|v, o| a.mul(v, o),
+            &a.diagonal(),
+            &[1.0, 2.0],
+            &mut x,
+            1e-12,
+            50,
+        );
         assert!((x[0] - 1.0 / 11.0).abs() < 1e-9 && (x[1] - 7.0 / 11.0).abs() < 1e-9);
     }
 }

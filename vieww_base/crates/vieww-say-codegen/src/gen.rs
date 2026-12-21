@@ -287,6 +287,13 @@ impl<'a> Gen<'a> {
             self.push("    nav_t: f32,");
             self.push("    nav_start: Option<std::time::Duration>,");
             self.push("    nav_running: bool,");
+            self.push("    /// The screen the transition is leaving, drawn under (or over) the");
+            self.push("    /// one coming up until the transition ends.");
+            self.push("    nav_from: Option<SayScreens>,");
+            self.push(
+                "    /// Whether the transition is a `go back`, which runs the slide in reverse.",
+            );
+            self.push("    nav_back: bool,");
         }
         self.push("    dirty: bool,");
         self.push("}");
@@ -339,6 +346,8 @@ impl<'a> Gen<'a> {
             self.push("            nav_t: 1.0,");
             self.push("            nav_start: None,");
             self.push("            nav_running: false,");
+            self.push("            nav_from: None,");
+            self.push("            nav_back: false,");
         }
         self.push("            dirty: false,");
         self.push("        }");
@@ -381,6 +390,10 @@ impl<'a> Gen<'a> {
             self.push("");
             self.push("    /// `open the screen \"X\"`");
             self.push("    fn open_screen(&mut self, screen: SayScreens) {");
+            if self.uses_transitions {
+                self.push("        self.nav_from = Some(self.current());");
+                self.push("        self.nav_back = false;");
+            }
             self.push("        self.stack.push(screen);");
             if self.uses_transitions {
                 self.push("        self.start_transition();");
@@ -396,6 +409,10 @@ impl<'a> Gen<'a> {
                 self.push("        } else if !self.stack.is_empty() {");
             } else {
                 self.push("        if !self.stack.is_empty() {");
+            }
+            if self.uses_transitions {
+                self.push("            self.nav_from = Some(self.current());");
+                self.push("            self.nav_back = true;");
             }
             self.push("            self.stack.pop();");
             if self.uses_transitions {
@@ -644,6 +661,7 @@ impl<'a> Gen<'a> {
                 self.push("                self.nav_t = 1.0;");
                 self.push("                self.nav_start = None;");
                 self.push("                self.nav_running = false;");
+                self.push("                self.nav_from = None;");
                 self.push("            } else {");
                 self.push("                self.nav_t = t;");
                 self.push("            }");
@@ -1217,7 +1235,19 @@ impl<'a> Gen<'a> {
     fn transition_wrap(&mut self) {
         self.push("        let nav_t = ctx.state::<SayState, _>(|s| s.nav_t).unwrap_or(1.0);");
         self.push("        let eased = 1.0 - (1.0 - nav_t.clamp(0.0, 1.0)).powi(3);");
-        self.push("        let page: WidgetNode = match current {");
+        // The screen being left, while a transition runs, and which way it
+        // runs. A `go back` plays the transition of the screen being
+        // closed, in reverse — the way a pushed screen is dismissed by
+        // sliding back out — so the screen it reveals needs no transition
+        // of its own.
+        self.push("        let (nav_from, nav_back) = ctx");
+        self.push("            .state::<SayState, _>(|s| (if s.nav_running { s.nav_from } else { None }, s.nav_back))");
+        self.push("            .unwrap_or((None, false));");
+        self.push("        let nav_from = nav_from.filter(|from| *from != current);");
+        self.push(
+            "        let governing = if nav_back { nav_from.unwrap_or(current) } else { current };",
+        );
+        self.push("        let page: WidgetNode = match governing {");
         let mut all = true;
         for screen in self.screens {
             let name = variant(&screen.title);
@@ -1226,11 +1256,51 @@ impl<'a> Gen<'a> {
                     "            SayScreens::{name} => Opacity::new(eased).child(page).into(),"
                 )),
                 Some(Transition::Slide) => {
+                    // **Both screens move.** The one coming up slides in
+                    // over the one being left, which drifts a third of the
+                    // way the other way, so the two read as one track
+                    // rather than a page appearing over a blank stage. On
+                    // `go back` the closing screen slides out to the right
+                    // over the one it reveals.
                     self.push(format!("            SayScreens::{name} => {{"));
                     self.push("                let width = ctx.inherit_or(ViewMetrics::default()).size.width;");
-                    self.push("                Transformed::translate(Offset::new((1.0 - eased) * width, 0.0))");
-                    self.push("                    .child(page)");
-                    self.push("                    .into()");
+                    self.push("                match nav_from {");
+                    self.push("                    Some(from) => {");
+                    self.push("                        let other = match from {");
+                    for other in self.screens {
+                        let v = variant(&other.title);
+                        let f = snake(&other.title);
+                        self.push(format!(
+                            "                            SayScreens::{v} => screen_{f}(ctx, &handle),"
+                        ));
+                    }
+                    self.push("                        };");
+                    self.push("                        let (under, over, under_x, over_x) = if nav_back {");
+                    self.push("                            (page, other, -0.3 * width * (1.0 - eased), eased * width)");
+                    self.push("                        } else {");
+                    self.push("                            (other, page, -0.3 * width * eased, (1.0 - eased) * width)");
+                    self.push("                        };");
+                    // The screen on top is opaque — a Say page draws on the
+                    // app's background, not its own — so the one under it
+                    // does not show through while the two overlap.
+                    let theme = self.theme_of();
+                    self.push(format!(
+                        "                        let surface = {theme}.colors.surface;"
+                    ));
+                    self.push("                        let over = Container::new().color(surface).child(over);");
+                    self.push("                        Clip::rect()");
+                    self.push(
+                        "                            .child(Stack::new().children(children![",
+                    );
+                    self.push("                                Transformed::translate(Offset::new(under_x, 0.0)).child(under),");
+                    self.push("                                Transformed::translate(Offset::new(over_x, 0.0)).child(over),");
+                    self.push("                            ]))");
+                    self.push("                            .into()");
+                    self.push("                    }");
+                    self.push("                    None => Transformed::translate(Offset::new((1.0 - eased) * width, 0.0))");
+                    self.push("                        .child(page)");
+                    self.push("                        .into(),");
+                    self.push("                }");
                     self.push("            }");
                 }
                 None => all = false,
@@ -1802,7 +1872,26 @@ impl<'a> Gen<'a> {
     fn widget_expr(&mut self, widget: &Widget, scope: &mut Scope, depth: usize) -> String {
         let mut used: Vec<usize> = Vec::new();
         let mut expr = match &widget.kind {
-            WKind::Card => self.container_expr(widget, scope, depth, &mut used),
+            WKind::Card => {
+                // **A card is a surface.** It was a bare `Container`, so a
+                // card with no `color` was the page's own colour — on the
+                // light theme, invisible: the starter's "Taps so far" card
+                // read as loose text. With no colour given it now takes the
+                // theme's raised surface, and with no radius a card's corner.
+                // A `color` or `radius` on the line still wins.
+                let coloured = widget.props.iter().any(|p| matches!(p, Prop::Color(_)));
+                let rounded = widget.props.iter().any(|p| matches!(p, Prop::Radius(_)));
+                let expr = self.container_expr(widget, scope, depth, &mut used);
+                let mut surface = String::from("Container::new()");
+                if !coloured {
+                    let theme = self.theme_of();
+                    surface.push_str(&format!(".color({theme}.colors.surface_variant)"));
+                }
+                if !rounded {
+                    surface.push_str(".radius(12.0)");
+                }
+                expr.replacen("Container::new()", &surface, 1)
+            }
             WKind::Column => self.flex_expr(widget, scope, depth, true, &mut used),
             WKind::Row => self.flex_expr(widget, scope, depth, false, &mut used),
             WKind::Stack => {

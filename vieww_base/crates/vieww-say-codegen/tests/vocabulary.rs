@@ -132,12 +132,13 @@ fn state<S: vieww::widget::ElementState + 'static, R>(
 }
 
 /// How far right the slide transition has the page, from the widget the
-/// generated code built.
+/// generated code built. While a slide runs both screens are transformed —
+/// the one being left underneath, the one coming up over it — so this reads
+/// the last, topmost one: the screen coming up.
 fn slide_of(driver: &mut FrameDriver) -> f32 {
     let elements = driver.elements();
-    let transformed = elements
-        .find("Transformed")
-        .expect("the page is in a transform");
+    let all = elements.find_all("Transformed");
+    let transformed = all.last().expect("the page is in a transform");
     let widget = transformed
         .widget()
         .downcast_ref::<vieww::widget::Transformed>()
@@ -296,6 +297,19 @@ fn a_screen_comes_up_with_its_transition() {
     );
     t += 500;
     tap(&mut driver, "Back", &mut t);
+    // `go back` plays the closing screen's slide in reverse: Details leaves
+    // to the right, over Home.
+    assert!(transition::nav(&mut driver).0, "the slide back runs");
+    let leaving = slide_of(&mut driver);
+    assert!(leaving > 0.0 && leaving < 400.0, "sliding out: {leaving}");
+    driver.draw_frame_at(Duration::from_millis(t + 400));
+    driver.draw_frame_at(Duration::from_millis(t + 420));
+    assert_eq!(
+        transition::nav(&mut driver),
+        (false, 1.0),
+        "back, and settled"
+    );
+    t += 500;
     tap(&mut driver, "Settings", &mut t);
     assert!(transition::nav(&mut driver).0, "the fade runs");
     assert!(

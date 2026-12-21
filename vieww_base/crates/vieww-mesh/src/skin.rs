@@ -32,8 +32,10 @@
 //! world-aligned frame. Every glTF consumer accepts this; it keeps the
 //! maths of authoring poses in code obvious.
 
+use crate::geom::{
+    add, closest_on_segment, conjugate_gradient, dist, scale, sub, weld, Bvh, Sparse, V3,
+};
 use crate::Mesh;
-use crate::geom::{Bvh, Sparse, V3, add, closest_on_segment, conjugate_gradient, dist, scale, sub, weld};
 
 /// One bone.
 #[derive(Debug, Clone, PartialEq)]
@@ -59,7 +61,13 @@ impl Skeleton {
     ///
     /// # Panics
     /// If `parent` names a bone that does not exist yet.
-    pub fn add(&mut self, name: &str, parent: Option<usize>, head: [f32; 3], tail: [f32; 3]) -> usize {
+    pub fn add(
+        &mut self,
+        name: &str,
+        parent: Option<usize>,
+        head: [f32; 3],
+        tail: [f32; 3],
+    ) -> usize {
         if let Some(p) = parent {
             assert!(p < self.bones.len(), "parents come before children");
         }
@@ -115,7 +123,11 @@ impl Skeleton {
     /// every joint for a pose: per-joint local rotations, and a translation
     /// added to the root(s).
     #[must_use]
-    pub fn world_pose(&self, local_rot: &[[f32; 4]], root_offset: [f32; 3]) -> Vec<([f32; 4], [f32; 3])> {
+    pub fn world_pose(
+        &self,
+        local_rot: &[[f32; 4]],
+        root_offset: [f32; 3],
+    ) -> Vec<([f32; 4], [f32; 3])> {
         let rest = self.rest_translations();
         let mut out: Vec<([f32; 4], [f32; 3])> = Vec::with_capacity(self.bones.len());
         for (i, b) in self.bones.iter().enumerate() {
@@ -175,7 +187,9 @@ pub fn auto_weights(mesh: &Mesh, skeleton: &Skeleton) -> SkinWeights {
     let w = weld(mesh, 0.0);
     let ps = &w.positions;
     let n = ps.len();
-    let bones: Vec<usize> = (0..skeleton.bones.len()).filter(|&b| skeleton.bones[b].deform).collect();
+    let bones: Vec<usize> = (0..skeleton.bones.len())
+        .filter(|&b| skeleton.bones[b].deform)
+        .collect();
     if bones.is_empty() || n == 0 {
         return SkinWeights {
             joints: vec![[0; 4]; mesh.positions.len()],
@@ -237,10 +251,18 @@ pub fn auto_weights(mesh: &Mesh, skeleton: &Skeleton) -> SkinWeights {
     let m = Sparse::from_triplets(n, trip);
     let diag = m.diagonal();
     let mut weights: Vec<Vec<f32>> = vec![vec![0.0; bones.len()]; n];
+    #[expect(
+        clippy::needless_range_loop,
+        reason = "bone `k` is both a weight column and the filter on each vertex's list"
+    )]
     for k in 0..bones.len() {
         let b: Vec<f64> = (0..n)
             .map(|i| {
-                let p: f64 = p_of[i].iter().filter(|(kk, _)| *kk == k).map(|(_, s)| *s).sum();
+                let p: f64 = p_of[i]
+                    .iter()
+                    .filter(|(kk, _)| *kk == k)
+                    .map(|(_, s)| *s)
+                    .sum();
                 area[i].max(1e-12) * h[i] * p
             })
             .collect();
@@ -248,7 +270,13 @@ pub fn auto_weights(mesh: &Mesh, skeleton: &Skeleton) -> SkinWeights {
             continue;
         }
         let mut x: Vec<f64> = (0..n)
-            .map(|i| p_of[i].iter().filter(|(kk, _)| *kk == k).map(|(_, s)| *s).sum())
+            .map(|i| {
+                p_of[i]
+                    .iter()
+                    .filter(|(kk, _)| *kk == k)
+                    .map(|(_, s)| *s)
+                    .sum()
+            })
             .collect();
         conjugate_gradient(&|v, o| m.mul(v, o), &diag, &b, &mut x, 1e-6, 3000);
         for i in 0..n {
@@ -277,6 +305,10 @@ pub fn auto_weights(mesh: &Mesh, skeleton: &Skeleton) -> SkinWeights {
                 v[s] = ws[k];
             }
             let top = v[0].max(1e-12);
+            #[expect(
+                clippy::needless_range_loop,
+                reason = "slot 0 is read as the scale for the others"
+            )]
             for s in 1..4 {
                 if v[s] < 0.02 * top.max(0.05) {
                     v[s] = 0.0;
@@ -299,7 +331,12 @@ pub fn auto_weights(mesh: &Mesh, skeleton: &Skeleton) -> SkinWeights {
 
 /// Linear-blend skin `mesh` into a pose given by [`Skeleton::world_pose`].
 #[must_use]
-pub fn deform(mesh: &Mesh, skin: &SkinWeights, skeleton: &Skeleton, pose: &[([f32; 4], [f32; 3])]) -> Vec<[f32; 3]> {
+pub fn deform(
+    mesh: &Mesh,
+    skin: &SkinWeights,
+    skeleton: &Skeleton,
+    pose: &[([f32; 4], [f32; 3])],
+) -> Vec<[f32; 3]> {
     mesh.positions
         .iter()
         .enumerate()
@@ -323,7 +360,7 @@ pub fn deform(mesh: &Mesh, skin: &SkinWeights, skeleton: &Skeleton, pose: &[([f3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::implicit::{Sdf, polygonize};
+    use crate::implicit::{polygonize, Sdf};
 
     /// A bent "arm": a capsule along +X with three bones.
     fn arm() -> (Mesh, Skeleton) {
@@ -356,7 +393,10 @@ mod tests {
             assert!((sum - 1.0).abs() < 1e-4, "vertex {i} sums to {sum}");
         }
         let weight_of = |i: usize, bone: u16| -> f32 {
-            (0..4).filter(|k| w.joints[i][*k] == bone).map(|k| w.weights[i][k]).sum()
+            (0..4)
+                .filter(|k| w.joints[i][*k] == bone)
+                .map(|k| w.weights[i][k])
+                .sum()
         };
         for (i, p) in m.positions.iter().enumerate() {
             if p[0] < 0.5 {
@@ -388,7 +428,13 @@ mod tests {
         rot[1] = quat_axis_angle([0.0, 0.0, 1.0], std::f32::consts::FRAC_PI_2);
         let bent = deform(&m, &w, &s, &s.world_pose(&rot, [0.0; 3]));
         // The tip (x≈2.2) swings up to y≈1.2 around the elbow at x=1.
-        let tip = (0..m.positions.len()).max_by(|a, b| m.positions[*a][0].total_cmp(&m.positions[*b][0])).unwrap_or(0);
-        assert!((bent[tip][1] - 1.2).abs() < 0.08 && (bent[tip][0] - 1.0).abs() < 0.1, "{:?}", bent[tip]);
+        let tip = (0..m.positions.len())
+            .max_by(|a, b| m.positions[*a][0].total_cmp(&m.positions[*b][0]))
+            .unwrap_or(0);
+        assert!(
+            (bent[tip][1] - 1.2).abs() < 0.08 && (bent[tip][0] - 1.0).abs() < 0.1,
+            "{:?}",
+            bent[tip]
+        );
     }
 }

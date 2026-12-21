@@ -602,6 +602,8 @@ impl Studio {
             C::PlatformIos => self.set_platform(Platform::Ios),
             C::PlatformAndroid => self.set_platform(Platform::Android),
             C::PlatformDesktop => self.set_platform(Platform::Desktop),
+            C::PlatformWeb => self.set_platform(Platform::Web),
+            C::OpenInBrowser => self.open_in_browser(),
             C::ToggleSafeArea => self.show_insets.set(!self.show_insets.peek()),
             C::ToggleDeviceMatrix => self.toggle_device_matrix(),
             C::MatrixAddDevice => self.matrix_add_device(),
@@ -802,6 +804,13 @@ impl Studio {
                 } else {
                     "Semantics tree hidden."
                 });
+            }
+            C::EjectToRust => self.eject_to_rust(),
+            C::ClickToCode => {
+                // The layer Alt/Option shows, held on until the next click
+                // lands (`Studio::jump_to_source_at` lets it go).
+                self.alt_held.set(true);
+                self.notify("Click anything in the preview to jump to its code.");
             }
             C::PickWidget => {
                 // The Inspector has to be capturing for a pick to land on a

@@ -25,9 +25,11 @@
 //!
 //! UV convention is glTF's: `(0, 0)` is the image's top-left texel.
 
-use crate::Mesh;
-use crate::geom::{Bvh, V3, add, dist, dot, len, norm, scale, sub, vertex_neighbors, vertex_normals, weld};
+use crate::geom::{
+    add, dist, dot, len, norm, scale, sub, vertex_neighbors, vertex_normals, weld, Bvh, V3,
+};
 use crate::sculpt::Falloff;
+use crate::Mesh;
 
 /// An RGBA image of sRGB-encoded floats in `0..=1`.
 #[derive(Debug, Clone, PartialEq)]
@@ -74,7 +76,16 @@ impl Texture {
                     }
                     let mut acc = [0.0f32; 4];
                     let mut n = 0.0;
-                    for (dx, dy) in [(-1i64, 0i64), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)] {
+                    for (dx, dy) in [
+                        (-1i64, 0i64),
+                        (1, 0),
+                        (0, -1),
+                        (0, 1),
+                        (-1, -1),
+                        (1, 1),
+                        (-1, 1),
+                        (1, -1),
+                    ] {
                         #[allow(clippy::cast_possible_wrap)]
                         let (nx, ny) = (x as i64 + dx, y as i64 + dy);
                         #[allow(clippy::cast_possible_wrap)]
@@ -84,6 +95,10 @@ impl Texture {
                         #[allow(clippy::cast_sign_loss, clippy::cast_possible_truncation)]
                         let j = ny as usize * w + nx as usize;
                         if cov[j] {
+                            #[expect(
+                                clippy::needless_range_loop,
+                                reason = "four channels of a texel added into four accumulators"
+                            )]
                             for k in 0..4 {
                                 acc[k] += self.pixels[j][k];
                             }
@@ -149,7 +164,11 @@ impl Painter {
     /// # Panics
     /// If the mesh has no UVs.
     #[must_use]
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     pub fn new(mesh: &Mesh, width: u32, height: u32) -> Self {
         assert!(mesh.has_uvs(), "texture painting needs an unwrapped mesh");
         let normals = if mesh.has_normals() {
@@ -171,10 +190,17 @@ impl Painter {
             tri_sphere.push((c, r));
             let q = vi.map(|i| [mesh.uvs[i][0] * wf, mesh.uvs[i][1] * hf]);
             let start = texels.len() as u32;
-            let area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
+            let area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1])
+                - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
             if area.abs() > 1e-12 {
-                let lo = [q[0][0].min(q[1][0]).min(q[2][0]), q[0][1].min(q[1][1]).min(q[2][1])];
-                let hi = [q[0][0].max(q[1][0]).max(q[2][0]), q[0][1].max(q[1][1]).max(q[2][1])];
+                let lo = [
+                    q[0][0].min(q[1][0]).min(q[2][0]),
+                    q[0][1].min(q[1][1]).min(q[2][1]),
+                ];
+                let hi = [
+                    q[0][0].max(q[1][0]).max(q[2][0]),
+                    q[0][1].max(q[1][1]).max(q[2][1]),
+                ];
                 let x0 = lo[0].floor().max(0.0) as u32;
                 let y0 = lo[1].floor().max(0.0) as u32;
                 let x1 = (hi[0].ceil() as u32).min(width);
@@ -182,7 +208,9 @@ impl Painter {
                 for y in y0..y1 {
                     for x in x0..x1 {
                         let s = [x as f32 + 0.5, y as f32 + 0.5];
-                        let e = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (s[1] - a[1]) - (s[0] - a[0]) * (b[1] - a[1]);
+                        let e = |a: [f32; 2], b: [f32; 2]| {
+                            (b[0] - a[0]) * (s[1] - a[1]) - (s[0] - a[0]) * (b[1] - a[1])
+                        };
                         let b0 = e(q[1], q[2]) / area;
                         let b1 = e(q[2], q[0]) / area;
                         let b2 = 1.0 - b0 - b1;
@@ -220,16 +248,27 @@ impl Painter {
         // appended after the exact ones, so per-triangle ranges are kept in
         // a second table.
         let mut extra: Vec<Vec<Texel>> = vec![Vec::new(); nt];
+        #[expect(
+            clippy::needless_range_loop,
+            reason = "triangle `t` indexes the mesh's indices and its own extra-texel row"
+        )]
         for t in 0..nt {
             let vi = [0, 1, 2].map(|k| mesh.indices[3 * t + k] as usize);
             let p = vi.map(|i| mesh.positions[i]);
             let q = vi.map(|i| [mesh.uvs[i][0] * wf, mesh.uvs[i][1] * hf]);
-            let uv_area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
+            let uv_area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1])
+                - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
             if uv_area.abs() <= 1e-12 {
                 continue;
             }
-            let lo = [q[0][0].min(q[1][0]).min(q[2][0]) - 1.0, q[0][1].min(q[1][1]).min(q[2][1]) - 1.0];
-            let hi = [q[0][0].max(q[1][0]).max(q[2][0]) + 1.0, q[0][1].max(q[1][1]).max(q[2][1]) + 1.0];
+            let lo = [
+                q[0][0].min(q[1][0]).min(q[2][0]) - 1.0,
+                q[0][1].min(q[1][1]).min(q[2][1]) - 1.0,
+            ];
+            let hi = [
+                q[0][0].max(q[1][0]).max(q[2][0]) + 1.0,
+                q[0][1].max(q[1][1]).max(q[2][1]) + 1.0,
+            ];
             let x0 = lo[0].floor().max(0.0) as u32;
             let y0 = lo[1].floor().max(0.0) as u32;
             let x1 = (hi[0].ceil().max(0.0) as u32).min(width);
@@ -248,11 +287,16 @@ impl Painter {
                         [q[1][0], q[1][1], 0.0],
                         [q[2][0], q[2][1], 0.0],
                     );
-                    if !bc.iter().all(|v| v.is_finite()) || (near[0] - c[0]).hypot(near[1] - c[1]) > 0.75 {
+                    if !bc.iter().all(|v| v.is_finite())
+                        || (near[0] - c[0]).hypot(near[1] - c[1]) > 0.75
+                    {
                         continue;
                     }
                     covered[idx as usize] = true;
-                    let pos = add(add(scale(p[0], bc[0]), scale(p[1], bc[1])), scale(p[2], bc[2]));
+                    let pos = add(
+                        add(scale(p[0], bc[0]), scale(p[1], bc[1])),
+                        scale(p[2], bc[2]),
+                    );
                     let nrm = norm(add(
                         add(scale(normals[vi[0]], bc[0]), scale(normals[vi[1]], bc[1])),
                         scale(normals[vi[2]], bc[2]),
@@ -269,12 +313,13 @@ impl Painter {
         }
         // Rebuild with each triangle's exact and conservative texels together.
         if extra.iter().any(|e| !e.is_empty()) {
-            let mut merged = Vec::with_capacity(texels.len() + extra.iter().map(Vec::len).sum::<usize>());
+            let mut merged =
+                Vec::with_capacity(texels.len() + extra.iter().map(Vec::len).sum::<usize>());
             for t in 0..nt {
                 let (s0, e0) = tri_range[t];
                 let start = merged.len() as u32;
                 merged.extend_from_slice(&texels[s0 as usize..e0 as usize]);
-                merged.extend(extra[t].drain(..));
+                merged.append(&mut extra[t]);
                 tri_range[t] = (start, merged.len() as u32);
             }
             texels = merged;
@@ -313,6 +358,11 @@ impl Painter {
     /// One round dab of `color` at `center`. Texels facing away from the
     /// dab (normal against `facing`, when given) are skipped, so a dab on
     /// the front of a sleeve does not bleed through to the back.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a dab is these eight things; a struct for them would be one more \
+                  name at 22 call sites for no gain in safety"
+    )]
     pub fn dab(
         &self,
         tex: &mut Texture,
@@ -412,7 +462,11 @@ impl Painter {
         max_distance: f32,
         mix: impl Fn([T; 3], [f32; 3]) -> Option<[f32; 4]>,
     ) {
-        assert_eq!(values.len(), high.positions.len(), "one value per high-res vertex");
+        assert_eq!(
+            values.len(),
+            high.positions.len(),
+            "one value per high-res vertex"
+        );
         let bvh = Bvh::new(&high.positions, &high.indices);
         for tx in &self.texels {
             if let Some((_, t, b, _)) = bvh.nearest(tx.position, max_distance) {
@@ -518,8 +572,8 @@ pub fn fbm(p: [f32; 3], octaves: u32, seed: u32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::implicit::{Sdf, polygonize};
-    use crate::uv::{UnwrapOptions, unwrap};
+    use crate::implicit::{polygonize, Sdf};
+    use crate::uv::{unwrap, UnwrapOptions};
 
     fn unwrapped_sphere() -> Mesh {
         let m = polygonize(
@@ -542,7 +596,15 @@ mod tests {
         let p = Painter::new(&m, 256, 256);
         assert!(p.coverage() > 0.3, "coverage {}", p.coverage());
         let mut t = Texture::new(256, 256, [0.0, 0.0, 0.0, 1.0]);
-        p.dab(&mut t, [0.0, 0.0, 1.0], 0.3, [1.0, 0.0, 0.0, 1.0], 1.0, Falloff::Constant, None);
+        p.dab(
+            &mut t,
+            [0.0, 0.0, 1.0],
+            0.3,
+            [1.0, 0.0, 0.0, 1.0],
+            1.0,
+            Falloff::Constant,
+            None,
+        );
         let mut inside = 0;
         for tx in &p.texels {
             let red = t.pixels[tx.index as usize][0] > 0.5;
@@ -560,17 +622,41 @@ mod tests {
         // A triangle far thinner than a texel, between two big ones painted
         // differently: it must own texels of its own colour.
         let m = Mesh {
-            positions: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 2.0, 0.0], [1.0, 2.0, 0.0], [0.5, 1.0, 1.0]],
+            positions: vec![
+                [0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+                [0.0, 2.0, 0.0],
+                [1.0, 2.0, 0.0],
+                [0.5, 1.0, 1.0],
+            ],
             normals: vec![[0.0, 0.0, 1.0]; 6],
-            uvs: vec![[0.1, 0.1], [0.9, 0.1], [0.1, 0.5], [0.1, 0.9], [0.9, 0.9], [0.1, 0.502]],
+            uvs: vec![
+                [0.1, 0.1],
+                [0.9, 0.1],
+                [0.1, 0.5],
+                [0.1, 0.9],
+                [0.9, 0.9],
+                [0.1, 0.502],
+            ],
             indices: vec![0, 1, 2, 3, 5, 4, 2, 1, 5],
         };
         let p = Painter::new(&m, 64, 64);
         let sliver = p.texels.iter().filter(|t| t.triangle == 2).count();
         assert!(sliver > 0, "the sliver owns texels");
         let mut t = Texture::new(64, 64, [0.0; 4]);
-        p.fill(&mut t, |pos, _| Some(if pos[2] > 0.2 { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 0.0, 1.0, 1.0] }));
-        let reds = p.texels.iter().filter(|x| x.triangle == 2 && t.pixels[x.index as usize][0] > 0.5).count();
+        p.fill(&mut t, |pos, _| {
+            Some(if pos[2] > 0.2 {
+                [1.0, 0.0, 0.0, 1.0]
+            } else {
+                [0.0, 0.0, 1.0, 1.0]
+            })
+        });
+        let reds = p
+            .texels
+            .iter()
+            .filter(|x| x.triangle == 2 && t.pixels[x.index as usize][0] > 0.5)
+            .count();
         assert!(reds > 0);
     }
 
@@ -579,7 +665,13 @@ mod tests {
         let m = unwrapped_sphere();
         let p = Painter::new(&m, 128, 128);
         let mut t = Texture::new(128, 128, [0.0, 0.0, 0.0, 0.0]);
-        p.fill(&mut t, |pos, _| Some(if pos[1] > 0.0 { [1.0, 1.0, 1.0, 1.0] } else { [0.0, 0.0, 1.0, 1.0] }));
+        p.fill(&mut t, |pos, _| {
+            Some(if pos[1] > 0.0 {
+                [1.0, 1.0, 1.0, 1.0]
+            } else {
+                [0.0, 0.0, 1.0, 1.0]
+            })
+        });
         for tx in &p.texels {
             let c = t.pixels[tx.index as usize];
             assert_eq!(c[0] > 0.5, tx.position[1] > 0.0);
@@ -593,7 +685,13 @@ mod tests {
         for tx in &p.texels {
             let want = tx.position[1] * 0.5 + 0.5;
             let got = b.pixels[tx.index as usize][0];
-            assert!((got - want).abs() < 0.02, "texel {} tri {} bary {:?} want {want} got {got}", tx.index, tx.triangle, tx.bary);
+            assert!(
+                (got - want).abs() < 0.02,
+                "texel {} tri {} bary {:?} want {want} got {got}",
+                tx.index,
+                tx.triangle,
+                tx.bary
+            );
         }
         let before = p.covered.iter().filter(|c| **c).count();
         let mut cov = p.covered.clone();
@@ -639,7 +737,12 @@ mod tests {
             .min_by(|a, b| len(m.positions[*a]).total_cmp(&len(m.positions[*b])))
             .expect("vertices under the stroke");
         assert!(len(m.positions[floor]) < 0.97, "a groove was carved");
-        assert!(c[floor] > at([0.0, 0.7, 0.7]) + 0.05, "{} vs {}", c[floor], at([0.0, 0.7, 0.7]));
+        assert!(
+            c[floor] > at([0.0, 0.7, 0.7]) + 0.05,
+            "{} vs {}",
+            c[floor],
+            at([0.0, 0.7, 0.7])
+        );
         let v = fbm([0.3, 1.2, -4.0], 4, 7);
         assert!((0.0..=1.0).contains(&v));
     }

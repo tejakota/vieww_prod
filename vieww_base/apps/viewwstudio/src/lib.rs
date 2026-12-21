@@ -48,6 +48,7 @@
 //! ```
 
 pub mod about;
+pub mod app_outline;
 pub mod assets;
 pub mod assets_browser;
 pub mod attribution;
@@ -79,6 +80,7 @@ pub mod journal;
 pub mod json;
 pub mod keepwarm;
 pub mod language;
+pub mod layout;
 pub mod lessons;
 pub mod lint;
 pub mod live;

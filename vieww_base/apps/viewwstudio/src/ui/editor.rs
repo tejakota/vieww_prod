@@ -135,11 +135,33 @@ impl Widget for EditorGroup {
                         // fling from painting over the panel, and the scroll is
                         // what makes the rest of the file reachable. M0 had
                         // only the first and printed an overflow every frame.
-                        Flexible::expanded(1).child(Clip::rect().child(WidgetNode::from(
-                            CodePane {
-                                studio: self.studio.clone(),
-                            },
-                        ))),
+                        // **The buffers are pages on one track** (`ui::slide`),
+                        // in tab order: switching tabs slides the file being
+                        // left out and the one chosen in. The page coming in is
+                        // the live pane; the one leaving is a still picture of
+                        // its file, built once, since only one buffer can own
+                        // the caret, the gutter and the scroll at a time.
+                        Flexible::expanded(1).child(Clip::rect().child({
+                            let active = self.studio.active_buffer.get();
+                            let studio = self.studio.clone();
+                            let chrome = *chrome;
+                            let colors = theme.colors;
+                            crate::ui::slide::track(
+                                ctx,
+                                "editor",
+                                active,
+                                chrome.chrome_2,
+                                move |index| {
+                                    if index == active {
+                                        WidgetNode::from(CodePane {
+                                            studio: studio.clone(),
+                                        })
+                                    } else {
+                                        still_buffer(&studio, index, &chrome, colors)
+                                    }
+                                },
+                            )
+                        })),
                     ]),
             )
             .into()
@@ -147,6 +169,80 @@ impl Widget for EditorGroup {
 }
 
 widget_node_from!(EditorGroup);
+
+/// A still picture of buffer `index`: the code pane's layout and colours,
+/// without the caret, the gutter's controls or the scroll. Drawn for the
+/// file a tab switch is sliding away from, for the length of the slide.
+///
+/// It reads the buffers with `peek`, not `get`: the group must not rebuild on
+/// every keystroke, and this runs only on the build that starts a slide.
+fn still_buffer(
+    studio: &Studio,
+    index: usize,
+    chrome: &StudioTheme,
+    colors: ColorScheme,
+) -> WidgetNode {
+    let buffers = studio.buffers.peek();
+    let Some(buffer) = buffers.get(index) else {
+        return Container::new().color(chrome.chrome_2).into();
+    };
+    let code_size = studio.font_size.peek();
+    let line_box = code_line(code_size);
+    let style = TextStyle {
+        color: colors.on_surface,
+        size: code_size,
+        family: FontFamily::Monospace,
+        line_height: CODE_LINE_RATIO,
+        ..TextStyle::new(code_size)
+    };
+    let spans = if buffer.language.highlighted() {
+        crate::highlight::Highlighter::new().highlight(
+            &buffer.value.text,
+            buffer.language,
+            style,
+            *chrome,
+        )
+    } else {
+        Vec::new()
+    };
+    let lines = buffer.value.text.split('\n').count().max(1);
+    let numbers = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::End)
+        .children(
+            (1..=lines)
+                .map(|n| {
+                    Container::new()
+                        .height(line_box)
+                        .alignment(Alignment::CENTER_RIGHT)
+                        .padding(EdgeInsets::only(0.0, 0.0, 14.0, 0.0))
+                        .child(mono(&n.to_string(), code_size, chrome.gutter))
+                        .into()
+                })
+                .collect::<Vec<WidgetNode>>(),
+        );
+    let field = TextField::new(buffer.value.clone())
+        .style(style)
+        .spans(spans)
+        .show_cursor(false)
+        .wrap(studio.word_wrap.peek());
+    Container::new()
+        .color(chrome.chrome_2)
+        .padding(EdgeInsets::only(0.0, 8.0, 0.0, 8.0))
+        .alignment(Alignment::TOP_LEFT)
+        .child(
+            Flex::row()
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .children(children![
+                    Container::new().width(52.0).child(numbers),
+                    Flexible::expanded(1).child(
+                        Container::new()
+                            .padding(EdgeInsets::only(4.0, 0.0, 16.0, 0.0))
+                            .child(field)
+                    ),
+                ]),
+        )
+        .into()
+}
 
 impl EditorGroup {
     fn tabs(&self, ctx: &BuildContext, chrome: &StudioTheme, colors: ColorScheme) -> WidgetNode {

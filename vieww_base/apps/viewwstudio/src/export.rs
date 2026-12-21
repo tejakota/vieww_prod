@@ -249,9 +249,25 @@ pub struct Plan {
 /// already in every `.gitignore` that exists, and putting an APK next to
 /// `src/` is how a repository acquires a fifty-megabyte binary nobody meant to
 /// commit.
+///
+/// For a Say-only project (`crate::layout`) the build runs in its generated
+/// `.vieww/` package, but the result is the person's, not the machinery's:
+/// it goes to the *project's* `target/export/`, beside their screens, rather
+/// than three levels down in a hidden folder.
 #[must_use]
 pub fn export_dir(root: &Path) -> PathBuf {
-    root.join("target").join("export")
+    let base = match root.parent() {
+        Some(project)
+            if root
+                .file_name()
+                .is_some_and(|n| n == crate::layout::BUILD_DIR)
+                && crate::layout::is_say_only(project) =>
+        {
+            project
+        }
+        _ => root,
+    };
+    base.join("target").join("export")
 }
 
 /// Plan an export, or say why there is none.
@@ -259,6 +275,41 @@ pub fn export_dir(root: &Path) -> PathBuf {
 /// `name` is the package's name, which decides the artefact's file name. The
 /// caller reads it from `Cargo.toml`; it is a parameter rather than something
 /// this module parses, so every case below is reachable from a test.
+/// The platform folders an export to `format` reads or runs in.
+#[must_use]
+pub const fn platform_dirs(format: Format) -> &'static [&'static str] {
+    match format {
+        Format::DesktopBinary | Format::WindowsExe => &[],
+        Format::MacAppBundle => &["macos"],
+        Format::LinuxDeb => &["linux"],
+        Format::Web => &["web"],
+        Format::AndroidApk | Format::AndroidReleaseApk => &["android"],
+        Format::IosSimulatorApp | Format::IosIpa => &["ios"],
+    }
+}
+
+/// Write the platform folder an export to `format` needs, if the project
+/// does not have it yet. Called by whatever is about to *run* an export —
+/// never by planning, so listing what a project could export creates
+/// nothing. See `harness::ensure`.
+///
+/// # Errors
+///
+/// If the folder cannot be written.
+pub fn prepare(root: &Path, name: &str, format: Format) -> std::io::Result<Vec<PathBuf>> {
+    crate::harness::ensure(root, name, platform_dirs(format))
+}
+
+/// Whether a platform file is there, or will be: a project that has never
+/// exported to a platform has no folder for it, and [`prepare`] writes the
+/// default before the export runs. A plan judges that default rather than
+/// refusing a file the run is about to create.
+fn platform_file(root: &Path, name: &str, relative: &str) -> Option<String> {
+    std::fs::read_to_string(root.join(relative))
+        .ok()
+        .or_else(|| crate::harness::default_file(name, Path::new(relative)))
+}
+
 pub fn plan(env: &Env, root: &Path, name: &str, format: Format) -> Result<Plan, Refusal> {
     if name.is_empty() {
         return Err(Refusal::NoProject);
@@ -449,8 +500,7 @@ fn mac_app_bundle(env: &Env, root: &Path, name: &str, out: &Path) -> Result<Plan
              Apple's rule rather than a gap somebody could install",
         ));
     }
-    let plist = root.join("macos").join("Info.plist");
-    if !plist.is_file() {
+    if platform_file(root, name, "macos/Info.plist").is_none() {
         return Err(Refusal::Missing {
             requirement: "macos/Info.plist",
             install: "copy `macos/` across from a freshly scaffolded project — this one \
@@ -513,17 +563,15 @@ fn linux_deb(env: &Env, root: &Path, name: &str, out: &Path) -> Result<Plan, Ref
                       with rpm instead, and this format is theirs",
         });
     }
-    let control = root.join("linux").join("control");
-    if !control.is_file() {
+    let Some(control) = platform_file(root, name, "linux/control") else {
         return Err(Refusal::Missing {
             requirement: "linux/control",
             install: "copy `linux/` across from a freshly scaffolded project — this one \
                       predates the Linux export",
         });
-    }
+    };
     let here = crate::harness::debian_arch();
-    let named = std::fs::read_to_string(&control)
-        .ok()
+    let named = Some(control)
         .and_then(|text| {
             text.lines().find_map(|line| {
                 line.trim()
@@ -618,7 +666,7 @@ fn web(_env: &Env, root: &Path, name: &str, out: &Path) -> Result<Plan, Refusal>
     // before this ran — the wasm target, `wasm-bindgen` — because those are
     // checklist questions. The files below are project questions.
     let page = root.join("web").join("index.html");
-    if !page.is_file() {
+    if platform_file(root, name, "web/index.html").is_none() {
         return Err(Refusal::Missing {
             requirement: "web/index.html",
             install: "copy `web/` across from a freshly scaffolded project — this one \
@@ -1696,19 +1744,30 @@ mod tests {
     }
 
     #[test]
-    fn a_web_export_without_a_page_is_refused_rather_than_planned() {
-        // A project scaffolded before the web export existed has no page, and
-        // a plan whose copy step fails at run time is a refusal that waited.
+    fn a_web_export_without_a_page_plans_and_prepare_writes_the_page() {
+        // New projects have no `web/` until their first web export: the plan
+        // judges the page `prepare` is about to write, and `prepare` writes
+        // it — once, and never over a page somebody has edited.
         let (env, _dir) = complete(Host::Linux, &["cargo", "wasm-bindgen"]);
-        let refusal =
-            plan(&env, Path::new("/project"), "app", Format::Web).expect_err("no web/index.html");
+        let project = tempdir::Dir::new("viewwstudio-export-prepare");
+        let root = project.path().join("app");
+        std::fs::create_dir_all(&root).expect("mkdir");
+        plan(&env, &root, "app", Format::Web).expect("the default page is planned against");
+        assert!(!root.join("web").exists(), "planning writes nothing");
+        let made = prepare(&root, "app", Format::Web).expect("prepare");
+        assert_eq!(made, vec![PathBuf::from("web/index.html")]);
+        std::fs::write(root.join("web/index.html"), "mine").expect("edit");
+        assert!(prepare(&root, "app", Format::Web)
+            .expect("again")
+            .is_empty());
         assert_eq!(
-            refusal,
-            Refusal::Missing {
-                requirement: "web/index.html",
-                install: "copy `web/` across from a freshly scaffolded project — this one \
-                      predates the web export",
-            }
+            std::fs::read_to_string(root.join("web/index.html")).expect("read"),
+            "mine",
+            "an edited page is never overwritten"
+        );
+        assert!(
+            !root.join("android").exists(),
+            "only the platform exported to"
         );
     }
 
@@ -1836,19 +1895,14 @@ mod tests {
     }
 
     #[test]
-    fn a_linux_deb_without_the_linux_directory_names_what_to_copy() {
-        // A project scaffolded before ST-07 has no `linux/` directory at all.
+    fn a_linux_deb_without_the_linux_directory_plans_against_the_default_control() {
+        // No `linux/` yet: the plan reads the control file `prepare` would
+        // write, whose architecture is this machine's, so it plans.
         let (env, _dir) = complete(Host::Linux, &["cargo", "dpkg-deb"]);
-        let refusal = plan(&env, Path::new("/project"), "app", Format::LinuxDeb)
-            .expect_err("no linux/control");
-        assert_eq!(
-            refusal,
-            Refusal::Missing {
-                requirement: "linux/control",
-                install: "copy `linux/` across from a freshly scaffolded project — this one \
-                      predates the Linux export",
-            }
-        );
+        if cfg!(target_os = "linux") {
+            plan(&env, Path::new("/project"), "app", Format::LinuxDeb)
+                .expect("the default control names this machine");
+        }
     }
 
     #[test]

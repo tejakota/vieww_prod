@@ -185,7 +185,7 @@ fn screen_home(ctx: &BuildContext, handle: &Handle) -> WidgetNode {
     children.push(Flex::column().spacing(12.0).children({
             let mut children: Vec<WidgetNode> = Vec::new();
             // say: theme.say:12  a card
-            children.push(Container::new().color(theme.colors.primary).padding(EdgeInsets::all(16.0)).child({
+            children.push(Container::new().radius(12.0).color(theme.colors.primary).padding(EdgeInsets::all(16.0)).child({
                     let mut children: Vec<WidgetNode> = Vec::new();
                     // say: theme.say:13  a text
                     children.push(Text::new("Themed").style(theme.text.body).color(Color::hex(0xFFFFFFFF)).into());

@@ -27,6 +27,11 @@ struct SayState {
     nav_t: f32,
     nav_start: Option<std::time::Duration>,
     nav_running: bool,
+    /// The screen the transition is leaving, drawn under (or over) the
+    /// one coming up until the transition ends.
+    nav_from: Option<SayScreens>,
+    /// Whether the transition is a `go back`, which runs the slide in reverse.
+    nav_back: bool,
     dirty: bool,
 }
 
@@ -38,6 +43,8 @@ impl Default for SayState {
             nav_t: 1.0,
             nav_start: None,
             nav_running: false,
+            nav_from: None,
+            nav_back: false,
             dirty: false,
         }
     }
@@ -58,6 +65,8 @@ impl SayState {
 
     /// `open the screen "X"`
     fn open_screen(&mut self, screen: SayScreens) {
+        self.nav_from = Some(self.current());
+        self.nav_back = false;
         self.stack.push(screen);
         self.start_transition();
         self.mark();
@@ -66,6 +75,8 @@ impl SayState {
     /// `go back` — closes a dialog first; the home screen is the floor.
     fn go_back(&mut self) {
         if !self.stack.is_empty() {
+            self.nav_from = Some(self.current());
+            self.nav_back = true;
             self.stack.pop();
             self.start_transition();
         }
@@ -149,6 +160,7 @@ impl ElementState for SayState {
                 self.nav_t = 1.0;
                 self.nav_start = None;
                 self.nav_running = false;
+                self.nav_from = None;
             } else {
                 self.nav_t = t;
             }
@@ -287,12 +299,39 @@ impl Widget for SayApp {
         };
         let nav_t = ctx.state::<SayState, _>(|s| s.nav_t).unwrap_or(1.0);
         let eased = 1.0 - (1.0 - nav_t.clamp(0.0, 1.0)).powi(3);
-        let page: WidgetNode = match current {
+        let (nav_from, nav_back) = ctx
+            .state::<SayState, _>(|s| (if s.nav_running { s.nav_from } else { None }, s.nav_back))
+            .unwrap_or((None, false));
+        let nav_from = nav_from.filter(|from| *from != current);
+        let governing = if nav_back { nav_from.unwrap_or(current) } else { current };
+        let page: WidgetNode = match governing {
             SayScreens::Details => {
                 let width = ctx.inherit_or(ViewMetrics::default()).size.width;
-                Transformed::translate(Offset::new((1.0 - eased) * width, 0.0))
-                    .child(page)
-                    .into()
+                match nav_from {
+                    Some(from) => {
+                        let other = match from {
+                            SayScreens::Home => screen_home(ctx, &handle),
+                            SayScreens::Details => screen_details(ctx, &handle),
+                            SayScreens::Settings => screen_settings(ctx, &handle),
+                        };
+                        let (under, over, under_x, over_x) = if nav_back {
+                            (page, other, -0.3 * width * (1.0 - eased), eased * width)
+                        } else {
+                            (other, page, -0.3 * width * eased, (1.0 - eased) * width)
+                        };
+                        let surface = ThemeData::of(ctx).colors.surface;
+                        let over = Container::new().color(surface).child(over);
+                        Clip::rect()
+                            .child(Stack::new().children(children![
+                                Transformed::translate(Offset::new(under_x, 0.0)).child(under),
+                                Transformed::translate(Offset::new(over_x, 0.0)).child(over),
+                            ]))
+                            .into()
+                    }
+                    None => Transformed::translate(Offset::new((1.0 - eased) * width, 0.0))
+                        .child(page)
+                        .into(),
+                }
             }
             SayScreens::Settings => Opacity::new(eased).child(page).into(),
             _ => page,

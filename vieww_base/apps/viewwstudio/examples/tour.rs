@@ -123,6 +123,14 @@ fn main() {
         ),
         ("03-explorer", Box::new(|_: &Studio| {})),
         (
+            "03b-explorer-behind-the-scenes",
+            Box::new(|s: &Studio| s.explorer_behind.set(true)),
+        ),
+        (
+            "03c-explorer-files",
+            Box::new(|s: &Studio| s.explorer_files.set(true)),
+        ),
+        (
             "04-command-palette",
             Box::new(|s: &Studio| {
                 s.palette_open.set(true);
@@ -310,6 +318,51 @@ fn main() {
         (
             "28-preview-desktop",
             Box::new(|s: &Studio| s.set_platform(Platform::Desktop)),
+        ),
+        (
+            "29-jump-to-code-layer",
+            Box::new(|s: &Studio| {
+                s.render();
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(240);
+                while s.is_compiling() && std::time::Instant::now() < deadline {
+                    if !s.poll_compile() {
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                    }
+                }
+                s.alt_held.set(true);
+            }),
+        ),
+        (
+            "29b-jumped-to-code",
+            Box::new(|s: &Studio| {
+                s.render();
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(240);
+                while s.is_compiling() && std::time::Instant::now() < deadline {
+                    if !s.poll_compile() {
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                    }
+                }
+                // The "Details" button of the scaffolded home screen, in the
+                // phone's own points: what an Alt/Option-click there sends.
+                s.source_pick.set(Some((188.0, 330.0)));
+            }),
+        ),
+        (
+            "28b-preview-web",
+            Box::new(|s: &Studio| {
+                s.set_platform(if std::env::var("TOUR_DESKTOP").is_ok() {
+                    Platform::Desktop
+                } else {
+                    Platform::Web
+                });
+                s.render();
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(240);
+                while s.is_compiling() && std::time::Instant::now() < deadline {
+                    if !s.poll_compile() {
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                    }
+                }
+            }),
         ),
         (
             "29-preview-landscape",
@@ -571,6 +624,19 @@ fn main() {
     let mut overflowed: Vec<(&str, usize)> = Vec::new();
     vieww_render::overflow::forget_reported();
 
+    // One clock for every picture, always moving forward. A switch now
+    // *slides* (`ui::slide`) and the platform thumb travels, so a picture
+    // taken on the first frame after a change photographs the start of the
+    // motion — the file being left still on screen — rather than the state
+    // the scenario set up. Each scenario's frames run its animations out.
+    let mut clock = std::time::Duration::from_secs(1);
+    let mut settle = |driver: &mut FrameDriver| {
+        for _ in 0..40 {
+            clock += std::time::Duration::from_millis(20);
+            driver.draw_frame_at(clock);
+        }
+        clock
+    };
     for (name, setup) in &scenarios {
         if let Some(only) = only {
             if !name.contains(only) {
@@ -580,8 +646,13 @@ fn main() {
         reset(&studio, !light);
         reset_buffers(&studio, &root);
         setup(&studio);
-        driver.draw_frame();
-        driver.draw_frame();
+        settle(&mut driver);
+        // What the shell's frame hook does after every frame (`main.rs`):
+        // resolve an Alt/Option-click waiting on a frame.
+        if studio.source_pick.peek().is_some() {
+            studio.capture_overlays(&mut driver);
+            settle(&mut driver);
+        }
         let path = out.join(format!("{prefix}{name}.png"));
         let background = if studio.dark.peek() {
             viewwstudio::StudioTheme::dark().window
@@ -615,9 +686,8 @@ fn main() {
         if *name == "hover-menu-item" {
             studio.open_menu(Some(Menu::File));
         }
-        driver.draw_frame();
+        let mut now = settle(&mut driver);
         driver.handle_hover(Some(vieww_foundation::Offset::new(*x, *y)));
-        let mut now = std::time::Duration::from_millis(0);
         for _ in 0..12 {
             now += std::time::Duration::from_millis(30);
             driver.draw_frame_at(now);
@@ -686,6 +756,8 @@ fn reset(studio: &Studio, dark: bool) {
     studio.close_name_prompt();
     studio.cancel_quit();
     studio.view.set(View::Explorer);
+    studio.explorer_files.set(false);
+    studio.explorer_behind.set(false);
     studio.panel_open.set(true);
     studio.panel_tab.set(PanelTab::Problems);
     studio.right_open.set(true);

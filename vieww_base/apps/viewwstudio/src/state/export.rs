@@ -74,7 +74,7 @@ impl Studio {
             ]);
             return;
         }
-        let Some(root) = self.root.get().as_ref().cloned() else {
+        let Some(root) = self.build_root() else {
             self.append_output(vec![crate::export::Refusal::NoProject.to_string()]);
             self.show_output();
             return;
@@ -92,6 +92,26 @@ impl Studio {
                 self.show_output();
             }
             Ok(mut plan) => {
+                // A project's first export to a platform writes that
+                // platform's folder (`export::prepare`): after the plan, so a
+                // refusal writes nothing, and before the steps that run in it.
+                match crate::export::prepare(&root, &name, format) {
+                    Ok(made) if !made.is_empty() => self.append_output(vec![format!(
+                        "{}: first export to this platform — wrote {} files under {}/",
+                        format.title(),
+                        made.len(),
+                        crate::export::platform_dirs(format).join("/, ")
+                    )]),
+                    Ok(_) => {}
+                    Err(error) => {
+                        self.append_output(vec![format!(
+                            "{}: cannot write its platform files — {error}",
+                            format.title()
+                        )]);
+                        self.show_output();
+                        return;
+                    }
+                }
                 // The password, into the environment of exactly the steps that
                 // already know about the keystore — the packaging steps — and
                 // nowhere else. `Spec::command_line` prints program and
@@ -162,7 +182,7 @@ impl Studio {
             ]);
             return;
         }
-        let Some(root) = self.root.get().as_ref().cloned() else {
+        let Some(root) = self.build_root() else {
             self.append_output(vec![crate::export::Refusal::NoProject.to_string()]);
             self.show_output();
             return;
@@ -349,7 +369,7 @@ impl Studio {
         if !Self::needs_project(source) {
             return None;
         }
-        let root = self.root.peek().clone()?;
+        let root = self.build_root()?;
         let name = self.package_name()?;
         let studio_deps = self
             .toolchain
@@ -481,8 +501,30 @@ impl Studio {
     #[must_use]
     pub fn package_name(&self) -> Option<String> {
         let root = self.root.get().as_ref().cloned()?;
-        let manifest = std::fs::read_to_string(root.join("Cargo.toml")).ok()?;
-        crate::export::package_name(&manifest)
+        crate::layout::app_name(&root)
+    }
+
+    /// Where the open project builds: its generated `.vieww/` package for a
+    /// Say-only project — regenerated first if anything is missing — and its
+    /// root otherwise (`crate::layout`). `None` without a project, or when
+    /// the package cannot be regenerated, which goes to Output.
+    #[must_use]
+    pub fn build_root(&self) -> Option<std::path::PathBuf> {
+        let root = self.root.get().as_ref().cloned()?;
+        match crate::layout::ensure_build_crate(&root) {
+            Ok(made) if !made.is_empty() => self.append_output(vec![format!(
+                "regenerated {} build files in {}/ from {}",
+                made.len(),
+                crate::layout::BUILD_DIR,
+                crate::layout::APP_FILE
+            )]),
+            Ok(_) => {}
+            Err(error) => {
+                self.append_output(vec![error]);
+                return None;
+            }
+        }
+        Some(crate::layout::crate_root(&root))
     }
 
     /// Open the Output panel. What every refusal here does, because a refusal

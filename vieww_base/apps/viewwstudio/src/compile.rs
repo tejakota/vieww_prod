@@ -408,6 +408,42 @@ impl std::fmt::Display for ToolchainError {
     }
 }
 
+/// The rustup channel the studio was built with — `1.98.1` — which is the
+/// one every project it scaffolds pins (`scaffold`'s toolchain file, kept in
+/// lockstep by test). `None` for a build whose compiler version was not
+/// recorded.
+#[must_use]
+pub fn host_channel() -> Option<String> {
+    HOST_RUSTC?.split_whitespace().nth(1).map(str::to_owned)
+}
+
+/// The exact compiler the host was built by, found through rustup.
+///
+/// # Why `rustc` on `PATH` was not enough
+///
+/// Under rustup, `rustc` is a proxy that picks a toolchain by the directory it
+/// is run from: the nearest `rust-toolchain.toml` above the working directory,
+/// else the default. So `viewwstudio-cli render myapp` worked from inside
+/// `myapp/` (its pin matches the studio's) and was refused as a "toolchain
+/// mismatch" from the folder above it, where the default toolchain answered —
+/// the same project, judged by where the shell happened to be.
+///
+/// Asking rustup for the channel the host's version names gives an absolute
+/// path that answers the same from anywhere. No rustup, or no such toolchain
+/// installed: `None`, and `PATH` is used and checked as before.
+fn host_rustc_by_rustup() -> Option<PathBuf> {
+    let channel = host_channel()?;
+    let output = Command::new("rustup")
+        .args(["which", "rustc", "--toolchain", &channel])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let path = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+    path.is_file().then_some(path)
+}
+
 /// The `rustc` version the *host* was compiled by, recorded at build time.
 ///
 /// `option_env!` rather than `env!` so the studio still builds outside a Cargo
@@ -432,7 +468,10 @@ impl Toolchain {
         // the fallback for a development checkout, where the coincidence is
         // real and `HOST_RUSTC` is what checks it.
         let bundled = crate::sdk::rustc_path(target);
-        let rustc = bundled.clone().unwrap_or_else(|| PathBuf::from("rustc"));
+        let rustc = bundled
+            .clone()
+            .or_else(host_rustc_by_rustup)
+            .unwrap_or_else(|| PathBuf::from("rustc"));
 
         let output = Command::new(&rustc)
             .arg("--version")

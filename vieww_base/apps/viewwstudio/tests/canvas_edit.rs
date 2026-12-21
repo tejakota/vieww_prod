@@ -670,3 +670,72 @@ fn contains_rect(outer: Rect, inner: Rect) -> bool {
         && outer.right >= inner.right
         && outer.bottom >= inner.bottom
 }
+
+/// Alt/Option-click on the preview moves the editor to the line that drew
+/// what was clicked: the deepest element under the point that maps to a
+/// `.say` line — the heading's line, the label's, the button's — rather
+/// than the column around them.
+#[test]
+fn a_click_on_the_preview_jumps_to_the_line_that_drew_it() {
+    let studio = say_studio("jump");
+    let mut driver = mounted(&studio);
+    // Nothing captured, the Inspector shut: the jump captures for itself, as
+    // a click from the Preview tab has to.
+    assert!(studio.tree_snapshot.borrow().is_empty());
+
+    let caret_line = |studio: &Studio| {
+        let buffer = studio.active().expect("a buffer");
+        let at = buffer.value.selection.extent.min(buffer.value.text.len());
+        buffer.value.text[..at].matches('\n').count() as u32 + 1
+    };
+    // The centre of the `nth` row named `name`, in the screen's points.
+    let centre_of = |studio: &Studio, name: &str, nth: usize| {
+        let rows = studio.tree_snapshot.borrow();
+        let row = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, node))| node.name == name)
+            .nth(nth)
+            .map(|(row, _)| row)
+            .unwrap_or_else(|| panic!("row {nth} named {name}"));
+        let (_, node) = &rows[row];
+        let mut origin = Offset::ZERO;
+        let mut at = row;
+        while let Some(parent) = viewwstudio::outline::parent(&rows[..], at) {
+            origin.dx += rows[parent].1.offset.dx;
+            origin.dy += rows[parent].1.offset.dy;
+            at = parent;
+        }
+        Offset::new(
+            origin.dx + node.offset.dx + node.size.width / 2.0,
+            origin.dy + node.offset.dy + node.size.height / 2.0,
+        )
+    };
+
+    // Where things are, from one capture — then forgotten again.
+    studio.capture_tree_now(&mut driver);
+    let heading = centre_of(&studio, "RenderText", 0);
+    let label = centre_of(&studio, "RenderText", 1);
+    let button = centre_of(&studio, "RenderGestureDetector", 0);
+    studio.tree_snapshot.borrow_mut().clear();
+
+    let lines: Vec<u32> = parse_widget_lines(COUNTER_SAY)
+        .iter()
+        .map(|w| w.line)
+        .collect();
+    assert_eq!(lines, [8, 9, 10, 11], "column, heading, label, button");
+
+    studio.run(Command::ClickToCode);
+    assert!(studio.alt_held.peek(), "the command arms the jump layer");
+    for (point, line, what) in [
+        (heading, 9, "heading"),
+        (label, 10, "label"),
+        (button, 11, "button"),
+    ] {
+        studio.alt_held.set(true);
+        studio.source_pick.set(Some((point.dx, point.dy)));
+        studio.capture_overlays(&mut driver);
+        assert_eq!(caret_line(&studio), line, "a click on the {what}");
+        assert!(!studio.alt_held.peek(), "one click per arming");
+    }
+}
