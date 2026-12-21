@@ -443,8 +443,18 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
             usd(cost)
         )
     } else if rejected {
+        // Only a Reviewer that ran can have rejected anything; a checker
+        // that failed first stops delivery just the same, in its own name.
+        let reviewed = tasks.iter().any(|(n, s)| {
+            n == "Reviewer" && matches!(s, TaskStatus::Ran { .. } | TaskStatus::Cached { .. })
+        });
         format!(
-            "stopped: the Reviewer rejected the work — {} — nothing was delivered",
+            "stopped: {} — {} — nothing was delivered",
+            if reviewed {
+                "the Reviewer rejected the work"
+            } else {
+                "the work was not checked through"
+            },
             verdict
                 .as_ref()
                 .and_then(|v| v.clone().err())
@@ -1093,7 +1103,21 @@ fn run_task_body(
     // 2. Nothing leaves the machine without the Reviewer's approval.
     if task.delivery {
         if let Some(Err(reason)) = verdict.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
-            let why = format!("the Reviewer rejected the work: {reason}");
+            let reviewed = {
+                let st = status.lock().unwrap_or_else(|p| p.into_inner());
+                env.graph.tasks.iter().any(|t| {
+                    t.name() == "Reviewer"
+                        && matches!(
+                            st.get(&t.id),
+                            Some(TaskStatus::Ran { .. } | TaskStatus::Cached { .. })
+                        )
+                })
+            };
+            let why = if reviewed {
+                format!("the Reviewer rejected the work: {reason}")
+            } else {
+                format!("the work was not checked through: {reason}")
+            };
             env.spine.note(EventKind::TaskSkipped, me, why.clone());
             return (task.id, TaskStatus::Skipped(why));
         }

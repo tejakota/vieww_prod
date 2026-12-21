@@ -496,3 +496,39 @@ fn an_earlier_receipt_survives_a_later_run_but_not_a_hand_edit() {
         assert!(v.report().contains("no later run produced it"), "{}", v.report());
     }
 }
+
+/// When a checker fails before the Reviewer runs, the run stops just the
+/// same — but the story names what happened, not a Reviewer that never
+/// ran. (Runs once said "the Reviewer rejected the work" with the
+/// Reviewer skipped.)
+#[test]
+fn a_failed_checker_is_not_reported_as_a_reviewer_rejection() {
+    env();
+    let (news, _) = site(r#"[{"id":1}]"#);
+    let (mail, inbox) = site(r#"{"ok":true}"#);
+    // The project's tests outlast the firing's clock: the Testwright
+    // fails on time, before any Reviewer can run.
+    let dir = project(
+        "checker-fails",
+        &digest(news, mail, "test \"sleep 120\"").replace("wall-clock 300", "wall-clock 12"),
+    );
+    let s = fire(&dir, opts(true)).unwrap();
+    assert!(!s.ok);
+    assert!(inbox.lock().unwrap().is_empty(), "nothing was delivered");
+    assert!(
+        matches!(status_of(&s, "Testwright"), TaskStatus::Failed(_)),
+        "the Testwright is what failed: {:?}",
+        s.tasks
+    );
+    assert!(
+        !matches!(status_of(&s, "Reviewer"), TaskStatus::Ran { .. } | TaskStatus::Cached { .. }),
+        "{:?}",
+        s.tasks
+    );
+    assert!(
+        !s.headline.contains("Reviewer rejected"),
+        "the Reviewer did not run, so it rejected nothing: {}",
+        s.headline
+    );
+    assert!(s.headline.contains("not checked through"), "{}", s.headline);
+}
