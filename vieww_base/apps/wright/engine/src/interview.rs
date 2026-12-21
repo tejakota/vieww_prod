@@ -53,33 +53,37 @@ pub trait InterviewIo {
 
 const FORMAT_REFERENCE: &str = r#"
 BLUEPRINT FORMAT (KDL dialect; one node per line; strings in double quotes)
+The names and values below are placeholders showing the SHAPE only. Name agents for their job,
+and use only what the person asked for: no schedule, delivery channel or extra agent they did not ask for.
 
 meta { name "Project name" format 1 }
 intent { summary "One sentence in the person's words." confirmed "" }
 project { language "python" }            // python | node | react | rust | shell | none
-agent Fetcher {                          // one card; a name, then fields:
+agent <AgentName> {                      // one card per job; a name for that job, then fields:
   goal "One sentence: what this agent does."
   model tier="cheap"                     // cheap | quality
-  tools "http-read"                      // one line per tool, from the palette below
-  in "input.json"                        // artifacts it reads (made by an upstream agent)
-  out "output.json"                      // artifacts it writes (plain file names)
-  approval "before-send"                 // only for agents that send/post
-  permissions network=true               // files-read files-write network shell spawn; all default false
+  tools "files-read"                     // one line per tool, from the palette below
+  in "<input file>"                      // artifacts it reads (made by an upstream agent); omit if none
+  out "<output file>"                    // artifacts it writes (plain file names, e.g. report.md)
+  approval "before-send"                 // ONLY for agents that send/post outside this machine
+  permissions files-read=true            // files-read files-write network shell spawn; all default false
 }
-edge from="Fetcher" to="Summarizer"      // Summarizer runs after Fetcher and receives its outputs
-chips { scheduling cron="0 8 * * *" tz="Asia/Kolkata" logging on tests on }
-guardrails { budget per-firing=500000 daily=3000000 wall-clock 300 max-turns 40 }   // budgets in micro-USD
-deliverable kind="email" {
+edge from="<AgentName>" to="<NextAgent>" // NextAgent runs after AgentName and receives its outputs
+chips { logging on tests on }            // add  scheduling cron="..." tz="..."  ONLY if the person asked for a schedule
+guardrails { budget per-firing=500000 daily=3000000 wall-clock 900 max-turns 60 }   // budgets in micro-USD; wall-clock seconds and max-turns cover the whole firing, all agents together
+deliverable kind="file" {                // what is delivered, as the person said it: file | message | email | ...
   check "What must be true when it is done."
-  accept "One promise the person can read and a test can check."   // 1-3 lines; each becomes a check the Reviewer enforces
+  accept "One concrete promise a test can check."   // 1-3 lines; each becomes a check the Reviewer enforces
 }
 models { tier cheap prefer="model-id" fallback="model-id" tier quality prefer="model-id" fallback="model-id" }
 
-edge from="Fetcher" to="Summarizer" out="stories.json" in="stories.json" schema="json-array"   // a typed hand-off (json-object | json-array | text | csv | any)
+edge from="<AgentName>" to="<NextAgent>" out="<file>" in="<file>" schema="json-array"   // a typed hand-off (json-object | json-array | text | csv | any)
 
 Rules: every tool's capability must be granted in permissions; every `in` must be produced
 by an agent connected by edges; secrets are chips { secrets name="keychain:path" } — never values.
 Write `accept` lines for what the person cares about: they read them as promises before anything runs.
+Each `accept` line states the actual requirement in checkable words — never a placeholder like
+$X.XX, "product Y" or "Z units"; a test cannot check a blank.
 An agent that holds private data, untrusted input AND an outbound channel needs `approval "before-send"`.
 "#;
 
@@ -151,7 +155,39 @@ pub fn check_proposal(kdl: &str) -> Result<Blueprint, String> {
     let bp = parse::blueprint(kdl).map_err(|e| format!("It does not parse: {e}"))?;
     validate::validate(&bp).map_err(|errs| format!("It is not valid:\n- {}", errs.join("\n- ")))?;
     compiler::compile(&bp).map_err(|e| format!("It does not compile: {e}"))?;
+    let blanks: Vec<String> = bp
+        .deliverables
+        .iter()
+        .flat_map(|d| d.accept.iter())
+        .filter(|a| has_placeholder(a))
+        .map(|a| format!("\"{a}\""))
+        .collect();
+    if !blanks.is_empty() {
+        return Err(format!(
+            "It is not checkable: these promises hold placeholders instead of the requirement (write what must actually be true; a test cannot check a blank):\n- {}",
+            blanks.join("\n- ")
+        ));
+    }
     Ok(bp)
+}
+
+/// A promise copied from a template rather than written for this plan:
+/// `$X.XX`, `$X`, `N.NN`, or a lone capital X, Y, Z or N standing in for
+/// a value ("product Y with Z units"). A real promise names the
+/// requirement; a blank cannot be tested.
+fn has_placeholder(promise: &str) -> bool {
+    let words: Vec<&str> = promise
+        .split(|c: char| c.is_whitespace() || ",;:()=\"'".contains(c))
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.iter().any(|w| {
+        let w = w.trim_end_matches(['.', '!', '?']);
+        let core = w.trim_start_matches('$');
+        matches!(
+            core,
+            "X" | "Y" | "Z" | "N" | "XX" | "X.XX" | "N.NN" | "X.X" | "..."
+        ) || core.chars().all(|c| c == 'X' || c == '.') && core.contains('X') && core.len() > 1
+    })
 }
 
 /// [`check_proposal`], and the organization's policy: a plan the policy
@@ -578,6 +614,50 @@ mod tests {
         assert!(
             !one.contains("MCP SERVERS"),
             "no MCP section without servers"
+        );
+    }
+
+    /// A real interview copied the template's promise — "total revenue =
+    /// $X.XX ... top product sold = Y with Z units" — into a plan the
+    /// person approved. Blanks go back to the model as problems to fix.
+    #[test]
+    fn placeholder_promises_are_sent_back() {
+        for blank in [
+            "A markdown report showing: total revenue = $X.XX, regions ranked by revenue, and top product sold = Y with Z units",
+            "The total is $X",
+            "Shows N items",
+            "Revenue is X.XX dollars.",
+        ] {
+            assert!(has_placeholder(blank), "{blank}");
+        }
+        for real in [
+            "Total revenue in report.md equals the sum of units x unit_price over every row of sales.csv.",
+            "Each region's revenue is listed, sorted highest revenue first.",
+            "The best-selling product by total units sold is stated and matches sales.csv.",
+            "The report has an X-axis label",
+            "Prices are shown as $12.50, never as cents",
+        ] {
+            assert!(!has_placeholder(real), "{real}");
+        }
+        let kdl = "meta { name \"x\" }\nintent { summary \"s\" confirmed \"\" }\nagent Reporter { goal \"g\" out \"r.md\" }\ndeliverable kind=\"file\" { check \"c\" accept \"total revenue = $X.XX\" }\n";
+        let err = check_proposal(kdl).unwrap_err();
+        assert!(err.contains("not checkable"), "{err}");
+        assert!(check_proposal(&kdl.replace("$X.XX", "the sum over every row")).is_ok());
+    }
+
+    #[test]
+    fn the_format_example_carries_no_schedule_or_channel_to_copy() {
+        assert!(
+            !FORMAT_REFERENCE.contains("cron=\"0 8"),
+            "no concrete schedule to copy"
+        );
+        assert!(
+            !FORMAT_REFERENCE.contains("kind=\"email\""),
+            "no email delivery to copy"
+        );
+        assert!(
+            !FORMAT_REFERENCE.contains("agent Fetcher"),
+            "no stock agent name to copy"
         );
     }
 }
