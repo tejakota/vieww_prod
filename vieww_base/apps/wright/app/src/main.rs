@@ -21,8 +21,10 @@
 //!   wright spend [dir] [--csv]   cost per run, agent, model and tool
 //!   wright handoff [dir]         the project as a PR folder: plan,
 //!                                receipts, patch — for a human
-//!   wright bench [dir]           time to a checked outcome, and
-//!                                interventions per run (ADR-030)
+//!   wright bench [dir]           FIRES the project --runs N times
+//!                                (default 3) for real and measures time
+//!                                to a checked outcome (ADR-030); asks
+//!                                first unless --yes
 //!   wright recipe ...            list | install | sign | verify — the
 //!                                curated, signed gallery (ADR-028);
 //!                                only pinned publishers install

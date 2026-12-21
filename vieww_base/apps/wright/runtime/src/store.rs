@@ -74,6 +74,9 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|e| io("rename", path, e))
 }
 
+/// The file in a store root naming the project folder it belongs to.
+const PLACE_FILE: &str = "project-path";
+
 impl Store {
     /// Where the store for `project_dir` lives: a readable name plus a
     /// short hash of the project's canonical path (two projects with the
@@ -117,8 +120,76 @@ impl Store {
         // first, so creating the store never makes the home world-readable.
         let _ = crate::config::ensure_wright_home();
         let default = Self::default_root(project_dir);
-        let root = crate::team::active(&default).unwrap_or(default);
-        Self::open_at(project_dir, &root)
+        if !default.exists() {
+            // A project moved or renamed keeps its history (it once
+            // started over, every run and receipt left behind).
+            Self::adopt_moved(project_dir, &default);
+        }
+        let root = crate::team::active(&default).unwrap_or_else(|| default.clone());
+        let store = Self::open_at(project_dir, &root)?;
+        if root == default {
+            // Where this project lives, so a later move can be followed.
+            let here = project_dir
+                .canonicalize()
+                .unwrap_or_else(|_| project_dir.to_path_buf())
+                .to_string_lossy()
+                .to_string();
+            let place = root.join(PLACE_FILE);
+            if fs::read_to_string(&place).ok().as_deref() != Some(here.as_str()) {
+                let _ = write_atomic(&place, here.as_bytes());
+            }
+        }
+        Ok(store)
+    }
+
+    /// Find the history of a project that was moved here and take it
+    /// over. A candidate store must (1) record a folder that no longer
+    /// exists — a copy, whose original is still there, starts its own
+    /// history — and (2) have committed exactly the plan this folder
+    /// holds. Only a single match is taken; anything ambiguous starts
+    /// fresh rather than guess.
+    fn adopt_moved(project_dir: &Path, default: &Path) {
+        let Ok(text) = fs::read_to_string(project_dir.join("blueprint.kdl")) else {
+            return;
+        };
+        let Ok(bp) = wright_core::blueprint::parse::blueprint(&text) else {
+            return;
+        };
+        let mine = hash::blake3_hex(wright_core::blueprint::canon::canonical(&bp).as_bytes());
+        let Some(projects) = default.parent() else {
+            return;
+        };
+        let Ok(entries) = fs::read_dir(projects) else {
+            return;
+        };
+        let mut matches: Vec<PathBuf> = Vec::new();
+        for e in entries.flatten() {
+            let dir = e.path();
+            if !dir.is_dir() || dir == default {
+                continue;
+            }
+            let Ok(was) = fs::read_to_string(dir.join(PLACE_FILE)) else {
+                continue;
+            };
+            if Path::new(was.trim()).exists() {
+                continue;
+            }
+            let log = fs::read_to_string(dir.join("blueprints").join("log")).unwrap_or_default();
+            if log
+                .lines()
+                .any(|l| l.split('\t').nth(1) == Some(mine.as_str()))
+            {
+                matches.push(dir);
+            }
+        }
+        if let [from] = matches.as_slice() {
+            if fs::rename(from, default).is_ok() {
+                let team = |r: &Path| PathBuf::from(format!("{}.team", r.display()));
+                if team(from).exists() {
+                    let _ = fs::rename(team(from), team(default));
+                }
+            }
+        }
     }
 
     /// Open a store at an explicit location (tests, custom layouts).
@@ -149,6 +220,15 @@ impl Store {
             .unwrap_or_default();
         ids.sort_unstable();
         ids
+    }
+
+    /// The newest run that has finished (it has its receipt): what to
+    /// hand off or show while a newer run is still going.
+    pub fn last_finished_run(&self) -> Option<RunId> {
+        self.runs()
+            .into_iter()
+            .rev()
+            .find(|r| self.run_dir(*r).join("receipt.json").exists())
     }
 
     pub fn run_dir(&self, run: RunId) -> PathBuf {
@@ -634,5 +714,74 @@ mod tests {
         store.record_spend("2026-10-20", 2, 250).unwrap();
         store.record_spend("2026-10-21", 3, 999).unwrap();
         assert_eq!(store.spent_on("2026-10-20"), 350);
+    }
+
+    /// Moving or renaming a project folder once started its history over
+    /// (every run and receipt left behind under the old path). A move is
+    /// followed; a copy — its original still there — starts fresh.
+    #[test]
+    fn a_moved_project_keeps_its_history_and_a_copy_does_not_take_it() {
+        let _env = crate::TEST_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        let base = tmp("moves");
+        let home = base.join("home");
+        std::env::set_var("WRIGHT_HOME", &home);
+        std::env::remove_var("WRIGHT_STORE");
+        let plan = "meta { name \"moves\" }\nintent { summary \"s\" confirmed \"v1\" }\nagent A { goal \"g\" }\n";
+        let canonical = |dir: &Path| {
+            let bp = wright_core::blueprint::parse::blueprint(
+                &fs::read_to_string(dir.join("blueprint.kdl")).unwrap(),
+            )
+            .unwrap();
+            wright_core::blueprint::canon::canonical(&bp)
+        };
+
+        let first = base.join("first");
+        fs::create_dir_all(&first).unwrap();
+        fs::write(first.join("blueprint.kdl"), plan).unwrap();
+        let store = Store::open(&first).unwrap();
+        store
+            .commit_blueprint(&canonical(&first), "confirmed")
+            .unwrap();
+        store.new_run().unwrap();
+        assert_eq!(store.runs(), vec![1]);
+
+        // A copy, with the original still in place: its own, empty history.
+        let copy = base.join("copy");
+        fs::create_dir_all(&copy).unwrap();
+        fs::write(copy.join("blueprint.kdl"), plan).unwrap();
+        assert!(
+            Store::open(&copy).unwrap().runs().is_empty(),
+            "a copy starts fresh"
+        );
+        assert_eq!(
+            Store::open(&first).unwrap().runs(),
+            vec![1],
+            "the original keeps its own"
+        );
+
+        // A move: the old folder is gone, the plan is the same.
+        let moved = base.join("renamed");
+        fs::rename(&first, &moved).unwrap();
+        let after = Store::open(&moved).unwrap();
+        assert_eq!(after.runs(), vec![1], "the history followed the move");
+        assert_eq!(
+            fs::read_to_string(after.root().join(PLACE_FILE)).unwrap(),
+            moved.canonicalize().unwrap().to_string_lossy()
+        );
+
+        // A different plan in a new folder never takes someone's history.
+        let other = base.join("other");
+        fs::create_dir_all(&other).unwrap();
+        fs::write(
+            other.join("blueprint.kdl"),
+            plan.replace("moves", "different"),
+        )
+        .unwrap();
+        fs::remove_dir_all(&moved).unwrap();
+        assert!(Store::open(&other).unwrap().runs().is_empty());
+
+        std::env::remove_var("WRIGHT_HOME");
     }
 }

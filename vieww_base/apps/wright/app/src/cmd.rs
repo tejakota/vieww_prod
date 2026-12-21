@@ -321,8 +321,19 @@ pub fn verify(args: &[String]) -> i32 {
         .map(String::from)
         .collect();
     let target = pos.first().copied().unwrap_or(".");
-    // A standard credential (receipt.vc.json)? Its proof and its issuer.
-    if target.ends_with(".vc.json") && Path::new(target).is_file() {
+    // A standard credential? Known by what it is, not what it is called:
+    // a credential saved as run2.json once failed as "format 'missing'".
+    let is_credential = Path::new(target).is_file()
+        && (target.ends_with(".vc.json")
+            || std::fs::read_to_string(target)
+                .ok()
+                .and_then(|t| json::parse(&t).ok())
+                .is_some_and(|v| {
+                    v.get("type").and_then(|t| t.as_arr()).is_some_and(|t| {
+                        t.iter().any(|x| x.as_str() == Some("VerifiableCredential"))
+                    })
+                }));
+    if is_credential {
         return match wright_engine::credential::verify_file(Path::new(target), &pins) {
             Ok(c) => {
                 println!("[OK] proof: eddsa-jcs-2022 over the canonical credential verifies");
@@ -444,8 +455,33 @@ pub fn bench(args: &[String]) -> i32 {
     let runs: u32 = flag_value(args, "--runs")
         .and_then(|v| v.parse().ok())
         .unwrap_or(3);
+    // A bench fires the project for real, `runs` times: models are called
+    // and billed and anything the plan sends is sent. It once did so
+    // with no warning and every send approved.
+    let flags: Vec<&str> = args.iter().map(String::as_str).collect();
+    if !flags.contains(&"--yes") {
+        println!(
+            "wright bench fires {} {runs} time(s) for real: each run calls its models (and is billed), records a receipt, and asks before anything is sent.",
+            dir.display()
+        );
+        if !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+            return fail(
+                "not starting without a person to ask: run it in a terminal, or pass --yes"
+                    .to_string(),
+            );
+        }
+        print!("Fire {runs} run(s)? [y/N] ");
+        let _ = std::io::stdout().flush();
+        let mut line = String::new();
+        let _ = std::io::stdin().lock().read_line(&mut line);
+        if !matches!(line.trim(), "y" | "Y" | "yes") {
+            println!("Nothing was fired.");
+            return 0;
+        }
+    }
     println!("firing {runs} time(s) and measuring (each run's receipt stays, verify it):\n");
-    match wright_engine::bench::run(&dir, runs) {
+    let approver = || approver_for(&flags, &dir);
+    match wright_engine::bench::run(&dir, runs, &approver) {
         Ok(r) => {
             print!("{}", r.table());
             0
@@ -1278,8 +1314,8 @@ pub fn receipt(args: &[String]) -> i32 {
         Ok(s) => s,
         Err(e) => return fail(e),
     };
-    let Some(run) = run.or_else(|| store.runs().last().copied()) else {
-        return fail("this project has no runs yet");
+    let Some(run) = run.or_else(|| store.last_finished_run()) else {
+        return fail("this project has no finished runs yet");
     };
     let run_dir = store.run_dir(run);
     let vc_path = run_dir.join("receipt.vc.json");
@@ -1890,6 +1926,15 @@ pub fn export(args: &[String]) -> i32 {
     }
     if made.is_empty() {
         return i32::from(failed > 0);
+    }
+    // The source .zip needs no passing run — it is the project as it is —
+    // but it should not pass off unchecked work silently.
+    if made.iter().any(|e| e.kind == export::Kind::Zip) {
+        if let Err(why) = export::verified(&dir) {
+            println!(
+                "note             the .zip holds the project as it stands, artifacts/ included —\n                 not checked work: {why}"
+            );
+        }
     }
     match export::write_receipt(&dir, &out, &made) {
         Ok(r) => {

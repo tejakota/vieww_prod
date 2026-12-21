@@ -111,7 +111,15 @@ impl Report {
 
 /// Fire the project `runs` times (default 3) through the real engine and
 /// measure. The receipt of every measured run stays in the store.
-pub fn run(project_dir: &Path, runs: u32) -> Result<Report, String> {
+///
+/// Every run is real — models are called and billed, and anything the
+/// plan sends is sent — so the caller supplies the approver each run
+/// asks (the same as `wright run`): a bench never answers for the person.
+pub fn run(
+    project_dir: &Path,
+    runs: u32,
+    approver: &dyn Fn() -> Box<dyn crate::approve::Approver>,
+) -> Result<Report, String> {
     let runs = runs.max(1);
     let mut samples = Vec::new();
     for i in 0..runs {
@@ -119,7 +127,7 @@ pub fn run(project_dir: &Path, runs: u32) -> Result<Report, String> {
             project_dir,
             FireOptions {
                 trigger: Trigger::Bench,
-                approver: Box::new(crate::approve::YesApprover),
+                approver: approver(),
                 listeners: Vec::new(),
                 config: None,
                 allow_private_network: false,

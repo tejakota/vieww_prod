@@ -33,8 +33,8 @@ use wright_runtime::store::Store;
 pub fn handoff(project_dir: &Path, run: Option<u64>) -> Result<PathBuf, String> {
     let store = Store::open(project_dir)?;
     let run = run
-        .or_else(|| store.runs().last().copied())
-        .ok_or("this project has no runs to hand off")?;
+        .or_else(|| store.last_finished_run())
+        .ok_or("this project has no runs to hand off (none has finished yet)")?;
     let receipt = std::fs::read_to_string(store.run_dir(run).join("receipt.json"))
         .map_err(|e| format!("run {run} has no receipt: {e}"))?;
 
