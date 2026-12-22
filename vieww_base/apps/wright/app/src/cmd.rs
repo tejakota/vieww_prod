@@ -2175,6 +2175,9 @@ const DOCTOR_BLUEPRINT: &str = "meta { name \"doctor\" }\nintent { summary \"sel
 /// WSL 2 + Ubuntu + Bubblewrap sandbox stack, unattended behind one
 /// UAC prompt.
 pub fn doctor(args: &[String]) -> i32 {
+    if let Some(at) = args.iter().position(|a| a == "--report") {
+        return doctor_report(args.get(at + 1).filter(|a| !a.starts_with("--")));
+    }
     let fix = args.iter().any(|a| a == "--fix");
     let mut failures = 0;
     let mut line = |name: &str, r: Result<String, String>| match r {
@@ -2417,5 +2420,81 @@ pub fn doctor(args: &[String]) -> i32 {
     } else {
         println!("{failures} check(s) need attention (the rest of Wright still works).");
         1
+    }
+}
+
+/// `wright doctor --report [file]`: one text file to attach to a bug
+/// report — this machine's doctor check, the config (credentials taken
+/// out), and the latest crash reports. Written locally and nowhere else;
+/// the person reads it and decides whether to send it.
+fn doctor_report(out: Option<&String>) -> i32 {
+    use wright_runtime::secrets::redact_text;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let out = out
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(format!("wright-report-{stamp}.txt")));
+    let mut text = format!(
+        "Wright diagnostics report\nversion {}\nsystem  {} {}\nmade    {stamp} (seconds since 1970, UTC)\n\n\
+         Nothing in this file has been sent anywhere. Credentials are taken out,\n\
+         but read it before you share it.\n",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
+    // The doctor's own words, from this same binary.
+    text.push_str("\n== doctor ==\n");
+    match std::env::current_exe()
+        .map_err(|e| e.to_string())
+        .and_then(|exe| {
+            std::process::Command::new(exe)
+                .arg("doctor")
+                .output()
+                .map_err(|e| e.to_string())
+        }) {
+        Ok(o) => {
+            text.push_str(&redact_text(&String::from_utf8_lossy(&o.stdout)));
+            let err = String::from_utf8_lossy(&o.stderr);
+            if !err.trim().is_empty() {
+                text.push_str("\n(stderr)\n");
+                text.push_str(&redact_text(&err));
+            }
+        }
+        Err(e) => text.push_str(&format!("could not run the doctor: {e}\n")),
+    }
+    text.push_str("\n== config ==\n");
+    let config = wright_home().join("config.kdl");
+    match std::fs::read_to_string(&config) {
+        Ok(c) => text.push_str(&redact_text(&c)),
+        Err(_) => text.push_str("(no config.kdl: built-in defaults)\n"),
+    }
+    let reports = wright_runtime::crash::reports(&wright_runtime::crash::dir());
+    text.push_str(&format!(
+        "\n== crash reports ({} kept, latest 3 here) ==\n",
+        reports.len()
+    ));
+    if reports.is_empty() {
+        text.push_str("none\n");
+    }
+    for r in reports.iter().take(3) {
+        text.push_str(&format!("\n-- {} --\n", r.display()));
+        text.push_str(&redact_text(
+            &std::fs::read_to_string(r).unwrap_or_default(),
+        ));
+    }
+    match std::fs::write(&out, text) {
+        Ok(()) => {
+            println!("wrote {}", out.display());
+            println!(
+                "Nothing was sent. Read it, then attach it to your bug report if you want to."
+            );
+            0
+        }
+        Err(e) => {
+            eprintln!("error: could not write {}: {e}", out.display());
+            1
+        }
     }
 }

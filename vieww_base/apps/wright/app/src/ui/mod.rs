@@ -160,6 +160,8 @@ pub struct Ui {
     pub settings: Signal<bool>,
     pub help: Signal<bool>,
     pub toast: Signal<Option<Toast>>,
+    /// The crash report from last time, until it is opened or dismissed.
+    pub crashed: Signal<Option<PathBuf>>,
     /// Seconds since start, ticked only while something is live.
     pub clock: Signal<f32>,
     pub splash: Signal<bool>,
@@ -243,6 +245,7 @@ impl Ui {
             settings: rt.signal(false),
             help: rt.signal(false),
             toast: rt.signal(None),
+            crashed: rt.signal(wright_runtime::crash::unseen(&wright_runtime::crash::dir())),
             clock: rt.signal(0.0),
             splash: rt.signal(true),
             mic_level: rt.signal(0.0),
@@ -469,6 +472,12 @@ impl Ui {
         self.open_settings();
         self.form.tab.set(settings::Tab::AgentsTools);
         self.form.scroll.offset.set(0.0);
+    }
+
+    /// The crash notice was answered: it is not shown again for that crash.
+    pub fn dismiss_crash(&self) {
+        wright_runtime::crash::mark_seen(&wright_runtime::crash::dir());
+        self.crashed.set(None);
     }
 
     fn say(&self, text: impl Into<String>, undo: Option<PathBuf>) {

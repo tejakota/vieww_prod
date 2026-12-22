@@ -63,6 +63,8 @@
 //!                               fleet-verify [folders] [--json]
 //!   wright doctor [--fix]      what works on this machine; --fix installs
 //!                               the Windows WSL 2 + Bubblewrap stack
+//!   wright doctor --report [file]  one file for a bug report: the doctor,
+//!                               the config (keys taken out), crash reports
 
 fn main() {
     use wright::cmd;
@@ -71,6 +73,9 @@ fn main() {
     // store: it is made private (0700) before anything writes under it,
     // so no later `create_dir_all` can make it with the default mode.
     let _ = wright_runtime::config::ensure_wright_home();
+    // A crash anywhere from here on leaves a report in the home's
+    // `crashes/` folder (the window has no console on Windows).
+    wright_runtime::crash::install(env!("CARGO_PKG_VERSION"));
 
     // Office machines first, before any thread exists: the config's `env`
     // lines (proxies, mirrors) and its extra certificate authorities

@@ -847,6 +847,47 @@ fn overlays(ui: &Ui) -> WidgetNode {
             help(ui, &p),
         ))));
     }
+    if let Some(report) = ui.crashed.get() {
+        // Last time ended in a crash: say so once, plainly, with the report
+        // a click away. Nothing was sent anywhere.
+        let (open, dismiss) = (ui.clone(), ui.clone());
+        let folder = report.parent().map(|d| d.to_path_buf());
+        layers.push(
+            Positioned::new()
+                .left(0.0)
+                .right(0.0)
+                .top(56.0)
+                .child(
+                    Center::new().child(
+                        Container::new()
+                            .color(p.surface)
+                            .border(Border::new(p.line_strong, 1.0))
+                            .radius(corner::CARD)
+                            .padding(EdgeInsets::symmetric(space::L, space::S))
+                            .child(row(
+                                space::M,
+                                vec![
+                                    t(
+                                        "Wright closed unexpectedly last time. A report was saved on this computer; nothing was sent.",
+                                        size::UI,
+                                        p.ink,
+                                    ),
+                                    button(&p, "Show report", Look::Secondary, true, move || {
+                                        if let Some(dir) = &folder {
+                                            let _ = super::picker::reveal(dir);
+                                        }
+                                        open.dismiss_crash();
+                                    }),
+                                    button(&p, "Dismiss", Look::Quiet, true, move || {
+                                        dismiss.dismiss_crash()
+                                    }),
+                                ],
+                            )),
+                    ),
+                )
+                .into(),
+        );
+    }
     if let Some(toast) = ui.toast.get() {
         let mut items = vec![t(toast.text.clone(), size::UI, p.ground)];
         if let Some(path) = toast.undo.clone() {

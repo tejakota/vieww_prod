@@ -2432,3 +2432,46 @@ fn hold_to_allow_picture() {
         std::fs::write(PathBuf::from(dir).join("hold-to-allow.png"), png).unwrap();
     }
 }
+
+// ── a crash last time is said once ────────────────────────────────
+
+#[test]
+fn a_crash_last_time_is_said_once_and_dismissed_for_good() {
+    let _home = home_lock();
+    let home = temp("crashed");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let dir = wright_runtime::crash::dir();
+    wright_runtime::crash::save(&dir, "Wright crash report\nboom\n").unwrap();
+
+    let mut driver = FrameDriver::new(Size::new(1280.0, 800.0));
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    let mut frame = 0;
+    settle_frames(&mut driver, &ui, &mut frame);
+    let said = |d: &FrameDriver| {
+        d.semantics().nodes().iter().any(|n| {
+            n.label
+                .as_deref()
+                .is_some_and(|l| l.starts_with("Wright closed unexpectedly"))
+        })
+    };
+    assert!(said(&driver), "the window says what happened");
+    ui.dismiss_crash();
+    settle_frames(&mut driver, &ui, &mut frame);
+    assert!(!said(&driver), "and stops saying it");
+
+    // The next launch does not say it again.
+    let again = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    assert_eq!(again.crashed.get(), None);
+    std::env::remove_var("WRIGHT_HOME");
+}

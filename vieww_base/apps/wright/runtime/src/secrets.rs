@@ -213,6 +213,94 @@ fn macos_add_command(path: &str, value: &str) -> String {
     )
 }
 
+/// Text with anything that looks like a credential taken out, for words
+/// that leave the person's hands (a crash report, a diagnostics bundle):
+/// the value after `Bearer `, after `key=`, `token=`, `secret=` and
+/// `password=` (any case, `:` too), and any long run of letters and digits
+/// shaped like an API key. Conservative on purpose: a long hash may go
+/// too, which costs a reader nothing.
+pub fn redact_text(text: &str) -> String {
+    const MARK: &str = "[redacted]";
+    let lower = text.to_ascii_lowercase();
+    let bytes = text.as_bytes();
+    let token_char =
+        |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'+' | b'/' | b'=');
+    // 1. Values after a label.
+    let mut cut: Vec<(usize, usize)> = Vec::new();
+    for label in [
+        "bearer ", "api_key", "apikey", "api-key", "token", "secret", "password", "key",
+    ] {
+        let mut from = 0;
+        while let Some(at) = lower[from..].find(label) {
+            let mut i = from + at + label.len();
+            from = i;
+            if label != "bearer " {
+                // `key = value`, `key: value`, `"key":"value"`
+                while i < bytes.len() && matches!(bytes[i], b' ' | b'"' | b'\'') {
+                    i += 1;
+                }
+                if i >= bytes.len() || !matches!(bytes[i], b'=' | b':') {
+                    continue;
+                }
+                i += 1;
+                while i < bytes.len() && matches!(bytes[i], b' ' | b'"' | b'\'') {
+                    i += 1;
+                }
+            }
+            let start = i;
+            // A reference says where a key is kept, not what it is: keep it.
+            let rest = &lower[start..];
+            if ["env:", "keychain:", "wincred:", "file:"]
+                .iter()
+                .any(|r| rest.starts_with(r))
+            {
+                continue;
+            }
+            while i < bytes.len() && token_char(bytes[i]) {
+                i += 1;
+            }
+            if i > start {
+                cut.push((start, i));
+            }
+        }
+    }
+    // 2. Long key-shaped runs: 24+ characters with both letters and digits.
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_alphanumeric() || matches!(bytes[i], b'_' | b'-') {
+            let start = i;
+            while i < bytes.len()
+                && (bytes[i].is_ascii_alphanumeric() || matches!(bytes[i], b'_' | b'-'))
+            {
+                i += 1;
+            }
+            let run = &text[start..i];
+            if run.len() >= 24
+                && run.bytes().any(|b| b.is_ascii_digit())
+                && run.bytes().any(|b| b.is_ascii_alphabetic())
+            {
+                cut.push((start, i));
+            }
+        } else {
+            i += 1;
+        }
+    }
+    cut.sort();
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    for (start, end) in cut {
+        if end <= at {
+            continue;
+        }
+        let start = start.max(at);
+        out.push_str(&text[at..start]);
+        out.push_str(MARK);
+        at = end;
+    }
+    out.push_str(&text[at..]);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -255,5 +343,36 @@ mod tests {
             err.contains("WRIGHT_SECRET_DEFINITELY_NOT_SET_ANYWHERE"),
             "{err}"
         );
+    }
+
+    #[test]
+    fn redact_text_takes_out_what_looks_like_a_credential() {
+        let cases = [
+            (
+                "Authorization: Bearer sk-live-abc123",
+                "Authorization: Bearer [redacted]",
+            ),
+            ("api_key=abcd1234 next", "api_key=[redacted] next"),
+            ("{\"token\": \"t0k3n\"}", "{\"token\": \"[redacted]\"}"),
+            ("PASSWORD: hunter2", "PASSWORD: [redacted]"),
+            (
+                "key=\"env:WRIGHT_SECRET_ZAI\"",
+                "key=\"env:WRIGHT_SECRET_ZAI\"",
+            ),
+            ("key=\"keychain:wright/zai\"", "key=\"keychain:wright/zai\""),
+            ("id 3f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c", "id [redacted]"),
+        ];
+        for (input, want) in cases {
+            assert_eq!(redact_text(input), want, "{input}");
+        }
+        // Words, paths and short numbers are left alone.
+        for keep in [
+            "the keyboard is fine",
+            "/home/me/project/artifacts/report.md",
+            "run 42 took 3.5 s",
+            "keychain reference missing",
+        ] {
+            assert_eq!(redact_text(keep), keep);
+        }
     }
 }
