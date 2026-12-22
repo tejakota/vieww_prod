@@ -685,15 +685,18 @@ fn grab_tap_drag() -> GestureDispatcher {
 fn a_press_that_rests_is_picked_up_and_then_dragged() {
     let mut dispatcher = grab_tap_drag();
     let mut sink = Vec::new();
-    dispatcher.handle(&PointerEvent::down(POINTER, at(100.0, 100.0), ms(0)), &mut sink);
-    dispatcher.tick(ms(350), &mut sink);
-    assert!(
-        sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))),
-        "resting past the timeout picks it up: {sink:?}"
+    dispatcher.handle(
+        &PointerEvent::down(POINTER, at(100.0, 100.0), ms(0)),
+        &mut sink,
     );
+    dispatcher.tick(ms(350), &mut sink);
     for e in stroke_after(at(100.0, 100.0), at(220.0, 100.0), 6, ms(360)) {
         dispatcher.handle(&e, &mut sink);
     }
+    assert!(
+        sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))),
+        "a rested press that moves is picked up: {sink:?}"
+    );
     let updates: f32 = sink
         .iter()
         .filter_map(|g| match g {
@@ -701,7 +704,10 @@ fn a_press_that_rests_is_picked_up_and_then_dragged() {
             _ => None,
         })
         .sum();
-    assert!((updates - 120.0).abs() < 0.5, "every pixel is reported: {updates} {sink:?}");
+    assert!(
+        (updates - 120.0).abs() < 0.5,
+        "every pixel is reported: {updates} {sink:?}"
+    );
     let end = sink
         .iter()
         .find_map(|g| match g {
@@ -723,7 +729,11 @@ fn a_press_that_moves_first_is_left_to_the_drag_underneath() {
         dispatcher.tick(e.timestamp, &mut sink);
     }
     dispatcher.tick(ms(500), &mut sink);
-    assert_eq!(drag_starts(&sink), 1, "a scroll or a selection carries on: {sink:?}");
+    assert_eq!(
+        drag_starts(&sink),
+        1,
+        "a scroll or a selection carries on: {sink:?}"
+    );
     assert!(
         !sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))),
         "a hand already moving is never picked up: {sink:?}"
@@ -742,14 +752,79 @@ fn a_quick_press_is_still_a_tap() {
 }
 
 #[test]
-fn a_grab_released_in_place_is_put_down_and_presses_nothing() {
-    let mut dispatcher = grab_tap_drag();
+fn a_press_that_rests_and_lets_go_picks_nothing_up() {
+    // Whatever a slow press is to the things beneath (a tap until
+    // TAP_TIMEOUT, nothing after), the grab changes none of it.
+    for lift in [250, 500] {
+        let mut with = grab_tap_drag();
+        let mut without = GestureDispatcher::new();
+        without.add(TapRecognizer::new());
+        without.add(DragRecognizer::new());
+        let (mut a, mut b) = (Vec::new(), Vec::new());
+        for (d, sink) in [(&mut with, &mut a), (&mut without, &mut b)] {
+            d.handle(&PointerEvent::down(POINTER, at(5.0, 5.0), ms(0)), sink);
+            d.tick(ms(lift - 10), sink);
+            d.handle(&PointerEvent::up(POINTER, at(5.0, 5.0), ms(lift)), sink);
+        }
+        assert!(
+            !a.iter()
+                .any(|g| matches!(g, Recognized::HoldStart(_) | Recognized::HoldEnd(_))),
+            "nothing moved, so nothing was picked up: {a:?}"
+        );
+        assert_eq!(taps(&a), taps(&b), "at {lift}ms: {a:?} vs {b:?}");
+    }
+}
+
+/// The grab sits under the page; the list scrolls inside it.
+fn list_inside_grab() -> GestureDispatcher {
+    let mut dispatcher = GestureDispatcher::new();
+    dispatcher.add(DragRecognizer::along(Axis::Vertical)); // innermost
+    dispatcher.add(vieww_gestures::HoldDragRecognizer::new());
+    dispatcher
+}
+
+#[test]
+fn a_rested_press_that_scrolls_still_scrolls() {
+    let mut dispatcher = list_inside_grab();
     let mut sink = Vec::new();
-    dispatcher.handle(&PointerEvent::down(POINTER, at(5.0, 5.0), ms(0)), &mut sink);
+    dispatcher.handle(
+        &PointerEvent::down(POINTER, at(100.0, 100.0), ms(0)),
+        &mut sink,
+    );
     dispatcher.tick(ms(400), &mut sink);
-    dispatcher.handle(&PointerEvent::up(POINTER, at(5.0, 5.0), ms(500)), &mut sink);
-    let hold_start = position(&sink, |g| matches!(g, Recognized::HoldStart(_)));
-    let hold_end = position(&sink, |g| matches!(g, Recognized::HoldEnd(_)));
-    assert!(hold_start.is_some() && hold_end > hold_start, "{sink:?}");
-    assert_eq!(taps(&sink), 0, "a grab is not a click: {sink:?}");
+    for e in stroke_after(at(100.0, 100.0), at(100.0, 220.0), 6, ms(410)) {
+        dispatcher.handle(&e, &mut sink);
+    }
+    assert_eq!(
+        drag_starts(&sink),
+        1,
+        "the list under the finger keeps it: {sink:?}"
+    );
+    assert!(
+        !sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))),
+        "{sink:?}"
+    );
+}
+
+#[test]
+fn a_rested_press_that_goes_sideways_over_a_list_is_picked_up() {
+    let mut dispatcher = list_inside_grab();
+    let mut sink = Vec::new();
+    dispatcher.handle(
+        &PointerEvent::down(POINTER, at(100.0, 100.0), ms(0)),
+        &mut sink,
+    );
+    dispatcher.tick(ms(400), &mut sink);
+    for e in stroke_after(at(100.0, 100.0), at(260.0, 100.0), 6, ms(410)) {
+        dispatcher.handle(&e, &mut sink);
+    }
+    assert_eq!(
+        drag_starts(&sink),
+        0,
+        "the list does not want sideways: {sink:?}"
+    );
+    assert!(
+        sink.iter().any(|g| matches!(g, Recognized::HoldEnd(_))),
+        "{sink:?}"
+    );
 }

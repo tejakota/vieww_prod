@@ -1,35 +1,42 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use vieww_foundation::{DragDetails, LongPressDetails, Offset, PointerEvent, PointerId, PointerPhase};
+use vieww_foundation::{
+    DragDetails, LongPressDetails, Offset, PointerEvent, PointerId, PointerPhase,
+};
 
 use crate::arena::GestureDisposition;
 use crate::recognizer::{GestureRecognizer, Recognized, Sink};
 use crate::velocity::VelocityTracker;
 
-/// How long a press must rest before it becomes a grab: shorter than a long
-/// press (nothing pops up, the thing under the finger just lifts), long
-/// enough that a hand starting a text selection or a scroll is already
-/// moving and never gets here.
+/// How long a press must rest before moving makes it a grab: long enough
+/// that a hand starting a scroll or a swipe is already moving and never
+/// gets here.
 pub const HOLD_DRAG_TIMEOUT: Duration = Duration::from_millis(300);
 
 /// Hold still, then drag: pick a thing up, then move it.
 ///
-/// The gesture a long press and a drag cannot make between them, because
-/// the arena awards the pointer to one or the other — a long press that
-/// wins ends the drag, and a drag that wins never saw the hold. This one is
-/// both, in order:
+/// A long press and a drag cannot make this gesture between them, because
+/// the arena gives the pointer to one or the other. A long press that wins
+/// ends the drag, and a drag that wins never saw the hold. This
+/// recognizer does both, in order:
 ///
 /// 1. a press that **moves first** (past touch slop) is not this gesture: it
-///    steps aside at once, so a selection, a scroll or a swipe underneath
-///    carries on exactly as before;
-/// 2. a press that **rests** for [`HOLD_DRAG_TIMEOUT`] claims the pointer and
-///    reports [`Recognized::HoldStart`] — the moment to lift the thing;
-/// 3. every move after that is a [`Recognized::HoldUpdate`], and the release
-///    a [`Recognized::HoldEnd`] carrying the velocity a fling is made from.
+///    steps aside at once, so a scroll or a swipe underneath carries on
+///    exactly as before;
+/// 2. a press that has **rested** for [`HOLD_DRAG_TIMEOUT`] and then moves
+///    past slop asks for the pointer, and once awarded reports
+///    [`Recognized::HoldStart`] then a [`Recognized::HoldUpdate`] for the
+///    travel so far;
+/// 3. every later move is a `HoldUpdate`, and the release a
+///    [`Recognized::HoldEnd`] carrying the velocity a fling is made from.
 ///
-/// A grab that is released without moving still ends with `HoldEnd`, so a
-/// lifted thing is always put down.
+/// It claims on movement rather than on the timer, so it **yields**. The
+/// arena hears from the innermost recognizers first, so anything under the
+/// finger that wants that same movement takes it first: a list scrolling
+/// along the axis the hand went, a card being dragged. The grab gets only
+/// the movement nothing beneath wanted. A press that rests and lets go
+/// without moving is never claimed, so a slow click is still a click.
 #[derive(Debug)]
 pub struct HoldDragRecognizer {
     timeout: Duration,
@@ -42,7 +49,9 @@ struct Pending {
     origin: Offset,
     slop: f32,
     velocity: VelocityTracker,
-    /// The arena has been asked for the pointer (the hold was long enough).
+    /// Where the pointer is now, so the travel before the award is reported.
+    latest: Offset,
+    /// The arena has been asked for the pointer (it rested, then moved).
     claimed: bool,
     /// The arena said yes: moves are updates now, not candidates.
     holding: bool,
@@ -91,6 +100,7 @@ impl GestureRecognizer for HoldDragRecognizer {
                         origin: event.position,
                         slop: event.kind.touch_slop(),
                         velocity,
+                        latest: event.position,
                         claimed: false,
                         holding: false,
                     },
@@ -111,19 +121,24 @@ impl GestureRecognizer for HoldDragRecognizer {
                     }));
                     return None;
                 }
+                pending.velocity.add(event.timestamp, event.position);
+                pending.latest = event.position;
                 if pending.claimed {
-                    // Asked for, not yet awarded: keep the trail for the fling.
-                    pending.velocity.add(event.timestamp, event.position);
+                    // Asked for, not yet awarded: the trail is kept for the fling.
                     return None;
                 }
                 let strayed = (event.position - pending.origin).distance_squared()
                     > pending.slop * pending.slop;
-                if strayed {
+                if !strayed {
+                    return None;
+                }
+                if event.timestamp.saturating_sub(pending.down_at) < self.timeout {
                     // It moved before it rested: someone else's gesture.
                     self.pending.remove(&event.pointer);
                     return Some(GestureDisposition::Rejected);
                 }
-                None
+                pending.claimed = true;
+                Some(GestureDisposition::Accepted)
             }
             PointerPhase::Up | PointerPhase::Cancel => {
                 let pending = self.pending.remove(&event.pointer)?;
@@ -148,18 +163,6 @@ impl GestureRecognizer for HoldDragRecognizer {
         }
     }
 
-    fn tick(&mut self, now: Duration, _sink: Sink<'_>) -> Option<(PointerId, GestureDisposition)> {
-        let ready = self.pending.iter().find_map(|(&pointer, p)| {
-            (!p.claimed && now.saturating_sub(p.down_at) >= self.timeout).then_some(pointer)
-        })?;
-        self.pending.get_mut(&ready).expect("just found").claimed = true;
-        Some((ready, GestureDisposition::Accepted))
-    }
-
-    fn wants_tick(&self) -> bool {
-        self.pending.values().any(|p| !p.claimed)
-    }
-
     fn win(&mut self, pointer: PointerId, sink: Sink<'_>) {
         if let Some(p) = self.pending.get_mut(&pointer) {
             p.holding = true;
@@ -167,6 +170,18 @@ impl GestureRecognizer for HoldDragRecognizer {
                 position: p.origin,
                 local: p.origin,
             }));
+            // The slop it travelled before it could ask is part of the drag.
+            let travelled = p.latest - p.origin;
+            if travelled != Offset::ZERO {
+                sink.push(Recognized::HoldUpdate(DragDetails {
+                    position: p.latest,
+                    local: p.latest,
+                    delta: travelled,
+                    velocity: Offset::ZERO,
+                    timestamp: Duration::ZERO,
+                    modifiers: Default::default(),
+                }));
+            }
         }
     }
 

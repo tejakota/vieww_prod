@@ -334,13 +334,15 @@ impl GestureDetector {
         self
     }
 
-    /// Fires when a press has rested for
-    /// [`HOLD_DRAG_TIMEOUT`](vieww_gestures::HOLD_DRAG_TIMEOUT) and is picked
-    /// up — the moment to lift what is under it.
+    /// Fires when a press that rested for
+    /// [`HOLD_DRAG_TIMEOUT`](vieww_gestures::HOLD_DRAG_TIMEOUT) starts to move
+    /// and is picked up. This is the moment to lift what is under it, and
+    /// an `on_hold_update` for the travel so far follows straight after.
     ///
-    /// Hold-then-drag steps aside for a press that moves first, so a
-    /// selection, scroll or swipe underneath is never taken; only a press
-    /// that rests becomes this gesture.
+    /// Hold-then-drag steps aside for a press that moves first. It also
+    /// yields movement that anything beneath the finger wants: a list
+    /// scrolling that way, or a card being dragged. A press that rests and
+    /// lets go picks nothing up.
     #[must_use]
     pub fn on_hold_start(mut self, handler: impl Fn(LongPressDetails) + 'static) -> Self {
         self.handlers.on_hold_start = Some(Rc::new(handler));
@@ -355,7 +357,7 @@ impl GestureDetector {
     }
 
     /// Fires when a picked-up press is put down, with its release velocity.
-    /// Always follows `on_hold_start`, moved or not.
+    /// Always follows `on_hold_start`.
     #[must_use]
     pub fn on_hold_end(mut self, handler: impl Fn(DragDetails) + 'static) -> Self {
         self.handlers.on_hold_end = Some(Rc::new(handler));
