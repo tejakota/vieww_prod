@@ -11,6 +11,7 @@ use std::time::Duration;
 use vieww::foundation::{KeyEvent, ScrollEvent};
 use vieww::prelude::*;
 use vieww::render::FrameDriver;
+use vieww::DragDetails;
 
 use super::kit::*;
 use super::logo::{self, Mark};
@@ -467,6 +468,7 @@ fn status_button(
 fn stage(ui: &Ui) -> WidgetNode {
     let ui = ui.clone();
     let wheel = ui.clone();
+    let (g1, g2, g3) = (ui.clone(), ui.clone(), ui.clone());
     let body: WidgetNode = LayoutBuilder::new(move |c: Constraints| {
         let ui = ui.clone();
         let (w, h) = (c.max_width, c.max_height);
@@ -490,31 +492,15 @@ fn stage(ui: &Ui) -> WidgetNode {
                     })
                 })
             };
+            // The session is a postcard: the conversation on the front, its
+            // engine on the back. E, Space (held) and the Engine button turn
+            // it; so does picking it up — hold still, then drag either way.
+            let lifted = ui.lifted.get();
+            let turn = flip_progress(engine_on, ui.flip_drag.get(), w, lifted);
             let ui2 = ui.clone();
-            glide(engine_on, 300, false, move |e| {
-                // Behind the agents, the page goes soft: blurred and dimmed,
-                // so the boxes read cleanly instead of word-over-word with the
-                // conversation underneath. The blur grows with the fade-in.
-                let page: WidgetNode = Transformed::new(Transform::scale_around(
-                    Offset::new(w / 2.0, h / 2.0),
-                    1.0 - 0.03 * e,
-                    1.0 - 0.03 * e,
-                ))
-                .child(track.clone())
-                .into();
-                let page: WidgetNode = if e > 0.01 {
-                    vieww::widget::Filtered::blur(10.0 * e).child(page).into()
-                } else {
-                    page
-                };
-                let mut layers = vec![layer(fade(1.0 - 0.88 * e, page))];
-                if e > 0.01 {
-                    layers.push(layer(fade(
-                        e,
-                        shift(0.0, 16.0 * (1.0 - e), engine::layer(&ui2)),
-                    )));
-                }
-                Clip::rect().child(stack(layers)).into()
+            glide(turn, FLIP_MS, lifted, move |e| {
+                let lift = if lifted { LIFT } else { 1.0 };
+                postcard(&ui2, track.clone(), w, h, e, lift)
             })
         })
         .into()
@@ -522,8 +508,85 @@ fn stage(ui: &Ui) -> WidgetNode {
     .into();
     GestureDetector::new()
         .on_scroll(move |e: ScrollEvent| wheel.on_wheel(e))
+        // Hold still, then drag: pick the card up and turn it over. A press
+        // that moves first is a selection, a scroll or a swipe, as before.
+        .on_hold_start(move |_| g1.pick_up_card())
+        .on_hold_update(move |d: DragDetails| g2.drag_card(d.delta.dx))
+        .on_hold_end(move |d: DragDetails| g3.put_down_card(d.velocity.dx))
         .child(body)
         .into()
+}
+
+/// How long the card takes to turn over, ms.
+pub(crate) const FLIP_MS: u64 = 420;
+/// How much smaller a picked-up card is: enough to feel it lift.
+pub(crate) const LIFT: f32 = 0.96;
+/// The drag, as a share of the window's width, that turns the card a half
+/// turn. Past half of that on release, it goes over; short of it, it
+/// settles back.
+pub(crate) const FLIP_REACH: f32 = 0.6;
+/// A release this fast (px/s) turns the card over however far it went.
+pub(crate) const FLIP_FLING: f32 = 900.0;
+
+/// How far over the card is: 0 = the conversation, 1 = the engine. At rest
+/// that is which side is up; while it is held, the drag carries it toward
+/// the other side, either way the hand moves.
+pub(crate) fn flip_progress(side: f32, dragged: f32, width: f32, held: bool) -> f32 {
+    if !held {
+        return side;
+    }
+    let pulled = (dragged.abs() / (width.max(1.0) * FLIP_REACH)).clamp(0.0, 1.0);
+    if side < 0.5 {
+        pulled
+    } else {
+        1.0 - pulled
+    }
+}
+
+/// The session card at `e` of a half turn. The turn is drawn as a squeeze
+/// about the card's centre — wide, to edge-on at the middle, to wide again
+/// with the other face up — darkening toward edge-on, the way a card
+/// catches less light as it turns. A flat transform, so every control on
+/// either face stays exactly where hit testing expects it.
+fn postcard(ui: &Ui, front: WidgetNode, w: f32, h: f32, e: f32, lift: f32) -> WidgetNode {
+    let p = ui.pal();
+    let angle = e * std::f32::consts::PI;
+    let squeeze = angle.cos().abs().max(0.02);
+    let turning = e > 0.001 && e < 0.999;
+    let face: WidgetNode = if e < 0.5 {
+        front
+    } else {
+        Container::new()
+            .color(p.ground)
+            .child(engine::layer(ui))
+            .into()
+    };
+    let mut card = vec![layer(face)];
+    let shade = angle.sin() * 0.35;
+    if shade > 0.01 {
+        card.push(layer(fade(
+            shade,
+            WidgetNode::from(Container::new().color(Color::rgba(0, 0, 0, 255))),
+        )));
+    }
+    let card: WidgetNode = if turning || lift < 1.0 {
+        // Off its edges, mid-turn, it reads as a card.
+        Container::new()
+            .border(Border::new(p.line_strong, 1.0))
+            .radius(corner::CARD)
+            .child(Clip::rounded(corner::CARD).child(stack(card)))
+            .into()
+    } else {
+        stack(card)
+    };
+    let card: WidgetNode = Transformed::new(Transform::scale_around(
+        Offset::new(w / 2.0, h / 2.0),
+        squeeze * lift,
+        lift,
+    ))
+    .child(card)
+    .into();
+    Clip::rect().child(card).into()
 }
 
 /// Every page at once, blended between the row (`o == 0`) and the
@@ -839,6 +902,7 @@ fn help(ui: &Ui, p: &Pal) -> WidgetNode {
         entry("Two-finger swipe", "Swipe left or right to change page. Vertical scrolling stays in the conversation; arrow keys work too."),
         entry("Swipe past the last", "The final dot opens a fresh session. The highlighted dot always follows your page."),
         entry("Pinch (or O)", "Pinch in to see all sessions; pinch out to return to your page. × saves a session from the overview."),
+        entry("Hold, then drag", "Press and hold still, then drag sideways: the session turns over like a postcard to its engine, and back. Let go past half way to keep it turned."),
         entry("Hold Space", "Peek at the live agents and tools. E keeps them open."),
         entry("Drag an approval", "Drag right to allow or left to refuse; the card previews the choice. The buttons do the same."),
         entry("+ in the composer", "Attach files or a folder, or drop them on the window."),

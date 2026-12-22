@@ -151,6 +151,11 @@ pub struct Ui {
     pub dragging: Signal<bool>,
     pub overview: Signal<bool>,
     pub engine: Signal<EngineView>,
+    /// The session card is picked up (held still, then dragged): it lifts
+    /// and follows the hand as it turns over to the engine and back.
+    pub lifted: Signal<bool>,
+    /// How far the lifted card has been dragged, px (either way turns it).
+    pub flip_drag: Signal<f32>,
     pub selected: Signal<Option<String>>,
     pub settings: Signal<bool>,
     pub help: Signal<bool>,
@@ -230,6 +235,8 @@ impl Ui {
             page: rt.signal(page),
             drag: rt.signal(0.0),
             dragging: rt.signal(false),
+            lifted: rt.signal(false),
+            flip_drag: rt.signal(0.0),
             overview: rt.signal(false),
             engine: rt.signal(EngineView::Hidden),
             selected: rt.signal(None),
@@ -357,6 +364,51 @@ impl Ui {
             self.selected.set(None);
         }
         self.engine.set(v);
+    }
+
+    /// The card was held still and is picked up. Not in the overview (a
+    /// grid of cards, not one) or under an open sheet.
+    pub fn pick_up_card(&self) {
+        if self.overview.get() || self.settings.get() || self.help.get() || self.splash.get() {
+            return;
+        }
+        self.flip_drag.set(0.0);
+        self.lifted.set(true);
+    }
+
+    /// The picked-up card moved `dx` px.
+    pub fn drag_card(&self, dx: f32) {
+        if self.lifted.get() {
+            self.flip_drag.set(self.flip_drag.get() + dx);
+        }
+    }
+
+    /// The card is put down: over to the other side if it was turned past
+    /// half way or flung, back where it was otherwise.
+    pub fn put_down_card(&self, velocity_x: f32) {
+        if !self.lifted.get() {
+            return;
+        }
+        let width = self.size.get().width;
+        let side = if self.engine.get() == EngineView::Hidden {
+            0.0
+        } else {
+            1.0
+        };
+        let turned = shell::flip_progress(side, self.flip_drag.get(), width, true);
+        let moved = (turned - side).abs();
+        let flung = velocity_x.abs() >= shell::FLIP_FLING
+            && (self.flip_drag.get() == 0.0
+                || velocity_x.signum() == self.flip_drag.get().signum());
+        self.lifted.set(false);
+        self.flip_drag.set(0.0);
+        if moved > 0.5 || (flung && moved > 0.05) {
+            self.set_engine(if side < 0.5 {
+                EngineView::Open
+            } else {
+                EngineView::Hidden
+            });
+        }
     }
 
     pub fn set_overview(&self, on: bool) {

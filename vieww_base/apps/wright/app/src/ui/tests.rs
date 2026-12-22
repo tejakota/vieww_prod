@@ -1897,3 +1897,217 @@ fn scrolled_content_fades_under_the_top_edge_instead_of_being_sliced() {
         "content below the fade is drawn as is"
     );
 }
+
+// ── the postcard: hold, then drag, turns the session over ──────────
+
+/// A shell on a project page with a short conversation, settled.
+fn postcard_shell(tag: &str, id: u64) -> (FrameDriver, Ui, std::path::PathBuf) {
+    let home = temp(tag);
+    std::env::set_var("WRIGHT_HOME", &home);
+    let mut driver = FrameDriver::new(Size::new(1280.0, 800.0));
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    let dir = temp(&format!("{tag}-proj")).canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir, id);
+    s.chat.set(vec![
+        (true, "Summarise the CSVs every Monday".into()),
+        (
+            false,
+            "Done. The plan reads the CSVs and emails a one-page summary.".into(),
+        ),
+    ]);
+    ui.sessions.set(vec![s]);
+    ui.go(1);
+    let mut frame = 0;
+    settle_frames(&mut driver, &ui, &mut frame);
+    (driver, ui, home)
+}
+
+/// Press at `from`, rest `rest_ms`, then move to `to` in steps and let go.
+/// Returns the time of the release.
+fn hold_and_drag(driver: &mut FrameDriver, from: Offset, to: Offset, rest_ms: u64) -> Duration {
+    use vieww::foundation::{PointerEvent, PointerId};
+    let id = PointerId(1);
+    let ms = Duration::from_millis;
+    driver.handle_pointer(&PointerEvent::down(id, from, ms(1000)));
+    let mut t = 1000 + rest_ms;
+    driver.tick_pointers(ms(t));
+    driver.draw_frame_at(ms(t));
+    let mut last = from;
+    for i in 1..=12 {
+        t += 16;
+        let k = i as f32 / 12.0;
+        let p = Offset::new(
+            from.dx + (to.dx - from.dx) * k,
+            from.dy + (to.dy - from.dy) * k,
+        );
+        driver.handle_pointer(&PointerEvent::moved(id, last, p, ms(t)));
+        driver.tick_pointers(ms(t));
+        driver.draw_frame_at(ms(t));
+        last = p;
+    }
+    t += 16;
+    driver.handle_pointer(&PointerEvent::up(id, to, ms(t)));
+    driver.draw_frame_at(ms(t));
+    ms(t)
+}
+
+#[test]
+fn holding_then_dragging_turns_the_session_over_to_its_engine_and_back() {
+    let _home = home_lock();
+    let (mut driver, ui, _) = postcard_shell("postcard", 7_101);
+    assert_eq!(ui.engine.get(), EngineView::Hidden);
+    // Over the reply itself, not only the gaps: the words do not take a
+    // grab that goes sideways.
+    let reply = driver
+        .semantics()
+        .nodes()
+        .iter()
+        .find(|n| {
+            n.label
+                .as_deref()
+                .is_some_and(|l| l.starts_with("Done. The plan"))
+        })
+        .map(|n| n.bounds)
+        .expect("the reply is on screen");
+    let from = Offset::new(reply.left + 30.0, reply.top + reply.height() / 2.0);
+    hold_and_drag(
+        &mut driver,
+        from,
+        Offset::new(from.dx + 600.0, from.dy),
+        400,
+    );
+    assert_eq!(
+        ui.engine.get(),
+        EngineView::Open,
+        "turned past half way: the engine is up"
+    );
+    assert!(!ui.lifted.get(), "and the card was put down");
+
+    // Back the other way, from anywhere on the engine side.
+    let from = Offset::new(900.0, 500.0);
+    hold_and_drag(
+        &mut driver,
+        from,
+        Offset::new(from.dx - 600.0, from.dy),
+        400,
+    );
+    assert_eq!(
+        ui.engine.get(),
+        EngineView::Hidden,
+        "and back to the conversation"
+    );
+}
+
+#[test]
+fn a_short_turn_settles_back_and_a_quick_drag_is_not_a_turn() {
+    let _home = home_lock();
+    let (mut driver, ui, _) = postcard_shell("postcard-short", 7_102);
+    let from = Offset::new(640.0, 400.0);
+    hold_and_drag(
+        &mut driver,
+        from,
+        Offset::new(from.dx + 120.0, from.dy),
+        400,
+    );
+    assert_eq!(
+        ui.engine.get(),
+        EngineView::Hidden,
+        "a nudge falls back face up"
+    );
+    assert!(!ui.lifted.get());
+    // No rest first: a swipe, a scroll, a selection, never a turn.
+    hold_and_drag(&mut driver, from, Offset::new(from.dx + 600.0, from.dy), 0);
+    assert_eq!(
+        ui.engine.get(),
+        EngineView::Hidden,
+        "a hand already moving is not a grab"
+    );
+    // Rested, then up or down: that is the thread's scroll, not a turn.
+    hold_and_drag(
+        &mut driver,
+        from,
+        Offset::new(from.dx, from.dy - 300.0),
+        400,
+    );
+    assert_eq!(
+        ui.engine.get(),
+        EngineView::Hidden,
+        "a rested scroll still scrolls"
+    );
+    assert!(!ui.lifted.get(), "and nothing was picked up");
+}
+
+/// Mid-turn pictures, for the eye: the card a third of the way over
+/// (conversation side, squeezed and shading) and two thirds (engine side).
+#[test]
+fn postcard_mid_turn_pictures() {
+    let _home = home_lock();
+    let (mut driver, ui, _) = postcard_shell("postcard-shots", 7_104);
+    let out = std::env::var("WRIGHT_SHOTS").ok().map(PathBuf::from);
+    let mut frame = 100;
+    for (name, dx) in [("flip-a-third", 0.33), ("flip-two-thirds", 0.67)] {
+        ui.pick_up_card();
+        ui.flip_drag.set(1280.0 * shell::FLIP_REACH * dx);
+        settle_frames(&mut driver, &ui, &mut frame);
+        let (png, _) = NativeRenderer::new()
+            .render_to_png(driver.scene(), 1280, 800, ui.pal().ground)
+            .unwrap();
+        assert!(!png.is_empty());
+        if let Some(dir) = &out {
+            std::fs::write(dir.join(format!("{name}.png")), png).unwrap();
+        }
+        ui.lifted.set(false);
+        ui.flip_drag.set(0.0);
+    }
+}
+
+#[test]
+fn the_turn_follows_the_hand_and_lands_on_either_side() {
+    // Held, the card is as far over as it was dragged, either way.
+    assert_eq!(shell::flip_progress(0.0, 0.0, 1000.0, true), 0.0);
+    let half = 1000.0 * shell::FLIP_REACH / 2.0;
+    assert!((shell::flip_progress(0.0, half, 1000.0, true) - 0.5).abs() < 1e-4);
+    assert!((shell::flip_progress(0.0, -half, 1000.0, true) - 0.5).abs() < 1e-4);
+    assert_eq!(
+        shell::flip_progress(0.0, 99_999.0, 1000.0, true),
+        1.0,
+        "never past over"
+    );
+    assert!(
+        (shell::flip_progress(1.0, half, 1000.0, true) - 0.5).abs() < 1e-4,
+        "from the back, toward the front"
+    );
+    // At rest, which side is up.
+    assert_eq!(shell::flip_progress(1.0, 400.0, 1000.0, false), 1.0);
+}
+
+#[test]
+fn a_fling_turns_it_however_short() {
+    let _home = home_lock();
+    let (_driver, ui, _) = postcard_shell("postcard-fling", 7_103);
+    ui.pick_up_card();
+    ui.drag_card(60.0);
+    ui.put_down_card(shell::FLIP_FLING + 100.0);
+    assert_eq!(ui.engine.get(), EngineView::Open, "flung, it goes over");
+    ui.pick_up_card();
+    ui.drag_card(60.0);
+    ui.put_down_card(-(shell::FLIP_FLING + 100.0));
+    assert_eq!(
+        ui.engine.get(),
+        EngineView::Open,
+        "a fling against the drag does not"
+    );
+    ui.set_overview(true);
+    ui.pick_up_card();
+    assert!(
+        !ui.lifted.get(),
+        "no single card to pick up in the overview"
+    );
+}
