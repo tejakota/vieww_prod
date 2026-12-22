@@ -224,6 +224,11 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
     let mut items: Vec<WidgetNode> = Vec::new();
     let plan = s.plan.get();
     let chat = s.chat.get();
+    let faces = Faces {
+        turned: s.turned.get(),
+        turning_back: s.turned_from.get(),
+        notes: s.notes.get(),
+    };
     let request = plan
         .as_ref()
         .map(|pl| pl.request.clone())
@@ -253,7 +258,7 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
         items.push(if *user {
             bubble(&p, text)
         } else {
-            reply(&p, s, at, text)
+            reply(&p, s, at, text, &faces)
         });
     }
     if plan.is_none() {
@@ -287,7 +292,7 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
             items.push(if *user {
                 bubble(&p, text)
             } else {
-                reply(&p, s, drafted + i, text)
+                reply(&p, s, drafted + i, text, &faces)
             });
         }
         if let Some(lines) = s.confirm.get() {
@@ -408,6 +413,14 @@ fn thinking_panel(p: &Pal, s: &Session, thinking: &str) -> WidgetNode {
         .into()
 }
 
+/// Which reply is turned, which is turning back, and the notes: read once
+/// per transcript, not once per reply.
+struct Faces {
+    turned: Option<usize>,
+    turning_back: Option<usize>,
+    notes: std::collections::HashMap<usize, super::session::ReplyNote>,
+}
+
 /// How long a reply takes to turn over, ms.
 pub(crate) const REPLY_TURN_MS: u64 = 360;
 
@@ -416,16 +429,46 @@ pub(crate) const REPLY_TURN_MS: u64 = 360;
 /// asked) and a Copy for all of it, source included. On the back: how it
 /// was made — which model, through whom, how long, and what it thought
 /// first. Holding still on a reply turns it over, and so does How.
-fn reply(p: &Pal, s: &Session, at: usize, text: &str) -> WidgetNode {
-    let turned = s.turned.get() == Some(at);
+fn reply(p: &Pal, s: &Session, at: usize, text: &str, faces: &Faces) -> WidgetNode {
+    // The transcript describes every row each time it is rebuilt, which
+    // while scrolling is most frames; only the rows on screen are mounted.
+    // So the description is one small closure, and the reply itself is
+    // built when (and only when) its row is laid out.
+    let p = *p;
+    let text: Rc<str> = Rc::from(text);
+    let turned = faces.turned == Some(at);
+    let back_note =
+        (turned || faces.turning_back == Some(at)).then(|| faces.notes.get(&at).cloned());
+    let (turned_sig, from_sig) = (s.turned.clone(), s.turned_from.clone());
+    LayoutBuilder::new(move |_: Constraints| {
+        reply_now(
+            &p,
+            &text,
+            at,
+            turned,
+            back_note.clone(),
+            &turned_sig,
+            &from_sig,
+        )
+    })
+    .into()
+}
+
+fn reply_now(
+    p: &Pal,
+    text: &str,
+    at: usize,
+    turned: bool,
+    back_note: Option<Option<super::session::ReplyNote>>,
+    turned_sig: &Signal<Option<usize>>,
+    from_sig: &Signal<Option<usize>>,
+) -> WidgetNode {
     let how = {
-        let s = s.clone();
+        let (turned, from) = (turned_sig.clone(), from_sig.clone());
         move || {
-            s.turned.set(if s.turned.get() == Some(at) {
-                None
-            } else {
-                Some(at)
-            })
+            let was = turned.get();
+            from.set(was);
+            turned.set(if was == Some(at) { None } else { Some(at) })
         }
     };
     let front = column(
@@ -441,7 +484,13 @@ fn reply(p: &Pal, s: &Session, at: usize, text: &str) -> WidgetNode {
             ),
         ],
     );
-    let back = reply_back(p, s.notes.get().get(&at), how.clone());
+    // A back is built only for the reply turned over or turning back: a
+    // long thread describes every row, and backs nobody sees are not worth
+    // a frame.
+    let back = match back_note {
+        Some(note) => reply_back(p, note.as_ref(), how.clone()),
+        None => front.clone(),
+    };
     let card = glide(
         if turned { 1.0 } else { 0.0 },
         REPLY_TURN_MS,

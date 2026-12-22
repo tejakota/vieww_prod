@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — gestures: the session is a postcard
+
+- **Turn the session over.** Press and hold still, then drag sideways:
+  the conversation turns over like a postcard to its engine (the
+  agents, live), and back. Past half way, or flung, it stays turned;
+  short of it, it settles back. E, Space and the Engine button turn the
+  same card. The grab gives way to anything under the finger that wants
+  the movement (the thread's scroll, an approval card's drag), and a
+  slow click is still a click.
+- **Every reply has a back.** Hold still on a reply, or press How, to
+  turn it over: which model wrote it, through which provider and host,
+  the effort, how long to its first words and to all of it, and what it
+  thought first. Kept with the conversation, so a reopened session
+  still has it.
+- **Allow has to mean it.** Allowing an agent to touch the world takes
+  a hold (the button fills, and allows when full) or two presses (Enter
+  works too). Don't allow is still one press, and dragging the card
+  still works.
+- Faster long threads: a reply is built only when its row is on
+  screen (scrolling a 5,000-message thread went from ~15 ms to ~11 ms a
+  frame in a debug build).
+- In vieww: `GestureDetector::on_hold_start / on_hold_update /
+  on_hold_end`, from a new `HoldDragRecognizer`.
+
 ## Unreleased — checks that can fail, and receipts that tell the truth
 
 Found by running Wright end to end against real models (a local

@@ -2173,7 +2173,7 @@ fn each_reply_keeps_a_note_of_how_it_was_made_and_a_reopen_still_has_it() {
     let again = super::session::Session::open(driver.elements().runtime(), dir, 7_202);
     let notes = again.notes.get();
     assert_eq!(notes.get(&at), Some(&note));
-    assert!(notes.get(&(at - 1)).is_none());
+    assert!(!notes.contains_key(&(at - 1)));
     std::env::remove_var("WRIGHT_HOME");
 }
 

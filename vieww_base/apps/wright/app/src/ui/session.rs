@@ -915,6 +915,8 @@ pub struct Session {
     pub notes: Signal<std::collections::HashMap<usize, ReplyNote>>,
     /// The reply turned over to show how it was made, if any.
     pub turned: Signal<Option<usize>>,
+    /// The reply turned before the last change, while it turns back.
+    pub turned_from: Signal<Option<usize>>,
     pub confirm: Signal<Option<Vec<Line>>>,
     pub plan: Signal<Option<PlanView>>,
     pub events: Signal<Vec<Event>>,
@@ -986,6 +988,7 @@ impl Session {
             chat: rt.signal(conversation),
             notes: rt.signal(notes),
             turned: rt.signal(None),
+            turned_from: rt.signal(None),
             confirm: rt.signal(None),
             plan: rt.signal(plan),
             events: rt.signal(events),
