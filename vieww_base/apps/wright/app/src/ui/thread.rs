@@ -163,12 +163,24 @@ const ROW_ESTIMATE: f32 = 120.0;
 /// session costs a screenful of rows and not 5,000.
 fn body(ui: &Ui, s: &Session) -> WidgetNode {
     let items = Rc::new(rows(ui, s));
-    // Subscribe: a row whose height changed re-walks the extents.
-    let _ = s.heights_seen.get();
     {
         let mut heights = s.row_heights.borrow_mut();
         heights.resize(items.len(), f32::NAN);
     }
+    // A row measured for the first time (every row that scrolls into view)
+    // changes the extents, not the transcript: only this inner region
+    // subscribes to it, and it reuses the rows above. Subscribing out here
+    // re-described every message of the session on most scrolled frames.
+    let s = s.clone();
+    Live::new("thread-extents", move || {
+        let _ = s.heights_seen.get();
+        list(&s, Rc::clone(&items))
+    })
+    .into()
+}
+
+/// The virtual list over already-described rows.
+fn list(s: &Session, items: Rc<Vec<WidgetNode>>) -> WidgetNode {
     let extents: ExtentBuilder = {
         let heights = s.row_heights.clone();
         Rc::new(move |i| {
