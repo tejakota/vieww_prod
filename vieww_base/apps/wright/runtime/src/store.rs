@@ -872,7 +872,10 @@ mod tests {
         fs::create_dir_all(&store_root).unwrap();
         let newer = format!("{FORMAT_NAME}{}\n", STORE_FORMAT + 1);
         fs::write(store_root.join(FORMAT_FILE), &newer).unwrap();
-        let err = Store::open_at(&proj, &store_root).err().expect("refused");
+        let err = match Store::open_at(&proj, &store_root) {
+            Ok(_) => panic!("a newer store was opened"),
+            Err(e) => e,
+        };
         assert!(
             err.contains("newer Wright") && err.contains("nothing was changed"),
             "{err}"
