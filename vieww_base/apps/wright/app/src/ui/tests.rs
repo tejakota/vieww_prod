@@ -2299,3 +2299,136 @@ fn reply_turn_pictures() {
         }
     }
 }
+
+// ── Allow has to mean it ──────────────────────────────────────────
+
+fn approval_shell(tag: &str, id: u64) -> (FrameDriver, Ui, super::session::Session) {
+    let (driver, ui, _) = postcard_shell(tag, id);
+    let s = ui.current_session().unwrap();
+    s.approvals.set(vec![(
+        42,
+        1,
+        "Notifier".into(),
+        "Send the summary email to the team list".into(),
+    )]);
+    (driver, ui, s)
+}
+
+fn button_at(driver: &FrameDriver, starts: &str) -> Offset {
+    let b = driver
+        .semantics()
+        .nodes()
+        .iter()
+        .find(|n| n.label.as_deref().is_some_and(|l| l.starts_with(starts)))
+        .map(|n| n.bounds)
+        .unwrap_or_else(|| panic!("no {starts:?} on screen"));
+    Offset::new(b.left + b.width() / 2.0, b.top + b.height() / 2.0)
+}
+
+fn press(driver: &mut FrameDriver, at: Offset, from_ms: u64, hold_ms: u64) {
+    use vieww::foundation::{PointerEvent, PointerId};
+    let ms = Duration::from_millis;
+    driver.handle_pointer(&PointerEvent::down(PointerId(1), at, ms(from_ms)));
+    let mut t = from_ms;
+    while t < from_ms + hold_ms {
+        t = (t + 50).min(from_ms + hold_ms);
+        driver.tick_pointers(ms(t));
+        driver.draw_frame_at(ms(t));
+    }
+    driver.handle_pointer(&PointerEvent::up(
+        PointerId(1),
+        at,
+        ms(from_ms + hold_ms + 10),
+    ));
+    driver.draw_frame_at(ms(from_ms + hold_ms + 20));
+}
+
+#[test]
+fn one_quick_press_never_allows_but_a_second_does() {
+    let _home = home_lock();
+    let (mut driver, ui, s) = approval_shell("allow-twice", 7_301);
+    let mut frame = 20;
+    settle_frames(&mut driver, &ui, &mut frame);
+    let allow = button_at(&driver, "Allow: hold, or press twice");
+    press(&mut driver, allow, 5_000, 60);
+    assert_eq!(s.approvals.get().len(), 1, "a slip is not a yes");
+    assert_eq!(
+        s.allow_armed.get(),
+        Some((42, 1)),
+        "it is ready for a second press"
+    );
+    settle_frames(&mut driver, &ui, &mut frame);
+    let again = button_at(&driver, "Press again to allow");
+    press(&mut driver, again, 6_000, 60);
+    assert!(s.approvals.get().is_empty(), "the second press allows");
+    assert_eq!(s.allow_armed.get(), None);
+}
+
+#[test]
+fn holding_allow_down_allows_and_letting_go_early_does_not() {
+    let _home = home_lock();
+    let (mut driver, ui, s) = approval_shell("allow-hold", 7_302);
+    let mut frame = 20;
+    settle_frames(&mut driver, &ui, &mut frame);
+    let allow = button_at(&driver, "Allow: hold, or press twice");
+    // Let go at 400 ms: short of the hold, and too long for a tap.
+    press(&mut driver, allow, 5_000, 400);
+    assert_eq!(s.approvals.get().len(), 1, "let go early: nothing happens");
+    assert_eq!(s.allow_armed.get(), None, "and nothing is armed either");
+    press(
+        &mut driver,
+        allow,
+        7_000,
+        super::thread::HOLD_TO_ALLOW.as_millis() as u64 + 100,
+    );
+    assert!(s.approvals.get().is_empty(), "held until full: allowed");
+}
+
+#[test]
+fn refusing_is_still_one_press() {
+    let _home = home_lock();
+    let (mut driver, ui, s) = approval_shell("refuse-once", 7_303);
+    let mut frame = 20;
+    settle_frames(&mut driver, &ui, &mut frame);
+    // The button, not the "Don't allow" that a left drag uncovers under
+    // the card: the one in the row beside Allow.
+    let allow = button_at(&driver, "Allow: hold, or press twice");
+    let no = driver
+        .semantics()
+        .nodes()
+        .iter()
+        .filter(|n| n.label.as_deref() == Some("Don't allow"))
+        .map(|n| n.bounds)
+        .min_by(|a, b| {
+            (a.left - allow.dx)
+                .abs()
+                .total_cmp(&(b.left - allow.dx).abs())
+        })
+        .map(|b| Offset::new(b.left + b.width() / 2.0, b.top + b.height() / 2.0))
+        .expect("Don't allow is on screen");
+    press(&mut driver, no, 5_000, 60);
+    assert!(s.approvals.get().is_empty(), "one press refuses");
+}
+
+/// For the eye: Allow part-way filled under a held press.
+#[test]
+fn hold_to_allow_picture() {
+    use vieww::foundation::{PointerEvent, PointerId};
+    let _home = home_lock();
+    let (mut driver, ui, _s) = approval_shell("allow-shot", 7_304);
+    let mut frame = 20;
+    settle_frames(&mut driver, &ui, &mut frame);
+    let allow = button_at(&driver, "Allow: hold, or press twice");
+    let ms = Duration::from_millis;
+    driver.handle_pointer(&PointerEvent::down(PointerId(1), allow, ms(5_000)));
+    for t in (5_000..=5_300).step_by(16) {
+        driver.tick_pointers(ms(t));
+        driver.draw_frame_at(ms(t));
+    }
+    let (png, _) = NativeRenderer::new()
+        .render_to_png(driver.scene(), 1280, 800, ui.pal().ground)
+        .unwrap();
+    if let Ok(dir) = std::env::var("WRIGHT_SHOTS") {
+        std::fs::write(PathBuf::from(dir).join("hold-to-allow.png"), png).unwrap();
+    }
+}

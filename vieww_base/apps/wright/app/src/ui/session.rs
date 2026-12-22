@@ -926,6 +926,9 @@ pub struct Session {
     pub scroll: super::kit::ScrollState,
     /// How far the approval card is being dragged sideways.
     pub card_drag: Signal<f32>,
+    /// The approval whose Allow was pressed once (a tap or a key): the next
+    /// press allows it. Holding Allow down allows in one motion.
+    pub allow_armed: Signal<Option<(RunId, u32)>>,
     /// The Export menu, the export in progress, and the latest results
     /// (newest first).
     pub export_menu: Signal<bool>,
@@ -992,6 +995,7 @@ impl Session {
             notice: rt.signal(String::new()),
             scroll: super::kit::ScrollState::new(rt),
             card_drag: rt.signal(0.0),
+            allow_armed: rt.signal(None),
             export_menu: rt.signal(false),
             show_thinking: rt.signal(false),
             exporting: rt.signal(None),
@@ -1408,6 +1412,9 @@ impl Session {
             let _ = store.answer_approval(run, n, yes);
         }
         self.card_drag.set(0.0);
+        if self.allow_armed.get() == Some((run, n)) {
+            self.allow_armed.set(None);
+        }
         self.approvals
             .update(|a| a.retain(|(r, k, _, _)| !(*r == run && *k == n)));
     }

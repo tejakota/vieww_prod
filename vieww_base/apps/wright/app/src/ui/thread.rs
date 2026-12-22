@@ -915,7 +915,97 @@ fn run_card(
     )
 }
 
-/// An approval: buttons, or drag the card — right allows, left refuses.
+/// How long Allow must be held down: the same as a long press, so the
+/// fill runs out exactly as the press is recognised.
+pub(crate) const HOLD_TO_ALLOW: std::time::Duration = vieww::foundation::LONG_PRESS_TIMEOUT;
+
+/// Allow, which has to mean it. Letting an agent touch the world (send,
+/// pay, delete, publish) is the one press in Wright that cannot be taken
+/// back, so a slip never does it:
+///
+/// - **hold it down**: it fills from the left while held and allows when
+///   full; let go early and nothing happens;
+/// - **or press it twice** (a tap, Enter or Space): the first press turns
+///   it into "Press again to allow", the second allows.
+///
+/// Refusing is always one press: a mistaken "no" costs a retry, not a
+/// consequence.
+fn hold_to_allow(p: &Pal, s: &Session, run: wright_core::events::RunId, n: u32) -> WidgetNode {
+    let p = *p;
+    let armed = s.allow_armed.get() == Some((run, n));
+    let label = if armed {
+        "Press again to allow"
+    } else {
+        "Hold to allow"
+    };
+    let (tap, held) = (s.clone(), s.clone());
+    let body = Pressable::sensed(move |st: Sense| {
+        let pressed = st.press > 0.0;
+        let p = p;
+        Animated::new(if pressed { 1.0 } else { 0.0 })
+            // A press shows only after PRESS_TIMEOUT, so the fill has the
+            // rest of the hold to run in, and is full as it is recognised.
+            .duration(if pressed {
+                HOLD_TO_ALLOW.saturating_sub(vieww::foundation::PRESS_TIMEOUT)
+            } else {
+                std::time::Duration::from_millis(120)
+            })
+            .curve(Curve::Linear)
+            .build(move |fill| {
+                // The pill fills from the left while it is held; the words
+                // sit on top. The fill is a layer of the stack the words
+                // size, so its width is the button's.
+                let bar: WidgetNode = LayoutBuilder::new(move |c: Constraints| {
+                    Align::new(Alignment::CENTER_LEFT)
+                        .child(
+                            Container::new()
+                                .width(c.max_width * fill)
+                                .height(c.max_height)
+                                .color(p.accent),
+                        )
+                        .into()
+                })
+                .into();
+                Container::new()
+                    .color(p.accent.lerp(Color::hex(0x000000), 0.3))
+                    .radius(corner::PILL)
+                    .border(Border::new(p.accent, 1.0))
+                    .child(
+                        Clip::rounded(corner::PILL).child(Stack::new().children(vec![
+                        layer(bar),
+                        Container::new()
+                            .padding(EdgeInsets::symmetric(space::L, 8.0))
+                            .child(t(label, size::UI, p.on_accent))
+                            .into(),
+                    ])),
+                    )
+                    .into()
+            })
+            .into()
+    })
+    .on_tap(move || {
+        if tap.allow_armed.get() == Some((run, n)) {
+            tap.answer_approval(run, n, true);
+        } else {
+            tap.allow_armed.set(Some((run, n)));
+        }
+    });
+    Semantics::new()
+        .label(if armed {
+            "Press again to allow".to_string()
+        } else {
+            "Allow: hold, or press twice".to_string()
+        })
+        .child(
+            GestureDetector::new()
+                .on_long_press(move |_| held.answer_approval(run, n, true))
+                .child(body),
+        )
+        .into()
+}
+
+/// An approval: Allow (held, or pressed twice), Don't allow (one press),
+/// or drag the card — right allows, left refuses.
 fn approval(
     p: &Pal,
     s: &Session,
@@ -947,9 +1037,7 @@ fn approval(
                 row(
                     space::M,
                     vec![
-                        button(p, "Allow", Look::Primary, true, move || {
-                            y.answer_approval(run, n, true)
-                        }),
+                        hold_to_allow(p, &y, run, n),
                         button(p, "Don't allow", Look::Secondary, true, move || {
                             no.answer_approval(run, n, false)
                         }),
