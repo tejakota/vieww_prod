@@ -232,7 +232,7 @@ impl Device {
         let scale = h / sh;
         let w = sw * scale;
         match self.platform {
-            Platform::Desktop => (w, h, 10.0, 6.0),
+            Platform::Desktop | Platform::Web => (w, h, 10.0, 6.0),
             Platform::Ios => (w, h, sw * scale * 0.115, 12.0 * scale.max(0.35)),
             Platform::Android => (w, h, sw * scale * 0.085, 11.0 * scale.max(0.35)),
         }
@@ -314,7 +314,7 @@ pub(crate) fn device(
     let (_sw, sh) = dev.screen();
     let scale = hh / sh;
     let screen_rect = match dev.platform {
-        Platform::Desktop => Rect::new(
+        Platform::Desktop | Platform::Web => Rect::new(
             body.left + bezel,
             body.top + 26.0,
             body.right - bezel,
@@ -385,7 +385,7 @@ pub(crate) fn device(
                 pf::alpha(Color::WHITE, 0.45 * a),
             );
         }
-        Platform::Desktop => {
+        Platform::Desktop | Platform::Web => {
             book.rrect(
                 pf::xywh(body.left, body.top, body.width(), 26.0),
                 radius,
