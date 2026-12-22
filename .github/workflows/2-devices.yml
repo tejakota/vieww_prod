@@ -28,7 +28,7 @@ on:
         description: "My machines · what to run"
         type: choice
         default: everything
-        options: ["everything", "quick look (env, gpu)", "gpu", "gallery", "baseline", "size", "stress", "desktop", "audio", "wright docker suite (Linux)"]
+        options: ["everything", "quick look (env, gpu)", "gpu", "gallery", "baseline", "size", "stress", "desktop", "audio", "wright docker suite (Linux)", "wright on real hardware"]
       usb_phone:
         description: "Android phone on USB (runner label android)"
         type: boolean

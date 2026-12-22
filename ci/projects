@@ -60,6 +60,7 @@ SUITES = {
     "desktop": "desktop remote",
     "audio": "audio",
     "wright docker suite (Linux)": "wright-docker",
+    "wright on real hardware": "wright-hw",
 }
 HW_STEPS = {
     "linux": "env gpu nvidia gallery baseline size stress desktop audio wright-docker".split(),
@@ -478,6 +479,9 @@ def form_flags(workflow, form, vars_):
         picked = steps if suite is None else [s for s in steps if s in suite.split()]
         sep = "," if o == "windows" else " "
         flags[f"suite.{o}"] = sep.join(picked) if picked else "-"
+    # Wright's own hardware jobs (release suite, frame budget) are not steps of
+    # the vieww hardware scripts: they run for "everything" or when picked.
+    flags["suite.wright"] = "1" if suite is None or "wright-hw" in suite.split() else "-"
     for k in ("linux", "windows", "mac", "usb_phone", "video"):
         flags[f"form.{k}"] = b(k)
     flags["machine"] = vars_.get("FEATURE_RUNNER") or ""

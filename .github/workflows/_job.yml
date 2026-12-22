@@ -84,6 +84,7 @@ jobs:
       WRIGHT_SECRET_WINDOWS_PFX: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WINDOWS_PFX,') && secrets.WRIGHT_SECRET_WINDOWS_PFX || '' }}
       WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WINDOWS_PFX_PASSWORD,') && secrets.WRIGHT_SECRET_WINDOWS_PFX_PASSWORD || '' }}
       WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING,') && secrets.WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING || '' }}
+      WRIGHT_SECRET_WRIGHT_ZAI: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WRIGHT_ZAI,') && secrets.WRIGHT_SECRET_WRIGHT_ZAI || '' }}
     steps:
       - name: Long paths (Windows)
         if: runner.os == 'Windows'
@@ -355,6 +356,7 @@ jobs:
       WRIGHT_SECRET_WINDOWS_PFX: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WINDOWS_PFX,') && secrets.WRIGHT_SECRET_WINDOWS_PFX || '' }}
       WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WINDOWS_PFX_PASSWORD,') && secrets.WRIGHT_SECRET_WINDOWS_PFX_PASSWORD || '' }}
       WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING,') && secrets.WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING || '' }}
+      WRIGHT_SECRET_WRIGHT_ZAI: ${{ contains(matrix.secret_names, ',WRIGHT_SECRET_WRIGHT_ZAI,') && secrets.WRIGHT_SECRET_WRIGHT_ZAI || '' }}
     steps:
       - name: Long paths (Windows)
         if: runner.os == 'Windows'

@@ -1,0 +1,35 @@
+# Wright's window suite on GitHub's macOS and Windows machines (thorough)
+# The same headless suite as ui-linux, on the other two desktops: paths,
+# line endings, file locking and fonts differ there, and the self-hosted
+# machine is Linux. Run by ci/lib/run.py.
+
+name = "wright window suite (macOS, Windows)"
+
+[defaults]
+shell = "bash"
+working-directory = "vieww_base/apps/wright"
+
+[env]
+CARGO_TERM_COLOR = "always"
+WRIGHT_HOME = "${{ runner.temp }}/wright-home"
+
+[[step]]
+name = "Rust toolchain"
+run = "rustup show active-toolchain || rustup toolchain install"
+
+[[step]]
+name = "Windows: long paths"
+if = "runner.os == 'Windows'"
+run = "git config --global core.longpaths true"
+
+[[step]]
+name = "The window suite"
+run = "cargo test -p wright --features ui --lib -- --nocapture"
+
+[[step]]
+name = "The command line: doctor --report"
+run = "cargo test -p wright --test doctor_report"
+
+[[step]]
+name = "Crash reports and the store format (runtime)"
+run = "cargo test -p wright-runtime --lib -- crash redact store"

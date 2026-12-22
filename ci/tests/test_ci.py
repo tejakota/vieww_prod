@@ -166,6 +166,15 @@ class Planner(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertIn("main only", out)
 
+    def test_wright_on_real_hardware(self):
+        base = {"linux": False, "windows": True, "mac": True, "usb_phone": False, "farm": "off"}
+        rc, out = plan("devices", dict(base, suite="wright on real hardware"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("wright · hardware-perf-windows", out)
+        self.assertIn("wright · hardware-perf-macos", out)
+        rc, out = plan("devices", dict(base, suite="gallery"))
+        self.assertNotIn("hardware-perf", out)  # another suite picked: not Wright's
+
     def test_compare_wide(self):
         form = {"linux": False, "windows": False, "mac": False, "suite": "off", "usb_phone": True,
                 "farm": "Valdi vs Vieww · wide (phones + machines)"}

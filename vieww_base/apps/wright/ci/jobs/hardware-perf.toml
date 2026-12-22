@@ -1,0 +1,44 @@
+# Wright on your own Windows and Mac machines: the release window suite
+# and the long-thread frame budget on real hardware (Devices). The cloud
+# runners are shared and slow; these numbers are the ones that count.
+# Run by ci/lib/run.py.
+
+name = "wright on real hardware"
+
+[defaults]
+shell = "bash"
+working-directory = "vieww_base/apps/wright"
+
+[env]
+CARGO_TERM_COLOR = "always"
+WRIGHT_HOME = "${{ runner.temp }}/wright-home"
+
+[[step]]
+name = "Rust toolchain"
+run = "rustup show active-toolchain || rustup toolchain install"
+
+[[step]]
+name = "The window suite, release"
+run = "cargo test --release -p wright --features ui --lib"
+
+[[step]]
+name = "Frame budget: scrolling a 5,000-message thread"
+run = '''
+mkdir -p "${{ runner.temp }}/wright-perf"
+cargo test --release -p wright --features ui --lib wr01_a_5000 -- --nocapture 2>&1 \
+  | tee "${{ runner.temp }}/wright-perf/frame-budget.txt"
+grep 'wr01 virtual thread' "${{ runner.temp }}/wright-perf/frame-budget.txt" >> "$GITHUB_STEP_SUMMARY" || true
+'''
+
+[[step]]
+name = "doctor on this machine"
+run = "cargo run --release -p wright -- doctor | tee \"${{ runner.temp }}/wright-perf/doctor.txt\" || true"
+
+[[step]]
+name = "mark: upload wright-perf"
+if = "always()"
+shell = "bash"
+working-directory = "."
+run = '''
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
+'''

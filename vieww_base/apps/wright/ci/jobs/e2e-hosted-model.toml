@@ -1,0 +1,38 @@
+# Wright end to end against a hosted model (thorough)
+# The interview, a run with its checks, and a receipt that verifies, with
+# a real model instead of the mock provider: scripts/e2e/hosted_model.py.
+# About $0.001 a run on GLM-5.3-Flash. Needs the WRIGHT_SECRET_WRIGHT_ZAI
+# repository secret (a Z.ai API key); without it the job fails, so a
+# thorough check never passes without having run. Run by ci/lib/run.py.
+
+name = "wright end to end (hosted model)"
+
+[defaults]
+shell = "bash"
+working-directory = "vieww_base/apps/wright"
+
+[env]
+CARGO_TERM_COLOR = "always"
+E2E_REQUIRE_KEY = "1"
+E2E_MODEL = "${{ vars.WRIGHT_E2E_MODEL || 'glm-5.3-flash' }}"
+
+[[step]]
+name = "Rust toolchain"
+run = "rustup show active-toolchain || rustup toolchain install"
+
+[[step]]
+name = "Build wright (headless)"
+run = "cargo build -p wright"
+
+[[step]]
+name = "Interview, run, checks, receipt"
+run = "python3 -I scripts/e2e/hosted_model.py \"${{ runner.temp }}/wright-e2e\""
+
+[[step]]
+name = "mark: upload wright-e2e"
+if = "always()"
+shell = "bash"
+working-directory = "."
+run = '''
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
+'''

@@ -158,3 +158,84 @@ name = "wright-snapshots"
 path = "wright-snapshots/"
 if-no-files-found = "ignore"
 retention-days = 14
+
+# ── the window suite on cloud machines, a hosted-model run, real hardware ──
+
+[[job]]
+id = "ui-linux"
+title = "window suite + clippy (Linux)"
+file = "ci/jobs/ui-linux.toml"
+stage = "check"
+depth = "quick"
+runs_on = "ubuntu-22.04"
+timeout = 60
+checkout = { fetch-depth = 1, persist-credentials = false }
+[[job.setup]]
+uses = "rust-cache"
+with = { workspaces = "vieww_base/apps/wright", key = "ui-linux" }
+
+[[job]]
+id = "ui-platforms"
+title = "window suite on"
+file = "ci/jobs/ui-platforms.toml"
+stage = "check"
+depth = "thorough"
+runs_on = "${{ matrix.os }}"
+matrix = { include = [{ name = "macos-arm64", os = "macos-15" }, { name = "windows-x64", os = "windows-2022" }] }
+timeout = 90
+checkout = { fetch-depth = 1, persist-credentials = false }
+[[job.setup]]
+uses = "rust-cache"
+with = { workspaces = "vieww_base/apps/wright", key = "ui-${{ matrix.name }}" }
+
+[[job]]
+id = "e2e-hosted-model"
+title = "end to end against a hosted model"
+file = "ci/jobs/e2e-hosted-model.toml"
+stage = "check"
+also = ["release"]
+depth = "thorough"
+runs_on = "ubuntu-22.04"
+timeout = 45
+secrets = ["WRIGHT_SECRET_WRIGHT_ZAI"]
+checkout = { fetch-depth = 1, persist-credentials = false }
+[[job.setup]]
+uses = "rust-cache"
+with = { workspaces = "vieww_base/apps/wright", key = "e2e" }
+[[job.upload]]
+name = "wright-e2e"
+path = "${{ runner.temp }}/wright-e2e"
+if-no-files-found = "warn"
+retention-days = 14
+
+[[job]]
+id = "hardware-perf-windows"
+title = "Windows hardware: release suite + frame budget"
+file = "ci/jobs/hardware-perf.toml"
+stage = "devices"
+when = "form.windows"
+if = "inputs.windows"
+runs_on = ["self-hosted", "Windows", "X64", "vieww-windows"]
+timeout = 120
+inputs = { windows = "{form.windows}", suite = "{suite.wright}" }
+checkout = { clean = false, persist-credentials = false }
+[[job.upload]]
+name = "wright-perf-windows"
+path = "${{ runner.temp }}/wright-perf"
+if-no-files-found = "warn"
+
+[[job]]
+id = "hardware-perf-macos"
+title = "macOS hardware: release suite + frame budget"
+file = "ci/jobs/hardware-perf.toml"
+stage = "devices"
+when = "form.mac"
+if = "inputs.macos"
+runs_on = ["self-hosted", "macOS", "vieww-macos"]
+timeout = 120
+inputs = { macos = "{form.mac}", suite = "{suite.wright}" }
+checkout = { clean = false, persist-credentials = false }
+[[job.upload]]
+name = "wright-perf-macos"
+path = "${{ runner.temp }}/wright-perf"
+if-no-files-found = "warn"

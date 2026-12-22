@@ -18,9 +18,30 @@
   a hold (the button fills, and allows when full) or two presses (Enter
   works too). Don't allow is still one press, and dragging the card
   still works.
-- Faster long threads: a reply is built only when its row is on
-  screen (scrolling a 5,000-message thread went from ~15 ms to ~11 ms a
-  frame in a debug build).
+- Faster long threads: a reply is built only when its row is on screen,
+  and a row measured while scrolling no longer re-describes the whole
+  transcript (a 5,000-message thread: ~15 ms to ~4 ms a scrolled frame,
+  debug build).
+
+## Unreleased — ready to ship
+
+- **A crash leaves a note.** A panic anywhere writes a report to
+  `~/.wright/crashes/` (kept to the last 20, credentials taken out,
+  nothing sent). The window says so once on the next launch, with the
+  report a click away.
+- **`wright doctor --report [file]`**: one file for a bug report — the
+  doctor's check of this machine, the config with keys taken out (where
+  a key is kept, like `env:…`, stays), and the latest crash reports.
+- **Stores carry a format stamp** (`wright.store/1`). A store written by
+  a newer Wright is refused untouched, instead of an older binary
+  writing into a layout it does not know; the next layout change has
+  its migration step waiting.
+- **CI**: the window suite and clippy on GitHub's Linux machines (quick),
+  on macOS and Windows (thorough); an end-to-end run against a hosted
+  model, interview to verified receipt (thorough and release; needs the
+  `WRIGHT_SECRET_WRIGHT_ZAI` secret, about $0.001 a run); and the
+  release suite with the frame budget on your own Windows and Mac
+  machines (Devices ▸ "wright on real hardware").
 - In vieww: `GestureDetector::on_hold_start / on_hold_update /
   on_hold_end`, from a new `HoldDragRecognizer`.
 
