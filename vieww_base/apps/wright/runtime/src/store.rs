@@ -77,6 +77,33 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// The file in a store root naming the project folder it belongs to.
 const PLACE_FILE: &str = "project-path";
 
+/// The file in a store root naming the layout it was written in.
+pub const FORMAT_FILE: &str = "format";
+/// The layout this Wright reads and writes. Raise it (and add the step
+/// from the one before to [`Store::migrate`]) when the layout changes.
+pub const STORE_FORMAT: u32 = 1;
+const FORMAT_NAME: &str = "wright.store/";
+
+/// The layout a store root was written in: `Ok(None)` for a root with no
+/// stamp (a new one, or one from before stamps — both are format 1).
+pub fn store_format(root: &Path) -> Result<Option<u32>, String> {
+    match fs::read_to_string(root.join(FORMAT_FILE)) {
+        Err(_) => Ok(None),
+        Ok(text) => text
+            .trim()
+            .strip_prefix(FORMAT_NAME)
+            .and_then(|n| n.parse::<u32>().ok())
+            .map(Some)
+            .ok_or_else(|| {
+                format!(
+                    "{} says {:?}, which is not a Wright store format",
+                    root.join(FORMAT_FILE).display(),
+                    text.trim()
+                )
+            }),
+    }
+}
+
 impl Store {
     /// Where the store for `project_dir` lives: a readable name plus a
     /// short hash of the project's canonical path (two projects with the
@@ -195,13 +222,46 @@ impl Store {
     /// Open a store at an explicit location (tests, custom layouts).
     pub fn open_at(project_dir: &Path, root: &Path) -> Result<Store, String> {
         let root = root.to_path_buf();
+        // A store written by a newer Wright is not this one's to change: an
+        // older binary writing into a newer layout is how history gets lost.
+        let found = store_format(&root)?;
+        if let Some(n) = found {
+            if n > STORE_FORMAT {
+                return Err(format!(
+                    "this project's history ({}) was written by a newer Wright (store format {n}); \
+                     this is Wright {}, which reads format {STORE_FORMAT}. Update Wright to open it; \
+                     nothing was changed.",
+                    root.display(),
+                    env!("CARGO_PKG_VERSION"),
+                ));
+            }
+        }
         for sub in ["runs", "objects", "cache", "blueprints", "approvals"] {
             fs::create_dir_all(root.join(sub)).map_err(|e| io("create", &root.join(sub), e))?;
         }
-        Ok(Store {
+        let store = Store {
             project_dir: project_dir.to_path_buf(),
             root,
-        })
+        };
+        store.migrate(found.unwrap_or(1))?;
+        Ok(store)
+    }
+
+    /// Bring a store written in format `from` up to [`STORE_FORMAT`], one
+    /// step at a time, and stamp it. Format 1 is the first stamped layout:
+    /// an unstamped store is already format 1, so there is no step yet.
+    fn migrate(&self, from: u32) -> Result<(), String> {
+        let mut at = from;
+        while at < STORE_FORMAT {
+            // match at { 1 => self.migrate_1_to_2()?, … }
+            at += 1;
+        }
+        let stamp = self.root.join(FORMAT_FILE);
+        let want = format!("{FORMAT_NAME}{STORE_FORMAT}\n");
+        if fs::read_to_string(&stamp).ok().as_deref() != Some(want.as_str()) {
+            write_atomic(&stamp, want.as_bytes())?;
+        }
+        Ok(())
     }
 
     pub fn root(&self) -> &Path {
@@ -783,5 +843,54 @@ mod tests {
         assert!(Store::open(&other).unwrap().runs().is_empty());
 
         std::env::remove_var("WRIGHT_HOME");
+    }
+
+    #[test]
+    fn a_store_is_stamped_with_its_format() {
+        let root = std::env::temp_dir().join(format!("wright-store-fmt-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let proj = root.join("proj");
+        fs::create_dir_all(&proj).unwrap();
+        let store_root = root.join("store");
+        Store::open_at(&proj, &store_root).unwrap();
+        assert_eq!(store_format(&store_root).unwrap(), Some(STORE_FORMAT));
+
+        // A store from before stamps (history, no stamp) opens and is stamped.
+        fs::remove_file(store_root.join(FORMAT_FILE)).unwrap();
+        Store::open_at(&proj, &store_root).unwrap();
+        assert_eq!(store_format(&store_root).unwrap(), Some(STORE_FORMAT));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_store_from_a_newer_wright_is_refused_and_left_alone() {
+        let root = std::env::temp_dir().join(format!("wright-store-new-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let proj = root.join("proj");
+        fs::create_dir_all(&proj).unwrap();
+        let store_root = root.join("store");
+        fs::create_dir_all(&store_root).unwrap();
+        let newer = format!("{FORMAT_NAME}{}\n", STORE_FORMAT + 1);
+        fs::write(store_root.join(FORMAT_FILE), &newer).unwrap();
+        let err = Store::open_at(&proj, &store_root).err().expect("refused");
+        assert!(
+            err.contains("newer Wright") && err.contains("nothing was changed"),
+            "{err}"
+        );
+        assert_eq!(
+            fs::read_to_string(store_root.join(FORMAT_FILE)).unwrap(),
+            newer
+        );
+        assert!(
+            !store_root.join("runs").exists(),
+            "not a single folder was added"
+        );
+
+        fs::write(store_root.join(FORMAT_FILE), "something else").unwrap();
+        assert!(
+            Store::open_at(&proj, &store_root).is_err(),
+            "an unreadable stamp is not guessed at"
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 }
