@@ -266,6 +266,18 @@ fn localise(gesture: Recognized, origin: Offset) -> Recognized {
             details.local = details.position - origin;
             Recognized::LongPress(details)
         }
+        Recognized::HoldStart(mut details) => {
+            details.local = details.position - origin;
+            Recognized::HoldStart(details)
+        }
+        Recognized::HoldUpdate(mut details) => {
+            details.local = details.position - origin;
+            Recognized::HoldUpdate(details)
+        }
+        Recognized::HoldEnd(mut details) => {
+            details.local = details.position - origin;
+            Recognized::HoldEnd(details)
+        }
         // Tap cancellations carry no position, and a scale's focal point is
         // deliberately global: a pinch spans two widgets as often as one.
         other => other,

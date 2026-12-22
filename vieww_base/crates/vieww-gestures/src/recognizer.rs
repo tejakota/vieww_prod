@@ -38,6 +38,15 @@ pub enum Recognized {
     /// Carries the release velocity, which is what a fling is simulated from.
     DragEnd(DragDetails),
     LongPress(LongPressDetails),
+    /// A press that rested long enough to be picked up
+    /// ([`HoldDragRecognizer`](crate::HoldDragRecognizer)). Exactly one
+    /// [`HoldEnd`](Self::HoldEnd) follows, with any number of
+    /// [`HoldUpdate`](Self::HoldUpdate)s between.
+    HoldStart(LongPressDetails),
+    /// A picked-up press moved.
+    HoldUpdate(DragDetails),
+    /// A picked-up press was put down; carries the release velocity.
+    HoldEnd(DragDetails),
     ScaleStart(ScaleDetails),
     ScaleUpdate(ScaleDetails),
     ScaleEnd(ScaleDetails),

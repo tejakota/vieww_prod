@@ -54,6 +54,12 @@ pub struct GestureHandlers {
     /// The press ended without becoming a tap. Only ever after `on_tap_down`.
     pub on_tap_cancel: Option<Handler<()>>,
     pub on_long_press: Option<Handler<LongPressDetails>>,
+    /// Hold still, then drag: the press rested and was picked up.
+    pub on_hold_start: Option<Handler<LongPressDetails>>,
+    /// A picked-up press moved.
+    pub on_hold_update: Option<Handler<DragDetails>>,
+    /// A picked-up press was put down, with its release velocity.
+    pub on_hold_end: Option<Handler<DragDetails>>,
     pub on_drag_start: Option<Handler<DragDetails>>,
     pub on_drag_update: Option<Handler<DragDetails>>,
     pub on_drag_end: Option<Handler<DragDetails>>,
@@ -100,6 +106,12 @@ impl GestureHandlers {
         self.on_drag_start.is_some() || self.on_drag_update.is_some() || self.on_drag_end.is_some()
     }
 
+    /// `true` if any hold-then-drag handler is set.
+    #[must_use]
+    pub const fn wants_hold(&self) -> bool {
+        self.on_hold_start.is_some() || self.on_hold_update.is_some() || self.on_hold_end.is_some()
+    }
+
     /// `true` if any scale handler is set.
     #[must_use]
     pub const fn wants_scale(&self) -> bool {
@@ -138,6 +150,9 @@ impl GestureHandlers {
         }
         if self.on_long_press.is_some() {
             names.push("long_press");
+        }
+        if self.wants_hold() {
+            names.push("hold");
         }
         if self.wants_drag() {
             names.push("drag");
@@ -316,6 +331,34 @@ impl GestureDetector {
     #[must_use]
     pub fn on_long_press(mut self, handler: impl Fn(LongPressDetails) + 'static) -> Self {
         self.handlers.on_long_press = Some(Rc::new(handler));
+        self
+    }
+
+    /// Fires when a press has rested for
+    /// [`HOLD_DRAG_TIMEOUT`](vieww_gestures::HOLD_DRAG_TIMEOUT) and is picked
+    /// up — the moment to lift what is under it.
+    ///
+    /// Hold-then-drag steps aside for a press that moves first, so a
+    /// selection, scroll or swipe underneath is never taken; only a press
+    /// that rests becomes this gesture.
+    #[must_use]
+    pub fn on_hold_start(mut self, handler: impl Fn(LongPressDetails) + 'static) -> Self {
+        self.handlers.on_hold_start = Some(Rc::new(handler));
+        self
+    }
+
+    /// Fires for every move of a picked-up press.
+    #[must_use]
+    pub fn on_hold_update(mut self, handler: impl Fn(DragDetails) + 'static) -> Self {
+        self.handlers.on_hold_update = Some(Rc::new(handler));
+        self
+    }
+
+    /// Fires when a picked-up press is put down, with its release velocity.
+    /// Always follows `on_hold_start`, moved or not.
+    #[must_use]
+    pub fn on_hold_end(mut self, handler: impl Fn(DragDetails) + 'static) -> Self {
+        self.handlers.on_hold_end = Some(Rc::new(handler));
         self
     }
 

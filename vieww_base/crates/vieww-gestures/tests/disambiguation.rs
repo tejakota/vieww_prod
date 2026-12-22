@@ -669,3 +669,87 @@ fn the_phase_of_the_last_event_decides_nothing_on_its_own() {
 
     assert_eq!(taps(&sink), 0, "{sink:?}");
 }
+
+// ------------------------------------------------------------ hold, then drag
+
+/// A grab racing a tap and a drag — a card you can press, swipe or pick up.
+fn grab_tap_drag() -> GestureDispatcher {
+    let mut dispatcher = GestureDispatcher::new();
+    dispatcher.add(TapRecognizer::new());
+    dispatcher.add(vieww_gestures::HoldDragRecognizer::new());
+    dispatcher.add(DragRecognizer::new());
+    dispatcher
+}
+
+#[test]
+fn a_press_that_rests_is_picked_up_and_then_dragged() {
+    let mut dispatcher = grab_tap_drag();
+    let mut sink = Vec::new();
+    dispatcher.handle(&PointerEvent::down(POINTER, at(100.0, 100.0), ms(0)), &mut sink);
+    dispatcher.tick(ms(350), &mut sink);
+    assert!(
+        sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))),
+        "resting past the timeout picks it up: {sink:?}"
+    );
+    for e in stroke_after(at(100.0, 100.0), at(220.0, 100.0), 6, ms(360)) {
+        dispatcher.handle(&e, &mut sink);
+    }
+    let updates: f32 = sink
+        .iter()
+        .filter_map(|g| match g {
+            Recognized::HoldUpdate(d) => Some(d.delta.dx),
+            _ => None,
+        })
+        .sum();
+    assert!((updates - 120.0).abs() < 0.5, "every pixel is reported: {updates} {sink:?}");
+    let end = sink
+        .iter()
+        .find_map(|g| match g {
+            Recognized::HoldEnd(d) => Some(*d),
+            _ => None,
+        })
+        .expect("a lifted thing is put down");
+    assert!(end.velocity.dx > 0.0, "with the release velocity: {end:?}");
+    assert_eq!(drag_starts(&sink), 0, "the drag lost the pointer: {sink:?}");
+    assert_eq!(taps(&sink), 0, "and nothing was pressed: {sink:?}");
+}
+
+#[test]
+fn a_press_that_moves_first_is_left_to_the_drag_underneath() {
+    let mut dispatcher = grab_tap_drag();
+    let mut sink = Vec::new();
+    for e in stroke(at(100.0, 100.0), at(100.0, 200.0), 6, ms(0)) {
+        dispatcher.handle(&e, &mut sink);
+        dispatcher.tick(e.timestamp, &mut sink);
+    }
+    dispatcher.tick(ms(500), &mut sink);
+    assert_eq!(drag_starts(&sink), 1, "a scroll or a selection carries on: {sink:?}");
+    assert!(
+        !sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))),
+        "a hand already moving is never picked up: {sink:?}"
+    );
+}
+
+#[test]
+fn a_quick_press_is_still_a_tap() {
+    let mut dispatcher = grab_tap_drag();
+    let mut sink = Vec::new();
+    dispatcher.handle(&PointerEvent::down(POINTER, at(5.0, 5.0), ms(0)), &mut sink);
+    dispatcher.tick(ms(120), &mut sink);
+    dispatcher.handle(&PointerEvent::up(POINTER, at(5.0, 5.0), ms(140)), &mut sink);
+    assert_eq!(taps(&sink), 1, "{sink:?}");
+    assert!(!sink.iter().any(|g| matches!(g, Recognized::HoldStart(_))));
+}
+
+#[test]
+fn a_grab_released_in_place_is_put_down_and_presses_nothing() {
+    let mut dispatcher = grab_tap_drag();
+    let mut sink = Vec::new();
+    dispatcher.handle(&PointerEvent::down(POINTER, at(5.0, 5.0), ms(0)), &mut sink);
+    dispatcher.tick(ms(400), &mut sink);
+    dispatcher.handle(&PointerEvent::up(POINTER, at(5.0, 5.0), ms(500)), &mut sink);
+    let hold_start = position(&sink, |g| matches!(g, Recognized::HoldStart(_)));
+    let hold_end = position(&sink, |g| matches!(g, Recognized::HoldEnd(_)));
+    assert!(hold_start.is_some() && hold_end > hold_start, "{sink:?}");
+    assert_eq!(taps(&sink), 0, "a grab is not a click: {sink:?}");
+}

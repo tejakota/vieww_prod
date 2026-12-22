@@ -6,7 +6,8 @@ use vieww_foundation::{
     TapDetails,
 };
 use vieww_gestures::{
-    DragRecognizer, GestureRecognizer, LongPressRecognizer, Recognized, ScaleRecognizer,
+    DragRecognizer, GestureRecognizer, HoldDragRecognizer, LongPressRecognizer, Recognized,
+    ScaleRecognizer,
     TapRecognizer,
 };
 use vieww_widget::{GestureHandlers, Handler};
@@ -241,6 +242,12 @@ impl RenderObject for RenderGestureDetector {
         if self.handlers.on_long_press.is_some() {
             recognizers.push(Box::new(LongPressRecognizer::new()));
         }
+        // Before the drag: a press that rests is a grab, and the arena's
+        // sweep awards a still finger to the first member that wants it.
+        // A press that moves first is rejected here and the drag has it.
+        if self.handlers.wants_hold() {
+            recognizers.push(Box::new(HoldDragRecognizer::new()));
+        }
         if self.handlers.wants_drag() {
             recognizers.push(match self.handlers.drag_axis {
                 Some(axis) => Box::new(DragRecognizer::along(axis)),
@@ -279,6 +286,11 @@ impl RenderObject for RenderGestureDetector {
                 PointerButton::Middle => {}
             },
             Recognized::LongPress(details) => call(self.handlers.on_long_press.as_ref(), *details),
+            Recognized::HoldStart(details) => call(self.handlers.on_hold_start.as_ref(), *details),
+            Recognized::HoldUpdate(details) => {
+                call(self.handlers.on_hold_update.as_ref(), *details)
+            }
+            Recognized::HoldEnd(details) => call(self.handlers.on_hold_end.as_ref(), *details),
             Recognized::DragStart(details) => call(self.handlers.on_drag_start.as_ref(), *details),
             Recognized::DragUpdate(details) => {
                 call(self.handlers.on_drag_update.as_ref(), *details)

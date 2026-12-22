@@ -64,7 +64,10 @@ pub use arena::{ArenaOutcome, GestureArena, GestureDisposition, MemberId};
 pub use dispatch::{contested, drive, drive_tick, recognize, GestureDispatcher, Member};
 pub use physics::{Overscroll, ScrollPhysics, ScrollPosition};
 pub use recognizer::{GestureRecognizer, Recognized, Sink};
-pub use recognizers::{DragRecognizer, LongPressRecognizer, ScaleRecognizer, TapRecognizer};
+pub use recognizers::{
+    DragRecognizer, HoldDragRecognizer, LongPressRecognizer, ScaleRecognizer, TapRecognizer,
+    HOLD_DRAG_TIMEOUT,
+};
 pub use velocity::{VelocityTracker, HORIZON, MAX_VELOCITY};
 
 /// The simulations a released gesture hands off to.

@@ -5,11 +5,13 @@
 //! new recogniser be added without revisiting the existing ones.
 
 mod drag;
+mod hold_drag;
 mod long_press;
 mod scale;
 mod tap;
 
 pub use drag::DragRecognizer;
+pub use hold_drag::{HoldDragRecognizer, HOLD_DRAG_TIMEOUT};
 pub use long_press::LongPressRecognizer;
 pub use scale::ScaleRecognizer;
 pub use tap::TapRecognizer;
