@@ -406,6 +406,99 @@ pub fn load_conversation(project: &Path) -> (Vec<(bool, String)>, usize) {
     (chat, drafted)
 }
 
+/// How one of Wright's replies was made: the back of the card. Kept with
+/// the reply in the conversation file, so a reopened session still has it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ReplyNote {
+    /// The model that wrote it.
+    pub model: String,
+    /// The provider it came through, by the name in the config.
+    pub via: String,
+    /// Where that is: the base URL's host, or "this machine".
+    pub host: String,
+    /// The provider's `reasoning=` effort, if one is set.
+    pub effort: Option<String>,
+    /// From your message to the reply's first written word, if it streamed.
+    pub first_word_ms: Option<u64>,
+    /// From your message to the whole reply.
+    pub took_ms: u64,
+    /// What the model thought before answering; empty if it did not say.
+    pub thinking: String,
+}
+
+impl ReplyNote {
+    fn to_json(&self) -> json::Value {
+        let mut fields = vec![
+            ("model", json::Value::str(self.model.clone())),
+            ("via", json::Value::str(self.via.clone())),
+            ("host", json::Value::str(self.host.clone())),
+            ("took_ms", json::Value::Num(self.took_ms as f64)),
+            ("thinking", json::Value::str(self.thinking.clone())),
+        ];
+        if let Some(e) = &self.effort {
+            fields.push(("effort", json::Value::str(e.clone())));
+        }
+        if let Some(ms) = self.first_word_ms {
+            fields.push(("first_word_ms", json::Value::Num(ms as f64)));
+        }
+        json::Value::obj(fields)
+    }
+
+    fn from_json(v: &json::Value) -> Option<ReplyNote> {
+        Some(ReplyNote {
+            model: v.str_of("model")?.to_string(),
+            via: v.str_of("via").unwrap_or_default().to_string(),
+            host: v.str_of("host").unwrap_or_default().to_string(),
+            effort: v.str_of("effort").map(str::to_string),
+            first_word_ms: v
+                .get("first_word_ms")
+                .and_then(|n| n.as_f64())
+                .map(|n| n as u64),
+            took_ms: v.get("took_ms").and_then(|n| n.as_f64()).unwrap_or(0.0) as u64,
+            thinking: v.str_of("thinking").unwrap_or_default().to_string(),
+        })
+    }
+}
+
+/// Where a base URL points, for a person: its host, or "this machine" for
+/// a local one.
+pub fn host_of(base_url: &str) -> String {
+    let rest = base_url.split("://").nth(1).unwrap_or(base_url);
+    let host = rest.split(['/', '?']).next().unwrap_or(rest);
+    let name = host.rsplit_once(':').map_or(host, |(h, port)| {
+        if port.chars().all(|c| c.is_ascii_digit()) {
+            h
+        } else {
+            host
+        }
+    });
+    match name {
+        "" => "this machine".into(),
+        "localhost" | "127.0.0.1" | "[::1]" | "0.0.0.0" => "this machine".into(),
+        _ => name.to_string(),
+    }
+}
+
+/// The notes kept with the conversation's replies, by message position.
+pub fn load_reply_notes(project: &Path) -> std::collections::HashMap<usize, ReplyNote> {
+    let mut notes = std::collections::HashMap::new();
+    let Some(text) = conversation_file(project).and_then(|f| std::fs::read_to_string(f).ok())
+    else {
+        return notes;
+    };
+    let mut at = 0;
+    for v in text.lines().filter_map(|l| json::parse(l).ok()) {
+        if v.get("you").and_then(|y| y.as_bool()).is_none() || v.str_of("text").is_none() {
+            continue;
+        }
+        if let Some(note) = v.get("how").and_then(ReplyNote::from_json) {
+            notes.insert(at, note);
+        }
+        at += 1;
+    }
+    notes
+}
+
 /// What a saved (closed) session is, for its card: a title (the plan's
 /// name, else what was asked, else the folder), the last message, and how
 /// many there are.
@@ -464,7 +557,7 @@ fn mark_plan_written(project: &Path) {
     }
 }
 
-fn keep_conversation(project: &Path, messages: &[(bool, String)]) {
+fn keep_conversation(project: &Path, messages: &[(bool, String, Option<ReplyNote>)]) {
     use std::io::Write as _;
     let Some(path) = conversation_file(project) else {
         return;
@@ -476,11 +569,15 @@ fn keep_conversation(project: &Path, messages: &[(bool, String)]) {
     else {
         return;
     };
-    for (you, text) in messages {
-        let line = json::to_string(&json::Value::obj(vec![
+    for (you, text, note) in messages {
+        let mut fields = vec![
             ("you", json::Value::Bool(*you)),
             ("text", json::Value::str(text.clone())),
-        ]));
+        ];
+        if let Some(note) = note {
+            fields.push(("how", note.to_json()));
+        }
+        let line = json::to_string(&json::Value::obj(fields));
         let _ = writeln!(f, "{line}");
     }
 }
@@ -506,7 +603,7 @@ pub struct Pending {
 #[derive(Default)]
 pub(crate) struct Shared {
     events: Mutex<Vec<Event>>,
-    chat: Mutex<Vec<(bool, String)>>,
+    chat: Mutex<Vec<(bool, String, Option<ReplyNote>)>>,
     confirm: Mutex<Option<Vec<Line>>>,
     finished: Mutex<Option<Result<ResultView, String>>>,
     pub(crate) interview_done: Mutex<Option<Result<bool, String>>>,
@@ -561,6 +658,44 @@ pub(crate) struct ChannelIo {
     pub(crate) rx: Receiver<Reply>,
     pub(crate) shared: Arc<Shared>,
     pub(crate) wake: WakeHandle,
+    /// What goes on the back of the next reply, gathered while it is made.
+    pub(crate) how: How,
+}
+
+/// The facts of the reply being made, for its [`ReplyNote`].
+#[derive(Default)]
+pub(crate) struct How {
+    /// (model, provider, host, effort), once the interview says.
+    endpoint: Option<(String, String, String, Option<String>)>,
+    /// When your message reached it.
+    began: Option<Instant>,
+    first_word: Option<std::time::Duration>,
+}
+
+impl How {
+    /// Your message has arrived: the clock for the next reply starts.
+    fn start(&mut self) {
+        self.began = Some(Instant::now());
+        self.first_word = None;
+    }
+
+    fn note(&mut self, thinking: &str) -> Option<ReplyNote> {
+        let (model, via, host, effort) = self.endpoint.clone()?;
+        let took = self.began.map(|b| b.elapsed()).unwrap_or_default();
+        let note = ReplyNote {
+            model,
+            via,
+            host,
+            effort,
+            first_word_ms: self.first_word.map(|d| d.as_millis() as u64),
+            took_ms: took.as_millis() as u64,
+            thinking: thinking.to_string(),
+        };
+        // The next reply in the same turn (a note, then a question) is
+        // timed from here.
+        self.start();
+        Some(note)
+    }
 }
 
 impl ChannelIo {
@@ -597,11 +732,12 @@ impl InterviewIo for ChannelIo {
             // The person stopped: the words are not kept, not shown.
             return;
         }
+        let note = self.how.note(&self.now.2);
         self.shared
             .chat
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .push((false, text.to_string()));
+            .push((false, text.to_string(), note));
         // The words are in the conversation now; nothing is half-written,
         // and the thinking behind them is done.
         self.live(|l| {
@@ -617,6 +753,9 @@ impl InterviewIo for ChannelIo {
         self.live(|l| l.0 = what);
     }
     fn partial(&mut self, so_far: &str) {
+        if self.how.first_word.is_none() && !so_far.trim().is_empty() {
+            self.how.first_word = self.how.began.map(|b| b.elapsed());
+        }
         let text = so_far.to_string();
         self.live(|l| l.1 = text);
     }
@@ -624,17 +763,29 @@ impl InterviewIo for ChannelIo {
         let text = so_far.to_string();
         self.live(|l| l.2 = text);
     }
+    fn endpoint(&mut self, model: &str, provider: &str, base_url: &str, reasoning: Option<&str>) {
+        self.how.endpoint = Some((
+            model.to_string(),
+            provider.to_string(),
+            host_of(base_url),
+            reasoning.map(str::to_string),
+        ));
+    }
     fn ask(&mut self) -> Option<String> {
         if self.cancelled() {
             return None;
         }
         if let Some(f) = self.first.take() {
+            self.how.start();
             return Some(f);
         }
         self.idle();
         loop {
             match self.rx.recv() {
-                Ok(Reply::Text(t)) => return Some(t),
+                Ok(Reply::Text(t)) => {
+                    self.how.start();
+                    return Some(t);
+                }
                 Ok(Reply::Confirm(_)) => continue,
                 Err(_) => return None,
             }
@@ -652,7 +803,10 @@ impl InterviewIo for ChannelIo {
         self.idle();
         loop {
             match self.rx.recv() {
-                Ok(Reply::Confirm(b)) => return b,
+                Ok(Reply::Confirm(b)) => {
+                    self.how.start();
+                    return b;
+                }
                 Ok(Reply::Text(_)) => continue,
                 Err(_) => return false,
             }
@@ -757,6 +911,10 @@ pub struct Session {
     pub project: Rc<PathBuf>,
     pub composer: Composer,
     pub chat: Signal<Vec<(bool, String)>>,
+    /// How each of Wright's replies was made, by its place in `chat`.
+    pub notes: Signal<std::collections::HashMap<usize, ReplyNote>>,
+    /// The reply turned over to show how it was made, if any.
+    pub turned: Signal<Option<usize>>,
     pub confirm: Signal<Option<Vec<Line>>>,
     pub plan: Signal<Option<PlanView>>,
     pub events: Signal<Vec<Event>>,
@@ -805,6 +963,7 @@ impl std::fmt::Debug for Session {
 impl Session {
     pub fn open(rt: &vieww::element::Runtime, project: PathBuf, composer_id: u64) -> Session {
         let (conversation, drafted) = load_conversation(&project);
+        let notes = load_reply_notes(&project);
         let plan = load_plan(&project);
         let (events, result, receipt) = match last_run(&project) {
             Some(run) => (
@@ -822,6 +981,8 @@ impl Session {
             project: Rc::new(project),
             composer: Composer::new(rt, composer_id),
             chat: rt.signal(conversation),
+            notes: rt.signal(notes),
+            turned: rt.signal(None),
             confirm: rt.signal(None),
             plan: rt.signal(plan),
             events: rt.signal(events),
@@ -930,7 +1091,17 @@ impl Session {
         let new_chat = take(&self.shared.chat);
         if !new_chat.is_empty() {
             keep_conversation(&self.project, &new_chat);
-            self.chat.update(|c| c.extend(new_chat));
+            let at = self.chat.get().len();
+            let notes: Vec<(usize, ReplyNote)> = new_chat
+                .iter()
+                .enumerate()
+                .filter_map(|(i, (_, _, n))| n.clone().map(|n| (at + i, n)))
+                .collect();
+            if !notes.is_empty() {
+                self.notes.update(|m| m.extend(notes));
+            }
+            self.chat
+                .update(|c| c.extend(new_chat.into_iter().map(|(you, t, _)| (you, t))));
         }
         if let Some(live) = self
             .shared
@@ -1121,7 +1292,7 @@ impl Session {
     /// Send `text` as the user's message.
     pub fn say(&self, text: String) {
         self.chat.update(|c| c.push((true, text.clone())));
-        keep_conversation(&self.project, &[(true, text.clone())]);
+        keep_conversation(&self.project, &[(true, text.clone(), None)]);
         // A new message is a new conversation: a stop from the previous
         // one must not swallow this reply.
         self.shared
@@ -1175,6 +1346,7 @@ impl Session {
                 rx,
                 shared: Arc::clone(&shared),
                 wake: wake.clone(),
+                how: How::default(),
             };
             let r = Config::load()
                 .and_then(|cfg| interview::interview(&project, &cfg, &mut io))
@@ -1277,6 +1449,7 @@ mod tests {
             rx,
             shared: Arc::clone(&s.shared),
             wake: WakeHandle(None),
+            how: Default::default(),
         };
         assert_eq!(io.earlier(), vec![(true, "before".to_string())]);
         assert!(io.earlier().is_empty(), "handed over once");

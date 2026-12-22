@@ -40,9 +40,21 @@ pub trait InterviewIo {
     /// whole text each time, not the new part). Nothing by default.
     fn partial(&mut self, _so_far: &str) {}
     /// The model's thinking so far on this turn (the whole text each time),
-    /// for a model that thinks before it answers. Shown while you wait,
-    /// never kept. Nothing by default.
+    /// for a model that thinks before it answers. Shown while you wait; a
+    /// front end may keep it with the reply it led to. Nothing by default.
     fn thinking(&mut self, _so_far: &str) {}
+    /// Which model answers, and where its words come from: the provider's
+    /// name, its base URL and its `reasoning=` effort, if one is set.
+    /// Called once, before the first reply, and again if that ever
+    /// changes. Nothing by default.
+    fn endpoint(
+        &mut self,
+        _model: &str,
+        _provider: &str,
+        _base_url: &str,
+        _reasoning: Option<&str>,
+    ) {
+    }
     /// The conversation so far, when this interview picks one up (a session
     /// reopened from Saved): `(you, text)`, oldest first. The next `ask` is
     /// what comes after it.
@@ -278,6 +290,12 @@ pub fn interview(
     io: &mut dyn InterviewIo,
 ) -> Result<Option<Blueprint>, String> {
     let (model, entry, key) = interview_endpoint(config, io)?;
+    io.endpoint(
+        &model,
+        &entry.name,
+        &entry.base_url,
+        entry.reasoning.as_deref(),
+    );
     let client = entry.client();
     let net = NetConfig::from_env();
 

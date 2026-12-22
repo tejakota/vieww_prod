@@ -1426,6 +1426,7 @@ fn a_thinking_model_shows_its_thinking_while_you_wait() {
         rx,
         shared: std::sync::Arc::clone(&s.shared),
         wake: super::session::WakeHandle(None),
+        how: Default::default(),
     };
     io.working("Thinking");
     io.thinking("The person wants OpenWeatherMap data as markdown.");
@@ -1554,6 +1555,7 @@ fn the_send_button_becomes_stop_and_stops() {
         rx,
         shared,
         wake: super::session::WakeHandle(None),
+        how: Default::default(),
     };
     io.working("Thinking");
     io.partial("Half a sentence");
@@ -2110,4 +2112,190 @@ fn a_fling_turns_it_however_short() {
         !ui.lifted.get(),
         "no single card to pick up in the overview"
     );
+}
+
+// ── the back of a reply: how it was made ──────────────────────────
+
+#[test]
+fn each_reply_keeps_a_note_of_how_it_was_made_and_a_reopen_still_has_it() {
+    let _home = home_lock();
+    let home = temp("reply-notes");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let mut driver = FrameDriver::new(Size::new(800.0, 600.0));
+    let dir = temp("reply-notes-proj").canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir.clone(), 7_201);
+    s.say("Make a weekly report".into());
+
+    use wright_engine::interview::InterviewIo as _;
+    let (_tx, rx) = std::sync::mpsc::channel::<super::session::Reply>();
+    let mut io = super::session::ChannelIo {
+        earlier: Vec::new(),
+        now: Default::default(),
+        first: Some("Make a weekly report".into()),
+        rx,
+        shared: std::sync::Arc::clone(&s.shared),
+        wake: super::session::WakeHandle(None),
+        how: Default::default(),
+    };
+    io.endpoint(
+        "glm-5.3-flash",
+        "zai",
+        "https://api.z.ai/api/paas/v4",
+        Some("low"),
+    );
+    assert_eq!(io.ask().as_deref(), Some("Make a weekly report"));
+    io.thinking("They want it every Monday, as one page.");
+    std::thread::sleep(Duration::from_millis(30));
+    io.partial("Which");
+    io.partial("Which folder holds the CSVs?");
+    io.say("Which folder holds the CSVs?");
+    s.pump();
+
+    let chat = s.chat.get();
+    let at = chat.len() - 1;
+    assert!(!chat[at].0, "the reply is the last message");
+    let note = s
+        .notes
+        .get()
+        .get(&at)
+        .cloned()
+        .expect("the reply has a note");
+    assert_eq!(note.model, "glm-5.3-flash");
+    assert_eq!(note.via, "zai");
+    assert_eq!(note.host, "api.z.ai");
+    assert_eq!(note.effort.as_deref(), Some("low"));
+    assert_eq!(note.thinking, "They want it every Monday, as one page.");
+    assert!(note.first_word_ms.is_some_and(|f| f >= 25), "{note:?}");
+    assert!(note.took_ms >= note.first_word_ms.unwrap(), "{note:?}");
+
+    // Reopened (from Saved, or the next launch): the back is still there,
+    // at the same place, and your own message has none.
+    let again = super::session::Session::open(driver.elements().runtime(), dir, 7_202);
+    let notes = again.notes.get();
+    assert_eq!(notes.get(&at), Some(&note));
+    assert!(notes.get(&(at - 1)).is_none());
+    std::env::remove_var("WRIGHT_HOME");
+}
+
+#[test]
+fn where_a_reply_came_from_reads_as_a_place() {
+    use super::session::host_of;
+    assert_eq!(host_of("https://api.z.ai/api/paas/v4"), "api.z.ai");
+    assert_eq!(
+        host_of("https://b8afeead4ca6b8967b.gradio.live/v1"),
+        "b8afeead4ca6b8967b.gradio.live"
+    );
+    assert_eq!(host_of("http://localhost:11434/v1"), "this machine");
+    assert_eq!(host_of("http://127.0.0.1:8080"), "this machine");
+    assert_eq!(host_of("https://example.com:8443/v1?x=1"), "example.com");
+    assert_eq!(host_of(""), "this machine");
+}
+
+fn noted_shell(tag: &str, id: u64) -> (FrameDriver, Ui, super::session::Session) {
+    let (driver, ui, _) = postcard_shell(tag, id);
+    let s = ui.current_session().unwrap();
+    s.notes.set(
+        [(
+            1usize,
+            super::session::ReplyNote {
+                model: "glm-5.3-flash".into(),
+                via: "zai".into(),
+                host: "api.z.ai".into(),
+                effort: Some("low".into()),
+                first_word_ms: Some(1_840),
+                took_ms: 4_210,
+                thinking: "They want a weekly summary of the CSVs, sent Monday morning. \
+                           Ask which folder, then confirm the recipient."
+                    .into(),
+            },
+        )]
+        .into_iter()
+        .collect(),
+    );
+    (driver, ui, s)
+}
+
+#[test]
+fn holding_still_on_a_reply_turns_it_over_and_how_turns_it_back() {
+    use vieww::foundation::{PointerEvent, PointerId};
+    let _home = home_lock();
+    let (mut driver, ui, s) = noted_shell("reply-turn", 7_203);
+    let mut frame = 20;
+    settle_frames(&mut driver, &ui, &mut frame);
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(tree.contains("How"), "the front offers How");
+    assert!(
+        !tree.contains("How this reply was made\""),
+        "and shows its words, not its note"
+    );
+
+    let reply = driver
+        .semantics()
+        .nodes()
+        .iter()
+        .find(|n| {
+            n.label
+                .as_deref()
+                .is_some_and(|l| l.starts_with("Done. The plan"))
+        })
+        .map(|n| n.bounds)
+        .expect("the reply is on screen");
+    let p = Offset::new(reply.left + 30.0, reply.top + reply.height() / 2.0);
+    let ms = Duration::from_millis;
+    driver.handle_pointer(&PointerEvent::down(PointerId(1), p, ms(5_000)));
+    driver.tick_pointers(ms(5_600));
+    driver.draw_frame_at(ms(5_600));
+    driver.handle_pointer(&PointerEvent::up(PointerId(1), p, ms(5_650)));
+    assert_eq!(
+        s.turned.get(),
+        Some(1),
+        "held still: this reply turned over"
+    );
+    assert_eq!(ui.engine.get(), EngineView::Hidden, "the session did not");
+
+    let back = vieww::debug_tree(super::thread::page(&ui, &s));
+    for fact in [
+        "glm-5.3-flash",
+        "zai · api.z.ai",
+        "first words after 1.8 s, all of it in 4.2 s",
+        "Turn back",
+    ] {
+        assert!(back.contains(fact), "the back says {fact:?}");
+    }
+    // Only one reply is ever turned; How (or Turn back) puts it back.
+    s.turned.set(None);
+    assert!(!vieww::debug_tree(super::thread::page(&ui, &s)).contains("Turn back"));
+}
+
+#[test]
+fn a_reply_without_a_note_says_so_on_its_back() {
+    let _home = home_lock();
+    let (_driver, ui, _) = postcard_shell("reply-no-note", 7_204);
+    let s = ui.current_session().unwrap();
+    s.turned.set(Some(1));
+    let tree = vieww::debug_tree(super::thread::page(&ui, &s));
+    assert!(tree.contains("Not recorded"), "{tree}");
+}
+
+/// Pictures for the eye: a reply half-way over and fully turned.
+#[test]
+fn reply_turn_pictures() {
+    let _home = home_lock();
+    let (mut driver, ui, s) = noted_shell("reply-shots", 7_205);
+    let out = std::env::var("WRIGHT_SHOTS").ok().map(PathBuf::from);
+    let mut frame = 100;
+    s.turned.set(Some(1));
+    for (name, frames) in [("reply-turning", 14), ("reply-back", 60)] {
+        for _ in 0..frames {
+            frame += 1;
+            ui.pump(&mut driver);
+            driver.draw_frame_at(Duration::from_millis(frame * 8));
+        }
+        let (png, _) = NativeRenderer::new()
+            .render_to_png(driver.scene(), 1280, 800, ui.pal().ground)
+            .unwrap();
+        if let Some(dir) = &out {
+            std::fs::write(dir.join(format!("{name}.png")), png).unwrap();
+        }
+    }
 }

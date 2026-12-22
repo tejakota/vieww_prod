@@ -249,11 +249,11 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
         chat.first()
             .is_some_and(|(u, t)| *u && Some(t) == request.as_ref()),
     );
-    for (user, text) in chat[..drafted].iter().skip(skip_request) {
+    for (at, (user, text)) in chat[..drafted].iter().enumerate().skip(skip_request) {
         items.push(if *user {
             bubble(&p, text)
         } else {
-            reply(&p, text)
+            reply(&p, s, at, text)
         });
     }
     if plan.is_none() {
@@ -283,11 +283,11 @@ fn rows(ui: &Ui, s: &Session) -> Vec<WidgetNode> {
     }
     // After a plan exists, the conversation is about changes.
     if plan.is_some() {
-        for (user, text) in chat[drafted..].iter() {
+        for (i, (user, text)) in chat[drafted..].iter().enumerate() {
             items.push(if *user {
                 bubble(&p, text)
             } else {
-                reply(&p, text)
+                reply(&p, s, drafted + i, text)
             });
         }
         if let Some(lines) = s.confirm.get() {
@@ -408,17 +408,176 @@ fn thinking_panel(p: &Pal, s: &Session, thinking: &str) -> WidgetNode {
         .into()
 }
 
-/// Wright's reply: rendered markdown — the smaller models answer in
-/// markdown whether or not anyone asked — and a Copy for all of it,
-/// source included.
-fn reply(p: &Pal, text: &str) -> WidgetNode {
-    column(
+/// How long a reply takes to turn over, ms.
+pub(crate) const REPLY_TURN_MS: u64 = 360;
+
+/// Wright's reply, as a card with two faces. On the front: rendered
+/// markdown (the smaller models answer in markdown whether or not anyone
+/// asked) and a Copy for all of it, source included. On the back: how it
+/// was made — which model, through whom, how long, and what it thought
+/// first. Holding still on a reply turns it over, and so does How.
+fn reply(p: &Pal, s: &Session, at: usize, text: &str) -> WidgetNode {
+    let turned = s.turned.get() == Some(at);
+    let how = {
+        let s = s.clone();
+        move || {
+            s.turned.set(if s.turned.get() == Some(at) {
+                None
+            } else {
+                Some(at)
+            })
+        }
+    };
+    let front = column(
         space::XS,
         vec![
             markdown(p, text.to_string()),
-            copy_icon(p.muted, text.to_string()),
+            row(
+                space::XS,
+                vec![
+                    copy_icon(p.muted, text.to_string()),
+                    small_action(p.muted, "How", "How this reply was made", how.clone()),
+                ],
+            ),
         ],
-    )
+    );
+    let back = reply_back(p, s.notes.get().get(&at), how.clone());
+    let card = glide(
+        if turned { 1.0 } else { 0.0 },
+        REPLY_TURN_MS,
+        false,
+        move |e| {
+            let face = if e < 0.5 { front.clone() } else { back.clone() };
+            let squeeze = (e * std::f32::consts::PI).cos().abs().max(0.02);
+            if squeeze > 0.999 {
+                return face;
+            }
+            LayoutBuilder::new(move |c: Constraints| {
+                Transformed::new(Transform::scale_around(
+                    Offset::new(c.max_width / 2.0, 0.0),
+                    squeeze,
+                    1.0,
+                ))
+                .child(face.clone())
+                .into()
+            })
+            .into()
+        },
+    );
+    GestureDetector::new()
+        .on_long_press(move |_| how())
+        .child(card)
+        .into()
+}
+
+/// A quiet text button the size of Copy.
+fn small_action(
+    color: Color,
+    label: &'static str,
+    says: &'static str,
+    on: impl Fn() + 'static,
+) -> WidgetNode {
+    Semantics::new()
+        .label(says.to_string())
+        .child(
+            Pressable::sensed(move |st: Sense| {
+                Container::new()
+                    .padding(EdgeInsets::symmetric(6.0, 2.0))
+                    .radius(corner::SMALL)
+                    .color(color.with_alpha((st.hover * 30.0) as u8))
+                    .child(line(label, size::CAPTION, color))
+                    .into()
+            })
+            .on_tap(on),
+        )
+        .into()
+}
+
+/// Milliseconds, the way a person says them.
+fn secs(ms: u64) -> String {
+    if ms < 1000 {
+        format!("{ms} ms")
+    } else if ms < 60_000 {
+        format!("{:.1} s", ms as f64 / 1000.0)
+    } else {
+        format!("{}m {:02}s", ms / 60_000, (ms / 1000) % 60)
+    }
+}
+
+/// The back of a reply: how it was made.
+fn reply_back(
+    p: &Pal,
+    note: Option<&super::session::ReplyNote>,
+    back: impl Fn() + 'static,
+) -> WidgetNode {
+    let mut rows = vec![b("How this reply was made", size::SMALL, p.ink)];
+    match note {
+        None => rows.push(para(
+            "Not recorded: this reply came before Wright kept a note with each one, or was not written by a model.",
+            size::SMALL,
+            p.muted,
+        )),
+        Some(n) => {
+            let fact = |k: &str, v: String| {
+                row(
+                    space::S,
+                    vec![
+                        Constrained::new(Constraints::new(96.0, 96.0, 0.0, f32::INFINITY))
+                            .child(t(k.to_string(), size::SMALL, p.muted))
+                            .into(),
+                        grow(para(v, size::SMALL, p.ink)),
+                    ],
+                )
+            };
+            rows.push(fact("Model", n.model.clone()));
+            let via = match (n.via.is_empty(), n.host.is_empty()) {
+                (false, false) => format!("{} · {}", n.via, n.host),
+                (false, true) => n.via.clone(),
+                (true, _) => n.host.clone(),
+            };
+            if !via.is_empty() {
+                rows.push(fact("Through", via));
+            }
+            if let Some(e) = &n.effort {
+                rows.push(fact("Effort", e.clone()));
+            }
+            rows.push(fact(
+                "Time",
+                match n.first_word_ms {
+                    Some(f) if f + 50 < n.took_ms => {
+                        format!("first words after {}, all of it in {}", secs(f), secs(n.took_ms))
+                    }
+                    _ => secs(n.took_ms),
+                },
+            ));
+            let thinking = n.thinking.trim();
+            if thinking.is_empty() {
+                rows.push(fact("Thinking", "none shown by the model".into()));
+            } else {
+                let (tail, cut) = thinking_tail(thinking);
+                rows.push(t("What it thought first", size::SMALL, p.muted));
+                rows.push(para(
+                    if cut { format!("…{tail}") } else { tail.to_string() },
+                    size::SMALL,
+                    p.muted,
+                ));
+                rows.push(copy_icon(p.muted, thinking.to_string()));
+            }
+        }
+    }
+    rows.push(small_action(
+        p.accent_ink,
+        "Turn back",
+        "Turn the reply back to its words",
+        back,
+    ));
+    Container::new()
+        .color(p.surface2.with_alpha(140))
+        .radius(corner::CARD)
+        .border(Border::new(p.line, 1.0))
+        .padding(EdgeInsets::symmetric(space::M, space::S))
+        .child(column(space::XS, rows))
+        .into()
 }
 
 fn bubble(p: &Pal, text: &str) -> WidgetNode {
