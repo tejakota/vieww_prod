@@ -492,6 +492,15 @@ pub struct ScaleDetails {
 /// longer and it stops feeling like a response to the finger.
 pub const LONG_PRESS_TIMEOUT: Duration = Duration::from_millis(500);
 
+/// How long a press must rest before moving makes it a grab: long enough
+/// that a hand starting a scroll or a swipe is already moving and never
+/// gets here.
+///
+/// The hold-then-drag recognizer (`vieww-gestures`) reads this, and the
+/// widget layer's `GestureDetector` docs point at it from here — the same
+/// reason `LONG_PRESS_TIMEOUT` lives in this crate and not above it.
+pub const HOLD_DRAG_TIMEOUT: Duration = Duration::from_millis(300);
+
 /// How long after a `Down` a tap may still arrive.
 ///
 /// A press held past this is no longer a tap, whatever happens next. This is what

@@ -106,8 +106,8 @@ pub use permission::{
 pub use platform::TargetPlatform;
 pub use pointer::{
     Cursor, DragDetails, LongPressDetails, PointerButton, PointerDeviceKind, PointerEvent,
-    PointerId, PointerPhase, ScaleDetails, ScrollEvent, TapDetails, LONG_PRESS_TIMEOUT,
-    MULTI_TAP_SLOP, MULTI_TAP_TIMEOUT, PRESS_TIMEOUT, TAP_TIMEOUT,
+    PointerId, PointerPhase, ScaleDetails, ScrollEvent, TapDetails, HOLD_DRAG_TIMEOUT,
+    LONG_PRESS_TIMEOUT, MULTI_TAP_SLOP, MULTI_TAP_TIMEOUT, PRESS_TIMEOUT, TAP_TIMEOUT,
 };
 pub use quality::{DeviceClass, DeviceTier, QualityProfile};
 pub use service::{

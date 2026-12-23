@@ -335,7 +335,7 @@ impl GestureDetector {
     }
 
     /// Fires when a press that rested for
-    /// [`HOLD_DRAG_TIMEOUT`](vieww_gestures::HOLD_DRAG_TIMEOUT) starts to move
+    /// [`HOLD_DRAG_TIMEOUT`](vieww_foundation::HOLD_DRAG_TIMEOUT) starts to move
     /// and is picked up. This is the moment to lift what is under it, and
     /// an `on_hold_update` for the travel so far follows straight after.
     ///

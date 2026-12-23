@@ -3,16 +3,16 @@ use std::time::Duration;
 
 use vieww_foundation::{
     DragDetails, LongPressDetails, Offset, PointerEvent, PointerId, PointerPhase,
+    HOLD_DRAG_TIMEOUT,
 };
 
 use crate::arena::GestureDisposition;
 use crate::recognizer::{GestureRecognizer, Recognized, Sink};
 use crate::velocity::VelocityTracker;
 
-/// How long a press must rest before moving makes it a grab: long enough
-/// that a hand starting a scroll or a swipe is already moving and never
-/// gets here.
-pub const HOLD_DRAG_TIMEOUT: Duration = Duration::from_millis(300);
+// HOLD_DRAG_TIMEOUT lives in vieww-foundation (beside LONG_PRESS_TIMEOUT,
+// and for the same reason: the widget layer's docs link it from there) and
+// is re-exported through recognizers and the crate root.
 
 /// Hold still, then drag: pick a thing up, then move it.
 ///
