@@ -183,7 +183,11 @@ fn round_cone(p: [f32; 3], a: [f32; 3], b: [f32; 3], r1: f32, r2: f32) -> f32 {
     let pa = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
     let y = dt(pa, ba);
     let z = y - l2;
-    let xv = [pa[0] * l2 - ba[0] * y, pa[1] * l2 - ba[1] * y, pa[2] * l2 - ba[2] * y];
+    let xv = [
+        pa[0] * l2 - ba[0] * y,
+        pa[1] * l2 - ba[1] * y,
+        pa[2] * l2 - ba[2] * y,
+    ];
     let x2 = dt(xv, xv);
     let y2 = y * y * l2;
     let z2 = z * z * l2;
@@ -250,7 +254,11 @@ impl Field for Sdf {
                     q[1] / (radii[1] * radii[1]),
                     q[2] / (radii[2] * radii[2]),
                 ]);
-                if k1 > 1e-12 { k0 * (k0 - 1.0) / k1 } else { -radii[0].min(radii[1]).min(radii[2]) }
+                if k1 > 1e-12 {
+                    k0 * (k0 - 1.0) / k1
+                } else {
+                    -radii[0].min(radii[1]).min(radii[2])
+                }
             }
             Self::Union(v) => v.iter().map(|s| s.value(p)).fold(f32::INFINITY, f32::min),
             Self::SmoothUnion(v, k) => v

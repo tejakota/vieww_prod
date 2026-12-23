@@ -7,8 +7,7 @@ use vieww_foundation::{
 };
 use vieww_gestures::{
     DragRecognizer, GestureRecognizer, HoldDragRecognizer, LongPressRecognizer, Recognized,
-    ScaleRecognizer,
-    TapRecognizer,
+    ScaleRecognizer, TapRecognizer,
 };
 use vieww_widget::{GestureHandlers, Handler};
 

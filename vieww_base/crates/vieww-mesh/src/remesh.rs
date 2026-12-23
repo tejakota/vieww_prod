@@ -24,13 +24,18 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use crate::Mesh;
-use crate::geom::{V3, add, closest_on_triangle, dot, face_cross, norm, scale, sub, tri, weld};
+use crate::geom::{add, closest_on_triangle, dot, face_cross, norm, scale, sub, tri, weld, V3};
 use crate::implicit::polygonize;
+use crate::Mesh;
 
 /// Remesh a closed surface at `voxel` resolution.
 #[must_use]
-#[allow(clippy::too_many_lines, clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+#[allow(
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)]
 pub fn voxel_remesh(mesh: &Mesh, voxel: f32) -> Mesh {
     let Some((lo, hi)) = mesh.bounds() else {
         return Mesh::default();
@@ -46,7 +51,11 @@ pub fn voxel_remesh(mesh: &Mesh, voxel: f32) -> Mesh {
     let dims = ext.map(|e| (e / vox).ceil() as usize + 1);
     let at = |x: usize, y: usize, z: usize| (z * dims[1] + y) * dims[0] + x;
     let gp = |x: usize, y: usize, z: usize| {
-        [glo[0] + x as f32 * vox, glo[1] + y as f32 * vox, glo[2] + z as f32 * vox]
+        [
+            glo[0] + x as f32 * vox,
+            glo[1] + y as f32 * vox,
+            glo[2] + z as f32 * vox,
+        ]
     };
     let total = dims[0] * dims[1] * dims[2];
 
@@ -106,7 +115,10 @@ pub fn voxel_remesh(mesh: &Mesh, voxel: f32) -> Mesh {
                         } else if zeros == 1 {
                             let k = (0..3).find(|k| bc[*k] <= 1e-6).unwrap_or(0);
                             let (a, b) = (c[(k + 1) % 3], c[(k + 2) % 3]);
-                            enorm.get(&(a.min(b), a.max(b))).copied().unwrap_or(fnorm[t])
+                            enorm
+                                .get(&(a.min(b), a.max(b)))
+                                .copied()
+                                .unwrap_or(fnorm[t])
                         } else {
                             fnorm[t]
                         };
@@ -123,7 +135,12 @@ pub fn voxel_remesh(mesh: &Mesh, voxel: f32) -> Mesh {
     for z in 0..dims[2] {
         for y in 0..dims[1] {
             for x in 0..dims[0] {
-                let border = x == 0 || y == 0 || z == 0 || x == dims[0] - 1 || y == dims[1] - 1 || z == dims[2] - 1;
+                let border = x == 0
+                    || y == 0
+                    || z == 0
+                    || x == dims[0] - 1
+                    || y == dims[1] - 1
+                    || z == dims[2] - 1;
                 if border && udist[at(x, y, z)] > 0.5 * vox {
                     outside[at(x, y, z)] = true;
                     queue.push_back((x, y, z));
@@ -186,9 +203,17 @@ pub fn voxel_remesh(mesh: &Mesh, voxel: f32) -> Mesh {
     }
 
     let field = move |p: [f32; 3]| {
-        let f = [(p[0] - glo[0]) / vox, (p[1] - glo[1]) / vox, (p[2] - glo[2]) / vox];
-        let i0: Vec<usize> = (0..3).map(|k| (f[k].floor().max(0.0) as usize).min(dims[k] - 2)).collect();
-        let t: Vec<f32> = (0..3).map(|k| (f[k] - i0[k] as f32).clamp(0.0, 1.0)).collect();
+        let f = [
+            (p[0] - glo[0]) / vox,
+            (p[1] - glo[1]) / vox,
+            (p[2] - glo[2]) / vox,
+        ];
+        let i0: Vec<usize> = (0..3)
+            .map(|k| (f[k].floor().max(0.0) as usize).min(dims[k] - 2))
+            .collect();
+        let t: Vec<f32> = (0..3)
+            .map(|k| (f[k] - i0[k] as f32).clamp(0.0, 1.0))
+            .collect();
         let s = |dx: usize, dy: usize, dz: usize| sdf[at(i0[0] + dx, i0[1] + dy, i0[2] + dz)];
         let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
         let x00 = l(s(0, 0, 0), s(1, 0, 0), t[0]);
@@ -238,7 +263,11 @@ mod tests {
             .0
             .iter()
             .map(|t| {
-                let (a, b, c) = (m.positions[t[0] as usize], m.positions[t[1] as usize], m.positions[t[2] as usize]);
+                let (a, b, c) = (
+                    m.positions[t[0] as usize],
+                    m.positions[t[1] as usize],
+                    m.positions[t[2] as usize],
+                );
                 dot(a, cross(b, c)) / 6.0
             })
             .sum()
@@ -259,7 +288,10 @@ mod tests {
     #[test]
     fn overlapping_parts_merge_into_one_shell() {
         let a = polygonize(
-            &Sdf::Sphere { center: [0.0; 3], radius: 0.5 },
+            &Sdf::Sphere {
+                center: [0.0; 3],
+                radius: 0.5,
+            },
             [-0.7; 3],
             [0.7; 3],
             20,
@@ -267,7 +299,10 @@ mod tests {
             false,
         );
         let b = polygonize(
-            &Sdf::Sphere { center: [0.4, 0.0, 0.0], radius: 0.5 },
+            &Sdf::Sphere {
+                center: [0.4, 0.0, 0.0],
+                radius: 0.5,
+            },
             [-0.3, -0.7, -0.7],
             [1.1, 0.7, 0.7],
             20,

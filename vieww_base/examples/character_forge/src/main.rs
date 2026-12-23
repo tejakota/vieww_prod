@@ -22,23 +22,23 @@ use std::path::{Path as FsPath, PathBuf};
 use std::time::Instant;
 
 use vieww_3d::{
-    Camera, Content, Light, Material, Node, Renderer, Rgb, Scene, Texture as Tex3, Vec3, apply_animation,
-    import_gltf_textured,
+    apply_animation, import_gltf_textured, Camera, Content, Light, Material, Node, Renderer, Rgb,
+    Scene, Texture as Tex3, Vec3,
 };
 use vieww_foundation::Color;
 use vieww_image::codec::png;
-use vieww_mesh::Mesh;
-use vieww_mesh::gltf::{
-    Animation, Channel, Gltf, GltfImage, GltfMaterial, GltfMesh, GltfNode, Interpolation, Path, Primitive, Skin,
-    parse_glb, write_glb,
-};
 use vieww_mesh::decimate::decimate;
 use vieww_mesh::geom::Bvh;
-use vieww_mesh::implicit::{Field, Sdf, polygonize, smin};
+use vieww_mesh::gltf::{
+    parse_glb, write_glb, Animation, Channel, Gltf, GltfImage, GltfMaterial, GltfMesh, GltfNode,
+    Interpolation, Path, Primitive, Skin,
+};
+use vieww_mesh::implicit::{polygonize, smin, Field, Sdf};
 use vieww_mesh::sculpt::{Brush, BrushKind, Falloff, SculptMesh, View};
-use vieww_mesh::skin::{Skeleton, SkinWeights, auto_weights, qmul, qrot, quat_axis_angle};
-use vieww_mesh::texpaint::{Painter, Texture, cavity, fbm};
-use vieww_mesh::uv::{UnwrapOptions, angle_distortion, overlap_fraction, unwrap};
+use vieww_mesh::skin::{auto_weights, qmul, qrot, quat_axis_angle, Skeleton, SkinWeights};
+use vieww_mesh::texpaint::{cavity, fbm, Painter, Texture};
+use vieww_mesh::uv::{angle_distortion, overlap_fraction, unwrap, UnwrapOptions};
+use vieww_mesh::Mesh;
 
 // ── proportions (metres; Y up, facing +Z, the character's left is +X) ──
 
@@ -99,27 +99,58 @@ impl Body {
         let mut parts = vec![
             // (The head and neck are their own, finer mesh: see `Head`.)
             // Torso under the coat.
-            (Part::Coat, Sdf::Ellipsoid { center: [0.0, 1.31, -0.005], radii: [0.168, 0.20, 0.115] }, 0.06),
-            (Part::Coat, Sdf::Ellipsoid { center: [0.0, 1.12, 0.0], radii: [0.150, 0.17, 0.105] }, 0.06),
             (
                 Part::Coat,
-                Sdf::Capsule { a: [-0.165, 1.445, -0.012], b: [0.165, 1.445, -0.012], radius: 0.062 },
+                Sdf::Ellipsoid {
+                    center: [0.0, 1.31, -0.005],
+                    radii: [0.168, 0.20, 0.115],
+                },
+                0.06,
+            ),
+            (
+                Part::Coat,
+                Sdf::Ellipsoid {
+                    center: [0.0, 1.12, 0.0],
+                    radii: [0.150, 0.17, 0.105],
+                },
+                0.06,
+            ),
+            (
+                Part::Coat,
+                Sdf::Capsule {
+                    a: [-0.165, 1.445, -0.012],
+                    b: [0.165, 1.445, -0.012],
+                    radius: 0.062,
+                },
                 0.05,
             ),
             // The high collar that hides the jaw.
-            (Part::Coat, rc([0.0, 1.43, -0.008], [0.0, 1.48, -0.012], 0.088, 0.060), 0.02),
+            (
+                Part::Coat,
+                rc([0.0, 1.43, -0.008], [0.0, 1.48, -0.012], 0.088, 0.060),
+                0.02,
+            ),
         ];
         for side in [1.0f32, -1.0] {
             let m = |p: [f32; 3]| [p[0] * side, p[1], p[2]];
             parts.push((Part::Coat, rc(m(s), m(e), 0.062, 0.050), 0.03));
             // The forearm sleeve runs a little past the wrist; its open cuff
             // (cut in `value`) takes the separately modelled glove.
-            parts.push((Part::Coat, rc(m(e), m(add(w, scale(along, 0.012))), 0.050, 0.047), 0.02));
+            parts.push((
+                Part::Coat,
+                rc(m(e), m(add(w, scale(along, 0.012))), 0.050, 0.047),
+                0.02,
+            ));
             parts.push((Part::Trousers, rc(m(HIP), m(KNEE), 0.085, 0.060), 0.03));
             parts.push((Part::Trousers, rc(m(KNEE), m(ANKLE), 0.063, 0.05), 0.02));
             parts.push((
                 Part::Boots,
-                rc(m([0.11, 0.095, -0.025]), m([0.113, 0.045, 0.15]), 0.055, 0.040),
+                rc(
+                    m([0.11, 0.095, -0.025]),
+                    m([0.113, 0.045, 0.15]),
+                    0.055,
+                    0.040,
+                ),
                 0.02,
             ));
         }
@@ -133,7 +164,11 @@ impl Body {
                 (m(add(w, scale(along, 0.004))), m(along))
             })
             .to_vec();
-        Self { parts, coat_skirt, cuffs }
+        Self {
+            parts,
+            coat_skirt,
+            cuffs,
+        }
     }
 
     fn skirt(&self, p: [f32; 3]) -> f32 {
@@ -210,7 +245,14 @@ impl Hand {
         let rc = |a: [f32; 3], b: [f32; 3], ra: f32, rb: f32| Sdf::RoundCone { a, b, ra, rb };
         // One finger: knuckle position, spread (rad), phalanx lengths,
         // cumulative curl toward the palm (deg), base and tip radius.
-        let finger = |x: f32, y: f32, spread: f32, lens: [f32; 3], curl: [f32; 3], r0: f32, r1: f32| -> Vec<Sdf> {
+        let finger = |x: f32,
+                      y: f32,
+                      spread: f32,
+                      lens: [f32; 3],
+                      curl: [f32; 3],
+                      r0: f32,
+                      r1: f32|
+         -> Vec<Sdf> {
             let mut out = Vec::new();
             let mut p = [x, y, -0.002];
             let total: f32 = lens.iter().sum();
@@ -228,27 +270,70 @@ impl Hand {
             out
         };
         let mut fingers = Vec::new();
-        fingers.extend(finger(0.029, 0.096, 0.06, [0.042, 0.025, 0.021], [12.0, 35.0, 50.0], 0.0098, 0.0082));
-        fingers.extend(finger(0.009, 0.099, 0.0, [0.046, 0.029, 0.022], [15.0, 40.0, 57.0], 0.0103, 0.0086));
-        fingers.extend(finger(-0.011, 0.096, -0.05, [0.043, 0.027, 0.021], [18.0, 45.0, 62.0], 0.0098, 0.0081));
-        fingers.extend(finger(-0.030, 0.088, -0.12, [0.033, 0.019, 0.018], [22.0, 50.0, 67.0], 0.0088, 0.0073));
+        fingers.extend(finger(
+            0.029,
+            0.096,
+            0.06,
+            [0.042, 0.025, 0.021],
+            [12.0, 35.0, 50.0],
+            0.0098,
+            0.0082,
+        ));
+        fingers.extend(finger(
+            0.009,
+            0.099,
+            0.0,
+            [0.046, 0.029, 0.022],
+            [15.0, 40.0, 57.0],
+            0.0103,
+            0.0086,
+        ));
+        fingers.extend(finger(
+            -0.011,
+            0.096,
+            -0.05,
+            [0.043, 0.027, 0.021],
+            [18.0, 45.0, 62.0],
+            0.0098,
+            0.0081,
+        ));
+        fingers.extend(finger(
+            -0.030,
+            0.088,
+            -0.12,
+            [0.033, 0.019, 0.018],
+            [22.0, 50.0, 67.0],
+            0.0088,
+            0.0073,
+        ));
         let thumb_parts = vec![
             rc([0.030, 0.012, 0.006], [0.052, 0.045, 0.022], 0.015, 0.0125),
             rc([0.052, 0.045, 0.022], [0.062, 0.072, 0.034], 0.012, 0.011),
             rc([0.062, 0.072, 0.034], [0.064, 0.094, 0.043], 0.0105, 0.009),
-            Sdf::Ellipsoid { center: [0.022, 0.032, 0.010], radii: [0.022, 0.032, 0.013] },
+            Sdf::Ellipsoid {
+                center: [0.022, 0.032, 0.010],
+                radii: [0.022, 0.032, 0.013],
+            },
         ];
         let shape = Sdf::SmoothUnion(
             vec![
                 // Wrist, running 5 cm up into the sleeve.
                 rc([0.0, -0.055, 0.0], [0.0, 0.012, 0.0], 0.027, 0.031),
-                Sdf::Box { center: [0.0, 0.05, 0.0], half: [0.041, 0.05, 0.0145], round: 0.012 },
+                Sdf::Box {
+                    center: [0.0, 0.05, 0.0],
+                    half: [0.041, 0.05, 0.0145],
+                    round: 0.012,
+                },
                 Sdf::SmoothUnion(thumb_parts, 0.008),
                 Sdf::Union(fingers),
             ],
             0.008,
         );
-        Self { origin: w, axes: [thumb, along, palm], shape }
+        Self {
+            origin: w,
+            axes: [thumb, along, palm],
+            shape,
+        }
     }
 
     fn local(&self, p: [f32; 3]) -> [f32; 3] {
@@ -258,7 +343,9 @@ impl Hand {
 
     /// Distance to either hand (the right is the mirror of the left).
     fn both(&self, p: [f32; 3]) -> f32 {
-        self.shape.value(self.local(p)).min(self.shape.value(self.local([-p[0], p[1], p[2]])))
+        self.shape
+            .value(self.local(p))
+            .min(self.shape.value(self.local([-p[0], p[1], p[2]])))
     }
 
     /// The world-space box around the left hand.
@@ -268,7 +355,13 @@ impl Hand {
         for x in [-0.07f32, 0.10] {
             for y in [-0.075f32, 0.21] {
                 for z in [-0.05f32, 0.08] {
-                    let p = add(self.origin, add(add(scale(self.axes[0], x), scale(self.axes[1], y)), scale(self.axes[2], z)));
+                    let p = add(
+                        self.origin,
+                        add(
+                            add(scale(self.axes[0], x), scale(self.axes[1], y)),
+                            scale(self.axes[2], z),
+                        ),
+                    );
                     for k in 0..3 {
                         lo[k] = lo[k].min(p[k]);
                         hi[k] = hi[k].max(p[k]);
@@ -290,17 +383,24 @@ impl Hand {
         // The right hand: mirror positions and normals, flip winding.
         let mut both = left.clone();
         let off = u32::try_from(both.positions.len()).unwrap_or(0);
-        both.positions.extend(left.positions.iter().map(|p| [-p[0], p[1], p[2]]));
-        both.normals.extend(left.normals.iter().map(|n| [-n[0], n[1], n[2]]));
+        both.positions
+            .extend(left.positions.iter().map(|p| [-p[0], p[1], p[2]]));
+        both.normals
+            .extend(left.normals.iter().map(|n| [-n[0], n[1], n[2]]));
         for t in left.indices.chunks(3) {
-            both.indices.extend_from_slice(&[t[0] + off, t[2] + off, t[1] + off]);
+            both.indices
+                .extend_from_slice(&[t[0] + off, t[2] + off, t[1] + off]);
         }
         both
     }
 }
 
 fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
 }
 
 fn concat(a: &Mesh, b: &Mesh) -> Mesh {
@@ -338,8 +438,14 @@ impl Head {
     #[allow(clippy::too_many_lines)]
     fn new() -> Self {
         let rc = |a: [f32; 3], b: [f32; 3], ra: f32, rb: f32| Sdf::RoundCone { a, b, ra, rb };
-        let el = |c: [f32; 3], r: [f32; 3]| Sdf::Ellipsoid { center: c, radii: r };
-        let sp = |c: [f32; 3], r: f32| Sdf::Sphere { center: c, radius: r };
+        let el = |c: [f32; 3], r: [f32; 3]| Sdf::Ellipsoid {
+            center: c,
+            radii: r,
+        };
+        let sp = |c: [f32; 3], r: f32| Sdf::Sphere {
+            center: c,
+            radius: r,
+        };
         let both = |f: &dyn Fn(f32) -> Sdf| vec![f(1.0), f(-1.0)];
         // Skull, face mass, jaw, chin, neck.
         let mut core = vec![
@@ -349,17 +455,50 @@ impl Head {
             el([0.0, 1.640, 0.022], [0.063, 0.072, 0.068]),
             sp([0.0, 1.577, 0.072], 0.019),
         ];
-        core.extend(both(&|s| rc([0.049 * s, 1.618, -0.010], [0.022 * s, 1.573, 0.062], 0.014, 0.015)));
+        core.extend(both(&|s| {
+            rc(
+                [0.049 * s, 1.618, -0.010],
+                [0.022 * s, 1.573, 0.062],
+                0.014,
+                0.015,
+            )
+        }));
         let core = Sdf::SmoothUnion(core, 0.02);
         // A slim neck (≈9 cm across), joined under the jaw with a tight blend.
-        let core = Sdf::SmoothUnion(vec![core, rc([0.0, 1.45, -0.030], [0.0, 1.60, -0.014], 0.047, 0.043)], 0.008);
+        let core = Sdf::SmoothUnion(
+            vec![
+                core,
+                rc([0.0, 1.45, -0.030], [0.0, 1.60, -0.014], 0.047, 0.043),
+            ],
+            0.008,
+        );
         // Bony landmarks and the muzzle.
-        let mut feat = vec![core, sp([0.0, 1.699, 0.081], 0.0095), el([0.0, 1.627, 0.068], [0.033, 0.028, 0.026])];
+        let mut feat = vec![
+            core,
+            sp([0.0, 1.699, 0.081], 0.0095),
+            el([0.0, 1.627, 0.068], [0.033, 0.028, 0.026]),
+        ];
         // Cheekbone running back as the zygomatic arch.
-        feat.extend(both(&|s| rc([0.045 * s, 1.664, 0.046], [0.064 * s, 1.663, -0.004], 0.013, 0.010)));
+        feat.extend(both(&|s| {
+            rc(
+                [0.045 * s, 1.664, 0.046],
+                [0.064 * s, 1.663, -0.004],
+                0.013,
+                0.010,
+            )
+        }));
         // Flesh around each eye, closing just in front of the eyeball.
-        feat.extend(both(&|s| el([0.032 * s, 1.684, 0.066], [0.019, 0.0145, 0.0135])));
-        feat.extend(both(&|s| rc([0.008 * s, 1.703, 0.083], [0.050 * s, 1.706, 0.064], 0.0095, 0.008)));
+        feat.extend(both(&|s| {
+            el([0.032 * s, 1.684, 0.066], [0.019, 0.0145, 0.0135])
+        }));
+        feat.extend(both(&|s| {
+            rc(
+                [0.008 * s, 1.703, 0.083],
+                [0.050 * s, 1.706, 0.064],
+                0.0095,
+                0.008,
+            )
+        }));
         feat.push(sp([0.0, 1.556, 0.031], 0.0075)); // larynx
         let feat = Sdf::SmoothUnion(feat, 0.012);
         // Nose.
@@ -372,8 +511,22 @@ impl Head {
         let nose = Sdf::SmoothUnion(nose, 0.006);
         // Lips.
         let mut lip_parts = Vec::new();
-        lip_parts.extend(both(&|s| rc([0.025 * s, 1.6215, 0.081], [0.0, 1.6258, 0.0915], 0.0028, 0.0052)));
-        lip_parts.extend(both(&|s| rc([0.022 * s, 1.6195, 0.081], [0.0, 1.6152, 0.0895], 0.0028, 0.0060)));
+        lip_parts.extend(both(&|s| {
+            rc(
+                [0.025 * s, 1.6215, 0.081],
+                [0.0, 1.6258, 0.0915],
+                0.0028,
+                0.0052,
+            )
+        }));
+        lip_parts.extend(both(&|s| {
+            rc(
+                [0.022 * s, 1.6195, 0.081],
+                [0.0, 1.6152, 0.0895],
+                0.0028,
+                0.0060,
+            )
+        }));
         let lips = Sdf::SmoothUnion(lip_parts, 0.004);
         let face = Sdf::SmoothUnion(vec![feat, nose, lips], 0.005);
         // Eye sockets, then the eyes in them.
@@ -394,8 +547,14 @@ impl Head {
         let eyeballs = Sdf::Union(eyes.iter().map(|c| sp(*c, EYE_R)).collect());
         let with_eyes = Sdf::Union(vec![carved, eyeballs]);
         // Mouth line and nostrils.
-        let mut cuts = vec![Sdf::Box { center: [0.0, 1.6205, 0.10], half: [0.0235, 0.0013, 0.016], round: 0.0012 }];
-        cuts.extend(both(&|s| el([0.0072 * s, 1.6405, 0.1005], [0.0040, 0.0022, 0.0055])));
+        let mut cuts = vec![Sdf::Box {
+            center: [0.0, 1.6205, 0.10],
+            half: [0.0235, 0.0013, 0.016],
+            round: 0.0012,
+        }];
+        cuts.extend(both(&|s| {
+            el([0.0072 * s, 1.6405, 0.1005], [0.0040, 0.0022, 0.0055])
+        }));
         let mut shape = Sdf::Subtract(Box::new(with_eyes), Box::new(Sdf::Union(cuts)));
         // Ears: a shell with the concha hollowed out.
         let ears = Sdf::Union(both(&|s| {
@@ -410,7 +569,7 @@ impl Head {
 
     fn mesh(&self, cell: f32) -> Mesh {
         let (lo, hi) = ([-0.105, 1.45, -0.125], [0.105, 1.83, 0.135]);
-        let longest = (hi[1] - lo[1]) as f32;
+        let longest = hi[1] - lo[1];
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let res = (longest / cell).ceil() as usize;
         // Closed flat under the collar, so the mesh has no open border.
@@ -423,7 +582,11 @@ impl Head {
     fn color(&self, p: [f32; 3], n: [f32; 3]) -> [f32; 3] {
         let mix = |a: [f32; 3], b: [f32; 3], t: f32| {
             let t = t.clamp(0.0, 1.0);
-            [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+            [
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                a[2] + (b[2] - a[2]) * t,
+            ]
         };
         let smooth = |e0: f32, e1: f32, x: f32| {
             let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
@@ -442,21 +605,41 @@ impl Head {
                     [0.03, 0.03, 0.03]
                 } else if a < 0.50 {
                     let ring = smooth(0.40, 0.50, a);
-                    mix([0.33 + 0.08 * mid, 0.28 + 0.05 * mid, 0.22], [0.12, 0.11, 0.10], ring)
+                    mix(
+                        [0.33 + 0.08 * mid, 0.28 + 0.05 * mid, 0.22],
+                        [0.12, 0.11, 0.10],
+                        ring,
+                    )
                 } else {
-                    mix([0.76, 0.73, 0.69], [0.66, 0.55, 0.52], smooth(0.9, 1.3, a) * 0.6)
+                    mix(
+                        [0.76, 0.73, 0.69],
+                        [0.66, 0.55, 0.52],
+                        smooth(0.9, 1.3, a) * 0.6,
+                    )
                 };
             }
         }
         // Skin: pale and cool, warmer on nose, cheeks and ears.
         let mut c = [0.63, 0.545, 0.505];
         let warm = (smooth(0.03, 0.0, len3(sub(p, [0.0, 1.650, 0.110]))) * 0.8
-            + smooth(0.035, 0.0, len3(sub(p, [0.045 * p[0].signum(), 1.655, 0.065]))) * 0.5
-            + smooth(0.03, 0.0, len3(sub(p, [0.078 * p[0].signum(), 1.668, -0.008]))) * 0.6)
+            + smooth(
+                0.035,
+                0.0,
+                len3(sub(p, [0.045 * p[0].signum(), 1.655, 0.065])),
+            ) * 0.5
+            + smooth(
+                0.03,
+                0.0,
+                len3(sub(p, [0.078 * p[0].signum(), 1.668, -0.008])),
+            ) * 0.6)
             .min(1.0);
         c = mix(c, [0.66, 0.50, 0.46], warm * 0.4);
         // Shadowed hollows under the eyes.
-        let under = smooth(0.016, 0.004, len3(sub(p, [0.033 * p[0].signum(), 1.672, 0.068])));
+        let under = smooth(
+            0.016,
+            0.004,
+            len3(sub(p, [0.033 * p[0].signum(), 1.672, 0.068])),
+        );
         c = mix(c, [0.52, 0.45, 0.44], under * 0.45);
         // Lips.
         let lip_d = ((p[0] / 0.026).powi(2) + ((p[1] - 1.6205) / 0.0115).powi(2)).sqrt();
@@ -464,8 +647,11 @@ impl Head {
             c = mix(c, [0.55, 0.43, 0.41], smooth(1.0, 0.7, lip_d) * 0.6);
         }
         // Stubble on the jaw, chin and upper lip.
-        let jaw = smooth(1.634, 1.606, p[1]) * smooth(-0.03, 0.0, p[2]) * (1.0 - smooth(1.0, 0.8, lip_d));
-        let lip_top = smooth(0.012, 0.0, (p[1] - 1.634).abs()) * smooth(0.03, 0.0, p[0].abs()) * smooth(0.08, 0.095, p[2]);
+        let jaw =
+            smooth(1.634, 1.606, p[1]) * smooth(-0.03, 0.0, p[2]) * (1.0 - smooth(1.0, 0.8, lip_d));
+        let lip_top = smooth(0.012, 0.0, (p[1] - 1.634).abs())
+            * smooth(0.03, 0.0, p[0].abs())
+            * smooth(0.08, 0.095, p[2]);
         let stub = (jaw.max(lip_top * 0.7) * (0.2 + 0.3 * fine)).min(0.38);
         c = mix(c, [0.36, 0.34, 0.33], stub);
         // Eyebrows: an arch over each eye, thinning outward.
@@ -500,9 +686,17 @@ fn sculpt_head(s: &mut SculptMesh) -> usize {
     let carve = |r: f32, k: f32| Brush::new(BrushKind::Crease, r, k).inverted();
     let mut n = 0;
     // Nasolabial folds, from the nostril wing to beside the mouth corner.
-    n += s.stroke_view(&carve(0.0045, 0.6), &front, &[[0.019, 1.646], [0.027, 1.632], [0.031, 1.617]]);
+    n += s.stroke_view(
+        &carve(0.0045, 0.6),
+        &front,
+        &[[0.019, 1.646], [0.027, 1.632], [0.031, 1.617]],
+    );
     // The philtrum's two ridges.
-    n += s.stroke_view(&Brush::new(BrushKind::Draw, 0.0022, 0.5), &front, &[[0.0042, 1.640], [0.0052, 1.6315]]);
+    n += s.stroke_view(
+        &Brush::new(BrushKind::Draw, 0.0022, 0.5),
+        &front,
+        &[[0.0042, 1.640], [0.0052, 1.6315]],
+    );
     // Mouth corners tucked in.
     for _ in 0..2 {
         if let Some(p) = s.pick(&front, [0.026, 1.621]) {
@@ -511,19 +705,47 @@ fn sculpt_head(s: &mut SculptMesh) -> usize {
         }
     }
     // Soft bags under the eyes and the crease under them.
-    n += s.stroke_view(&Brush::new(BrushKind::Draw, 0.006, 0.25), &front, &[[0.022, 1.6735], [0.042, 1.674]]);
-    n += s.stroke_view(&carve(0.003, 0.35), &front, &[[0.024, 1.6685], [0.041, 1.6695]]);
+    n += s.stroke_view(
+        &Brush::new(BrushKind::Draw, 0.006, 0.25),
+        &front,
+        &[[0.022, 1.6735], [0.042, 1.674]],
+    );
+    n += s.stroke_view(
+        &carve(0.003, 0.35),
+        &front,
+        &[[0.024, 1.6685], [0.041, 1.6695]],
+    );
     // Upper-lid crease.
-    n += s.stroke_view(&carve(0.0025, 0.4), &front, &[[0.022, 1.6925], [0.032, 1.6945], [0.043, 1.6915]]);
+    n += s.stroke_view(
+        &carve(0.0025, 0.4),
+        &front,
+        &[[0.022, 1.6925], [0.032, 1.6945], [0.043, 1.6915]],
+    );
     // Two faint forehead lines and the frown between the brows.
     for y in [1.733f32, 1.743] {
-        n += s.stroke_view(&carve(0.0028, 0.25), &front, &[[0.0, y], [0.022, y + 0.001], [0.038, y - 0.001]]);
+        n += s.stroke_view(
+            &carve(0.0028, 0.25),
+            &front,
+            &[[0.0, y], [0.022, y + 0.001], [0.038, y - 0.001]],
+        );
     }
-    n += s.stroke_view(&carve(0.0025, 0.35), &front, &[[0.006, 1.700], [0.0075, 1.711]]);
+    n += s.stroke_view(
+        &carve(0.0025, 0.35),
+        &front,
+        &[[0.006, 1.700], [0.0075, 1.711]],
+    );
     // Chin cleft and the mentolabial groove.
-    n += s.stroke_view(&carve(0.004, 0.35), &front, &[[-0.012, 1.602], [0.0, 1.600], [0.012, 1.602]]);
+    n += s.stroke_view(
+        &carve(0.004, 0.35),
+        &front,
+        &[[-0.012, 1.602], [0.0, 1.600], [0.012, 1.602]],
+    );
     // Sternocleidomastoid ridges on the neck.
-    n += s.stroke_view(&Brush::new(BrushKind::Draw, 0.006, 0.2), &front, &[[0.036, 1.59], [0.016, 1.51]]);
+    n += s.stroke_view(
+        &Brush::new(BrushKind::Draw, 0.006, 0.2),
+        &front,
+        &[[0.036, 1.59], [0.016, 1.51]],
+    );
     // Settle everything with a light relax.
     s.relax(1, 0.25);
     n
@@ -539,23 +761,43 @@ fn sculpt(s: &mut SculptMesh) -> usize {
     let carve = |r: f32, k: f32| Brush::new(BrushKind::Crease, r, k).inverted();
 
     // Coat: the front opening, lapels, the belt, folds falling from the belt.
-    dabs += s.stroke_view(&carve(0.016, 1.0), &front, &[[0.0, 1.33], [0.0, 1.10], [0.004, 0.47]]);
-    dabs += s.stroke_view(&Brush::new(BrushKind::Draw, 0.034, 0.5), &front, &[[0.04, 1.39], [0.11, 1.25]]);
+    dabs += s.stroke_view(
+        &carve(0.016, 1.0),
+        &front,
+        &[[0.0, 1.33], [0.0, 1.10], [0.004, 0.47]],
+    );
+    dabs += s.stroke_view(
+        &Brush::new(BrushKind::Draw, 0.034, 0.5),
+        &front,
+        &[[0.04, 1.39], [0.11, 1.25]],
+    );
     dabs += s.stroke_view(&carve(0.012, 0.7), &front, &[[0.045, 1.40], [0.125, 1.245]]);
     for v in [front, back] {
         for _ in 0..2 {
-            dabs += s.stroke_view(&Brush::new(BrushKind::Clay, 0.022, 1.0), &v, &[[-0.16, 1.06], [0.16, 1.06]]);
+            dabs += s.stroke_view(
+                &Brush::new(BrushKind::Clay, 0.022, 1.0),
+                &v,
+                &[[-0.16, 1.06], [0.16, 1.06]],
+            );
         }
         dabs += s.stroke_view(&carve(0.008, 0.8), &v, &[[-0.17, 1.082], [0.17, 1.082]]);
         dabs += s.stroke_view(&carve(0.008, 0.8), &v, &[[-0.17, 1.038], [0.17, 1.038]]);
         for (x0, x1) in [(0.06, 0.10), (0.14, 0.21)] {
             for _ in 0..2 {
-                dabs += s.stroke_view(&carve(0.026, 0.9), &v, &[[x0, 1.00], [(x0 + x1) * 0.5, 0.75], [x1, 0.50]]);
+                dabs += s.stroke_view(
+                    &carve(0.026, 0.9),
+                    &v,
+                    &[[x0, 1.00], [(x0 + x1) * 0.5, 0.75], [x1, 0.50]],
+                );
             }
             dabs += s.stroke_view(
                 &Brush::new(BrushKind::Draw, 0.03, 0.5),
                 &v,
-                &[[x0 + 0.035, 0.98], [(x0 + x1) * 0.5 + 0.04, 0.75], [x1 + 0.04, 0.52]],
+                &[
+                    [x0 + 0.035, 0.98],
+                    [(x0 + x1) * 0.5 + 0.04, 0.75],
+                    [x1 + 0.04, 0.52],
+                ],
             );
         }
     }
@@ -563,7 +805,11 @@ fn sculpt(s: &mut SculptMesh) -> usize {
     dabs += s.stroke_view(&carve(0.012, 1.0), &back, &[[0.0, 0.47], [0.0, 0.80]]);
     // Side seam and pocket flap.
     dabs += s.stroke_view(&carve(0.009, 0.8), &left, &[[0.0, 1.0], [0.0, 0.48]]);
-    dabs += s.stroke_view(&Brush::new(BrushKind::Clay, 0.018, 1.0), &left, &[[-0.06, 0.93], [0.05, 0.93]]);
+    dabs += s.stroke_view(
+        &Brush::new(BrushKind::Clay, 0.018, 1.0),
+        &left,
+        &[[-0.06, 0.93], [0.05, 0.93]],
+    );
 
     // Sleeves: wrinkles across the elbow and a cuff.
     let (_, e, w, _) = arm_points();
@@ -576,8 +822,15 @@ fn sculpt(s: &mut SculptMesh) -> usize {
         dabs += s.stroke_view(&carve(0.011, 0.9), &front, &[[a[0], a[1]], [b[0], b[1]]]);
     }
     let cuff = sub(w, scale(along, 0.03));
-    let (a, b) = (add(cuff, scale(across, 0.05)), sub(cuff, scale(across, 0.05)));
-    dabs += s.stroke_view(&Brush::new(BrushKind::Clay, 0.012, 1.0), &front, &[[a[0], a[1]], [b[0], b[1]]]);
+    let (a, b) = (
+        add(cuff, scale(across, 0.05)),
+        sub(cuff, scale(across, 0.05)),
+    );
+    dabs += s.stroke_view(
+        &Brush::new(BrushKind::Clay, 0.012, 1.0),
+        &front,
+        &[[a[0], a[1]], [b[0], b[1]]],
+    );
 
     // Trousers: folds at the shin; boots: the sole line.
     for y in [0.36f32, 0.28, 0.20] {
@@ -591,11 +844,22 @@ fn sculpt(s: &mut SculptMesh) -> usize {
             s.dab(&Brush::new(BrushKind::Inflate, 0.07, 0.7), p);
         }
     }
-    s.grab(&Brush::new(BrushKind::Grab, 0.16, 1.0), [0.0, 1.42, -0.12], [0.0, 1.445, -0.135]);
-    s.grab(&Brush::new(BrushKind::Grab, 0.24, 1.0), [0.0, 0.52, -0.17], [0.0, 0.50, -0.205]);
+    s.grab(
+        &Brush::new(BrushKind::Grab, 0.16, 1.0),
+        [0.0, 1.42, -0.12],
+        [0.0, 1.445, -0.135],
+    );
+    s.grab(
+        &Brush::new(BrushKind::Grab, 0.24, 1.0),
+        [0.0, 0.52, -0.17],
+        [0.0, 0.50, -0.205],
+    );
     for p in [[0.12f32, 1.38], [0.07, 1.5], [0.26, 1.34]] {
         if let Some(q) = s.pick(&front, p) {
-            s.dab(&Brush::new(BrushKind::Smooth, 0.05, 0.6).with_falloff(Falloff::Sphere), q);
+            s.dab(
+                &Brush::new(BrushKind::Smooth, 0.05, 0.6).with_falloff(Falloff::Sphere),
+                q,
+            );
         }
     }
     dabs
@@ -609,10 +873,19 @@ fn srgb(c: [f32; 3]) -> [f32; 4] {
 
 /// Where a front-view ray at `(x, y)` meets the mesh.
 fn front_hit(bvh: &Bvh, x: f32, y: f32) -> Option<[f32; 3]> {
-    bvh.raycast([x, y, 5.0], [0.0, 0.0, -1.0], 0.0, 10.0).map(|h| h.point)
+    bvh.raycast([x, y, 5.0], [0.0, 0.0, -1.0], 0.0, 10.0)
+        .map(|h| h.point)
 }
 
-fn paint(mesh: &Mesh, high: &Mesh, head_high: &Mesh, body: &Body, hand: &Hand, head: &Head, size: u32) -> (Texture, Painter) {
+fn paint(
+    mesh: &Mesh,
+    high: &Mesh,
+    head_high: &Mesh,
+    body: &Body,
+    hand: &Hand,
+    head: &Head,
+    size: u32,
+) -> (Texture, Painter) {
     let painter = Painter::new(mesh, size, size);
     let mut tex = Texture::new(size, size, [0.5, 0.5, 0.5, 1.0]);
     painter.fill(&mut tex, |p, n| {
@@ -621,13 +894,17 @@ fn paint(mesh: &Mesh, high: &Mesh, head_high: &Mesh, body: &Body, hand: &Hand, h
         if p[1] > 1.40 && head.shape.value(p).abs() < body.value(p).abs() {
             return Some(srgb(head.color(p, n)));
         }
-        let part = body.part_at(p, &hand);
+        let part = body.part_at(p, hand);
         let grain = fbm(scale(p, 22.0), 4, 11);
         let fine = fbm(scale(p, 90.0), 2, 5);
         let mut c = match part {
             Part::Coat => {
                 let belt = p[1] > 1.036 && p[1] < 1.084 && p[0].abs() < 0.2;
-                if belt { [0.20, 0.14, 0.10] } else { [0.215, 0.225, 0.245] }
+                if belt {
+                    [0.20, 0.14, 0.10]
+                } else {
+                    [0.215, 0.225, 0.245]
+                }
             }
             Part::Trousers => [0.13, 0.13, 0.14],
             Part::Boots => [0.075, 0.068, 0.062],
@@ -640,7 +917,8 @@ fn paint(mesh: &Mesh, high: &Mesh, head_high: &Mesh, body: &Body, hand: &Hand, h
             c = c.map(|v| v * 0.45);
         } else if part == Part::Coat && p[1] < 0.68 {
             // Dust climbing the hem.
-            let k = ((0.68 - p[1]) / 0.2).clamp(0.0, 1.0) * (0.25 + 0.35 * fbm(scale(p, 9.0), 3, 2));
+            let k =
+                ((0.68 - p[1]) / 0.2).clamp(0.0, 1.0) * (0.25 + 0.35 * fbm(scale(p, 9.0), 3, 2));
             c = [
                 c[0] + (0.34 - c[0]) * k,
                 c[1] + (0.31 - c[1]) * k,
@@ -656,12 +934,28 @@ fn paint(mesh: &Mesh, high: &Mesh, head_high: &Mesh, body: &Body, hand: &Hand, h
     for y in [1.37f32, 1.27, 1.17, 0.96, 0.86] {
         for x in [0.034f32, -0.034] {
             if let Some(p) = front_hit(&bvh, x, y) {
-                painter.dab(&mut tex, p, 0.011, [0.05, 0.05, 0.05, 1.0], 1.0, Falloff::Sharp, facing);
+                painter.dab(
+                    &mut tex,
+                    p,
+                    0.011,
+                    [0.05, 0.05, 0.05, 1.0],
+                    1.0,
+                    Falloff::Sharp,
+                    facing,
+                );
             }
         }
     }
     if let Some(p) = front_hit(&bvh, 0.0, 1.06) {
-        painter.dab(&mut tex, p, 0.022, [0.42, 0.40, 0.36, 1.0], 0.9, Falloff::Constant, facing);
+        painter.dab(
+            &mut tex,
+            p,
+            0.022,
+            [0.42, 0.40, 0.36, 1.0],
+            0.9,
+            Falloff::Constant,
+            facing,
+        );
     }
     // Cavity from the full-resolution sculpt: folds the game mesh no
     // longer has in its geometry come back as shading.
@@ -719,14 +1013,29 @@ fn skeleton() -> Skeleton {
     k.add("Head", Some(neck), [0.0, 1.58, 0.0], [0.0, 1.80, 0.0]);
     for (side, name) in [(1.0f32, "Left"), (-1.0, "Right")] {
         let m = |p: [f32; 3]| [p[0] * side, p[1], p[2]];
-        let sh = k.add(&format!("{name}Shoulder"), Some(sp1), m([0.03, 1.44, -0.01]), m(s));
+        let sh = k.add(
+            &format!("{name}Shoulder"),
+            Some(sp1),
+            m([0.03, 1.44, -0.01]),
+            m(s),
+        );
         let ua = k.add(&format!("{name}Arm"), Some(sh), m(s), m(e));
         let fa = k.add(&format!("{name}ForeArm"), Some(ua), m(e), m(w));
         k.add(&format!("{name}Hand"), Some(fa), m(w), m(t));
         let ul = k.add(&format!("{name}UpLeg"), Some(hips), m(HIP), m(KNEE));
         let ll = k.add(&format!("{name}Leg"), Some(ul), m(KNEE), m(ANKLE));
-        let ft = k.add(&format!("{name}Foot"), Some(ll), m(ANKLE), m([0.112, 0.035, 0.11]));
-        k.add(&format!("{name}ToeBase"), Some(ft), m([0.112, 0.035, 0.11]), m([0.113, 0.03, 0.17]));
+        let ft = k.add(
+            &format!("{name}Foot"),
+            Some(ll),
+            m(ANKLE),
+            m([0.112, 0.035, 0.11]),
+        );
+        k.add(
+            &format!("{name}ToeBase"),
+            Some(ft),
+            m([0.112, 0.035, 0.11]),
+            m([0.113, 0.03, 0.17]),
+        );
     }
     k
 }
@@ -749,7 +1058,6 @@ fn rz(deg: f32) -> [f32; 4] {
 /// A pose: one local rotation per joint and the hips' offset from rest.
 type Pose = (Vec<[f32; 4]>, [f32; 3]);
 
-
 // ── gait data ─────────────────────────────────────────────────────────────
 //
 // Joint angles over one stride (0 = this foot's heel strike, 1 = the next),
@@ -759,18 +1067,56 @@ type Pose = (Vec<[f32; 4]>, [f32; 3]);
 // A stalking walk uses them at a slightly reduced amplitude.
 
 const G_HIP: [(f32, f32); 11] = [
-    (0.0, 25.0), (0.1, 22.0), (0.2, 15.0), (0.3, 7.0), (0.4, 0.0), (0.5, -9.0),
-    (0.6, -4.0), (0.7, 14.0), (0.8, 25.0), (0.9, 28.0), (1.0, 25.0),
+    (0.0, 25.0),
+    (0.1, 22.0),
+    (0.2, 15.0),
+    (0.3, 7.0),
+    (0.4, 0.0),
+    (0.5, -9.0),
+    (0.6, -4.0),
+    (0.7, 14.0),
+    (0.8, 25.0),
+    (0.9, 28.0),
+    (1.0, 25.0),
 ];
 const G_KNEE: [(f32, f32); 13] = [
-    (0.0, 5.0), (0.1, 15.0), (0.15, 18.0), (0.2, 16.0), (0.3, 8.0), (0.4, 4.0), (0.5, 9.0),
-    (0.6, 35.0), (0.7, 57.0), (0.75, 60.0), (0.8, 52.0), (0.9, 22.0), (1.0, 5.0),
+    (0.0, 5.0),
+    (0.1, 15.0),
+    (0.15, 18.0),
+    (0.2, 16.0),
+    (0.3, 8.0),
+    (0.4, 4.0),
+    (0.5, 9.0),
+    (0.6, 35.0),
+    (0.7, 57.0),
+    (0.75, 60.0),
+    (0.8, 52.0),
+    (0.9, 22.0),
+    (1.0, 5.0),
 ];
 const G_ANKLE: [(f32, f32); 12] = [
-    (0.0, 0.0), (0.07, -6.0), (0.15, 0.0), (0.3, 6.0), (0.45, 10.0), (0.52, 5.0),
-    (0.6, -12.0), (0.65, -15.0), (0.72, -8.0), (0.8, -2.0), (0.9, 2.0), (1.0, 0.0),
+    (0.0, 0.0),
+    (0.07, -6.0),
+    (0.15, 0.0),
+    (0.3, 6.0),
+    (0.45, 10.0),
+    (0.52, 5.0),
+    (0.6, -12.0),
+    (0.65, -15.0),
+    (0.72, -8.0),
+    (0.8, -2.0),
+    (0.9, 2.0),
+    (1.0, 0.0),
 ];
-const G_TOE: [(f32, f32); 7] = [(0.0, 0.0), (0.4, 0.0), (0.5, 15.0), (0.58, 28.0), (0.65, 10.0), (0.72, 0.0), (1.0, 0.0)];
+const G_TOE: [(f32, f32); 7] = [
+    (0.0, 0.0),
+    (0.4, 0.0),
+    (0.5, 15.0),
+    (0.58, 28.0),
+    (0.65, 10.0),
+    (0.72, 0.0),
+    (1.0, 0.0),
+];
 
 /// Periodic cubic Hermite through `(u, value)` keys spanning `0..=1`.
 fn gait(keys: &[(f32, f32)], u: f32) -> f32 {
@@ -780,14 +1126,25 @@ fn gait(keys: &[(f32, f32)], u: f32) -> f32 {
     let (t0, y0) = keys[i];
     let (t1, y1) = keys[i + 1];
     // Neighbours wrap around the cycle (keys[0] and keys[n-1] are the same instant).
-    let prev = if i == 0 { (keys[n - 2].0 - 1.0, keys[n - 2].1) } else { keys[i - 1] };
-    let next = if i + 2 >= n { (keys[1].0 + 1.0, keys[1].1) } else { keys[i + 2] };
+    let prev = if i == 0 {
+        (keys[n - 2].0 - 1.0, keys[n - 2].1)
+    } else {
+        keys[i - 1]
+    };
+    let next = if i + 2 >= n {
+        (keys[1].0 + 1.0, keys[1].1)
+    } else {
+        keys[i + 2]
+    };
     let h = t1 - t0;
     let m0 = (y1 - prev.1) / (t1 - prev.0) * h;
     let m1 = (next.1 - y0) / (next.0 - t0) * h;
     let s = ((u - t0) / h).clamp(0.0, 1.0);
     let (s2, s3) = (s * s, s * s * s);
-    (2.0 * s3 - 3.0 * s2 + 1.0) * y0 + (s3 - 2.0 * s2 + s) * m0 + (-2.0 * s3 + 3.0 * s2) * y1 + (s3 - s2) * m1
+    (2.0 * s3 - 3.0 * s2 + 1.0) * y0
+        + (s3 - 2.0 * s2 + s) * m0
+        + (-2.0 * s3 + 3.0 * s2) * y1
+        + (s3 - s2) * m1
 }
 
 fn qinv(q: [f32; 4]) -> [f32; 4] {
@@ -797,7 +1154,11 @@ fn qinv(q: [f32; 4]) -> [f32; 4] {
 /// The shortest rotation taking direction `a` to direction `b`.
 fn rot_between(a: [f32; 3], b: [f32; 3]) -> [f32; 4] {
     let (a, b) = (norm(a), norm(b));
-    let c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let c = [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ];
     let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     let q = [c[0], c[1], c[2], 1.0 + d];
     let l = q.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-9);
@@ -896,10 +1257,19 @@ fn plant_leg(k: &Skeleton, r: &mut [[f32; 4]], hips_t: [f32; 3], name: &str, tar
     let pdot = dn[0] * pole[0] + dn[1] * pole[1] + dn[2] * pole[2];
     let pp = norm(sub(pole, scale(dn, pdot)));
     let cos_a = ((a * a + d * d - b * b) / (2.0 * a * d)).clamp(-1.0, 1.0);
-    let knee = add(hip, add(scale(dn, a * cos_a), scale(pp, a * (1.0 - cos_a * cos_a).sqrt())));
+    let knee = add(
+        hip,
+        add(
+            scale(dn, a * cos_a),
+            scale(pp, a * (1.0 - cos_a * cos_a).sqrt()),
+        ),
+    );
     let ankle = add(hip, scale(dn, d));
     let thigh_w = rot_between(sub(kn, h), sub(knee, hip));
-    let shin_w = qmul(rot_between(qrot(thigh_w, sub(an, kn)), sub(ankle, knee)), thigh_w);
+    let shin_w = qmul(
+        rot_between(qrot(thigh_w, sub(an, kn)), sub(ankle, knee)),
+        thigh_w,
+    );
     r[up] = qmul(qinv(parent_rot), thigh_w);
     r[lo] = qmul(qinv(thigh_w), shin_w);
     r[ft] = qinv(shin_w); // flat on the floor, pointing forward
@@ -983,7 +1353,10 @@ fn check_clip(name: &str, k: &Skeleton, length: f32, f: impl Fn(&Skeleton, f32) 
     let (mut flex_lo, mut flex_hi, mut roll, mut yaw, mut contact_lo, mut contact_hi) =
         (f32::MAX, f32::MIN, 0.0f32, 0.0f32, f32::MAX, f32::MIN);
     let mut drift = 0.0f32;
-    let rest_ankles: Vec<[f32; 3]> = ["LeftFoot", "RightFoot"].iter().map(|n| k.bones[k.find(n).unwrap_or(0)].head).collect();
+    let rest_ankles: Vec<[f32; 3]> = ["LeftFoot", "RightFoot"]
+        .iter()
+        .map(|n| k.bones[k.find(n).unwrap_or(0)].head)
+        .collect();
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let n = (length * FPS) as usize;
     for i in 0..n {
@@ -1006,7 +1379,10 @@ fn check_clip(name: &str, k: &Skeleton, length: f32, f: impl Fn(&Skeleton, f32) 
             roll = roll.max(deg(side[1].abs().asin()));
             yaw = yaw.max(deg(fwd[0].atan2(fwd[2]).abs()));
             let a = pose_rel[ft].1;
-            drift = drift.max(len3(sub([a[0], a[1], 0.0], [rest_ankles[s][0], rest_ankles[s][1], 0.0])));
+            drift = drift.max(len3(sub(
+                [a[0], a[1], 0.0],
+                [rest_ankles[s][0], rest_ankles[s][1], 0.0],
+            )));
         }
         let c = lowest_contact(k, &rot, hips);
         contact_lo = contact_lo.min(c);
@@ -1074,7 +1450,13 @@ fn clip(name: &str, k: &Skeleton, length: f32, f: impl Fn(&Skeleton, f32) -> Pos
 
 // ── 7. export ────────────────────────────────────────────────────────────
 
-fn build_gltf(mesh: &Mesh, skin: &SkinWeights, k: &Skeleton, png_bytes: Vec<u8>, anims: Vec<Animation>) -> Gltf {
+fn build_gltf(
+    mesh: &Mesh,
+    skin: &SkinWeights,
+    k: &Skeleton,
+    png_bytes: Vec<u8>,
+    anims: Vec<Animation>,
+) -> Gltf {
     let rest = k.rest_translations();
     let mut nodes: Vec<GltfNode> = k
         .bones
@@ -1083,7 +1465,9 @@ fn build_gltf(mesh: &Mesh, skin: &SkinWeights, k: &Skeleton, png_bytes: Vec<u8>,
         .map(|(i, b)| GltfNode {
             name: b.name.clone(),
             mesh: None,
-            children: (0..k.bones.len()).filter(|c| k.bones[*c].parent == Some(i)).collect(),
+            children: (0..k.bones.len())
+                .filter(|c| k.bones[*c].parent == Some(i))
+                .collect(),
             translation: rest[i],
             rotation: IDENTITY,
             scale: [1.0; 3],
@@ -1152,9 +1536,7 @@ fn stage(scene: &mut Scene, fog: bool) {
     for p in &mut ground.positions {
         *p = [p[0], 0.0, -p[1]];
     }
-    for n in &mut ground.normals {
-        *n = [0.0, 1.0, 0.0];
-    }
+    ground.normals.fill([0.0, 1.0, 0.0]);
     let mut gm = Material::standard(Color::rgb(112, 116, 116), 0.0, 0.95);
     gm.double_sided = true;
     scene.add(Node::new("ground", Content::mesh(ground, gm)), None);
@@ -1187,16 +1569,28 @@ fn save_png(path: &FsPath, img: &vieww_foundation::Image) {
     std::fs::write(path, png::encode(img.width(), img.height(), img.pixels())).expect("write png");
 }
 
-fn render_mesh(mesh: &Mesh, material: Material, eye: [f32; 3], target: [f32; 3], out: &FsPath, size: (u32, u32)) {
+fn render_mesh(
+    mesh: &Mesh,
+    material: Material,
+    eye: [f32; 3],
+    target: [f32; 3],
+    out: &FsPath,
+    size: (u32, u32),
+) {
     let mut s = Scene::new();
     stage(&mut s, false);
-    s.add(Node::new("model", Content::mesh(mesh.clone(), material)), None);
+    s.add(
+        Node::new("model", Content::mesh(mesh.clone(), material)),
+        None,
+    );
     let cam = Camera::perspective(
         Vec3::new(eye[0], eye[1], eye[2]),
         Vec3::new(target[0], target[1], target[2]),
         0.62,
     );
-    let (img, _) = Renderer::new(size.0, size.1).samples(2).render(&mut s, &cam);
+    let (img, _) = Renderer::new(size.0, size.1)
+        .samples(2)
+        .render(&mut s, &cam);
     save_png(out, &img);
 }
 
@@ -1213,7 +1607,11 @@ const HAND_CAM: ([f32; 3], [f32; 3]) = ([0.95, 0.95, 0.42], [0.60, 0.92, 0.04]);
 
 #[allow(clippy::too_many_lines)]
 fn main() {
-    let out = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "character_forge_out".into()));
+    let out = PathBuf::from(
+        std::env::args()
+            .nth(1)
+            .unwrap_or_else(|| "character_forge_out".into()),
+    );
     std::fs::create_dir_all(&out).expect("output directory");
     let t0 = Instant::now();
     let lap = |what: &str, t: &mut Instant| {
@@ -1231,24 +1629,79 @@ fn main() {
 
     // 1. Blockout.
     let body = Body::new();
-    let block = polygonize(&body, [-0.72, -0.02, -0.30], [0.72, 1.84, 0.34], 230, 0.0, false);
-    lap(&format!("1 blockout: {} verts, {} tris", block.positions.len(), block.triangles()), &mut t);
-    render_mesh(&block, clay(), BODY_CAM.0, BODY_CAM.1, &out.join("1_blockout.png"), (480, 600));
+    let block = polygonize(
+        &body,
+        [-0.72, -0.02, -0.30],
+        [0.72, 1.84, 0.34],
+        230,
+        0.0,
+        false,
+    );
+    lap(
+        &format!(
+            "1 blockout: {} verts, {} tris",
+            block.positions.len(),
+            block.triangles()
+        ),
+        &mut t,
+    );
+    render_mesh(
+        &block,
+        clay(),
+        BODY_CAM.0,
+        BODY_CAM.1,
+        &out.join("1_blockout.png"),
+        (480, 600),
+    );
 
     // 2. Sculpt (full resolution).
     let mut sm = SculptMesh::new(&block);
     let dabs = sculpt(&mut sm);
     let high = sm.to_mesh();
-    lap(&format!("2 sculpt: {dabs} dabs on {} verts", high.positions.len()), &mut t);
-    render_mesh(&high, clay(), BODY_CAM.0, BODY_CAM.1, &out.join("2_sculpted.png"), (480, 600));
-    render_mesh(&high, clay(), FACE_CAM.0, FACE_CAM.1, &out.join("2_sculpted_face.png"), (480, 480));
-    render_mesh(&high, clay(), BACK_CAM.0, BACK_CAM.1, &out.join("2_sculpted_back.png"), (480, 600));
+    lap(
+        &format!("2 sculpt: {dabs} dabs on {} verts", high.positions.len()),
+        &mut t,
+    );
+    render_mesh(
+        &high,
+        clay(),
+        BODY_CAM.0,
+        BODY_CAM.1,
+        &out.join("2_sculpted.png"),
+        (480, 600),
+    );
+    render_mesh(
+        &high,
+        clay(),
+        FACE_CAM.0,
+        FACE_CAM.1,
+        &out.join("2_sculpted_face.png"),
+        (480, 480),
+    );
+    render_mesh(
+        &high,
+        clay(),
+        BACK_CAM.0,
+        BACK_CAM.1,
+        &out.join("2_sculpted_back.png"),
+        (480, 600),
+    );
 
     // 2a. Hands: their own fine mesh (2 mm), tucked into the cuffs.
     let hand = Hand::left();
     let hands_high = hand.mesh(0.002);
-    lap(&format!("2a hands: {} tris at 2 mm", hands_high.triangles()), &mut t);
-    render_mesh(&concat(&high, &hands_high), clay(), HAND_CAM.0, HAND_CAM.1, &out.join("2a_hand.png"), (480, 420));
+    lap(
+        &format!("2a hands: {} tris at 2 mm", hands_high.triangles()),
+        &mut t,
+    );
+    render_mesh(
+        &concat(&high, &hands_high),
+        clay(),
+        HAND_CAM.0,
+        HAND_CAM.1,
+        &out.join("2a_hand.png"),
+        (480, 420),
+    );
 
     // 2b. Game mesh: quadric decimation, body and hands on their own budgets.
     // 2c. Head: its own 1.8 mm mesh, sculpted with fine brushes.
@@ -1256,10 +1709,27 @@ fn main() {
     let mut hs = SculptMesh::new(&head.mesh(0.0018));
     let head_dabs = sculpt_head(&mut hs);
     let head_high = hs.to_mesh();
-    lap(&format!("2c head: {} tris at 1.8 mm, {head_dabs} dabs", head_high.triangles()), &mut t);
+    lap(
+        &format!(
+            "2c head: {} tris at 1.8 mm, {head_dabs} dabs",
+            head_high.triangles()
+        ),
+        &mut t,
+    );
     let with_head = concat(&concat(&high, &hands_high), &head_high);
-    for (name, cam) in [("2c_head_front", FACE_CAM), ("2c_head_34", FACE34_CAM), ("2c_head_profile", PROFILE_CAM)] {
-        render_mesh(&with_head, clay(), cam.0, cam.1, &out.join(format!("{name}.png")), (480, 480));
+    for (name, cam) in [
+        ("2c_head_front", FACE_CAM),
+        ("2c_head_34", FACE34_CAM),
+        ("2c_head_profile", PROFILE_CAM),
+    ] {
+        render_mesh(
+            &with_head,
+            clay(),
+            cam.0,
+            cam.1,
+            &out.join(format!("{name}.png")),
+            (480, 480),
+        );
     }
 
     let low = concat(
@@ -1267,8 +1737,22 @@ fn main() {
         &decimate(&head_high, 12_000),
     );
     let high = concat(&high, &hands_high);
-    lap(&format!("2b decimate: {} → {} tris", high.triangles(), low.triangles()), &mut t);
-    render_mesh(&low, clay(), BODY_CAM.0, BODY_CAM.1, &out.join("2b_game_mesh.png"), (480, 600));
+    lap(
+        &format!(
+            "2b decimate: {} → {} tris",
+            high.triangles(),
+            low.triangles()
+        ),
+        &mut t,
+    );
+    render_mesh(
+        &low,
+        clay(),
+        BODY_CAM.0,
+        BODY_CAM.1,
+        &out.join("2b_game_mesh.png"),
+        (480, 600),
+    );
 
     // 3. Unwrap, with more texels on the mask and the hands.
     let uw = unwrap(
@@ -1299,22 +1783,46 @@ fn main() {
         ),
         &mut t,
     );
-    std::fs::write(out.join("3_uv_layout.png"), png::encode(1024, 1024, &uv_layout(&mesh, &uw.chart_of_face, 1024)))
-        .expect("layout");
+    std::fs::write(
+        out.join("3_uv_layout.png"),
+        png::encode(1024, 1024, &uv_layout(&mesh, &uw.chart_of_face, 1024)),
+    )
+    .expect("layout");
     let mut checker = Material::standard(Color::WHITE, 0.0, 0.7);
-    checker.map = Some(Tex3::checker(1024, 64, Color::rgb(236, 236, 236), Color::rgb(60, 60, 70)));
-    render_mesh(&mesh, checker, BODY_CAM.0, BODY_CAM.1, &out.join("3_uv_checker.png"), (480, 600));
+    checker.map = Some(Tex3::checker(
+        1024,
+        64,
+        Color::rgb(236, 236, 236),
+        Color::rgb(60, 60, 70),
+    ));
+    render_mesh(
+        &mesh,
+        checker,
+        BODY_CAM.0,
+        BODY_CAM.1,
+        &out.join("3_uv_checker.png"),
+        (480, 600),
+    );
 
     // 4. Paint.
     let (tex, painter) = paint(&mesh, &high, &head_high, &body, &hand, &head, 2048);
     let png_bytes = png::encode(tex.width, tex.height, &tex.to_rgba8());
     std::fs::write(out.join("assassin_basecolor.png"), &png_bytes).expect("texture");
-    lap(&format!("4 paint: 2048² texture, {:.0}% of texels used", painter.coverage() * 100.0), &mut t);
+    lap(
+        &format!(
+            "4 paint: 2048² texture, {:.0}% of texels used",
+            painter.coverage() * 100.0
+        ),
+        &mut t,
+    );
 
     // 5. Rig.
     let k = skeleton();
     let skin = auto_weights(&mesh, &k);
-    lap(&format!("5 rig: {} bones, bone-heat weights", k.bones.len()), &mut t);
+    lap(
+        &format!("5 rig: {} bones, bone-heat weights", k.bones.len()),
+        &mut t,
+    );
     let hue = |b: u16| -> [f32; 3] {
         let h = f32::from(b) * 0.618_034 % 1.0 * 6.0;
         let x = 1.0 - (h % 2.0 - 1.0).abs();
@@ -1346,13 +1854,24 @@ fn main() {
     wtex.dilate(&wp.covered, 4);
     let mut wm = Material::standard(Color::WHITE, 0.0, 0.8);
     wm.map = Some(Tex3::from_rgba8(1024, 1024, &wtex.to_rgba8()));
-    render_mesh(&mesh, wm, BODY_CAM.0, BODY_CAM.1, &out.join("5_weights.png"), (480, 600));
+    render_mesh(
+        &mesh,
+        wm,
+        BODY_CAM.0,
+        BODY_CAM.1,
+        &out.join("5_weights.png"),
+        (480, 600),
+    );
 
     // 6–7. Animate and export.
     check_clip("stalk", &k, 1.3, stalk);
     check_clip("idle", &k, 6.0, idle);
     check_clip("search", &k, 5.0, search);
-    let anims = vec![clip("stalk", &k, 1.3, stalk), clip("idle", &k, 6.0, idle), clip("search", &k, 5.0, search)];
+    let anims = vec![
+        clip("stalk", &k, 1.3, stalk),
+        clip("idle", &k, 6.0, idle),
+        clip("search", &k, 5.0, search),
+    ];
     let doc = build_gltf(&mesh, &skin, &k, png_bytes, anims);
     let glb = write_glb(&doc);
     std::fs::write(out.join("assassin.glb"), &glb).expect("glb");
@@ -1372,8 +1891,17 @@ fn main() {
         })
         .collect();
     let names: Vec<&str> = g.animations.iter().map(|a| a.name.as_str()).collect();
-    println!("   re-read: {} nodes, {} skin joints, clips {names:?}", g.nodes.len(), g.skins[0].joints.len());
-    let render_pose = |clip: Option<usize>, time: f32, eye: [f32; 3], target: [f32; 3], size: (u32, u32), path: &FsPath| {
+    println!(
+        "   re-read: {} nodes, {} skin joints, clips {names:?}",
+        g.nodes.len(),
+        g.skins[0].joints.len()
+    );
+    let render_pose = |clip: Option<usize>,
+                       time: f32,
+                       eye: [f32; 3],
+                       target: [f32; 3],
+                       size: (u32, u32),
+                       path: &FsPath| {
         let mut s = Scene::new();
         stage(&mut s, true);
         let ids = import_gltf_textured(&mut s, &g, None, &textures);
@@ -1385,17 +1913,68 @@ fn main() {
             Vec3::new(target[0], target[1], target[2]),
             0.62,
         );
-        let (img, _) = Renderer::new(size.0, size.1).samples(2).render(&mut s, &cam);
+        let (img, _) = Renderer::new(size.0, size.1)
+            .samples(2)
+            .render(&mut s, &cam);
         save_png(path, &img);
     };
-    render_pose(None, 0.0, BODY_CAM.0, BODY_CAM.1, (480, 600), &out.join("4_painted.png"));
-    render_pose(None, 0.0, BACK_CAM.0, BACK_CAM.1, (480, 600), &out.join("4_painted_back.png"));
-    render_pose(None, 0.0, FACE_CAM.0, FACE_CAM.1, (480, 480), &out.join("4_painted_face.png"));
-    render_pose(None, 0.0, FACE34_CAM.0, FACE34_CAM.1, (480, 480), &out.join("4_painted_face_34.png"));
-    render_pose(None, 0.0, PROFILE_CAM.0, PROFILE_CAM.1, (480, 480), &out.join("4_painted_face_profile.png"));
-    render_pose(None, 0.0, HAND_CAM.0, HAND_CAM.1, (480, 420), &out.join("4_painted_hand.png"));
+    render_pose(
+        None,
+        0.0,
+        BODY_CAM.0,
+        BODY_CAM.1,
+        (480, 600),
+        &out.join("4_painted.png"),
+    );
+    render_pose(
+        None,
+        0.0,
+        BACK_CAM.0,
+        BACK_CAM.1,
+        (480, 600),
+        &out.join("4_painted_back.png"),
+    );
+    render_pose(
+        None,
+        0.0,
+        FACE_CAM.0,
+        FACE_CAM.1,
+        (480, 480),
+        &out.join("4_painted_face.png"),
+    );
+    render_pose(
+        None,
+        0.0,
+        FACE34_CAM.0,
+        FACE34_CAM.1,
+        (480, 480),
+        &out.join("4_painted_face_34.png"),
+    );
+    render_pose(
+        None,
+        0.0,
+        PROFILE_CAM.0,
+        PROFILE_CAM.1,
+        (480, 480),
+        &out.join("4_painted_face_profile.png"),
+    );
+    render_pose(
+        None,
+        0.0,
+        HAND_CAM.0,
+        HAND_CAM.1,
+        (480, 420),
+        &out.join("4_painted_hand.png"),
+    );
     if let Some(c) = names.iter().position(|n| *n == "idle") {
-        render_pose(Some(c), 1.0, [0.75, 1.0, 0.55], [0.26, 0.82, 0.0], (480, 420), &out.join("4_idle_hand.png"));
+        render_pose(
+            Some(c),
+            1.0,
+            [0.75, 1.0, 0.55],
+            [0.26, 0.82, 0.0],
+            (480, 420),
+            &out.join("4_idle_hand.png"),
+        );
     }
     let frames = out.join("frames");
     std::fs::create_dir_all(&frames).expect("frames dir");
@@ -1408,8 +1987,19 @@ fn main() {
         for f in 0..n {
             #[allow(clippy::cast_precision_loss)]
             let time = f as f32 / 15.0;
-            let eye = if *name == "stalk" { [3.0, 1.25, 1.1] } else { [1.9, 1.35, 2.4] };
-            render_pose(Some(ci), time, eye, [0.0, 0.9, 0.0], (400, 440), &dir.join(format!("{f:04}.png")));
+            let eye = if *name == "stalk" {
+                [3.0, 1.25, 1.1]
+            } else {
+                [1.9, 1.35, 2.4]
+            };
+            render_pose(
+                Some(ci),
+                time,
+                eye,
+                [0.0, 0.9, 0.0],
+                (400, 440),
+                &dir.join(format!("{f:04}.png")),
+            );
         }
         if *name == "stalk" {
             // A close look at the feet, side on, twice as many frames.
@@ -1418,10 +2008,21 @@ fn main() {
             for f in 0..2 * n {
                 #[allow(clippy::cast_precision_loss)]
                 let time = f as f32 / 30.0;
-                render_pose(Some(ci), time, [1.25, 0.32, 0.25], [0.0, 0.22, 0.0], (480, 300), &feet.join(format!("{f:04}.png")));
+                render_pose(
+                    Some(ci),
+                    time,
+                    [1.25, 0.32, 0.25],
+                    [0.0, 0.22, 0.0],
+                    (480, 300),
+                    &feet.join(format!("{f:04}.png")),
+                );
             }
         }
     }
     lap("render: stills and clip frames from the .glb", &mut t);
-    println!("total {:.1}s → {}", t0.elapsed().as_secs_f32(), out.display());
+    println!(
+        "total {:.1}s → {}",
+        t0.elapsed().as_secs_f32(),
+        out.display()
+    );
 }

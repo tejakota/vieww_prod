@@ -697,7 +697,11 @@ fn load(
     let images = arr(doc, "images")
         .iter()
         .map(|im| {
-            let mime = im.get("mimeType").and_then(Json::as_str).unwrap_or("").to_owned();
+            let mime = im
+                .get("mimeType")
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_owned();
             let bytes = if let Some(v) = idx(im, "bufferView") {
                 let &(b, off, len, _) = bufs
                     .views
@@ -719,7 +723,10 @@ fn load(
             Ok(GltfImage { mime, bytes })
         })
         .collect::<Result<Vec<_>, GltfError>>()?;
-    let textures = arr(doc, "textures").iter().map(|t| idx(t, "source")).collect();
+    let textures = arr(doc, "textures")
+        .iter()
+        .map(|t| idx(t, "source"))
+        .collect();
 
     let materials = arr(doc, "materials")
         .iter()
@@ -1106,7 +1113,14 @@ impl BinWriter {
 
     /// An `f32` accessor of `width`-wide elements; `min`/`max` when asked
     /// (the spec requires them for positions and animation inputs).
-    fn floats(&mut self, data: &[f32], width: usize, ty: &str, bounds: bool, target: Option<usize>) -> usize {
+    fn floats(
+        &mut self,
+        data: &[f32],
+        width: usize,
+        ty: &str,
+        bounds: bool,
+        target: Option<usize>,
+    ) -> usize {
         let bytes: Vec<u8> = data.iter().flat_map(|v| v.to_le_bytes()).collect();
         let view = self.view(&bytes, target);
         let count = data.len() / width.max(1);
@@ -1185,23 +1199,41 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
                     let n = p.mesh.positions.len();
                     let mut attrs = vec![(
                         "POSITION",
-                        Json::from(w.floats(&flat3(&p.mesh.positions), 3, "VEC3", true, Some(34962))),
+                        Json::from(w.floats(
+                            &flat3(&p.mesh.positions),
+                            3,
+                            "VEC3",
+                            true,
+                            Some(34962),
+                        )),
                     )];
                     if p.mesh.normals.len() == n && n > 0 {
                         attrs.push((
                             "NORMAL",
-                            Json::from(w.floats(&flat3(&p.mesh.normals), 3, "VEC3", false, Some(34962))),
+                            Json::from(w.floats(
+                                &flat3(&p.mesh.normals),
+                                3,
+                                "VEC3",
+                                false,
+                                Some(34962),
+                            )),
                         ));
                     }
                     if p.mesh.uvs.len() == n && n > 0 {
                         let uv: Vec<f32> = p.mesh.uvs.iter().flatten().copied().collect();
-                        attrs.push(("TEXCOORD_0", Json::from(w.floats(&uv, 2, "VEC2", false, Some(34962)))));
+                        attrs.push((
+                            "TEXCOORD_0",
+                            Json::from(w.floats(&uv, 2, "VEC2", false, Some(34962))),
+                        ));
                     }
                     if p.joints.len() == n && p.weights.len() == n && n > 0 {
                         let j: Vec<u16> = p.joints.iter().flatten().copied().collect();
                         attrs.push(("JOINTS_0", Json::from(w.u16s(&j, "VEC4", n))));
                         let wt: Vec<f32> = p.weights.iter().flatten().copied().collect();
-                        attrs.push(("WEIGHTS_0", Json::from(w.floats(&wt, 4, "VEC4", false, Some(34962)))));
+                        attrs.push((
+                            "WEIGHTS_0",
+                            Json::from(w.floats(&wt, 4, "VEC4", false, Some(34962))),
+                        ));
                     }
                     let mut prim = vec![("attributes", Json::object(attrs))];
                     if !p.mesh.indices.is_empty() {
@@ -1217,12 +1249,24 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
                             .map(|t| {
                                 let mut ta = vec![(
                                     "POSITION",
-                                    Json::from(w.floats(&flat3(&t.positions), 3, "VEC3", true, Some(34962))),
+                                    Json::from(w.floats(
+                                        &flat3(&t.positions),
+                                        3,
+                                        "VEC3",
+                                        true,
+                                        Some(34962),
+                                    )),
                                 )];
                                 if t.normals.len() == t.positions.len() && !t.normals.is_empty() {
                                     ta.push((
                                         "NORMAL",
-                                        Json::from(w.floats(&flat3(&t.normals), 3, "VEC3", false, Some(34962))),
+                                        Json::from(w.floats(
+                                            &flat3(&t.normals),
+                                            3,
+                                            "VEC3",
+                                            false,
+                                            Some(34962),
+                                        )),
                                     ));
                                 }
                                 Json::object(ta)
@@ -1233,7 +1277,10 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
                     Json::object(prim)
                 })
                 .collect();
-            let mut mj = vec![("name", Json::from(m.name.as_str())), ("primitives", Json::Array(prims))];
+            let mut mj = vec![
+                ("name", Json::from(m.name.as_str())),
+                ("primitives", Json::Array(prims)),
+            ];
             if !m.weights.is_empty() {
                 mj.push(("weights", numbers_f32(&m.weights)));
             }
@@ -1273,7 +1320,10 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
         .iter()
         .map(|im| {
             let v = w.view(&im.bytes, None);
-            Json::object([("bufferView", Json::from(v)), ("mimeType", Json::from(im.mime.as_str()))])
+            Json::object([
+                ("bufferView", Json::from(v)),
+                ("mimeType", Json::from(im.mime.as_str())),
+            ])
         })
         .collect();
     let textures: Vec<Json> = doc
@@ -1300,7 +1350,10 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
                 nj.push(("skin", Json::from(s)));
             }
             if !n.children.is_empty() {
-                nj.push(("children", Json::Array(n.children.iter().map(|c| Json::from(*c)).collect())));
+                nj.push((
+                    "children",
+                    Json::Array(n.children.iter().map(|c| Json::from(*c)).collect()),
+                ));
             }
             if let Some(m) = &n.matrix {
                 nj.push(("matrix", numbers_f32(m)));
@@ -1326,8 +1379,14 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
             let ib: Vec<f32> = sk.inverse_bind.iter().flatten().copied().collect();
             let mut sj = vec![
                 ("name", Json::from(sk.name.as_str())),
-                ("joints", Json::Array(sk.joints.iter().map(|j| Json::from(*j)).collect())),
-                ("inverseBindMatrices", Json::from(w.floats(&ib, 16, "MAT4", false, None))),
+                (
+                    "joints",
+                    Json::Array(sk.joints.iter().map(|j| Json::from(*j)).collect()),
+                ),
+                (
+                    "inverseBindMatrices",
+                    Json::from(w.floats(&ib, 16, "MAT4", false, None)),
+                ),
             ];
             if let Some(r) = sk.skeleton {
                 sj.push(("skeleton", Json::from(r)));
@@ -1346,9 +1405,14 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
                 let input = w.floats(&c.times, 1, "SCALAR", true, None);
                 let (path, output) = match c.path {
                     Path::Translation | Path::Scale => {
-                        let v: Vec<f32> = c.values.iter().flat_map(|q| [q[0], q[1], q[2]]).collect();
+                        let v: Vec<f32> =
+                            c.values.iter().flat_map(|q| [q[0], q[1], q[2]]).collect();
                         (
-                            if c.path == Path::Translation { "translation" } else { "scale" },
+                            if c.path == Path::Translation {
+                                "translation"
+                            } else {
+                                "scale"
+                            },
                             w.floats(&v, 3, "VEC3", false, None),
                         )
                     }
@@ -1392,7 +1456,12 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
     } else {
         doc.scenes
             .iter()
-            .map(|r| Json::object([("nodes", Json::Array(r.iter().map(|n| Json::from(*n)).collect()))]))
+            .map(|r| {
+                Json::object([(
+                    "nodes",
+                    Json::Array(r.iter().map(|n| Json::from(*n)).collect()),
+                )])
+            })
             .collect()
     };
 
@@ -1402,7 +1471,10 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
     let mut top = vec![
         (
             "asset",
-            Json::object([("version", Json::from("2.0")), ("generator", Json::from("vieww-mesh"))]),
+            Json::object([
+                ("version", Json::from("2.0")),
+                ("generator", Json::from("vieww-mesh")),
+            ]),
         ),
         ("scene", Json::from(doc.default_scene.unwrap_or(0))),
         ("scenes", Json::Array(scenes)),
@@ -1432,7 +1504,13 @@ pub fn write_glb(doc: &Gltf) -> Vec<u8> {
     push("images", images);
     push("accessors", std::mem::take(&mut w.accessors));
     push("bufferViews", std::mem::take(&mut w.views));
-    top.push(("buffers", Json::Array(vec![Json::object([("byteLength", Json::from(w.bin.len()))])])));
+    top.push((
+        "buffers",
+        Json::Array(vec![Json::object([(
+            "byteLength",
+            Json::from(w.bin.len()),
+        )])]),
+    ));
 
     let mut json = Json::object(top).to_string().into_bytes();
     while !json.len().is_multiple_of(4) {
@@ -1951,7 +2029,11 @@ mod write_tests {
                         path: Path::Rotation,
                         interpolation: Interpolation::Linear,
                         times: vec![0.0, 0.5, 1.0],
-                        values: vec![[0.0, 0.0, 0.0, 1.0], [0.0, 0.0, 0.382_683, 0.923_88], [0.0, 0.0, 0.0, 1.0]],
+                        values: vec![
+                            [0.0, 0.0, 0.0, 1.0],
+                            [0.0, 0.0, 0.382_683, 0.923_88],
+                            [0.0, 0.0, 0.0, 1.0],
+                        ],
                         wide: vec![],
                         width: 0,
                     },
@@ -1970,8 +2052,14 @@ mod write_tests {
                 name: "rig".into(),
                 joints: vec![0, 1],
                 inverse_bind: vec![
-                    [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 1.0],
-                    [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.5, 0.0, 1.0],
+                    [
+                        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0,
+                        1.0,
+                    ],
+                    [
+                        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.5, 0.0,
+                        1.0,
+                    ],
                 ],
                 skeleton: Some(0),
             }],
@@ -1998,8 +2086,14 @@ mod write_tests {
         assert_eq!(back.textures, vec![Some(0)]);
         assert_eq!(back.images, doc.images);
         assert_eq!(back.animations[0].channels.len(), 2);
-        assert_eq!(back.animations[0].channels[0].values, doc.animations[0].channels[0].values);
-        assert_eq!(back.animations[0].channels[1].interpolation, Interpolation::Step);
+        assert_eq!(
+            back.animations[0].channels[0].values,
+            doc.animations[0].channels[0].values
+        );
+        assert_eq!(
+            back.animations[0].channels[1].interpolation,
+            Interpolation::Step
+        );
         assert!((back.animations[0].duration() - 1.0).abs() < 1e-6);
     }
 }

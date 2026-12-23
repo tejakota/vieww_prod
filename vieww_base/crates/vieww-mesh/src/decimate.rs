@@ -24,16 +24,35 @@
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
+use crate::geom::{add, cross, dot, len, norm, scale, sub, weld, V3};
 use crate::Mesh;
-use crate::geom::{V3, add, cross, dot, len, norm, scale, sub, weld};
 
 #[derive(Clone, Copy, Default)]
 struct Quadric([f64; 10]); // a² ab ac ad b² bc bd c² cd d²
 
 impl Quadric {
     fn plane(n: V3, d: f32, w: f64) -> Self {
-        let (a, b, c, d) = (f64::from(n[0]), f64::from(n[1]), f64::from(n[2]), f64::from(d));
-        Self([a * a, a * b, a * c, a * d, b * b, b * c, b * d, c * c, c * d, d * d].map(|v| v * w))
+        let (a, b, c, d) = (
+            f64::from(n[0]),
+            f64::from(n[1]),
+            f64::from(n[2]),
+            f64::from(d),
+        );
+        Self(
+            [
+                a * a,
+                a * b,
+                a * c,
+                a * d,
+                b * b,
+                b * c,
+                b * d,
+                c * c,
+                c * d,
+                d * d,
+            ]
+            .map(|v| v * w),
+        )
     }
     fn add(&mut self, o: &Self) {
         for i in 0..10 {
@@ -48,7 +67,11 @@ impl Quadric {
     fn error(&self, p: V3) -> f64 {
         let q = &self.0;
         let (x, y, z) = (f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
-        q[0] * x * x + 2.0 * q[1] * x * y + 2.0 * q[2] * x * z + 2.0 * q[3] * x + q[4] * y * y
+        q[0] * x * x
+            + 2.0 * q[1] * x * y
+            + 2.0 * q[2] * x * z
+            + 2.0 * q[3] * x
+            + q[4] * y * y
             + 2.0 * q[5] * y * z
             + 2.0 * q[6] * y
             + q[7] * z * z
@@ -59,7 +82,8 @@ impl Quadric {
     fn optimum(&self) -> Option<V3> {
         let q = &self.0;
         let m = [[q[0], q[1], q[2]], [q[1], q[4], q[5]], [q[2], q[5], q[7]]];
-        let det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+        let det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
             + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
         let tr = m[0][0] + m[1][1] + m[2][2];
         if det.abs() < 1e-9 * tr.powi(3).max(1e-30) {
@@ -71,11 +95,16 @@ impl Quadric {
             for r in 0..3 {
                 mm[r][col] = b[r];
             }
-            mm[0][0] * (mm[1][1] * mm[2][2] - mm[1][2] * mm[2][1]) - mm[0][1] * (mm[1][0] * mm[2][2] - mm[1][2] * mm[2][0])
+            mm[0][0] * (mm[1][1] * mm[2][2] - mm[1][2] * mm[2][1])
+                - mm[0][1] * (mm[1][0] * mm[2][2] - mm[1][2] * mm[2][0])
                 + mm[0][2] * (mm[1][0] * mm[2][1] - mm[1][1] * mm[2][0])
         };
         #[allow(clippy::cast_possible_truncation)]
-        Some([(solve(0) / det) as f32, (solve(1) / det) as f32, (solve(2) / det) as f32])
+        Some([
+            (solve(0) / det) as f32,
+            (solve(1) / det) as f32,
+            (solve(2) / det) as f32,
+        ])
     }
 }
 
@@ -140,7 +169,8 @@ pub fn decimate(mesh: &Mesh, target_triangles: usize) -> Mesh {
     // slit. Closed meshes have none.
     let mut on_border = vec![false; nv];
     {
-        let mut edge_count: std::collections::HashMap<(u32, u32), u32> = std::collections::HashMap::new();
+        let mut edge_count: std::collections::HashMap<(u32, u32), u32> =
+            std::collections::HashMap::new();
         for t in &faces {
             for k in 0..3 {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
@@ -204,7 +234,12 @@ pub fn decimate(mesh: &Mesh, target_triangles: usize) -> Mesh {
     while live > target_triangles {
         let Some(e) = heap.pop() else { break };
         let (a, b) = (e.a as usize, e.b as usize);
-        if !alive_v[a] || !alive_v[b] || e.stamp != (version[a], version[b]) || on_border[a] || on_border[b] {
+        if !alive_v[a]
+            || !alive_v[b]
+            || e.stamp != (version[a], version[b])
+            || on_border[a]
+            || on_border[b]
+        {
             continue;
         }
         // Link condition.
@@ -232,7 +267,13 @@ pub fn decimate(mesh: &Mesh, target_triangles: usize) -> Mesh {
                     return true;
                 }
                 let old = t.map(|i| pos[i as usize]);
-                let new = t.map(|i| if i as usize == a || i as usize == b { e.target } else { pos[i as usize] });
+                let new = t.map(|i| {
+                    if i as usize == a || i as usize == b {
+                        e.target
+                    } else {
+                        pos[i as usize]
+                    }
+                });
                 let n0 = cross(sub(old[1], old[0]), sub(old[2], old[0]));
                 let n1 = cross(sub(new[1], new[0]), sub(new[2], new[0]));
                 let l1 = len(n1);
@@ -298,21 +339,32 @@ pub fn decimate(mesh: &Mesh, target_triangles: usize) -> Mesh {
 mod tests {
     use super::*;
     use crate::geom::Bvh;
-    use crate::implicit::{Sdf, polygonize};
+    use crate::implicit::{polygonize, Sdf};
 
     #[test]
     fn decimation_keeps_the_shape() {
         let shape = Sdf::SmoothUnion(
             vec![
-                Sdf::Box { center: [0.0; 3], half: [0.6, 0.3, 0.3], round: 0.05 },
-                Sdf::Sphere { center: [0.0, 0.4, 0.0], radius: 0.3 },
+                Sdf::Box {
+                    center: [0.0; 3],
+                    half: [0.6, 0.3, 0.3],
+                    round: 0.05,
+                },
+                Sdf::Sphere {
+                    center: [0.0, 0.4, 0.0],
+                    radius: 0.3,
+                },
             ],
             0.05,
         );
         let hi = polygonize(&shape, [-0.8, -0.5, -0.5], [0.8, 0.8, 0.5], 80, 0.0, false);
         let target = hi.triangles() / 10;
         let lo = decimate(&hi, target);
-        assert!(lo.triangles() <= target + 2 && lo.triangles() > target / 2, "{} tris", lo.triangles());
+        assert!(
+            lo.triangles() <= target + 2 && lo.triangles() > target / 2,
+            "{} tris",
+            lo.triangles()
+        );
         // Every low vertex lies on the original surface.
         let bvh = Bvh::new(&hi.positions, &hi.indices);
         let worst = lo
@@ -335,7 +387,11 @@ mod tests {
     #[test]
     fn open_borders_keep_their_outline() {
         // A capsule cut open at the bottom by the sampling box.
-        let tube = Sdf::Capsule { a: [0.0, -1.0, 0.0], b: [0.0, 0.6, 0.0], radius: 0.25 };
+        let tube = Sdf::Capsule {
+            a: [0.0, -1.0, 0.0],
+            b: [0.0, 0.6, 0.0],
+            radius: 0.25,
+        };
         let hi = polygonize(&tube, [-0.4, -0.3, -0.4], [0.4, 1.0, 0.4], 70, 0.0, false);
         let border = |m: &Mesh| -> Vec<[f32; 3]> {
             let mut edges = std::collections::HashMap::new();
@@ -356,7 +412,10 @@ mod tests {
         let lo = decimate(&hi, hi.triangles() / 8);
         let after = border(&lo);
         let top = before.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
-        assert!(after.iter().all(|p| p[1] <= top + 1e-5), "the opening did not creep up the side");
+        assert!(
+            after.iter().all(|p| p[1] <= top + 1e-5),
+            "the opening did not creep up the side"
+        );
         assert_eq!(after.len(), before.len(), "every border edge survives");
     }
 }
