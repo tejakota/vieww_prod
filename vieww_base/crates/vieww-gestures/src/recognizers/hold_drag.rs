@@ -2,8 +2,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use vieww_foundation::{
-    DragDetails, LongPressDetails, Offset, PointerEvent, PointerId, PointerPhase,
-    HOLD_DRAG_TIMEOUT,
+    DragDetails, LongPressDetails, Offset, PointerEvent, PointerId, PointerPhase, HOLD_DRAG_TIMEOUT,
 };
 
 use crate::arena::GestureDisposition;

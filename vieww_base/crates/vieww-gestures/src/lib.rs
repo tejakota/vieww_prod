@@ -66,7 +66,6 @@ pub use physics::{Overscroll, ScrollPhysics, ScrollPosition};
 pub use recognizer::{GestureRecognizer, Recognized, Sink};
 pub use recognizers::{
     DragRecognizer, HoldDragRecognizer, LongPressRecognizer, ScaleRecognizer, TapRecognizer,
-    HOLD_DRAG_TIMEOUT,
 };
 pub use velocity::{VelocityTracker, HORIZON, MAX_VELOCITY};
 

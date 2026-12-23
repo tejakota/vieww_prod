@@ -11,7 +11,10 @@ mod scale;
 mod tap;
 
 pub use drag::DragRecognizer;
-pub use hold_drag::{HoldDragRecognizer, HOLD_DRAG_TIMEOUT};
+// HOLD_DRAG_TIMEOUT lives in vieww-foundation; recognizers import it
+// where they need it (long_press does the same with LONG_PRESS_TIMEOUT)
+// and the crate does not re-export it.
+pub use hold_drag::HoldDragRecognizer;
 pub use long_press::LongPressRecognizer;
 pub use scale::ScaleRecognizer;
 pub use tap::TapRecognizer;
