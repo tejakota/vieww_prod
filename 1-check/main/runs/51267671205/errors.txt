@@ -1,209 +1,211 @@
 -----
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0272030Z test update::tests::assets_are_verified_by_hash_and_signature ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0428689Z test update::tests::check_with_reports_an_update_only_when_newer ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0454962Z test update::tests::manifest_round_trips_through_canonical_json ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0514834Z test update::tests::the_release_key_never_generates_silently ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0515749Z test update::tests::versions_compare_numerically ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0545027Z test voice::tests::a_missing_provider_says_how_to_fix_it ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0569893Z test voice::tests::multipart_carries_the_model_and_the_file ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0570937Z test voice::tests::stereo_48k_becomes_mono_16k ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0584979Z test voice::tests::the_language_is_sent_only_when_set ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0590063Z test voice::tests::the_voice_language_survives_a_save ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0591126Z test voice::tests::the_wav_header_is_what_a_decoder_expects ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0604041Z test update::tests::sign_file_signs_assets_and_the_manifest ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.0683499Z test update::tests::unsigned_and_foreign_manifests_are_refused_in_plain_words ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4864542Z test local::tests::downloads_resume_verify_and_refuse_bad_files ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4864961Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4865279Z test result: ok. 121 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.78s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4865731Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4891092Z      Running unittests src/lib.rs (target/debug/deps/wright_tools-fd56aa5cacccca10)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4910552Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4910831Z running 91 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.4918011Z test browser::tests::names_and_pages_are_checked ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4831613Z test update::tests::check_reads_one_get_through_the_real_net_stack ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4877027Z test update::tests::check_with_reports_an_update_only_when_newer ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4879469Z test update::tests::the_release_key_never_generates_silently ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4903226Z test update::tests::manifest_round_trips_through_canonical_json ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4905494Z test update::tests::versions_compare_numerically ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4906259Z test voice::tests::a_missing_provider_says_how_to_fix_it ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4907046Z test voice::tests::multipart_carries_the_model_and_the_file ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4952019Z test voice::tests::stereo_48k_becomes_mono_16k ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4953947Z test voice::tests::the_language_is_sent_only_when_set ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4955109Z test voice::tests::the_voice_language_survives_a_save ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4955719Z test voice::tests::the_wav_header_is_what_a_decoder_expects ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.4984974Z test update::tests::unsigned_and_foreign_manifests_are_refused_in_plain_words ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5062061Z test update::tests::sign_file_signs_assets_and_the_manifest ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5877939Z test local::tests::downloads_resume_verify_and_refuse_bad_files ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5878253Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5878536Z test result: ok. 121 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.51s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5878801Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5906623Z      Running unittests src/lib.rs (target/debug/deps/wright_tools-fd56aa5cacccca10)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5922982Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5923123Z running 91 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:23.5928787Z test browser::tests::names_and_pages_are_checked ... ok
 -----
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7537332Z test tests::private_addresses_are_refused_by_default ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7553657Z test tests::read_write_edit_list ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7560764Z test tests::reads_are_paged_not_slurped ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7696224Z test sandbox::tests::network_is_off_unless_granted ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7697792Z test tests::symlink_reads_are_refused ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7703138Z test tests::text_is_judged_by_its_bytes_too ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7712492Z test tests::write_output_is_limited_to_declared_names ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7738316Z test tests::run_tests_reports_failures_as_results ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7745701Z test tests::an_oversized_post_body_is_refused ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7912327Z test worker::tests::a_change_outside_the_worker_scope_applies_nothing ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7914118Z test worker::tests::a_missing_program_is_named_before_anything_is_copied ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7938722Z test worker::tests::a_failing_worker_changes_nothing ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7944363Z test worker::tests::a_worker_is_ready_only_when_installed_and_signed_in ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.7961381Z test worker::tests::a_chatty_worker_is_not_stalled_by_its_own_output ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8140591Z test worker::tests::a_worker_that_writes_a_file_gets_it_applied ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8151783Z test worker::tests::a_worker_with_no_sign_in_says_why_it_failed ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8152876Z test worker::tests::scope_matching_treats_dirs_and_files_fairly ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8329175Z test worker::tests::deletions_in_scope_are_applied_and_reported ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8330175Z test worker::tests::the_tier_ladder_is_named_not_silent ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8338146Z test worker::tests::the_real_project_never_gains_the_worker_copy ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.8535774Z test worker::tests::the_worker_gets_its_own_sign_in_and_nothing_else ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:44.9298602Z test sandbox::tests::timeouts_kill_the_whole_process_group ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8067294Z test worker::tests::a_slow_worker_is_killed_by_its_clock ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8067993Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8068596Z test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8069366Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8072858Z      Running tests/real_mcp.rs (target/debug/deps/real_mcp-b299430abc267b33)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8090917Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8091192Z running 1 test
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8093764Z test an_installed_pypi_server_answers_and_a_changed_file_is_refused ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8094421Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8094847Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8095614Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8096216Z    Doc-tests wright_runtime
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8961290Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8962002Z running 0 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8962343Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8962898Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8963349Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.8976024Z    Doc-tests wright_tools
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9562620Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9563247Z running 0 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9563599Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9564341Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9565065Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9650685Z ##[endgroup]
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:45.9661084Z ##[group]The rest of wright (core, engine incl. WR-08/09/13 end-to-end, agents)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:46.0830248Z    Compiling wright-runtime v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/runtime)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:46.0832270Z    Compiling wright-agents v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/agents)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:46.0834040Z    Compiling wright-core v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/core)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:47.1872722Z    Compiling wright-tools v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/tools)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:47.1875774Z    Compiling wright-infer v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/infer)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:49.4276027Z    Compiling wright-engine v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/engine)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:51.3856078Z    Compiling wright v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/app)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3556424Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 9.35s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3636654Z      Running unittests src/lib.rs (target/debug/deps/wright-6935673385ed8f66)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3653261Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3653525Z running 0 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3653854Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3654576Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3655112Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3656496Z      Running unittests src/main.rs (target/debug/deps/wright-904457593167099a)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3670718Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3670991Z running 0 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3671307Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3671776Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3672432Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3674505Z      Running tests/doctor_report.rs (target/debug/deps/doctor_report-204924eb92315aec)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3688056Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3688297Z running 1 test
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3783361Z wrote /tmp/wright-report-home-4265/report.txt
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3783983Z Nothing was sent. Read it, then attach it to your bug report if you want to.
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3789077Z test the_report_bundles_doctor_config_and_crashes_without_credentials ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3789524Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3789842Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3790249Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3792305Z      Running unittests src/lib.rs (target/debug/deps/wright_agents-ae607aa9618701e3)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3806624Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3806797Z running 6 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3811822Z test data_marking_tests::content_cannot_forge_the_fence ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3812663Z test tests::accept_lines_parse_strictly ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3813327Z test data_marking_tests::inputs_are_fenced_and_marked ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3813782Z test tests::every_kind_has_a_spec ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3814570Z test tests::verdict_lines_parse ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3815139Z test tests::prompts_state_the_definition_of_done_or_a_contract ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3815522Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3816037Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3816937Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3817252Z      Running unittests src/lib.rs (target/debug/deps/wright_core-5c1b4da106150f8d)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3830320Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3830507Z running 134 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.3837234Z test blueprint::canon::tests::agent_order_canonicalizes ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0047057Z test tests::deliverables_and_scopes_hold_on_every_write_route ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0052459Z test tests::private_addresses_are_refused_by_default ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0412837Z test sandbox::tests::timeouts_kill_the_whole_process_group ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0417010Z test tests::reads_are_paged_not_slurped ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0583152Z test tests::run_tests_reports_failures_as_results ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0584442Z test tests::symlink_reads_are_refused ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.0586990Z test tests::text_is_judged_by_its_bytes_too ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.1248934Z test tests::patches_apply_all_or_nothing ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.1281281Z test tests::write_output_is_limited_to_declared_names ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.1282175Z test tests::read_write_edit_list ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.1477254Z test worker::tests::a_chatty_worker_is_not_stalled_by_its_own_output ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.1478867Z test worker::tests::a_missing_program_is_named_before_anything_is_copied ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2364150Z test worker::tests::a_change_outside_the_worker_scope_applies_nothing ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2367365Z test worker::tests::a_worker_is_ready_only_when_installed_and_signed_in ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2501330Z test worker::tests::a_failing_worker_changes_nothing ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2676042Z test worker::tests::a_worker_with_no_sign_in_says_why_it_failed ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2701956Z test tests::git_runs_sandboxed_with_a_flag_allowlist ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2702487Z test worker::tests::scope_matching_treats_dirs_and_files_fairly ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2851726Z test worker::tests::deletions_in_scope_are_applied_and_reported ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2852258Z test worker::tests::the_tier_ladder_is_named_not_silent ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.2878723Z test worker::tests::the_real_project_never_gains_the_worker_copy ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.3056452Z test worker::tests::the_worker_gets_its_own_sign_in_and_nothing_else ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:24.5247066Z test worker::tests::a_worker_that_writes_a_file_gets_it_applied ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1615321Z test worker::tests::a_slow_worker_is_killed_by_its_clock ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1615671Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1615945Z test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1616291Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1620158Z      Running tests/real_mcp.rs (target/debug/deps/real_mcp-b299430abc267b33)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1636044Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1636192Z running 1 test
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1638227Z test an_installed_pypi_server_answers_and_a_changed_file_is_refused ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1638569Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1638846Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1639532Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.1640055Z    Doc-tests wright_runtime
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2250599Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2251289Z running 0 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2251469Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2251702Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2251941Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2275222Z    Doc-tests wright_tools
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2864242Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2865045Z running 0 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2865288Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2865578Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.2865862Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.3012126Z ##[endgroup]
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.3023340Z ##[group]The rest of wright (core, engine incl. WR-08/09/13 end-to-end, agents)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.3872620Z    Compiling wright-runtime v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/runtime)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.3873413Z    Compiling wright-agents v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/agents)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:25.3881618Z    Compiling wright-core v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/core)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:26.1345060Z    Compiling wright-tools v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/tools)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:26.1349485Z    Compiling wright-infer v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/infer)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:27.5450565Z    Compiling wright-engine v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/engine)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:28.8438421Z    Compiling wright v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/app)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6689811Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 6.33s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6752223Z      Running unittests src/lib.rs (target/debug/deps/wright-6935673385ed8f66)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6767121Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6767288Z running 0 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6767466Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6767777Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6768115Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6769669Z      Running unittests src/main.rs (target/debug/deps/wright-904457593167099a)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6782754Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6782914Z running 0 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6783072Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6783336Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6783557Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6785291Z      Running tests/doctor_report.rs (target/debug/deps/doctor_report-204924eb92315aec)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6797468Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6877229Z running 1 test
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6877820Z wrote /tmp/wright-report-home-3964/report.txt
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6878302Z Nothing was sent. Read it, then attach it to your bug report if you want to.
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6882092Z test the_report_bundles_doctor_config_and_crashes_without_credentials ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6882297Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6882491Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6882716Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6884379Z      Running unittests src/lib.rs (target/debug/deps/wright_agents-ae607aa9618701e3)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6895883Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6896012Z running 6 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6898541Z test data_marking_tests::content_cannot_forge_the_fence ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6899037Z test tests::every_kind_has_a_spec ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6900899Z test data_marking_tests::inputs_are_fenced_and_marked ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6901187Z test tests::accept_lines_parse_strictly ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6901443Z test tests::verdict_lines_parse ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6901710Z test tests::prompts_state_the_definition_of_done_or_a_contract ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6902119Z      Running unittests src/lib.rs (target/debug/deps/wright_core-5c1b4da106150f8d)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6902384Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6902693Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6903315Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6914253Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6919831Z running 134 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6920180Z test blueprint::canon::tests::agent_order_canonicalizes ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.6921019Z test blueprint::canon::tests::formatting_changes_do_not_change_the_hash ... ok
 -----
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4622635Z test wire::json::tests::round_trip ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4627517Z test wire::json::tests::trailing_data_is_an_error ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4628657Z test wire::json::tests::unicode_escapes_and_surrogates ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4629768Z test wire::sse::tests::chunk_boundaries_do_not_split_messages ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4630792Z test wire::json::tests::object_order_is_preserved ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4631766Z test wire::sse::tests::comments_and_crlf_are_tolerated ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4632780Z test wire::sse::tests::finish_flushes_trailing_block ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4633793Z test wire::sse::tests::multi_line_data_joins_with_newlines ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4634962Z test zip::tests::crc32_check_value ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4636099Z test zip::tests::the_same_files_make_the_same_bytes ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4637062Z test zip::tests::unsafe_paths_are_refused ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.4637965Z test wire::sse::tests::complete_messages_parse ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5057847Z test sha256::tests::nist_vectors ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5163879Z test sha512::tests::one_million_a_characters_streamed_and_one_shot ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5164696Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5165197Z test result: ok. 134 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5165956Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5168592Z      Running unittests src/lib.rs (target/debug/deps/wright_engine-32633eb66cf78885)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5187594Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5187899Z running 37 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5192439Z test agent::tests::an_output_spent_on_thinking_says_so_and_names_the_fix ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7374100Z test wire::json::tests::round_trip ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7374623Z test wire::json::tests::trailing_data_is_an_error ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7375213Z test wire::json::tests::unicode_escapes_and_surrogates ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7375821Z test wire::sse::tests::chunk_boundaries_do_not_split_messages ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7376431Z test wire::sse::tests::comments_and_crlf_are_tolerated ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7376997Z test wire::sse::tests::complete_messages_parse ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7377570Z test wire::sse::tests::finish_flushes_trailing_block ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7378223Z test wire::sse::tests::multi_line_data_joins_with_newlines ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7378682Z test zip::tests::crc32_check_value ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7379087Z test zip::tests::the_same_files_make_the_same_bytes ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7379736Z test zip::tests::unsafe_paths_are_refused ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7381824Z test wire::json::tests::numeric_keys_index_arrays ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7593878Z test sha256::tests::nist_vectors ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7607288Z test sha512::tests::one_million_a_characters_streamed_and_one_shot ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7607493Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7607670Z test result: ok. 134 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7607901Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7611287Z      Running unittests src/lib.rs (target/debug/deps/wright_engine-32633eb66cf78885)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7626456Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7626561Z running 37 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7629530Z test approve::tests::yes_approves_ordinary_asks_and_declines_the_rule_of_two ... ok
 -----
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5237401Z test mock::tests::the_mock_streams_tool_calls_the_real_client_understands ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5238701Z test recipe::tests::an_unsigned_recipe_is_refused_install_with_the_adr_sentence ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5250190Z test recipe::tests::the_gallery_lists_only_parsable_recipes_and_names_the_broken ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5277479Z test handoff::tests::a_project_with_a_run_hands_off_its_three_things ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5278770Z test spend::tests::cost_lands_on_the_agent_that_spent_it ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5279965Z test teeth::tests::breakages_bind_on_empty_and_numbers_only ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5280954Z test teeth::tests::every_number_changes_and_keeps_its_shape ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5281830Z test teeth::tests::only_final_outputs_are_what_ships ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5282730Z test unattended::tests::durations_read_like_a_person_wrote_them ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5284067Z test verify::docs_agree::architecture_does_not_promise_what_the_code_refuses ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5296511Z test handoff::tests::a_project_without_runs_refuses_with_a_sentence ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5303817Z test verify::docs_agree::the_check_count_is_the_same_in_code_module_doc_and_readme ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5337708Z test scheduler::tests::registry_round_trips_and_is_idempotent ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5397536Z test recipe::tests::a_signed_recipe_installs_into_a_fresh_folder ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5398145Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5398663Z test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5399417Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5401416Z      Running tests/browser.rs (target/debug/deps/browser-4c6c4c90cefece46)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5419967Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5420212Z running 2 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.5424661Z test the_validator_refuses_browser_without_the_network_permission ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6207045Z test a_render_call_flows_to_the_refusal_and_the_receipt_records_it ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6207851Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6208418Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6209188Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6212060Z      Running tests/builtin.rs (target/debug/deps/builtin-fbdd51cf05db2159)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6231702Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.6231958Z running 1 test
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7010559Z test no_key_falls_back_to_the_builtin_model_and_says_so ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7011037Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7011362Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7011849Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7014115Z      Running tests/e2e.rs (target/debug/deps/e2e-9b062e8baef21a2e)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7033290Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:39:55.7033534Z running 12 tests
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:08.8097756Z test a_failed_checker_is_not_reported_as_a_reviewer_rejection ... FAILED
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:09.5153614Z test checks_that_cannot_fail_are_refused_by_the_break_it_check ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:09.9190147Z test checks_with_teeth_pass_the_break_it_check ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:09.9219046Z test declining_the_confirm_gate_writes_nothing ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:29.0417887Z test a_cached_approval_never_outlives_a_new_test_failure ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:29.1630529Z test failing_tests_stop_delivery ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:29.2193807Z test the_budget_stops_a_firing_cleanly ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:29.3753484Z test an_earlier_receipt_survives_a_later_run_but_not_a_hand_edit ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:29.4254379Z test interview_to_confirmed_blueprint_to_working_project ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:29.5563654Z test a_crashed_firing_resumes_without_redoing_finished_work ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:40:47.9172210Z test the_reported_cost_is_the_models_cost ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3834978Z test the_digest_fires_end_to_end_then_the_cache_and_freshness_rules_hold ... ok
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3836014Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3836214Z failures:
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3836392Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3836781Z ---- a_failed_checker_is_not_reported_as_a_reviewer_rejection stdout ----
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3837424Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3838106Z thread 'a_failed_checker_is_not_reported_as_a_reviewer_rejection' (4491) panicked at engine/tests/e2e.rs:522:5:
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3840431Z the Testwright is what failed: [("Shipwright", Ran *** cost_micro_usd: 0 ***), ("Logwright", Ran *** cost_micro_usd: 0 ***), ("Fetcher", Ran *** cost_micro_usd: 0 ***), ("Summarizer", Failed("the firing's wall clock (12s) ran out")), ("Mailer", Skipped("Summarizer did not finish")), ("Testwright", Skipped("Summarizer did not finish")), ("Reviewer", Skipped("Testwright did not finish")), ("Operator", Skipped("Summarizer did not finish"))]
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3842191Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3842610Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3842615Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3842732Z failures:
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3843080Z     a_failed_checker_is_not_reported_as_a_reviewer_rejection
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3843654Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3843978Z test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.68s
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3844735Z 
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3847686Z error: test failed, to rerun pass `-p wright-engine --test e2e`
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3911518Z ##[endgroup]
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.3941497Z ##[error]The rest of wright (core, engine incl. WR-08/09/13 end-to-end, agents) failed (exit 101)
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.4032185Z ##[error]Process completed with exit code 1.
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.4242681Z Post job cleanup.
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.5132920Z [command]/usr/bin/git version
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.5181217Z git version 2.56.1
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.5229344Z Temporarily overriding HOME='/home/runner/work/_temp/77f227ca-f8c2-4987-a037-9fac76a804a0' before making global git config changes
-phase-1 / wright · sandbox-quick	log	2026-12-23T06:41:05.5230870Z Adding repository directory to the temporary git global config as a safe directory
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7655846Z test mock::tests::the_mock_streams_tool_calls_the_real_client_understands ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7656596Z test recipe::tests::an_unsigned_recipe_is_refused_install_with_the_adr_sentence ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7661227Z test recipe::tests::the_gallery_lists_only_parsable_recipes_and_names_the_broken ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7687230Z test handoff::tests::a_project_with_a_run_hands_off_its_three_things ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7688072Z test spend::tests::cost_lands_on_the_agent_that_spent_it ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7689606Z test teeth::tests::breakages_bind_on_empty_and_numbers_only ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7690223Z test teeth::tests::every_number_changes_and_keeps_its_shape ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7690957Z test teeth::tests::only_final_outputs_are_what_ships ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7691632Z test unattended::tests::durations_read_like_a_person_wrote_them ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7692412Z test verify::docs_agree::architecture_does_not_promise_what_the_code_refuses ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7701113Z test handoff::tests::a_project_without_runs_refuses_with_a_sentence ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7703077Z test verify::docs_agree::the_check_count_is_the_same_in_code_module_doc_and_readme ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7735691Z test recipe::tests::a_signed_recipe_installs_into_a_fresh_folder ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7738295Z test scheduler::tests::registry_round_trips_and_is_idempotent ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7738589Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7738842Z test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7739201Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7741624Z      Running tests/browser.rs (target/debug/deps/browser-4c6c4c90cefece46)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7755514Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7755691Z running 2 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.7759073Z test the_validator_refuses_browser_without_the_network_permission ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8183554Z test a_render_call_flows_to_the_refusal_and_the_receipt_records_it ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8183765Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8183955Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8184168Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8186980Z      Running tests/builtin.rs (target/debug/deps/builtin-fbdd51cf05db2159)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8200224Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8200330Z running 1 test
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8730975Z test no_key_falls_back_to_the_builtin_model_and_says_so ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8731249Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8731421Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8731643Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8734123Z      Running tests/e2e.rs (target/debug/deps/e2e-9b062e8baef21a2e)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8747496Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:31.8747594Z running 12 tests
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:45.9504874Z test a_failed_checker_is_not_reported_as_a_reviewer_rejection ... FAILED
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:46.3980172Z test checks_that_cannot_fail_are_refused_by_the_break_it_check ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:46.6889247Z test checks_with_teeth_pass_the_break_it_check ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:24:46.6908887Z test declining_the_confirm_gate_writes_nothing ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:01.2512636Z test a_crashed_firing_resumes_without_redoing_finished_work ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:01.3492109Z test failing_tests_stop_delivery ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:03.3139666Z test the_budget_stops_a_firing_cleanly ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:04.7366253Z test interview_to_confirmed_blueprint_to_working_project ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:06.3638174Z test a_cached_approval_never_outlives_a_new_test_failure ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:14.0455337Z test an_earlier_receipt_survives_a_later_run_but_not_a_hand_edit ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:23.1264133Z test the_reported_cost_is_the_models_cost ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9836523Z test the_digest_fires_end_to_end_then_the_cache_and_freshness_rules_hold ... ok
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9836920Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9837031Z failures:
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9837171Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9837372Z ---- a_failed_checker_is_not_reported_as_a_reviewer_rejection stdout ----
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9837601Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9837823Z thread 'a_failed_checker_is_not_reported_as_a_reviewer_rejection' (4193) panicked at engine/tests/e2e.rs:522:5:
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9838890Z the Testwright is what failed: [("Shipwright", Ran *** cost_micro_usd: 0 ***), ("Logwright", Ran *** cost_micro_usd: 0 ***), ("Fetcher", Ran *** cost_micro_usd: 0 ***), ("Summarizer", Failed("the firing's wall clock (12s) ran out")), ("Mailer", Skipped("Summarizer did not finish")), ("Testwright", Skipped("Summarizer did not finish")), ("Reviewer", Skipped("Testwright did not finish")), ("Operator", Skipped("Summarizer did not finish"))]
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9839829Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9840033Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9840036Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9840109Z failures:
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9840332Z     a_failed_checker_is_not_reported_as_a_reviewer_rejection
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9840500Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9840845Z test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.11s
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9841278Z 
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9851048Z error: test failed, to rerun pass `-p wright-engine --test e2e`
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9901536Z ##[endgroup]
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:36.9928165Z ##[error]The rest of wright (core, engine incl. WR-08/09/13 end-to-end, agents) failed (exit 101)
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:37.0006569Z ##[error]Process completed with exit code 1.
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:37.0137059Z Post job cleanup.
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:37.0749501Z [command]/usr/bin/git version
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:37.0785055Z git version 2.56.1
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:37.0809626Z Temporarily overriding HOME='/home/runner/work/_temp/1cd3987c-0d83-4e3a-91bd-95326041f677' before making global git config changes
+phase-1 / wright · sandbox-quick	log	2026-12-23T07:25:37.0810492Z Adding repository directory to the temporary git global config as a safe directory

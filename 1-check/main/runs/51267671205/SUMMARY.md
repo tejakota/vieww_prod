@@ -5,24 +5,16 @@
 
 | job | verdict | failed steps |
 |---|---|---|
-| plan / plan | PASS |  |
 | phase-1 / wright · sandbox-quick | FAIL | wright · sandbox-quick |
-| phase-1 / wright · ui-linux | PASS |  |
-| phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-1 / wright · ui-linux | PASS |  |
+| plan / plan | PASS |  |
+| phase-1 / approve | skipped |  |
 | phase-2 | skipped |  |
-| results / publish | running |  |
 | phase-3 | skipped |  |
+| results / publish | running |  |
 
 ## Steps
-
-### plan / plan — PASS
-- PASS: Set up job
-- PASS: Run actions/checkout@v4
-- PASS: Manifests valid, dropdowns in sync
-- PASS: What runs
-- PASS: Post Run actions/checkout@v4
-- PASS: Complete job
 
 ### phase-1 / wright · sandbox-quick — FAIL
 - PASS: Set up job
@@ -56,6 +48,8 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
+### phase-1 / matrix.title — skipped
+
 ### phase-1 / wright · ui-linux — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
@@ -88,19 +82,25 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / approve — skipped
+### plan / plan — PASS
+- PASS: Set up job
+- PASS: Run actions/checkout@v4
+- PASS: Manifests valid, dropdowns in sync
+- PASS: What runs
+- PASS: Post Run actions/checkout@v4
+- PASS: Complete job
 
-### phase-1 / matrix.title — skipped
+### phase-1 / approve — skipped
 
 ### phase-2 — skipped
 
+### phase-3 — skipped
+
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
 - running: Collect the run
 - running: Run actions/checkout@v4
 - running: Per-app scorecard
 - running: Write to the ci-results branch
-
-### phase-3 — skipped
 
 - artifacts: 
