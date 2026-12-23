@@ -511,10 +511,33 @@ fn a_failed_checker_is_not_reported_as_a_reviewer_rejection() {
     let (news, _) = site(r#"[{"id":1}]"#);
     let (mail, inbox) = site(r#"{"ok":true}"#);
     // The project's tests outlast the firing's clock: the Testwright
-    // fails on time, before any Reviewer can run.
+    // fails on time, before any Reviewer can run. The wall clock has to
+    // land while the Testwright is inside its `run-tests` call (a real
+    // `sleep 120`, Landlock-sandboxed, 300s of its own), so how fast the
+    // pipeline REACHES that call is the whole margin — and the digest's
+    // tiers spend real seconds before it: mock-flaky's 503 retries and
+    // mock-down's 1s/2s/4s backoff before the fallback put the arrival
+    // at ~9-11s, inside the same ~12s the clock allows. A race the
+    // runner's load decided (two cloud runs, 2026-12-23: the wall clock
+    // hit the Summarizer mid-backoff and the Testwright never started).
+    // Neither tier is what this test is about, so it takes both models
+    // directly: the pipeline is at the sleep by ~1-2s and the 12s clock
+    // lands mid-sleep with ~10s of margin either way. (On a machine
+    // without Landlock the sandbox refuses the command at once and this
+    // test cannot run its real path — CI's runners have it; the suite's
+    // sandbox steps document that dependency.)
     let dir = project(
         "checker-fails",
-        &digest(news, mail, "test \"sleep 120\"").replace("wall-clock 300", "wall-clock 12"),
+        &digest(news, mail, "test \"sleep 120\"")
+            .replace("wall-clock 300", "wall-clock 12")
+            .replace(
+                "tier cheap prefer=\"mock-flaky-1\" fallback=\"mock-1\"",
+                "tier cheap prefer=\"mock-1\"",
+            )
+            .replace(
+                "tier quality prefer=\"mock-down\" fallback=\"mock-2\"",
+                "tier quality prefer=\"mock-2\"",
+            ),
     );
     let s = fire(&dir, opts(true)).unwrap();
     assert!(!s.ok);
