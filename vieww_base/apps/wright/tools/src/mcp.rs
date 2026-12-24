@@ -322,6 +322,20 @@ fn spawn_server(entry: &McpEntry, timeout: Duration) -> Result<std::process::Chi
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        // Windows programs need these to start at all (node and python
+        // both fail without SystemRoot), and a `.cmd` launcher needs
+        // COMSPEC and PATHEXT; none is a secret. The same set the worker
+        // launch passes, minus the profile folders a server has no use for.
+        for k in ["SystemRoot", "PATHEXT", "COMSPEC"] {
+            if let Some(v) = std::env::var_os(k) {
+                cmd.env(k, v);
+            }
+        }
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
     let _ = timeout;
     cmd.spawn()
         .map_err(|e| format!("start the MCP server '{}': {e}", entry.command))
@@ -484,6 +498,15 @@ for line in sys.stdin:
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
+        // Windows cannot start a script by its `#!` line: the server there
+        // is a `.cmd` launcher beside the script, the way a real one is
+        // installed, and the launcher is what gets pinned.
+        #[cfg(windows)]
+        let script = {
+            let launcher = dir.join("server.cmd");
+            std::fs::write(&launcher, "@python \"%~dp0server.py\" %*\r\n").unwrap();
+            launcher
+        };
         let pin = pin_of(&script).unwrap();
         McpEntry {
             name: "weather".into(),

@@ -1046,6 +1046,21 @@ mod tests {
         }
     }
 
+    /// How `run` starts a stub: the script itself where the OS can run one,
+    /// through Git Bash on Windows (what `run` does for a POSIX script
+    /// there). For the tests that call `direct_run` themselves.
+    fn script_launch(entry: &WorkerEntry) -> (PathBuf, Vec<String>) {
+        #[cfg(windows)]
+        {
+            let bash = git_bash().expect("Git Bash, which the Windows runners have");
+            (bash, vec![entry.command.clone(), "go".to_string()])
+        }
+        #[cfg(not(windows))]
+        {
+            (PathBuf::from(&entry.command), vec!["go".to_string()])
+        }
+    }
+
     fn ctx_for(project: &Path, entry: WorkerEntry, files: &[&str]) -> ToolCtx {
         let mut ctx = ToolCtx::new(project).unwrap();
         ctx.worker = Some(entry);
@@ -1235,11 +1250,13 @@ mod tests {
         let project = tmp_project("chatty");
         let entry = stub(&project, "i=0; while [ $i -lt 4000 ]; do echo 'a long line of worker chatter, the kind agents print'; i=$((i+1)); done; echo done > out.txt");
         let started = std::time::Instant::now();
+        let (program, args) = script_launch(&entry);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
         let out = direct_run(
             &entry,
-            Path::new(&entry.command),
+            &program,
             &[],
-            &["go"],
+            &args,
             &project,
             Duration::from_secs(20),
         )
@@ -1261,11 +1278,13 @@ mod tests {
         );
         entry.env = vec![("WORKER_TEST_TOKEN".into(), "plain-for-the-test".into())];
         let env = resolve_env(&entry).unwrap();
+        let (program, args) = script_launch(&entry);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
         direct_run(
             &entry,
-            Path::new(&entry.command),
+            &program,
             &env,
-            &["go"],
+            &args,
             &project,
             Duration::from_secs(20),
         )
