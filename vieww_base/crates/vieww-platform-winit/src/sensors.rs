@@ -20,7 +20,7 @@
 //!
 //! Each subscription owns a thread that sleeps on the sensor. The thread
 //! leaves the newest reading in an inbox and wakes the event loop. The frame
-//! that follows calls [`pump`] before it builds, and `pump` runs the app's
+//! that follows calls `pump` before it builds, and `pump` runs the app's
 //! callback on the UI thread, as the trait promises.
 //!
 //! # A phone lying still costs no frames
@@ -28,7 +28,7 @@
 //! A wake is a frame, and an accelerometer reports noise for ever. So a
 //! reading is delivered only when it differs from the last one delivered by
 //! more than the sensor's noise ([`Quiet`]). Sensors also stop while the app
-//! is in the background ([`set_paused`]).
+//! is in the background (`set_paused`).
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;

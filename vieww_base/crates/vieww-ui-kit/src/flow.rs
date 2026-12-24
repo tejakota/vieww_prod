@@ -17,7 +17,7 @@
 //!   tracks it exactly; the spring starts at release, from the release
 //!   velocity.
 //! * **Reduced motion is honoured here, not by the caller.** Each piece reads
-//!   [`Accessibility`](vieww_foundation::Accessibility) and lands where it is
+//!   [`vieww_foundation::Accessibility`] and lands where it is
 //!   going with no journey.
 //! * **A piece at rest costs no frames.** Nothing here animates unless a
 //!   target moved or a finger did.
