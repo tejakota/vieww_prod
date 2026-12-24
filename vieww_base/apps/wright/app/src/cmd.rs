@@ -2364,10 +2364,7 @@ pub fn doctor(args: &[String]) -> i32 {
     for (row, cell) in wright_tools::setup::matrix(&iso) {
         println!("    {:<16} {}", row, cell);
     }
-    line(
-        "time zones",
-        wright_runtime::tz::load("Asia/Kolkata").map(|_| "system zone database".into()),
-    );
+    line("time zones", Ok(wright_runtime::tz::source()));
     let git = std::process::Command::new("git").arg("--version").output();
     line(
         "git",
