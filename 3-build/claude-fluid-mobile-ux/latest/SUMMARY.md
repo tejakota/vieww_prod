@@ -1,13 +1,12 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/fluid-mobile-ux`  sha: `4e702721f4a870f6548d781c85f79edd62afdd78`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/51644374014
+- branch: `claude/fluid-mobile-ux`  sha: `821a067cd67f56f7dea22bf6134c927fd74a1118`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51646689388
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / twin · ios | CANCELLED |  |
-| phase-1 / twin · android | PASS |  |
+| phase-1 / vavlt · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
@@ -24,9 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / twin · ios — CANCELLED
-
-### phase-1 / twin · android — PASS
+### phase-1 / vavlt · android — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -44,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: twin · android
+- PASS: vavlt · android
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -73,4 +70,4 @@
 
 ### phase-3 — skipped
 
-- artifacts: twin-android-apk 
+- artifacts: vavlt-android-apk 
