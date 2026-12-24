@@ -816,9 +816,13 @@ fn frame_bytes(driver: &mut FrameDriver) -> Vec<u8> {
     pixels.data().to_vec()
 }
 
-/// Draw `n` frames with the clock and pump advancing together.
+/// Draw frames with the clock and pump advancing together: twelve, and then
+/// as many more as anything still moving needs (a sheet sliding in, a notice
+/// easing out), up to two seconds.
 fn settle_frames(driver: &mut FrameDriver, ui: &Ui, frame: &mut u64) {
-    for _ in 0..12 {
+    let mut drawn = 0;
+    while drawn < 12 || (driver.is_animating() && drawn < 125) {
+        drawn += 1;
         *frame += 1;
         ui.pump(driver);
         driver.draw_frame_at(Duration::from_millis(*frame * 16));
@@ -979,6 +983,14 @@ fn scrolling_moves_the_page_as_one_piece() {
     ui.splash.set(false);
     ui.open_settings();
     let mut t = 0u64;
+    // The sheet slides in; this is about the page inside it once it is home.
+    loop {
+        t += 1;
+        driver.draw_frame_at(Duration::from_millis(t * 16));
+        if t > 12 && (!driver.is_animating() || t > 200) {
+            break;
+        }
+    }
     let mut frame_at = |at: f32| {
         ui.form.scroll.offset.set(at);
         for _ in 0..3 {
@@ -3071,4 +3083,317 @@ fn a_question_has_a_back_like_any_reply() {
     assert_eq!(note.thinking, "They did not say when.");
     tx.send(super::session::Reply::Text("8am".into())).unwrap();
     assert_eq!(worker.join().unwrap().as_deref(), Some("8am"));
+}
+
+// ── sheets and pop-ups arrive and leave (UX-04) ───────────────────
+
+/// A bare shell at `size`, past its opening, with its clock at `*t` ms.
+fn shell_at(size: Size, t: &mut u64) -> (FrameDriver, Ui) {
+    let mut driver = FrameDriver::new(size);
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    driver.set_root(shell::root(&ui));
+    ui.splash.set(false);
+    rest(&mut driver, t);
+    (driver, ui)
+}
+
+/// Draw 60 Hz frames until nothing is moving (at least twelve, at most two
+/// seconds' worth).
+fn rest(driver: &mut FrameDriver, t: &mut u64) {
+    let mut drawn = 0;
+    while drawn < 12 || (driver.is_animating() && drawn < 125) {
+        drawn += 1;
+        *t += 16;
+        driver.draw_frame_at(Duration::from_millis(*t));
+    }
+}
+
+/// Whether anything on screen has a label starting with `label`.
+fn said(driver: &FrameDriver, label: &str) -> bool {
+    driver
+        .semantics()
+        .nodes()
+        .iter()
+        .any(|n| n.label.as_deref().is_some_and(|l| l.starts_with(label)))
+}
+
+/// Where a sheet's top edge is *drawn*, down the column at `x`: the first
+/// row painted in the sheet's own surface colour. From the pixels, because a
+/// sheet in flight is moved at paint time and its layout does not say where.
+/// Only meaningful while the scrim is up: it is what keeps the window behind
+/// (which has surfaces of its own) from being mistaken for the sheet.
+fn sheet_top(driver: &FrameDriver, ui: &Ui, x: usize) -> Option<f32> {
+    let size = driver.size();
+    let (w, h) = (size.width as u32, size.height as u32);
+    let (pixels, _) = NativeRenderer::new()
+        .render_to_pixels(driver.scene(), w, h, ui.pal().ground)
+        .unwrap();
+    let data = pixels.data();
+    let surface = ui.pal().surface;
+    (0..h as usize)
+        .find(|y| {
+            let i = (y * w as usize + x) * 4;
+            data[i].abs_diff(surface.r) <= 1
+                && data[i + 1].abs_diff(surface.g) <= 1
+                && data[i + 2].abs_diff(surface.b) <= 1
+        })
+        .map(|y| y as f32)
+}
+
+/// Settings used to be on screen in one frame and off it in the next. It
+/// slides up into place, and when it is closed it stays in the tree until it
+/// has slid away again.
+#[test]
+fn settings_slide_in_and_slide_out() {
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("sheet-slides"));
+    let mut t = 0;
+    let (mut driver, ui) = shell_at(Size::new(1280.0, 800.0), &mut t);
+    assert!(!said(&driver, "Esc closes"));
+
+    ui.open_settings();
+    let mut tops = Vec::new();
+    for _ in 0..30 {
+        // Three frames a sample: the picture is what is measured, and a
+        // picture of every frame is slow in a debug build.
+        for _ in 0..3 {
+            t += 16;
+            driver.draw_frame_at(Duration::from_millis(t));
+        }
+        assert!(said(&driver, "Esc closes"), "the sheet is in the tree");
+        tops.push(sheet_top(&driver, &ui, 640).unwrap_or(800.0));
+    }
+    let home = *tops.last().unwrap();
+    assert!(
+        tops[0] > home + 100.0,
+        "it starts well below its place: {} against {home}",
+        tops[0]
+    );
+    let moving = tops
+        .windows(2)
+        .filter(|w| (w[0] - w[1]).abs() > 0.5)
+        .count();
+    assert!(moving >= 4, "it travels over frames, not in one: {tops:?}");
+    assert!(!driver.is_animating(), "and comes to rest");
+    // Where the sheet has always sat: centred, 720 tall, in an 800 window.
+    assert!((48.0..54.0).contains(&home), "at rest at {home}");
+
+    ui.settings.set(false);
+    for _ in 0..4 {
+        t += 16;
+        driver.draw_frame_at(Duration::from_millis(t));
+    }
+    assert!(said(&driver, "Esc closes"), "still drawn while it leaves");
+    let leaving = sheet_top(&driver, &ui, 640).unwrap_or(800.0);
+    assert!(leaving > home + 4.0, "on its way down: {leaving}");
+    rest(&mut driver, &mut t);
+    assert!(!said(&driver, "Esc closes"), "gone once it has left");
+}
+
+/// A sheet follows a drag downward and leaves when it is let go most of the
+/// way out; a click on the dimmed window behind one closes it too. Both tell
+/// the app, so its `open` never disagrees with the screen.
+#[test]
+fn a_sheet_is_thrown_away_by_a_drag_and_closed_by_a_click_outside() {
+    use vieww::foundation::{PointerEvent, PointerId};
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("sheet-thrown"));
+    let mut t = 0;
+    let (mut driver, ui) = shell_at(Size::new(1280.0, 800.0), &mut t);
+    let ms = Duration::from_millis;
+
+    ui.help.set(true);
+    rest(&mut driver, &mut t);
+    let home = sheet_top(&driver, &ui, 640).expect("Help is open");
+
+    // Take the sheet by its title and pull it down.
+    let id = PointerId(1);
+    let from = Offset::new(640.0, home + 24.0);
+    driver.handle_pointer(&PointerEvent::down(id, from, ms(t)));
+    let mut last = from;
+    for _ in 0..20 {
+        t += 16;
+        let next = Offset::new(last.dx, last.dy + 16.0);
+        driver.handle_pointer(&PointerEvent::moved(id, last, next, ms(t)));
+        driver.draw_frame_at(ms(t));
+        last = next;
+    }
+    let held = sheet_top(&driver, &ui, 640).expect("still held");
+    // All of the hand's travel but the slop a drag needs to be told from a
+    // tap (two 16 px steps of a finger's 18).
+    assert!(
+        (270.0..=320.0).contains(&(held - home)),
+        "the sheet is under the hand: moved {} of 320",
+        held - home
+    );
+    assert!(ui.help.get(), "nothing is decided while it is held");
+    t += 16;
+    driver.handle_pointer(&PointerEvent::up(id, last, ms(t)));
+    rest(&mut driver, &mut t);
+    assert!(!ui.help.get(), "thrown away: the app is told");
+    // (By its first entry: the help button in the bar carries the sheet's
+    // title as its own label.)
+    assert!(
+        !said(&driver, "Two-finger swipe"),
+        "and it is out of the tree"
+    );
+
+    // Open again; a short drag is not a dismissal.
+    ui.help.set(true);
+    rest(&mut driver, &mut t);
+    driver.handle_pointer(&PointerEvent::down(id, from, ms(t)));
+    let mut last = from;
+    for _ in 0..4 {
+        t += 40;
+        let next = Offset::new(last.dx, last.dy + 10.0);
+        driver.handle_pointer(&PointerEvent::moved(id, last, next, ms(t)));
+        driver.draw_frame_at(ms(t));
+        last = next;
+    }
+    t += 400;
+    driver.handle_pointer(&PointerEvent::up(id, last, ms(t)));
+    rest(&mut driver, &mut t);
+    assert!(ui.help.get(), "a nudge springs back");
+    let back = sheet_top(&driver, &ui, 640).unwrap();
+    assert!(
+        (back - home).abs() < 1.5,
+        "to where it was: {back} against {home}"
+    );
+
+    // A click on the dimmed window closes it.
+    let outside = Offset::new(40.0, 400.0);
+    driver.handle_pointer(&PointerEvent::down(id, outside, ms(t)));
+    driver.handle_pointer(&PointerEvent::up(id, outside, ms(t + 30)));
+    rest(&mut driver, &mut t);
+    assert!(!ui.help.get(), "a click outside closes the sheet");
+}
+
+/// Where the device may not travel (the quality governor's last step, or a
+/// person's choice), a sheet is simply there and then simply gone.
+#[test]
+fn where_the_device_may_not_travel_a_sheet_arrives_in_place() {
+    use vieww::foundation::QualityProfile;
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("sheet-still"));
+    let mut t = 0;
+    let (mut driver, ui) = shell_at(Size::new(1280.0, 800.0), &mut t);
+    ui.open_settings();
+    rest(&mut driver, &mut t);
+    let home = sheet_top(&driver, &ui, 640).unwrap();
+    ui.settings.set(false);
+    rest(&mut driver, &mut t);
+
+    driver.set_quality(QualityProfile {
+        layer_motion: false,
+        ..QualityProfile::HIGH.without_effects()
+    });
+    ui.open_settings();
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    let first = sheet_top(&driver, &ui, 640).expect("there on the first frame");
+    assert!((first - home).abs() < 1.5, "in place at once: {first}");
+
+    ui.settings.set(false);
+    for _ in 0..3 {
+        t += 16;
+        driver.draw_frame_at(Duration::from_millis(t));
+    }
+    assert!(!said(&driver, "Esc closes"), "and gone at once");
+}
+
+/// Every screen and every sheet fits the smallest window Wright allows
+/// (half a 1920-wide screen) and the sizes above it: nothing is laid out
+/// into room it does not have, and no sheet is larger than its window.
+#[test]
+fn everything_fits_from_the_smallest_window_up() {
+    let _home = home_lock();
+    let home = temp("fits-small");
+    std::env::set_var("WRIGHT_HOME", &home);
+    // A crash notice too: it is the widest single line in the window.
+    wright_runtime::crash::save(&wright_runtime::crash::dir(), "Wright crash report\n").unwrap();
+    let smallest = super::MIN_WINDOW;
+    let mut misfits = Vec::new();
+    for size in [
+        smallest,
+        Size::new(1024.0, 640.0),
+        Size::new(1366.0, 700.0),
+        Size::new(1920.0, 1080.0),
+    ] {
+        let mut t = 0;
+        let (mut driver, ui) = shell_at(size, &mut t);
+        vieww::render::overflow::forget_reported();
+        ui.set_overview(true);
+        rest(&mut driver, &mut t);
+        ui.set_overview(false);
+        rest(&mut driver, &mut t);
+        ui.open_settings();
+        rest(&mut driver, &mut t);
+        for tab in [
+            settings::Tab::Models,
+            settings::Tab::AgentsTools,
+            settings::Tab::Defaults,
+            settings::Tab::Appearance,
+            settings::Tab::Network,
+            settings::Tab::Fleet,
+            settings::Tab::Organization,
+            settings::Tab::Workspace,
+            settings::Tab::Project,
+        ] {
+            ui.form.tab.set(tab);
+            rest(&mut driver, &mut t);
+        }
+        ui.settings.set(false);
+        ui.help.set(true);
+        rest(&mut driver, &mut t);
+        ui.help.set(false);
+        rest(&mut driver, &mut t);
+        if vieww::render::overflow::reported() > 0 {
+            misfits.push(format!("{}x{}", size.width, size.height));
+        }
+        for want in [Size::new(1000.0, 720.0), Size::new(560.0, 640.0)] {
+            let fit = shell::sheet_size(size, want);
+            assert!(fit.width <= size.width && fit.height <= size.height);
+        }
+    }
+    assert!(
+        misfits.is_empty(),
+        "something did not fit a window of {misfits:?} (the reports are printed above)"
+    );
+}
+
+/// The sentence on the Appearance page says what the governor is doing, and
+/// a pinned choice is kept for the next launch.
+#[test]
+fn the_motion_setting_is_said_in_words_and_remembered() {
+    use vieww_platform_winit::{QualityChoice, QualityLevel};
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("quality-choice"));
+    let mut t = 0;
+    let (_driver, ui) = shell_at(Size::new(1280.0, 800.0), &mut t);
+    assert_eq!(ui.quality_choice.get(), QualityChoice::Automatic);
+    assert_eq!(
+        ui.quality_now.get(),
+        "Everything is on: this computer is drawing on time."
+    );
+
+    ui.set_quality(QualityChoice::Pinned(QualityLevel::Still));
+    assert_eq!(
+        ui.quality_now.get(),
+        "Soft shadows, fades and sliding pages are off: you chose this."
+    );
+    assert!(!ui.quality.profile().layer_motion);
+    assert_eq!(
+        store::quality_choice(),
+        QualityChoice::Pinned(QualityLevel::Still),
+        "kept for the next launch"
+    );
+
+    ui.set_quality(QualityChoice::Automatic);
+    assert_eq!(store::quality_choice(), QualityChoice::Automatic);
+    assert!(ui.quality.profile().layer_motion);
 }

@@ -244,6 +244,44 @@ impl QualityProfile {
         }
     }
 
+    /// The shadow this profile draws where `shadow` was asked for.
+    ///
+    /// With blurred shadows allowed (or nothing to blur) it is the one asked
+    /// for. Without, it is the hard-edged form: no blur, an offset of at most
+    /// [`HARD_SHADOW_OFFSET`](Self::HARD_SHADOW_OFFSET) pixels the same way,
+    /// and a lighter tint — a blurred shadow spreads its darkness over its
+    /// blur, and the same darkness in a crisp sliver reads as a second
+    /// border. `Container` applies this itself, so an app's `.shadow(..)`
+    /// follows the device with no change at the call site.
+    #[must_use]
+    pub fn shadow(&self, shadow: crate::Shadow) -> crate::Shadow {
+        if self.shadow_blur || shadow.blur <= 0.0 {
+            return shadow;
+        }
+        let length = shadow.offset.distance();
+        let offset = if length > Self::HARD_SHADOW_OFFSET {
+            let k = Self::HARD_SHADOW_OFFSET / length;
+            crate::Offset::new(shadow.offset.dx * k, shadow.offset.dy * k)
+        } else {
+            shadow.offset
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "three fifths of a u8 is a u8"
+        )]
+        let alpha = (f32::from(shadow.color.a) * 0.6).round() as u8;
+        crate::Shadow {
+            color: shadow.color.with_alpha(alpha),
+            offset,
+            blur: 0.0,
+            ..shadow
+        }
+    }
+
+    /// The longest offset a hard-edged shadow keeps, in logical pixels.
+    pub const HARD_SHADOW_OFFSET: f32 = 2.0;
+
     /// Whether this profile pays for any effect that
     /// [`without_effects`](Self::without_effects) would remove.
     #[must_use]
@@ -344,6 +382,31 @@ mod tests {
             assert!(profile.allows_layer_motion(false));
             assert!(!profile.allows_layer_motion(true));
         }
+    }
+
+    #[test]
+    fn a_shadow_keeps_its_blur_only_where_blur_is_allowed() {
+        let asked = crate::Shadow::new(
+            crate::Color::rgba(0, 0, 0, 90),
+            crate::Offset::new(0.0, 20.0),
+            60.0,
+        );
+        assert_eq!(QualityProfile::HIGH.shadow(asked), asked);
+        assert_eq!(QualityProfile::MEDIUM.shadow(asked), asked);
+
+        let hard = QualityProfile::LOW.shadow(asked);
+        assert_eq!(hard.blur, 0.0);
+        assert_eq!(hard.offset, crate::Offset::new(0.0, 2.0), "same way, shorter");
+        assert_eq!(hard.color.a, 54);
+        assert_eq!(hard.spread, asked.spread);
+
+        // A shadow that was already hard is nobody's to change.
+        let crisp = crate::Shadow::new(
+            crate::Color::rgba(0, 0, 0, 40),
+            crate::Offset::new(0.0, 1.0),
+            0.0,
+        );
+        assert_eq!(QualityProfile::LOW.shadow(crisp), crisp);
     }
 
     #[test]

@@ -491,6 +491,7 @@ fn stage(ui: &Ui) -> WidgetNode {
                     // A spring, not a curve: it follows the fingers while
                     // they swipe and keeps their speed after.
                     Spring::new(-page * w + drag)
+                        .travel()
                         .held(dragging)
                         .kick(seq, vel)
                         .build(move |x| track(&ui, &pages, w, h, o, x))
@@ -822,41 +823,69 @@ fn mini(ui: &Ui, p: &Pal, i: usize, words: bool) -> WidgetNode {
 
 // ── overlays ─────────────────────────────────────────────────────
 
-fn scrim(ui: &Ui, close: impl Fn() + 'static) -> WidgetNode {
-    let _ = ui;
-    layer(tap(
-        Container::new().color(Color::rgba(0, 0, 0, 110)),
-        close,
-    ))
+/// A sheet's size in this window: what it wants, or the window less a
+/// margin where that is smaller. A window half a laptop screen wide still
+/// shows the whole sheet.
+pub(crate) fn sheet_size(window: Size, want: Size) -> Size {
+    let (side, ends) = if window.width < 720.0 {
+        (12.0, 16.0)
+    } else {
+        (40.0, 50.0)
+    };
+    Size::new(
+        (window.width - 2.0 * side).min(want.width).max(240.0),
+        (window.height - 2.0 * ends).min(want.height).max(200.0),
+    )
 }
 
+thread_local! {
+    /// The toast last shown, so it can still be drawn while it leaves (the
+    /// signal is already empty by then).
+    static LAST_TOAST: std::cell::RefCell<Option<(String, Option<std::path::PathBuf>)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Everything drawn over the app. Each layer is always here and decides for
+/// itself whether it shows: that is what lets a sheet slide out after its
+/// `open` has already gone false (`vieww::ui_kit::layer`).
 fn overlays(ui: &Ui) -> WidgetNode {
-    let p = ui.pal();
+    use vieww::ui_kit::layer::{Pop, Sheet};
     let size = ui.size.get();
     let mut layers: Vec<WidgetNode> = Vec::new();
-    if ui.settings.get() {
-        let close = ui.settings.clone();
-        layers.push(scrim(ui, move || close.set(false)));
-        layers.push(layer(Center::new().child(sized(
-            (size.width - 80.0).min(1000.0),
-            (size.height - 100.0).min(720.0),
-            settings::page(ui),
-        ))));
+
+    // Settings and Help are sheets: they slide up over a dimming scrim,
+    // follow a drag downward, and leave when thrown, when the scrim is
+    // tapped, or when anything clears their signal (Esc, the close button).
+    {
+        let (page, close) = (ui.clone(), ui.settings.clone());
+        let fit = sheet_size(size, Size::new(1000.0, 720.0));
+        layers.push(layer(
+            Sheet::new(ui.settings.get(), move || {
+                sized(fit.width, fit.height, settings::page(&page))
+            })
+            .on_close(move || close.set(false))
+            .key("settings-sheet"),
+        ));
     }
-    if ui.help.get() {
-        let close = ui.help.clone();
-        layers.push(scrim(ui, move || close.set(false)));
-        layers.push(layer(Center::new().child(sized(
-            520.0,
-            470.0,
-            help(ui, &p),
-        ))));
+    {
+        let (page, close) = (ui.clone(), ui.help.clone());
+        let fit = sheet_size(size, Size::new(560.0, 640.0));
+        layers.push(layer(
+            Sheet::new(ui.help.get(), move || {
+                sized(fit.width, fit.height, help(&page, &page.pal()))
+            })
+            .on_close(move || close.set(false))
+            .key("help-sheet"),
+        ));
     }
-    if let Some(report) = ui.crashed.get() {
-        // Last time ended in a crash: say so once, plainly, with the report
-        // a click away. Nothing was sent anywhere.
-        let (open, dismiss) = (ui.clone(), ui.clone());
-        let folder = report.parent().map(|d| d.to_path_buf());
+
+    // Last time ended in a crash: say so once, plainly, with the report a
+    // click away. Nothing was sent anywhere. It eases down from the bar and
+    // back up when dismissed.
+    {
+        let report = ui.crashed.get();
+        let notice = ui.clone();
+        let narrow = size.width < 900.0;
         layers.push(
             Positioned::new()
                 .left(0.0)
@@ -864,47 +893,26 @@ fn overlays(ui: &Ui) -> WidgetNode {
                 .top(56.0)
                 .child(
                     Center::new().child(
-                        Container::new()
-                            .color(p.surface)
-                            .border(Border::new(p.line_strong, 1.0))
-                            .radius(corner::CARD)
-                            .padding(EdgeInsets::symmetric(space::L, space::S))
-                            .child(row(
-                                space::M,
-                                vec![
-                                    t(
-                                        "Wright closed unexpectedly last time. A report was saved on this computer; nothing was sent.",
-                                        size::UI,
-                                        p.ink,
-                                    ),
-                                    button(&p, "Show report", Look::Secondary, true, move || {
-                                        if let Some(dir) = &folder {
-                                            let _ = super::picker::reveal(dir);
-                                        }
-                                        open.dismiss_crash();
-                                    }),
-                                    button(&p, "Dismiss", Look::Quiet, true, move || {
-                                        dismiss.dismiss_crash()
-                                    }),
-                                ],
-                            )),
+                        Pop::new(report.is_some(), move || {
+                            crash_notice(&notice, report.clone(), narrow)
+                        })
+                        .from(Offset::new(0.0, -14.0))
+                        .key("crash-notice"),
                     ),
                 )
                 .into(),
         );
     }
-    if let Some(toast) = ui.toast.get() {
-        let mut items = vec![t(toast.text.clone(), size::UI, p.ground)];
-        if let Some(path) = toast.undo.clone() {
-            let u = ui.clone();
-            items.push(button(&p, "Undo", Look::Primary, true, move || {
-                u.reopen(&path)
-            }));
+
+    // The toast rises from the status bar and sinks back.
+    {
+        let toast = ui.toast.get();
+        if let Some(toast) = &toast {
+            LAST_TOAST.with(|last| {
+                *last.borrow_mut() = Some((toast.text.clone(), toast.undo.clone()));
+            });
         }
-        let close = ui.toast.clone();
-        items.push(tap(Glyph::Close.draw(14.0, p.ground), move || {
-            close.set(None)
-        }));
+        let bar = ui.clone();
         layers.push(
             Positioned::new()
                 .left(0.0)
@@ -912,20 +920,85 @@ fn overlays(ui: &Ui) -> WidgetNode {
                 .bottom(44.0)
                 .child(
                     Center::new().child(
-                        Container::new()
-                            .color(p.ink)
-                            .radius(corner::PILL)
-                            .padding(EdgeInsets::only(space::L, 6.0, space::M, 6.0))
-                            .child(row(space::M, items)),
+                        Pop::new(toast.is_some(), move || toast_bar(&bar))
+                            .from(Offset::new(0.0, 14.0))
+                            .key("toast"),
                     ),
                 )
                 .into(),
         );
     }
-    if layers.is_empty() {
-        return inert(true, SizedBox::shrink());
-    }
     stack(layers)
+}
+
+fn crash_notice(ui: &Ui, report: Option<std::path::PathBuf>, narrow: bool) -> WidgetNode {
+    let p = ui.pal();
+    let (open, dismiss) = (ui.clone(), ui.clone());
+    let folder = report
+        .as_deref()
+        .and_then(Path::parent)
+        .map(Path::to_path_buf);
+    let words = if narrow {
+        "Wright closed unexpectedly last time. A report was saved here; nothing was sent."
+    } else {
+        "Wright closed unexpectedly last time. A report was saved on this computer; nothing was sent."
+    };
+    let buttons = row(
+        space::M,
+        vec![
+            button(&p, "Show report", Look::Secondary, true, move || {
+                if let Some(dir) = &folder {
+                    let _ = super::picker::reveal(dir);
+                }
+                open.dismiss_crash();
+            }),
+            button(&p, "Dismiss", Look::Quiet, true, move || {
+                dismiss.dismiss_crash()
+            }),
+        ],
+    );
+    // One row where there is room; the words above the buttons where there
+    // is not, so a narrow window wraps the sentence instead of clipping it.
+    let body = if narrow {
+        let width = (ui.size.get().width - 2.0 * space::XL).clamp(220.0, 520.0);
+        column(
+            space::S,
+            vec![sized_width(width, para(words, size::UI, p.ink)), buttons],
+        )
+    } else {
+        row(space::M, vec![t(words, size::UI, p.ink), buttons])
+    };
+    Container::new()
+        .color(p.surface)
+        .border(Border::new(p.line_strong, 1.0))
+        .radius(corner::CARD)
+        .padding(EdgeInsets::symmetric(space::L, space::S))
+        .child(body)
+        .into()
+}
+
+fn toast_bar(ui: &Ui) -> WidgetNode {
+    let p = ui.pal();
+    let Some((text, undo)) = LAST_TOAST.with(|last| last.borrow().clone()) else {
+        return SizedBox::shrink().into();
+    };
+    let mut items = vec![t(text, size::UI, p.ground)];
+    if let Some(path) = undo {
+        let u = ui.clone();
+        items.push(button(&p, "Undo", Look::Primary, true, move || {
+            u.reopen(&path)
+        }));
+    }
+    let close = ui.toast.clone();
+    items.push(tap(Glyph::Close.draw(14.0, p.ground), move || {
+        close.set(None)
+    }));
+    Container::new()
+        .color(p.ink)
+        .radius(corner::PILL)
+        .padding(EdgeInsets::only(space::L, 6.0, space::M, 6.0))
+        .child(row(space::M, items))
+        .into()
 }
 
 fn help(ui: &Ui, p: &Pal) -> WidgetNode {
@@ -943,13 +1016,15 @@ fn help(ui: &Ui, p: &Pal) -> WidgetNode {
             ],
         )
     };
-    card(p, stretch(space::M, vec![
-        b("Gestures and shortcuts", size::TITLE, p.ink),
+    // The list scrolls inside the card: it is longer than a small window is
+    // tall, and the title and the buttons should stay in reach while it moves.
+    let entries = stretch(space::M, vec![
         entry("Two-finger swipe", "Swipe left or right to change page. Vertical scrolling stays in the conversation; arrow keys work too."),
         entry("Swipe past the last", "The final dot opens a fresh session. The highlighted dot always follows your page."),
         entry("Pinch (or O)", "Pinch in to see all sessions; pinch out to return to your page. × saves a session from the overview."),
         entry("Hold, then drag", "Press and hold still, then drag sideways: the session turns over like a postcard to its engine, and back. Let go past half way to keep it turned."),
         entry("Hold Space", "Peek at the live agents and tools. E keeps them open."),
+        entry("Drag a sheet down", "Settings and this page slide away when you drag them down or flick them; a click outside closes them too."),
         entry("Hold to allow", "Allow fills while you hold it and allows when full; or press it twice (Enter works too). Don't allow is one press."),
         entry("Drag an approval", "Drag right to allow or left to refuse; the card previews the choice."),
         entry("Hold still on a reply", "The reply turns over to show how it was made: model, provider, time, and what it thought. How does the same."),
@@ -957,16 +1032,31 @@ fn help(ui: &Ui, p: &Pal) -> WidgetNode {
         entry("Ctrl/Cmd + Shift + T", "Reopen the last closed session."),
         entry("Ctrl/Cmd + ,", "Open Settings. Esc backs out of an overlay; gestures resume when it closes."),
         entry("Agents & tools", "Wright's built-in agents and every tool a plan can grant, in Settings."),
-        row(space::M, vec![
-            button(p, "Agents & tools", Look::Secondary, true, move || list.open_agents_and_tools()),
-            button(p, "Replay the opening", Look::Secondary, true, move || {
-                replay.help.set(false);
-                replay.splash.set(true);
-            }),
-            gap(),
-            button(p, "Done", Look::Primary, true, move || close.set(false)),
-        ]),
-    ]))
+    ]);
+    card(
+        p,
+        stretch(
+            space::M,
+            vec![
+                b("Gestures and shortcuts", size::TITLE, p.ink),
+                grow(scroll_area(ui, &ui.help_scroll, entries)),
+                row(
+                    space::M,
+                    vec![
+                        button(p, "Agents & tools", Look::Secondary, true, move || {
+                            list.open_agents_and_tools()
+                        }),
+                        button(p, "Replay the opening", Look::Secondary, true, move || {
+                            replay.help.set(false);
+                            replay.splash.set(true);
+                        }),
+                        gap(),
+                        button(p, "Done", Look::Primary, true, move || close.set(false)),
+                    ],
+                ),
+            ],
+        ),
+    )
 }
 
 // ── headless ─────────────────────────────────────────────────────
@@ -1057,6 +1147,15 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
             clock += 50;
             driver.draw_frame_at(Duration::from_millis(clock));
         }
+        // A picture is of a screen at rest: a sheet still sliding in is a
+        // picture of a moment nobody chose. Bounded, because a live screen
+        // (a spinner) never rests.
+        let mut waited = 0;
+        while driver.is_animating() && waited < 3000 {
+            clock += 16;
+            waited += 16;
+            driver.draw_frame_at(Duration::from_millis(clock));
+        }
         png(
             driver,
             &mut renderer,
@@ -1131,6 +1230,16 @@ pub fn snapshots(project: Option<&Path>, dir: &Path) -> Result<usize, String> {
     ui.form.tab.set(super::settings::Tab::Organization);
     shot(&mut driver, "6-settings-organization", 400)?;
     n += 3;
+    // Appearance: theme, the motion and effects choice, the accent.
+    ui.form.tab.set(super::settings::Tab::Appearance);
+    shot(&mut driver, "6-settings-appearance", 400)?;
+    n += 1;
+    // Help, which is a sheet of its own and scrolls inside it.
+    ui.settings.set(false);
+    ui.help.set(true);
+    shot(&mut driver, "6-help", 400)?;
+    ui.help.set(false);
+    n += 1;
     ui.form.tab.set(super::settings::Tab::Models);
     ui.settings.set(false);
     ui.mode.set(Mode::Light);

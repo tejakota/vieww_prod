@@ -600,32 +600,44 @@ fn builtin(ui: &Ui, p: &Pal, cfg: &Config) -> Vec<WidgetNode> {
     let (form_on, form_off) = (f.clone(), f.clone());
     let project = ui.current_session().map(|s| (*s.project).clone());
     let project2 = project.clone();
-    rows.push(row(
-        space::M,
-        vec![
-            t("When a model has no key:", size::SMALL, p.ink),
-            button(
-                p,
-                "Use the built-in model",
-                if on { Look::Primary } else { Look::Secondary },
-                true,
-                move || {
-                    form_on.edit_file(|c| c.builtin_fallback = Some(true));
-                    form_on.reload(project.as_deref());
-                },
-            ),
-            button(
-                p,
-                "Stop and ask for a key",
-                if on { Look::Secondary } else { Look::Primary },
-                true,
-                move || {
-                    form_off.edit_file(|c| c.builtin_fallback = Some(false));
-                    form_off.reload(project2.as_deref());
-                },
-            ),
-        ],
-    ));
+    // The question and its two answers share a line where the sheet is wide
+    // enough for all three, and the answers drop under the question where
+    // it is not ([`roomy`]).
+    let answers = vec![
+        button(
+            p,
+            "Use the built-in model",
+            if on { Look::Primary } else { Look::Secondary },
+            true,
+            move || {
+                form_on.edit_file(|c| c.builtin_fallback = Some(true));
+                form_on.reload(project.as_deref());
+            },
+        ),
+        button(
+            p,
+            "Stop and ask for a key",
+            if on { Look::Secondary } else { Look::Primary },
+            true,
+            move || {
+                form_off.edit_file(|c| c.builtin_fallback = Some(false));
+                form_off.reload(project2.as_deref());
+            },
+        ),
+    ];
+    if roomy(ui) {
+        let mut line = vec![t("When a model has no key:", size::SMALL, p.ink)];
+        line.extend(answers);
+        rows.push(row(space::M, line));
+    } else {
+        rows.push(column(
+            space::S,
+            vec![
+                t("When a model has no key:", size::SMALL, p.ink),
+                row(space::M, answers),
+            ],
+        ));
+    }
     rows
 }
 
@@ -1273,8 +1285,10 @@ fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
             ));
         }
     }
-    rows.push(row(
-        space::S,
+    // The sentence over the command, not beside it: together they are wider
+    // than the page in anything but a large window.
+    rows.push(column(
+        space::XS,
         vec![
             t(
                 "Add an MCP server, pinned to its exact version:",
@@ -1436,16 +1450,76 @@ fn appearance(ui: &Ui, p: &Pal) -> WidgetNode {
             button(p, "Dark", if mode == Mode::Dark { Look::Primary } else { Look::Secondary }, true, move || dark.set_look(Mode::Dark, dark.accent.get())),
             button(p, "Light", if mode == Mode::Light { Look::Primary } else { Look::Secondary }, true, move || light.set_look(Mode::Light, light.accent.get())),
         ]),
+        section(p, "Motion and effects", "Wright watches how fast this computer draws. When frames run late it first drops soft shadows and fades, then stops pages sliding, and brings them back when there is room. On battery it pauses idle motion. Or choose for yourself."),
+        quality_row(ui, p),
+        t(ui.quality_now.get(), size::SMALL, p.muted),
         section(p, "Accent colour", "Any colour. The logo, the background mark, buttons, highlights and the live parts of the engine all follow it."),
-        row(space::XL, vec![
-            ColorPicker::new(accent).presets(presets).show_sliders(true).on_color_changed(move |c| pick.set_look(pick.mode.get(), c)).into(),
-            column(space::M, vec![
-                super::logo::tile(88.0, p.accent, p.on_accent),
-                row(space::XS, vec![super::logo::Mark::solid(p.accent_ink).widget(22.0), b("wright", size::LEAD, p.ink)]),
-                mono(theme::hex(accent), size::SMALL, p.muted),
-            ]),
-        ]),
+        accent_row(ui, p, accent, presets, pick),
     ])
+}
+
+/// The colour picker beside what it colours; under it where the sheet is
+/// too narrow for both ([`roomy`]).
+fn accent_row(ui: &Ui, p: &Pal, accent: Color, presets: Vec<Color>, pick: Ui) -> WidgetNode {
+    let picker: WidgetNode = ColorPicker::new(accent)
+        .presets(presets)
+        .show_sliders(true)
+        .on_color_changed(move |c| pick.set_look(pick.mode.get(), c))
+        .into();
+    let sample = vec![
+        super::logo::tile(88.0, p.accent, p.on_accent),
+        row(
+            space::XS,
+            vec![
+                super::logo::Mark::solid(p.accent_ink).widget(22.0),
+                b("wright", size::LEAD, p.ink),
+            ],
+        ),
+        mono(theme::hex(accent), size::SMALL, p.muted),
+    ];
+    if roomy(ui) {
+        row(space::XL, vec![picker, column(space::M, sample)])
+    } else {
+        column(space::L, vec![picker, row(space::L, sample)])
+    }
+}
+
+/// Automatic, or one of the three levels pinned.
+fn quality_row(ui: &Ui, p: &Pal) -> WidgetNode {
+    use vieww_platform_winit::{QualityChoice, QualityLevel};
+    let chosen = ui.quality_choice.get();
+    let option = |label: &str, choice: QualityChoice| -> WidgetNode {
+        let set = ui.clone();
+        let look = if chosen == choice {
+            Look::Primary
+        } else {
+            Look::Secondary
+        };
+        button(p, label, look, true, move || set.set_quality(choice))
+    };
+    let first = vec![
+        option("Automatic", QualityChoice::Automatic),
+        option("Everything", QualityChoice::Pinned(QualityLevel::Full)),
+    ];
+    let second = vec![
+        option("Fewer effects", QualityChoice::Pinned(QualityLevel::Lean)),
+        option("No sliding", QualityChoice::Pinned(QualityLevel::Still)),
+    ];
+    // One row where the sheet is wide enough for four buttons, two where
+    // it is not.
+    if roomy(ui) {
+        row(space::M, first.into_iter().chain(second).collect())
+    } else {
+        column(space::S, vec![row(space::M, first), row(space::M, second)])
+    }
+}
+
+/// Whether the window is wide enough for a settings page to keep a sentence
+/// and its buttons on one line. Under it the page is still whole: those
+/// lines stack. (The page's own column is the window less the sheet's
+/// margins, its padding and the list of sections: about 380 points.)
+fn roomy(ui: &Ui) -> bool {
+    ui.size.get().width >= 980.0
 }
 
 /// Office machines. A network that inspects HTTPS re-signs every site

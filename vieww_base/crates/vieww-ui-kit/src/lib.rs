@@ -18,6 +18,8 @@
 //!
 //! [`flow`] is how the apps move (springs, press, swipe-to-dismiss, a pager,
 //! staggered entrances) and [`sense`] is haptics, tilt and shake (UX-03).
+//! [`layer`] is the desktop's share of the same: panes that open beside one
+//! another, sheets over a window, menus and palettes that ease in (UX-04).
 //!
 //! # Not here
 //!
@@ -26,6 +28,7 @@
 //! a worse component for both.
 
 pub mod flow;
+pub mod layer;
 pub mod sense;
 
 use std::rc::Rc;

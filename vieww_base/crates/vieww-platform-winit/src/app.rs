@@ -395,6 +395,8 @@ impl WindowIcon {
 pub struct App {
     title: String,
     size: Size,
+    /// The smallest the window may be made — see [`App::min_size`].
+    min_size: Option<Size>,
     background: Color,
     /// The window's icon, when the application supplies one — see [`App::icon`].
     icon: Option<WindowIcon>,
@@ -492,6 +494,7 @@ impl App {
         Self {
             title: "vieww".to_owned(),
             size: Size::new(800.0, 600.0),
+            min_size: None,
             background: Color::WHITE,
             icon: None,
             theme: None,
@@ -579,6 +582,24 @@ impl App {
     #[must_use]
     pub const fn size(mut self, size: Size) -> Self {
         self.size = size;
+        self
+    }
+
+    /// The smallest the window may be made, in logical pixels.
+    ///
+    /// An interface is laid out for a range of sizes, and the bottom of that
+    /// range is a fact about the application: under it something no longer
+    /// fits. Stating it here keeps a person from dragging the window to a
+    /// size the application has never been checked at, which is what turns
+    /// "fits every size from this one up" into something a test can hold.
+    ///
+    /// Like [`size`](Self::size) it is a request to a desktop window manager
+    /// (a tiling one may still give less) and means nothing on a phone. A
+    /// window opened smaller than this — a second window with a size of its
+    /// own — is left alone.
+    #[must_use]
+    pub const fn min_size(mut self, size: Size) -> Self {
+        self.min_size = Some(size);
         self
     }
 
@@ -2624,6 +2645,17 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             f64::from(size.width),
             f64::from(size.height),
         ));
+        // The application's stated minimum (`App::min_size`), for a window
+        // that was not itself asked to be smaller than it.
+        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        let attributes = match self.shared.config.min_size {
+            Some(min) if size.width >= min.width && size.height >= min.height => attributes
+                .with_min_inner_size(LogicalSize::new(
+                    f64::from(min.width),
+                    f64::from(min.height),
+                )),
+            _ => attributes,
+        };
         // **FW-05: the window-independent half of the Vulkan bring-up starts
         // before the window does.** `VulkanDevice::for_window` cannot begin
         // until the window's handles exist — the `VkSurfaceKHR` is made from

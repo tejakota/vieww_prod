@@ -1,0 +1,863 @@
+//! Panes, sheets and pop-ups that arrive and leave instead of cutting (UX-04).
+//!
+//! [`flow`](crate::flow) is how a *screen* moves on a phone. A desktop app is
+//! made of other things: a sidebar that opens beside an editor, a settings
+//! sheet over a window, a palette that drops from a title bar. Each of those
+//! used to be `if open { pane }` — present in one frame, absent in the next.
+//! These are the three shapes that replace that `if`:
+//!
+//! | piece | for | what it does |
+//! |---|---|---|
+//! | [`Reveal`] | a pane beside other panes | opens and closes along one axis, pushing its neighbours |
+//! | [`Sheet`] | a modal over the window | slides in over a dimming scrim, follows a drag, is thrown away |
+//! | [`Pop`] | a menu, palette, tooltip, toast | eases a few pixels into place and out again |
+//!
+//! # They own the leaving
+//!
+//! The reason an app writes `if open { pane }` is that it has nowhere to keep
+//! a pane that is closed but still on its way out. Each piece here takes
+//! `open` and keeps the child mounted until it has left, so the app's state
+//! stays the one boolean it already had.
+//!
+//! # The rules they keep
+//!
+//! The three of [`flow`](crate::flow) — the hand is never behind a spring,
+//! reduced motion is honoured here, a piece at rest costs no frames — and one
+//! more:
+//!
+//! * **Travel is the device's to refuse.** A pane that slides redraws most of
+//!   what it passes over, every frame. Where the device's
+//!   [`QualityProfile`] says no ([`layer_motion`](QualityProfile::layer_motion),
+//!   turned off only on measured evidence), each piece arrives in place.
+//!   [`travels`] is that question, for an app's own motion to ask too.
+
+use std::any::Any;
+use std::cell::Cell;
+use std::fmt;
+use std::rc::Rc;
+use std::time::Duration;
+
+use vieww_foundation::{Alignment, Axis, Color, Key, Offset, QualityProfile};
+use vieww_widget::prelude::*;
+use vieww_widget::{
+    widget_node_from, AccessibilityOf, Align, Clip, ElementState, IgnorePointer, Opacity,
+    Positioned, Stack, StackFit, Transformed,
+};
+
+use crate::flow::{Feel, Sprung, Swipe, Toward, UnitSpring};
+
+/// Whether a pane, sheet or page may travel to its place here: the person
+/// has not asked for reduced motion, and the device has not been measured
+/// dropping frames through it.
+#[must_use]
+pub fn travels(ctx: &BuildContext) -> bool {
+    ctx.inherit_or(QualityProfile::HIGH)
+        .allows_layer_motion(AccessibilityOf::of(ctx).reduce_motion)
+}
+
+/// Whether a fade is worth its offscreen layer here. The gate
+/// [`Enter`](crate::flow::Enter) uses, named so an app's own fades can ask.
+#[must_use]
+pub fn fades(ctx: &BuildContext) -> bool {
+    ctx.inherit_or(QualityProfile::HIGH).shadow_blur
+}
+
+/// Run `change` on this element's state, if it is a `S`.
+fn with_state<S: ElementState + 'static>(
+    handle: Option<&Rc<std::cell::RefCell<dyn ElementState>>>,
+    change: impl FnOnce(&mut S),
+) {
+    let Some(handle) = handle else { return };
+    // `try_`: a handler that fires while the tree is ticking this state must
+    // lose the update rather than panic.
+    let Ok(mut state) = handle.try_borrow_mut() else {
+        return;
+    };
+    if let Some(state) = state.as_any_mut().downcast_mut::<S>() {
+        change(state);
+    }
+}
+
+// ─── Reveal ──────────────────────────────────────────────────────────────
+
+/// Which side of a [`Reveal`] the pane comes out of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Edge {
+    /// The left (or top) wall: a sidebar on the left, a toolbar at the top.
+    #[default]
+    Start,
+    /// The right (or bottom) wall: an inspector on the right, a panel at the
+    /// bottom.
+    End,
+}
+
+/// A pane that opens and closes along one axis, pushing what is beside it.
+///
+/// Give it the pane at its open size. While it moves, the pane stays laid out
+/// at that size and is uncovered from the wall it belongs to, so its own
+/// content is laid out once and only the neighbours reflow. Closed, the child
+/// is out of the tree and the reveal takes no room.
+///
+/// ```ignore
+/// Reveal::new(sidebar_open, sidebar_width, sidebar)   // from the left wall
+/// Reveal::new(panel_open, panel_height, panel).axis(Axis::Vertical).from(Edge::End)
+/// ```
+///
+/// `extent` may change while it is open (a divider being dragged): the pane
+/// follows at once, with no spring between the hand and the edge.
+#[derive(Clone)]
+pub struct Reveal {
+    open: bool,
+    extent: f32,
+    axis: Axis,
+    from: Edge,
+    child: WidgetNode,
+    key: Option<Key>,
+}
+
+impl Reveal {
+    #[must_use]
+    pub fn new(open: bool, extent: f32, child: impl Into<WidgetNode>) -> Self {
+        Self {
+            open,
+            extent: extent.max(0.0),
+            axis: Axis::Horizontal,
+            from: Edge::Start,
+            child: child.into(),
+            key: None,
+        }
+    }
+
+    /// The axis it opens along. Horizontal unless said.
+    #[must_use]
+    pub const fn axis(mut self, axis: Axis) -> Self {
+        self.axis = axis;
+        self
+    }
+
+    /// The wall the pane comes out of.
+    #[must_use]
+    pub const fn from(mut self, edge: Edge) -> Self {
+        self.from = edge;
+        self
+    }
+
+    #[must_use]
+    pub fn key(mut self, key: impl Into<Key>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl fmt::Debug for Reveal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Reveal")
+            .field("open", &self.open)
+            .field("extent", &self.extent)
+            .field("axis", &self.axis)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Widget for Reveal {
+    fn debug_name(&self) -> &'static str {
+        "Reveal"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn key(&self) -> Option<&Key> {
+        self.key.as_ref()
+    }
+
+    fn create_state(&self) -> Option<Box<dyn ElementState>> {
+        Some(Box::new(RevealState::new(self.open)))
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let journey = travels(ctx);
+        with_state(ctx.state_handle().as_ref(), |s: &mut RevealState| {
+            s.jump = !journey;
+        });
+        let target = if self.open { 1.0 } else { 0.0 };
+        let shown = if journey {
+            ctx.state(|s: &RevealState| s.at.value()).unwrap_or(target)
+        } else {
+            target
+        };
+        if !self.open && shown <= 0.001 {
+            return SizedBox::shrink().into();
+        }
+        let size = (shown * self.extent).max(0.0);
+        // The pane at its open size, held against the wall *opposite* the
+        // one it comes out of: a sidebar from the left wall keeps its right
+        // edge on the moving edge, so it is uncovered rather than squeezed.
+        let pane = match (self.axis, self.from) {
+            (Axis::Horizontal, Edge::Start) => Positioned::new()
+                .top(0.0)
+                .bottom(0.0)
+                .right(0.0)
+                .width(self.extent),
+            (Axis::Horizontal, Edge::End) => Positioned::new()
+                .top(0.0)
+                .bottom(0.0)
+                .left(0.0)
+                .width(self.extent),
+            (Axis::Vertical, Edge::Start) => Positioned::new()
+                .left(0.0)
+                .right(0.0)
+                .bottom(0.0)
+                .height(self.extent),
+            (Axis::Vertical, Edge::End) => Positioned::new()
+                .left(0.0)
+                .right(0.0)
+                .top(0.0)
+                .height(self.extent),
+        }
+        .child(self.child.clone());
+        let uncovered = Clip::rect().child(
+            Stack::new()
+                .fit(StackFit::Expand)
+                .children([WidgetNode::from(pane)]),
+        );
+        match self.axis {
+            Axis::Horizontal => SizedBox::width(size).child(uncovered).into(),
+            Axis::Vertical => SizedBox::height(size).child(uncovered).into(),
+        }
+    }
+}
+
+widget_node_from!(Reveal);
+
+/// How open a [`Reveal`] is: `0` shut, `1` open.
+#[derive(Debug)]
+pub struct RevealState {
+    at: UnitSpring,
+    jump: bool,
+}
+
+impl RevealState {
+    fn new(open: bool) -> Self {
+        Self {
+            at: UnitSpring::new(if open { 1.0 } else { 0.0 }, Feel::Flowy),
+            jump: false,
+        }
+    }
+
+    /// How open it is.
+    #[must_use]
+    pub fn value(&self) -> f32 {
+        self.at.value()
+    }
+}
+
+impl ElementState for RevealState {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn widget_updated(&mut self, widget: &WidgetNode) {
+        let Some(widget) = widget.downcast_ref::<Reveal>() else {
+            return;
+        };
+        let target = if widget.open { 1.0 } else { 0.0 };
+        if (target - self.at.target()).abs() > f32::EPSILON {
+            // Opening overshoots a little and settles; closing has nothing
+            // to settle against, so it does not.
+            self.at.retune(if widget.open {
+                Feel::Flowy
+            } else {
+                Feel::Snappy
+            });
+            self.at.retarget(target);
+        }
+    }
+
+    fn tick(&mut self, now: Duration) -> bool {
+        self.at.step(now, self.jump)
+    }
+
+    fn is_animating(&self) -> bool {
+        self.at.is_animating()
+    }
+}
+
+// ─── Pop ─────────────────────────────────────────────────────────────────
+
+/// Builds a [`Pop`]'s or a [`Sheet`]'s content. Called only while it shows.
+pub type LayerBuilder = Rc<dyn Fn() -> WidgetNode>;
+
+/// A small layer that eases into place and out again: a menu, a palette, a
+/// tooltip, a toast.
+///
+/// It arrives from [`from`](Self::from) (a few pixels above, by default) while
+/// fading in, and leaves the way it came. While it is leaving it takes no
+/// input, and once it has left its content is out of the tree.
+///
+/// On a device whose quality profile has no fade layers the fade is dropped
+/// and only the movement is kept, as [`Enter`](crate::flow::Enter) does.
+///
+/// ```ignore
+/// Pop::new(menu_open, move || menu(&items)).from(Offset::new(0.0, -8.0))
+/// ```
+#[derive(Clone)]
+pub struct Pop {
+    open: bool,
+    builder: LayerBuilder,
+    from: Offset,
+    key: Option<Key>,
+}
+
+impl Pop {
+    #[must_use]
+    pub fn new(open: bool, builder: impl Fn() -> WidgetNode + 'static) -> Self {
+        Self {
+            open,
+            builder: Rc::new(builder),
+            from: Offset::new(0.0, -10.0),
+            key: None,
+        }
+    }
+
+    /// Where it starts, relative to its place. Small: this is an entrance,
+    /// not a journey.
+    #[must_use]
+    pub const fn from(mut self, from: Offset) -> Self {
+        self.from = from;
+        self
+    }
+
+    #[must_use]
+    pub fn key(mut self, key: impl Into<Key>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl fmt::Debug for Pop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Pop")
+            .field("open", &self.open)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Widget for Pop {
+    fn debug_name(&self) -> &'static str {
+        "Pop"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn key(&self) -> Option<&Key> {
+        self.key.as_ref()
+    }
+
+    fn create_state(&self) -> Option<Box<dyn ElementState>> {
+        Some(Box::new(PopState::new(self.open)))
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let reduce = AccessibilityOf::of(ctx).reduce_motion;
+        with_state(ctx.state_handle().as_ref(), |s: &mut PopState| {
+            s.reduce = reduce;
+        });
+        let target = if self.open { 1.0 } else { 0.0 };
+        let (shown, at) = ctx
+            .state(|s: &PopState| (s.shown, s.at.value()))
+            .unwrap_or((self.open, target));
+        let at = if reduce { target } else { at.clamp(0.0, 1.0) };
+        if !shown || (reduce && !self.open) {
+            return SizedBox::shrink().into();
+        }
+        let away = 1.0 - at;
+        let moved = Transformed::translate(Offset::new(self.from.dx * away, self.from.dy * away))
+            .child((self.builder)());
+        // Always an `Opacity`, at 1.0 when there is nothing to fade: the tree
+        // keeps one shape, so the content keeps its element (and a palette
+        // its typed text) from the first frame to the last. A layer at 1.0
+        // composites nothing.
+        let alpha = if fades(ctx) { at } else { 1.0 };
+        IgnorePointer::new()
+            .ignoring(!self.open)
+            .child(Opacity::new(alpha).child(moved))
+            .into()
+    }
+}
+
+widget_node_from!(Pop);
+
+/// A [`Pop`]'s place: `0` away, `1` in place.
+#[derive(Debug)]
+pub struct PopState {
+    at: UnitSpring,
+    /// The content is in the tree: open, or still leaving.
+    shown: bool,
+    reduce: bool,
+}
+
+impl PopState {
+    fn new(open: bool) -> Self {
+        let mut at = UnitSpring::new(0.0, Feel::Snappy);
+        at.retarget(if open { 1.0 } else { 0.0 });
+        Self {
+            at,
+            shown: open,
+            reduce: false,
+        }
+    }
+
+    /// Whether the content is in the tree.
+    #[must_use]
+    pub const fn shown(&self) -> bool {
+        self.shown
+    }
+
+    /// Where it is: `0` away, `1` in place.
+    #[must_use]
+    pub fn value(&self) -> f32 {
+        self.at.value()
+    }
+}
+
+impl ElementState for PopState {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn widget_updated(&mut self, widget: &WidgetNode) {
+        let Some(widget) = widget.downcast_ref::<Pop>() else {
+            return;
+        };
+        let target = if widget.open { 1.0 } else { 0.0 };
+        if widget.open {
+            self.shown = true;
+        }
+        if (target - self.at.target()).abs() > f32::EPSILON {
+            self.at.retarget(target);
+        }
+    }
+
+    fn tick(&mut self, now: Duration) -> bool {
+        let changed = self.at.step(now, self.reduce);
+        if self.shown
+            && self.at.target() <= 0.0
+            && (self.at.value() <= 0.01 || !self.at.is_animating())
+        {
+            // Gone: take the content out of the tree.
+            self.shown = false;
+            self.at.jump(0.0);
+            return true;
+        }
+        changed
+    }
+
+    fn is_animating(&self) -> bool {
+        self.at.is_animating() || (self.shown && self.at.target() <= 0.0)
+    }
+}
+
+// ─── Sheet ───────────────────────────────────────────────────────────────
+
+/// A modal over the window: settings, a help page, a dialog.
+///
+/// Open, it slides in from its edge over a scrim that dims what is behind.
+/// It follows a drag toward that edge and, let go past a third of the way or
+/// flicked, leaves; a tap on the scrim closes it too. Both call
+/// [`on_close`](Self::on_close), where the app clears its `open`. Setting
+/// `open` to `false` from anywhere (a close button, Escape) plays the same
+/// exit.
+///
+/// The content is built only while the sheet shows, sits where
+/// [`alignment`](Self::alignment) puts it, and keeps its own size: wrap it in
+/// a `SizedBox` to give it one.
+///
+/// It fills its parent, which must give it a bounded size (a `Stack` over the
+/// window does).
+#[derive(Clone)]
+pub struct Sheet {
+    open: bool,
+    builder: LayerBuilder,
+    toward: Toward,
+    scrim: Color,
+    alignment: Alignment,
+    draggable: bool,
+    on_close: Rc<dyn Fn()>,
+    key: Option<Key>,
+}
+
+impl Sheet {
+    #[must_use]
+    pub fn new(open: bool, builder: impl Fn() -> WidgetNode + 'static) -> Self {
+        Self {
+            open,
+            builder: Rc::new(builder),
+            toward: Toward::Down,
+            scrim: Color::rgba(0, 0, 0, 110),
+            alignment: Alignment::CENTER,
+            draggable: true,
+            on_close: Rc::new(|| {}),
+            key: None,
+        }
+    }
+
+    /// Called when the person closes it by hand: a tap on the scrim, or the
+    /// sheet thrown away. Clear the app's `open` here.
+    #[must_use]
+    pub fn on_close(mut self, handler: impl Fn() + 'static) -> Self {
+        self.on_close = Rc::new(handler);
+        self
+    }
+
+    /// The edge it arrives from and leaves by. Down unless said.
+    #[must_use]
+    pub const fn toward(mut self, toward: Toward) -> Self {
+        self.toward = toward;
+        self
+    }
+
+    /// The colour behind it, at full strength when the sheet is in place.
+    #[must_use]
+    pub const fn scrim(mut self, scrim: Color) -> Self {
+        self.scrim = scrim;
+        self
+    }
+
+    /// Where the content sits in the window.
+    #[must_use]
+    pub const fn alignment(mut self, alignment: Alignment) -> Self {
+        self.alignment = alignment;
+        self
+    }
+
+    /// `false` keeps the slide but ignores drags on the sheet.
+    #[must_use]
+    pub const fn draggable(mut self, draggable: bool) -> Self {
+        self.draggable = draggable;
+        self
+    }
+
+    #[must_use]
+    pub fn key(mut self, key: impl Into<Key>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl fmt::Debug for Sheet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Sheet")
+            .field("open", &self.open)
+            .field("toward", &self.toward)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Widget for Sheet {
+    fn debug_name(&self) -> &'static str {
+        "Sheet"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn key(&self) -> Option<&Key> {
+        self.key.as_ref()
+    }
+
+    fn create_state(&self) -> Option<Box<dyn ElementState>> {
+        Some(Box::new(SheetState {
+            shown: self.open,
+            leaving: false,
+            generation: 0,
+            pending: false,
+        }))
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let journey = travels(ctx);
+        let handle = ctx.state_handle();
+        if !journey {
+            // No journey out: a sheet told to close is gone.
+            with_state(handle.as_ref(), |s: &mut SheetState| {
+                if s.leaving {
+                    s.shown = false;
+                    s.leaving = false;
+                }
+            });
+        }
+        let (shown, leaving, generation) = ctx
+            .state(|s: &SheetState| (s.shown, s.leaving, s.generation))
+            .unwrap_or((self.open, false, 0));
+        if !shown {
+            return SizedBox::shrink().into();
+        }
+
+        let (gone, close) = (handle, Rc::clone(&self.on_close));
+        let layer = Swipe::new(self.toward, (self.builder)())
+            .enter(journey)
+            .draggable(self.draggable && !leaving)
+            .closing(leaving)
+            // A sheet reopened while it was leaving is a new sheet: the one
+            // on its way out cannot turn round.
+            .key(format!("sheet-{generation}"))
+            .on_dismiss(move || {
+                let by_hand = Cell::new(false);
+                with_state(gone.as_ref(), |s: &mut SheetState| {
+                    if s.generation != generation || !s.shown {
+                        return;
+                    }
+                    // Thrown away while the app still thinks it is open: the
+                    // app has to be told. Told to close: it already knows.
+                    by_hand.set(!s.leaving);
+                    s.shown = false;
+                    s.leaving = false;
+                    s.pending = true;
+                });
+                if by_hand.get() {
+                    close();
+                }
+            });
+
+        let (scrim, tap) = (self.scrim, Rc::clone(&self.on_close));
+        let dim = Sprung::new(if leaving { 0.0 } else { 1.0 })
+            .from(0.0)
+            .feel(Feel::Snappy)
+            .build(move |t| {
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let alpha = (f32::from(scrim.a) * t.clamp(0.0, 1.0)) as u8;
+                let tap = Rc::clone(&tap);
+                GestureDetector::new()
+                    .on_tap(move |_| tap())
+                    .child(Container::new().color(scrim.with_alpha(alpha)))
+                    .into()
+            });
+
+        Stack::new()
+            .fit(StackFit::Expand)
+            .children([
+                // A scrim that is fading out is no longer a button.
+                IgnorePointer::new().ignoring(leaving).child(dim).into(),
+                WidgetNode::from(Align::new(self.alignment).child(layer)),
+            ])
+            .into()
+    }
+}
+
+widget_node_from!(Sheet);
+
+/// Whether a [`Sheet`] is in the tree, and whether it is on its way out.
+#[derive(Debug)]
+pub struct SheetState {
+    shown: bool,
+    leaving: bool,
+    /// Counts reopenings, so a dismissal from a sheet that was replaced is
+    /// ignored.
+    generation: u32,
+    pending: bool,
+}
+
+impl SheetState {
+    /// Whether the sheet is in the tree: open, or still leaving.
+    #[must_use]
+    pub const fn shown(&self) -> bool {
+        self.shown
+    }
+
+    /// Whether it has been told to close and is on its way out.
+    #[must_use]
+    pub const fn leaving(&self) -> bool {
+        self.leaving
+    }
+}
+
+impl ElementState for SheetState {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn widget_updated(&mut self, widget: &WidgetNode) {
+        let Some(widget) = widget.downcast_ref::<Sheet>() else {
+            return;
+        };
+        if widget.open {
+            if self.leaving || !self.shown {
+                self.generation = self.generation.wrapping_add(1);
+            }
+            self.leaving = false;
+            self.shown = true;
+        } else if self.shown {
+            self.leaving = true;
+        }
+    }
+
+    fn take_pending(&mut self) -> bool {
+        std::mem::take(&mut self.pending)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ms(millis: u64) -> Duration {
+        Duration::from_millis(millis)
+    }
+
+    /// Tick `state` at 60 fps until it stops, returning the frames it took.
+    fn run(state: &mut dyn ElementState, from: u64) -> u64 {
+        let mut frames = 0;
+        while state.is_animating() && frames < 600 {
+            frames += 1;
+            state.tick(ms(from + frames * 16));
+        }
+        frames
+    }
+
+    fn pane() -> WidgetNode {
+        SizedBox::shrink().into()
+    }
+
+    #[test]
+    fn a_reveal_at_rest_does_not_move_and_opening_travels_there() {
+        let mut state = RevealState::new(false);
+        assert!(!state.is_animating(), "a shut pane costs no frames");
+
+        state.widget_updated(&WidgetNode::from(Reveal::new(true, 240.0, pane())));
+        assert!(state.is_animating());
+        state.tick(ms(0));
+        state.tick(ms(60));
+        let midway = state.value();
+        assert!(midway > 0.0 && midway < 1.0, "midway: {midway}");
+        let frames = run(&mut state, 60);
+        assert!((state.value() - 1.0).abs() < 1e-6, "rests exactly open");
+        assert!(frames < 90, "took {frames} frames");
+        assert!(!state.is_animating());
+    }
+
+    #[test]
+    fn a_reveal_turned_round_mid_flight_bends_back() {
+        let mut state = RevealState::new(false);
+        state.widget_updated(&WidgetNode::from(Reveal::new(true, 240.0, pane())));
+        state.tick(ms(0));
+        state.tick(ms(60));
+        let midway = state.value();
+        state.widget_updated(&WidgetNode::from(Reveal::new(false, 240.0, pane())));
+        state.tick(ms(76));
+        // No restart from an end: it carries on from where it was.
+        assert!((state.value() - midway).abs() < 0.35);
+        run(&mut state, 76);
+        assert!(state.value().abs() < 1e-6);
+    }
+
+    #[test]
+    fn closing_a_reveal_does_not_bounce_below_shut() {
+        let mut state = RevealState::new(true);
+        state.widget_updated(&WidgetNode::from(Reveal::new(false, 240.0, pane())));
+        let mut lowest = 1.0_f32;
+        let mut now = 0;
+        while state.is_animating() && now < 5000 {
+            now += 16;
+            state.tick(ms(now));
+            lowest = lowest.min(state.value());
+        }
+        assert!(lowest > -0.01, "went to {lowest}");
+    }
+
+    #[test]
+    fn a_reveal_that_may_not_travel_lands_in_one_step() {
+        let mut state = RevealState::new(false);
+        state.jump = true;
+        state.widget_updated(&WidgetNode::from(Reveal::new(true, 240.0, pane())));
+        state.tick(ms(16));
+        assert!((state.value() - 1.0).abs() < 1e-6);
+        assert!(!state.is_animating());
+    }
+
+    #[test]
+    fn a_pop_stays_in_the_tree_until_it_has_left() {
+        let mut state = PopState::new(false);
+        assert!(!state.shown());
+        assert!(!state.is_animating(), "a closed pop costs no frames");
+
+        state.widget_updated(&WidgetNode::from(Pop::new(true, pane)));
+        assert!(state.shown());
+        run(&mut state, 0);
+        assert!((state.value() - 1.0).abs() < 1e-6);
+
+        state.widget_updated(&WidgetNode::from(Pop::new(false, pane)));
+        assert!(state.shown(), "still there while it leaves");
+        state.tick(ms(2000));
+        state.tick(ms(2016));
+        assert!(state.shown() && state.value() < 1.0);
+        let frames = run(&mut state, 2016);
+        assert!(!state.shown(), "out of the tree once gone");
+        assert!(frames < 60, "took {frames} frames to leave");
+        assert!(!state.is_animating());
+    }
+
+    #[test]
+    fn a_pop_reopened_while_leaving_comes_back() {
+        let mut state = PopState::new(true);
+        run(&mut state, 0);
+        state.widget_updated(&WidgetNode::from(Pop::new(false, pane)));
+        state.tick(ms(1000));
+        state.tick(ms(1032));
+        state.widget_updated(&WidgetNode::from(Pop::new(true, pane)));
+        run(&mut state, 1032);
+        assert!(state.shown());
+        assert!((state.value() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_pop_under_reduced_motion_is_there_or_not() {
+        let mut state = PopState::new(false);
+        state.reduce = true;
+        state.widget_updated(&WidgetNode::from(Pop::new(true, pane)));
+        state.tick(ms(16));
+        assert!((state.value() - 1.0).abs() < 1e-6);
+        state.widget_updated(&WidgetNode::from(Pop::new(false, pane)));
+        state.tick(ms(32));
+        assert!(!state.shown());
+    }
+
+    #[test]
+    fn a_sheet_told_to_close_leaves_and_one_reopened_is_a_new_sheet() {
+        let mut state = SheetState {
+            shown: false,
+            leaving: false,
+            generation: 0,
+            pending: false,
+        };
+        state.widget_updated(&WidgetNode::from(Sheet::new(true, pane)));
+        assert!(state.shown() && !state.leaving());
+        let first = state.generation;
+
+        state.widget_updated(&WidgetNode::from(Sheet::new(false, pane)));
+        assert!(
+            state.shown() && state.leaving(),
+            "in the tree while it leaves"
+        );
+
+        state.widget_updated(&WidgetNode::from(Sheet::new(true, pane)));
+        assert!(state.shown() && !state.leaving());
+        assert_ne!(state.generation, first, "the leaving one is not reused");
+    }
+}

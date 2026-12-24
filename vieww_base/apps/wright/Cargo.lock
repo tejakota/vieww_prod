@@ -2866,6 +2866,7 @@ dependencies = [
  "vieww-render",
  "vieww-spatial",
  "vieww-text",
+ "vieww-ui-kit",
  "vieww-video",
  "vieww-widget",
 ]
@@ -3105,6 +3106,16 @@ dependencies = [
  "cosmic-text",
  "ttf-parser",
  "vieww-foundation",
+]
+
+[[package]]
+name = "vieww-ui-kit"
+version = "0.1.0"
+dependencies = [
+ "vieww-animation",
+ "vieww-element",
+ "vieww-foundation",
+ "vieww-widget",
 ]
 
 [[package]]

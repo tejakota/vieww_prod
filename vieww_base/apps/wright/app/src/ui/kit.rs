@@ -135,6 +135,11 @@ pub fn gap() -> WidgetNode {
     grow(SizedBox::new())
 }
 
+/// `child` at exactly this width, as tall as it needs to be.
+pub fn sized_width(w: f32, child: impl Into<WidgetNode>) -> WidgetNode {
+    SizedBox::width(w).child(child).into()
+}
+
 pub fn sized(w: f32, h: f32, child: impl Into<WidgetNode>) -> WidgetNode {
     SizedBox::from_size(Size::new(w, h)).child(child).into()
 }
@@ -977,6 +982,8 @@ pub struct Spring {
     kick: Option<(u64, f32)>,
     /// Follow the target exactly (a finger is on it).
     held: bool,
+    /// This spring carries a whole page or pane (see [`travel`](Self::travel)).
+    travel: bool,
     key: Option<Key>,
     builder: Rc<dyn Fn(f32) -> WidgetNode>,
 }
@@ -991,6 +998,7 @@ impl Spring {
             damping: 2.0 * 420f32.sqrt() * 0.78,
             kick: None,
             held: false,
+            travel: false,
             key: None,
             builder: Rc::new(|_| SizedBox::shrink().into()),
         }
@@ -1015,6 +1023,14 @@ impl Spring {
     /// Track the target exactly while `held` (a finger dragging it).
     pub fn held(mut self, held: bool) -> Spring {
         self.held = held;
+        self
+    }
+    /// This spring moves a whole page or pane, not a control. Such a move
+    /// redraws most of the window every frame, so on a computer that was
+    /// measured dropping frames through it (the quality governor's "still"
+    /// level) the page arrives in place instead of travelling late.
+    pub fn travel(mut self) -> Spring {
+        self.travel = true;
         self
     }
     pub fn key(mut self, key: impl Into<Key>) -> Spring {
@@ -1160,8 +1176,10 @@ impl Widget for Spring {
         // going. The framework settles its own animations through its
         // ticker registry; a spring keeps its own state, so it reads the
         // preference here (it is inherited, and the driver re-publishes it
-        // the moment the person changes it).
-        if vieww::widget::AccessibilityOf::of(ctx).reduce_motion {
+        // the moment the person changes it). A spring that carries a page
+        // also lands at once where the device may not travel.
+        let reduce = vieww::widget::AccessibilityOf::of(ctx).reduce_motion;
+        if reduce || (self.travel && !vieww::ui_kit::layer::travels(ctx)) {
             if let Some(h) = ctx.state_handle() {
                 if let Some(st) = h.borrow_mut().as_any_mut().downcast_mut::<SpringState>() {
                     st.x = self.target;
@@ -1195,18 +1213,56 @@ pub fn arrive(key: impl Into<Key>, child: impl Into<WidgetNode>) -> WidgetNode {
 }
 
 /// Moves smoothly to `target`; `snap` jumps instead (a finger is dragging).
+///
+/// Every glide in Wright carries something large — the page track, the
+/// postcard, a reply card turning over — so it also jumps where the device
+/// may not travel ([`vieww::ui_kit::layer::travels`]).
 pub fn glide(
     target: f32,
     ms: u64,
     snap: bool,
     build: impl Fn(f32) -> WidgetNode + 'static,
 ) -> WidgetNode {
-    Animated::new(target)
-        .duration(Duration::from_millis(if snap { 0 } else { ms }))
-        .curve(Curve::EASE_OUT)
-        .build(build)
-        .into()
+    Glide {
+        target,
+        ms,
+        snap,
+        build: Rc::new(build),
+    }
+    .into()
 }
+
+struct Glide {
+    target: f32,
+    ms: u64,
+    snap: bool,
+    build: Rc<dyn Fn(f32) -> WidgetNode>,
+}
+
+impl std::fmt::Debug for Glide {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Glide({})", self.target)
+    }
+}
+
+impl Widget for Glide {
+    fn debug_name(&self) -> &'static str {
+        "Glide"
+    }
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+    fn build(&self, ctx: &Ctx) -> WidgetNode {
+        let still = self.snap || !vieww::ui_kit::layer::travels(ctx);
+        let build = Rc::clone(&self.build);
+        Animated::new(self.target)
+            .duration(Duration::from_millis(if still { 0 } else { self.ms }))
+            .curve(Curve::EASE_OUT)
+            .build(move |v| build(v))
+            .into()
+    }
+}
+vieww::widget::widget_node_from!(Glide);
 
 // ── scrolling ────────────────────────────────────────────────────
 

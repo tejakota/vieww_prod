@@ -375,10 +375,18 @@ impl Widget for Container {
         // colour cannot express moves to a `DecoratedBox`.
         match (self.decoration, self.color) {
             (Some(decoration), color) => {
-                let decoration = match color {
+                let mut decoration = match color {
                     Some(color) => decoration.color(color),
                     None => decoration,
                 };
+                // A blurred shadow is the device's to refuse
+                // (`QualityProfile::shadow_blur`): where it does, the shadow
+                // is drawn hard-edged. Looked up only for a container that
+                // has a blur to lose, for the reason `direction` is.
+                if let Some(shadow) = decoration.shadow.filter(|shadow| shadow.blur > 0.0) {
+                    let quality = ctx.inherit_or(vieww_foundation::QualityProfile::HIGH);
+                    decoration.shadow = Some(quality.shadow(shadow));
+                }
                 if !decoration.is_invisible() {
                     current = wrap!(current, DecoratedBox::new(decoration));
                 }
