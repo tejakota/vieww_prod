@@ -108,10 +108,7 @@ fn post(id: u64, reading: MotionReading) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .insert(id, reading);
-    let waker = WAKER
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone();
+    let waker = WAKER.lock().unwrap_or_else(PoisonError::into_inner).clone();
     if let Some(waker) = waker {
         waker.wake();
     }
@@ -345,8 +342,13 @@ mod native {
         // on it, and the queue is destroyed before the thread ends.
         unsafe {
             let looper = ffi::ALooper_prepare(0);
-            let queue =
-                ffi::ASensorManager_createEventQueue(manager, looper, 1, None, std::ptr::null_mut());
+            let queue = ffi::ASensorManager_createEventQueue(
+                manager,
+                looper,
+                1,
+                None,
+                std::ptr::null_mut(),
+            );
             if queue.is_null() {
                 log::warn!("no sensor event queue for {sensor:?}");
                 return;
@@ -407,9 +409,7 @@ mod native {
     use objc2::runtime::{AnyClass, AnyObject, NSObject};
     use objc2::{msg_send, msg_send_id};
 
-    use super::{
-        interval_micros, post, MotionReading, Quiet, Sensor, SensorRate, Vector3, PAUSED,
-    };
+    use super::{interval_micros, post, MotionReading, Quiet, Sensor, SensorRate, Vector3, PAUSED};
 
     #[link(name = "CoreMotion", kind = "framework")]
     extern "C" {}
@@ -426,10 +426,8 @@ mod native {
 
     // SAFETY: the layout and encoding of the C structs named above.
     unsafe impl Encode for Triple {
-        const ENCODING: Encoding = Encoding::Struct(
-            "?",
-            &[Encoding::Double, Encoding::Double, Encoding::Double],
-        );
+        const ENCODING: Encoding =
+            Encoding::Struct("?", &[Encoding::Double, Encoding::Double, Encoding::Double]);
     }
 
     /// Core Motion counts in g and points the other way from Android.
@@ -469,7 +467,8 @@ mod native {
             return None;
         }
         #[allow(clippy::cast_possible_truncation)]
-        let vector = |t: Triple, k: f32| Vector3::new(t.x as f32 * k, t.y as f32 * k, t.z as f32 * k);
+        let vector =
+            |t: Triple, k: f32| Vector3::new(t.x as f32 * k, t.y as f32 * k, t.z as f32 * k);
         let values = match sensor {
             Sensor::Accelerometer => vector(msg_send![data, acceleration], G),
             Sensor::Gyroscope => vector(msg_send![data, rotationRate], 1.0),

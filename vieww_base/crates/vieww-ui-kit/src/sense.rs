@@ -25,6 +25,9 @@ use vieww_foundation::capability::{
     MotionReading, Sensor, SensorRate, SensorSubscription, Sensors,
 };
 use vieww_foundation::mobile::{HapticPattern, Haptics};
+use vieww_foundation::Offset;
+use vieww_widget::prelude::*;
+use vieww_widget::widget_node_from;
 
 use crate::flow::{Feel, UnitSpring};
 
@@ -228,6 +231,49 @@ impl Ticker for TiltInner {
     }
 }
 
+/// A child that leans with the phone: shifted by up to `depth` logical pixels
+/// along each axis as the [`Tilt`] goes to its ends.
+///
+/// Layers at different depths (a negative one for the background) slide past
+/// each other, which is all parallax is. Only this element rebuilds as the
+/// phone moves; its child arrives built.
+#[derive(Debug)]
+pub struct Lean {
+    tilt: Tilt,
+    depth: f32,
+    child: WidgetNode,
+}
+
+impl Lean {
+    #[must_use]
+    pub fn new(tilt: &Tilt, depth: f32, child: impl Into<WidgetNode>) -> Self {
+        Self {
+            tilt: tilt.clone(),
+            depth,
+            child: child.into(),
+        }
+    }
+}
+
+impl Widget for Lean {
+    fn debug_name(&self) -> &'static str {
+        "Lean"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        let (x, y) = self.tilt.value();
+        Transformed::translate(Offset::new(x * self.depth, y * self.depth))
+            .child(self.child.clone())
+            .into()
+    }
+}
+
+widget_node_from!(Lean);
+
 /// Says when the phone was shaken: three hard jolts inside a second.
 ///
 /// Feed it [`Sensor::LinearAcceleration`] readings (gravity already removed).
@@ -383,7 +429,11 @@ mod tests {
             tickers.advance(Duration::from_millis(last));
         }
         settle(&mut tickers, last);
-        assert!(tilt.peek().0.abs() < 0.2, "still leaning: {:?}", tilt.peek());
+        assert!(
+            tilt.peek().0.abs() < 0.2,
+            "still leaning: {:?}",
+            tilt.peek()
+        );
     }
 
     #[test]
@@ -410,7 +460,10 @@ mod tests {
 
         let mut walk = ShakeDetector::new();
         for step in 0..40_u64 {
-            assert!(!walk.feed(jolt(6.0, step * 500)), "a footstep is not a shake");
+            assert!(
+                !walk.feed(jolt(6.0, step * 500)),
+                "a footstep is not a shake"
+            );
         }
         let mut slow = ShakeDetector::new();
         for step in 0..6_u64 {

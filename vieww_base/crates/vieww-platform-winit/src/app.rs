@@ -246,6 +246,9 @@ type FrameHook = Box<dyn FnMut(&FrameLog)>;
 /// business to guess.
 type AfterFrameHook = Box<dyn FnMut(&FrameDriver)>;
 
+/// What [`App::on_back`] stores.
+type BackHook = Box<dyn FnMut(&mut FrameDriver) -> bool>;
+
 /// What [`App::before_frame`] stores.
 ///
 /// The only hook that takes the driver **mutably**, because it is the only one
@@ -425,6 +428,8 @@ pub struct App {
     android: Option<AndroidApp>,
     /// Asked before a window closes. See [`App::on_close_request`].
     on_close: Option<CloseHook>,
+    /// Asked when the system Back button is pressed. See [`App::on_back`].
+    on_back: Option<BackHook>,
     /// Told about trackpad pinches. See [`App::on_pinch`].
     on_pinch: Option<PinchHook>,
     /// Told about displays being added, removed, or rescaled. See
@@ -503,6 +508,7 @@ impl App {
             android: None,
             before_frame: Vec::new(),
             on_close: None,
+            on_back: None,
             on_pinch: None,
             on_monitors: None,
             runtime,
@@ -890,6 +896,24 @@ impl App {
         H: FnMut(CloseRequest) -> Closing + 'static,
     {
         self.on_close = Some(Box::new(hook));
+        self
+    }
+
+    /// Answer the system Back button: Android's, or a keyboard's Back key.
+    ///
+    /// Return `true` when the app went back (a sheet closed, a screen popped),
+    /// which asks for a frame. Return `false` when there is nowhere to go back
+    /// to: on Android the app then closes, as every other app does.
+    ///
+    /// Without this hook Back did nothing at all on a phone. winit marks the
+    /// key handled, so Android never applied its own default, and no app could
+    /// be left with it.
+    #[must_use]
+    pub fn on_back<H>(mut self, hook: H) -> Self
+    where
+        H: FnMut(&mut FrameDriver) -> bool + 'static,
+    {
+        self.on_back = Some(Box::new(hook));
         self
     }
 
@@ -3878,6 +3902,27 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
             // against winit 0.30 on X11 on 2026-08-16 by logging both arms: the
             // press arrived carrying `text: Some("a")` while `Ime::Enabled` had
             // been delivered and no `Preedit` ever was.
+            // The system Back button. Never forwarded as a key: it is a
+            // navigation request, and [`App::on_back`] answers it.
+            WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key
+                    == winit::keyboard::Key::Named(winit::keyboard::NamedKey::BrowserBack) =>
+            {
+                if event.state.is_pressed() && !event.repeat {
+                    let window = &mut self.windows[index];
+                    let went_back = self
+                        .shared
+                        .config
+                        .on_back
+                        .as_mut()
+                        .is_some_and(|hook| hook(&mut window.driver));
+                    if went_back {
+                        window.scheduler.request_frame();
+                    } else if cfg!(target_os = "android") {
+                        event_loop.exit();
+                    }
+                }
+            }
             WindowEvent::KeyboardInput { event, .. }
                 if !self.windows[index].ime_composing || !event.state.is_pressed() =>
             {

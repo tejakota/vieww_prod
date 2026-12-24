@@ -99,10 +99,8 @@ impl UnitSpring {
 
     /// Leave `from` at `velocity` (units a second) for `target`.
     pub fn throw(&mut self, from: f32, velocity: f32, target: f32, feel: Feel) {
-        self.0 = SpringAnimation::with_spec(
-            from * UNIT,
-            feel.spec().initial_velocity(velocity * UNIT),
-        );
+        self.0 =
+            SpringAnimation::with_spec(from * UNIT, feel.spec().initial_velocity(velocity * UNIT));
         self.0.retarget(target * UNIT);
     }
 
@@ -438,6 +436,7 @@ pub struct Press {
     on_tap: Option<Rc<dyn Fn()>>,
     on_long_press: Option<Rc<dyn Fn()>>,
     depth: f32,
+    dim: f32,
     haptic: Option<HapticPattern>,
     label: Option<String>,
     key: Option<Key>,
@@ -451,6 +450,7 @@ impl Press {
             on_tap: None,
             on_long_press: None,
             depth: 0.05,
+            dim: 0.0,
             haptic: Some(HapticPattern::Selection),
             label: None,
             key: None,
@@ -474,6 +474,13 @@ impl Press {
     #[must_use]
     pub const fn depth(mut self, depth: f32) -> Self {
         self.depth = depth;
+        self
+    }
+
+    /// How much the child also fades while pressed (0 = not at all).
+    #[must_use]
+    pub const fn dim(mut self, dim: f32) -> Self {
+        self.dim = dim;
         self
     }
 
@@ -541,7 +548,8 @@ impl Widget for Press {
             move || {
                 with_state(handle.as_ref(), |s: &mut PressState| {
                     // Down is quick; the way back up is allowed its overshoot.
-                    s.spring.retune(if down { Feel::Snappy } else { Feel::Flowy });
+                    s.spring
+                        .retune(if down { Feel::Snappy } else { Feel::Flowy });
                     s.spring.retarget(if down { 1.0 } else { 0.0 });
                     s.pending = true;
                 });
@@ -550,18 +558,24 @@ impl Widget for Press {
         let (hold, cancel, release) = (set(true), set(false), set(false));
         let measured = handle.clone();
 
-        let scale = 1.0 - self.depth * pressed;
-        let child: WidgetNode = if reduce {
-            // No movement: the press is shown as a dim instead.
-            Opacity::new(1.0 - 0.25 * pressed.clamp(0.0, 1.0))
-                .child(self.child.clone())
-                .into()
+        // Under reduced motion nothing moves: the press is a dim alone.
+        let scale = if reduce {
+            1.0
         } else {
-            let centre = Offset::new(size.width / 2.0, size.height / 2.0);
-            Transformed::new(Transform::scale_around(centre, scale, scale))
-                .child(self.child.clone())
-                .into()
+            1.0 - self.depth * pressed
         };
+        let dim = if reduce { self.dim.max(0.25) } else { self.dim };
+        let centre = Offset::new(size.width / 2.0, size.height / 2.0);
+        let mut child: WidgetNode = Transformed::new(Transform::scale_around(centre, scale, scale))
+            .child(self.child.clone())
+            .into();
+        // One shape whatever the press: a layer that came and went would
+        // remount the child. At full alpha an `Opacity` paints straight through.
+        if dim > 0.0 {
+            child = Opacity::new(1.0 - dim * pressed.clamp(0.0, 1.0))
+                .child(child)
+                .into();
+        }
 
         let (on_tap, haptic) = (self.on_tap.clone(), self.haptic);
         let mut detector = GestureDetector::new()
@@ -635,6 +649,58 @@ impl ElementState for PressState {
     fn take_pending(&mut self) -> bool {
         std::mem::take(&mut self.pending)
     }
+}
+
+// ─── Scrolling ───────────────────────────────────────────────────────────
+
+/// A scrolling viewport that subscribes to its own offset.
+///
+/// Reading a `ScrollController`'s offset is a signal read, charged to
+/// whichever element is building. Read from a screen's own `build`, it
+/// rebuilds the whole screen on every frame of a scroll. Here the read is this
+/// element's alone, and the child arrives already built, so a scroll frame
+/// rebuilds one element.
+///
+/// The controller must be attached to the frame's tickers
+/// (`scroll.attach(driver.tickers())`) or a fling stops when the finger lifts.
+#[derive(Debug)]
+struct Scrolling {
+    scroll: vieww_element::ScrollController,
+    child: WidgetNode,
+}
+
+impl Widget for Scrolling {
+    fn debug_name(&self) -> &'static str {
+        "Scrolling"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        Scrollable::vertical(self.scroll.offset())
+            .on_drag(self.scroll.on_drag())
+            .on_drag_end(self.scroll.on_drag_end())
+            .on_extents(self.scroll.on_extents())
+            .child(self.child.clone())
+            .into()
+    }
+}
+
+widget_node_from!(Scrolling);
+
+/// Wrap an already-built body in a vertical scrolling viewport.
+#[must_use]
+pub fn scrolling(
+    scroll: &vieww_element::ScrollController,
+    child: impl Into<WidgetNode>,
+) -> WidgetNode {
+    Scrolling {
+        scroll: scroll.clone(),
+        child: child.into(),
+    }
+    .into()
 }
 
 // ─── Swipe ───────────────────────────────────────────────────────────────
@@ -1161,9 +1227,7 @@ impl Widget for Pager {
                             with_state(measured.as_ref(), |s: &mut PagerState| s.width = width);
                         }
                     }))
-                    .child(
-                        Clip::rect().child(Stack::new().fit(StackFit::Expand).children(layers)),
-                    ),
+                    .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(layers))),
             )
             .into()
     }
@@ -1408,7 +1472,10 @@ mod tests {
     fn a_flick_dismisses_from_anywhere_and_a_flick_back_never_does() {
         assert!(release_dismisses(0.05, 2.0));
         assert!(!release_dismisses(0.05, 0.3));
-        assert!(!release_dismisses(0.6, -1.0), "thrown back toward its place");
+        assert!(
+            !release_dismisses(0.6, -1.0),
+            "thrown back toward its place"
+        );
         assert!(release_dismisses(0.5, 0.0));
     }
 

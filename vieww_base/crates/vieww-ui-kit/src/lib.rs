@@ -32,7 +32,6 @@ use std::rc::Rc;
 
 use vieww_foundation::{Border, Color, EdgeInsets, FontWeight, Shadow, TextStyle};
 use vieww_widget::prelude::*;
-use vieww_widget::{Pressable, Semantics};
 
 /// An app's semantic tokens. Plain data: build one next to the app's theme.
 #[derive(Debug, Clone, PartialEq)]
@@ -158,10 +157,6 @@ fn label_style(size: f32, weight: FontWeight, color: Color, spacing: f32) -> Tex
         .letter_spacing(spacing)
 }
 
-fn dimmed(skin: &Skin, press: f32) -> f32 {
-    1.0 - skin.press_dim * press
-}
-
 /// A flat rounded box: fill, 1 px edge.
 fn flat(fill: Color, edge: Color, radius: f32, pad: EdgeInsets, child: WidgetNode) -> WidgetNode {
     Container::new()
@@ -176,8 +171,8 @@ fn flat(fill: Color, edge: Color, radius: f32, pad: EdgeInsets, child: WidgetNod
         .into()
 }
 
-/// A tappable button: a tab stop with the theme's focus ring, dimmed while
-/// pressed.
+/// A tappable button: a tab stop with the theme's focus ring. It sinks and
+/// dims under the finger and ticks on a tap ([`flow::Press`]).
 #[must_use]
 pub fn button(skin: &Skin, label: &str, kind: Kind, on_tap: impl Fn() + 'static) -> WidgetNode {
     let skin = skin.clone();
@@ -188,24 +183,21 @@ pub fn button(skin: &Skin, label: &str, kind: Kind, on_tap: impl Fn() + 'static)
         Kind::Solid => (skin.accent, skin.ground, skin.accent),
         Kind::Danger => skin.danger,
     };
-    Pressable::new(move |press| {
-        Opacity::new(dimmed(&skin, press))
-            .child(flat(
-                fill,
-                edge,
-                skin.radius,
-                padded(skin.button_pad),
-                Center::new()
-                    .child(Text::new(label.clone()).style(label_style(
-                        skin.button_text,
-                        FontWeight::Medium,
-                        ink,
-                        0.0,
-                    )))
-                    .into(),
-            ))
-            .into()
-    })
+    flow::Press::new(flat(
+        fill,
+        edge,
+        skin.radius,
+        padded(skin.button_pad),
+        Center::new()
+            .child(Text::new(label).style(label_style(
+                skin.button_text,
+                FontWeight::Medium,
+                ink,
+                0.0,
+            )))
+            .into(),
+    ))
+    .dim(skin.press_dim)
     .on_tap(on_tap)
     .into()
 }
@@ -227,30 +219,27 @@ pub fn card(skin: &Skin, child: WidgetNode) -> WidgetNode {
 pub fn chip(skin: &Skin, label: &str, color: Color, on_tap: Rc<dyn Fn()>) -> WidgetNode {
     let skin = skin.clone();
     let label = label.to_owned();
-    Pressable::new(move |press| {
-        Opacity::new(dimmed(&skin, press))
-            .child(
-                SizedBox::height(skin.chip_height).child(
-                    Center::new().child(
-                        Container::new()
-                            .decoration(
-                                BoxDecoration::new()
-                                    .color(color.with_alpha(26))
-                                    .radius(skin.chip_radius)
-                                    .border(Border::new(color.with_alpha(76), 1.0)),
-                            )
-                            .padding(padded(skin.chip_pad))
-                            .child(Text::new(label.clone()).style(label_style(
-                                skin.chip_text.0,
-                                FontWeight::Medium,
-                                color,
-                                skin.chip_text.1,
-                            ))),
-                    ),
-                ),
-            )
-            .into()
-    })
+    flow::Press::new(
+        SizedBox::height(skin.chip_height).child(
+            Center::new().child(
+                Container::new()
+                    .decoration(
+                        BoxDecoration::new()
+                            .color(color.with_alpha(26))
+                            .radius(skin.chip_radius)
+                            .border(Border::new(color.with_alpha(76), 1.0)),
+                    )
+                    .padding(padded(skin.chip_pad))
+                    .child(Text::new(label).style(label_style(
+                        skin.chip_text.0,
+                        FontWeight::Medium,
+                        color,
+                        skin.chip_text.1,
+                    ))),
+            ),
+        ),
+    )
+    .dim(skin.press_dim)
     .on_tap(move || on_tap())
     .into()
 }
@@ -296,26 +285,22 @@ pub fn icon_button(
 ) -> WidgetNode {
     let skin = skin.clone();
     let (disc, target) = skin.icon_button;
-    Semantics::button(label.to_owned())
-        .child(
-            Pressable::new(move |press| {
-                Opacity::new(dimmed(&skin, press))
-                    .child(
-                        SizedBox::square(target).child(
-                            Center::new().child(
-                                Container::new()
-                                    .decoration(BoxDecoration::new().color(fill).radius(disc / 2.0))
-                                    .width(disc)
-                                    .height(disc)
-                                    .child(Center::new().child(icon.clone())),
-                            ),
-                        ),
-                    )
-                    .into()
-            })
-            .on_tap(on_tap),
-        )
-        .into()
+    flow::Press::new(
+        SizedBox::square(target).child(
+            Center::new().child(
+                Container::new()
+                    .decoration(BoxDecoration::new().color(fill).radius(disc / 2.0))
+                    .width(disc)
+                    .height(disc)
+                    .child(Center::new().child(icon)),
+            ),
+        ),
+    )
+    .dim(skin.press_dim)
+    .depth(0.1)
+    .label(label)
+    .on_tap(on_tap)
+    .into()
 }
 
 /// A tinted, edged card that says something in `color`: an alert, a warning,
@@ -431,13 +416,6 @@ mod tests {
             callout_pad: (12.0, 10.0),
             callout_text: (13.0, 12.0),
         }
-    }
-
-    #[test]
-    fn a_press_dims_by_the_skin_and_rest_is_untouched() {
-        let s = skin();
-        assert!((dimmed(&s, 0.0) - 1.0).abs() < f32::EPSILON);
-        assert!((dimmed(&s, 1.0) - 0.7).abs() < 1e-6);
     }
 
     #[test]

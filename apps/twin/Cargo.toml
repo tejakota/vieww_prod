@@ -15,9 +15,35 @@ vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
 
+# `cdylib` is Android: the activity loads a shared library and calls
+# `android_main` in it. `rlib` is the desktop binary and the tests.
 [lib]
 name = "twin"
+crate-type = ["cdylib", "rlib"]
 path = "src/lib.rs"
+
+# cargo-apk packaging, as upxcale's. No <uses-permission>: the accelerometer
+# needs none, and nothing else on the phone is read.
+[package.metadata.android]
+package = "dev.twin.app"
+apk_name = "twin"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 34
+
+[package.metadata.android.application]
+label = "twin"
+theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+
+[package.metadata.android.application.activity]
+orientation = "portrait"
+config_changes = "orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout|density"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
 
 [[bin]]
 name = "twin"
