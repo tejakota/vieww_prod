@@ -165,6 +165,7 @@ mod quality;
 ))]
 mod raster;
 pub mod rasterizer_choice;
+pub mod sensors;
 mod startup;
 mod stats;
 pub mod storage;

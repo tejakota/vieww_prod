@@ -36,12 +36,13 @@
 //! | [`DeepLinks`] | launch link from the command line | launch link from the activity's intent |
 //! | [`Clipboard`] | the system pasteboard | the activity's clipboard manager |
 //! | [`AssetBundle`] | a directory beside the executable | the APK's asset manager |
+//! | motion [`Sensors`] | iOS: Core Motion; desktop: none | `ASensorManager` |
 //! | tray, global hotkeys | with `desktop-services` | — |
 //!
 //! # What is declared and not implemented, said plainly
 //!
 //! The device capabilities — camera, location, notifications and push,
-//! biometrics, sensors, platform views — are **declared** in
+//! biometrics, platform views — are **declared** in
 //! [`vieww_foundation::capability`] and **not implemented here**. Each is a
 //! trait with a documented shape, a permission, and an honest `No…` fallback;
 //! none of them has a JNI or Objective-C bridge behind it in this repository.
@@ -135,6 +136,7 @@ pub fn platform() -> Services {
         services.provide::<dyn vieww_foundation::mobile::Haptics>(ios.clone());
         services.provide::<dyn vieww_foundation::mobile::Share>(ios.clone());
         services.provide::<dyn vieww_foundation::mobile::PhotoPicker>(ios);
+        services.provide::<dyn Sensors>(Rc::new(crate::sensors::PhoneSensors));
     }
     services
 }
@@ -211,6 +213,7 @@ pub fn for_android(android: &crate::AndroidApp) -> Services {
     });
     services.provide::<dyn vieww_foundation::mobile::Haptics>(native.clone());
     services.provide::<dyn vieww_foundation::mobile::Share>(native);
+    services.provide::<dyn Sensors>(Rc::new(crate::sensors::PhoneSensors));
     services
 }
 
@@ -268,7 +271,9 @@ pub fn unavailable_capabilities(services: &mut Services) {
     services.provide::<dyn LocationServices>(Rc::new(NoLocation));
     services.provide::<dyn Notifications>(Rc::new(NoNotifications));
     services.provide::<dyn Biometrics>(Rc::new(NoBiometrics));
-    services.provide::<dyn Sensors>(Rc::new(NoSensors));
+    if !services.has::<dyn Sensors>() {
+        services.provide::<dyn Sensors>(Rc::new(NoSensors));
+    }
     services.provide::<dyn PlatformViews>(Rc::new(NoPlatformViews));
 }
 

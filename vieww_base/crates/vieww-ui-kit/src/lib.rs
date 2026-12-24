@@ -14,11 +14,19 @@
 //! its skin from the values it already used, and its golden screenshots do not
 //! change — that is the acceptance test, and each migration checked it.
 //!
+//! # Motion, gestures and sensors
+//!
+//! [`flow`] is how the apps move (springs, press, swipe-to-dismiss, a pager,
+//! staggered entrances) and [`sense`] is haptics, tilt and shake (UX-03).
+//!
 //! # Not here
 //!
 //! Sheets, tiles and the photo grid are still per-app: they differ in
 //! behaviour, not just in colour, and a kit that hid the difference would be
 //! a worse component for both.
+
+pub mod flow;
+pub mod sense;
 
 use std::rc::Rc;
 

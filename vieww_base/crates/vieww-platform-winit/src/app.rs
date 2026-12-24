@@ -1122,6 +1122,7 @@ impl App {
         // loop. Anything it spawned in the meantime woke nothing, which is
         // correct — there was no frame to ask for.
         self.waker.attach(event_loop.create_proxy());
+        crate::sensors::set_waker(self.waker.clone());
 
         // Out before `config: self` moves it. Both are handles: the runtime is
         // the graph every window's driver will share, and the requests are the
@@ -1720,6 +1721,8 @@ impl WindowState {
         // the tree this frame shows. After the present it would leave the
         // previous build on screen until something else asked for a frame — on
         // an idle screen, indefinitely.
+        // Sensor readings first, so a hook sees this frame's tilt.
+        crate::sensors::pump();
         for hook in &mut shared.config.before_frame {
             hook(&mut self.driver);
         }
@@ -3354,12 +3357,14 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
         // is the baseline read that tells an `on_monitor_change` hook what the
         // machine has at all.
         self.monitors_may_have_changed(event_loop);
+        crate::sensors::set_paused(false);
         if let Some(context) = &self.shared.crash_context {
             context.set("lifecycle", "resumed");
         }
     }
 
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        crate::sensors::set_paused(true);
         // In this order: the pointers have to be cancelled while the tree can
         // still receive them, and the surface has to go before the platform
         // reclaims it underneath us.
