@@ -26,6 +26,13 @@
 //! | `max_blur_px` | blur radius ceiling | 0 | 12 | no cap |
 //! | `shadow_blur` | blurred drop shadows; off = hard-edged offset | off | on | on |
 //! | `ambient_motion` | drift, glows, idle "breathing" | off | on | on |
+//! | `layer_motion` | whole panes and pages travelling (slide, flip) | on | on | on |
+//!
+//! `layer_motion` is on in every tier: a tier is a guess made before the first
+//! frame, and a pane that slides is the interface explaining itself. It goes
+//! off only on evidence — the platform's quality governor turns it off when
+//! this device's frames are late even with the effects above gone — and then
+//! a pane arrives in place instead of travelling late.
 //!
 //! A desktop never reduces `resolution_scale` or `max_internal_scale`: a
 //! 2-core laptop reads as `Low` by the RAM/core rule, and a blurry window on
@@ -113,6 +120,12 @@ pub struct QualityProfile {
     /// separate from reduce-motion, which is a person's request; this is the
     /// device's budget. Either one being "no" stops the motion.
     pub ambient_motion: bool,
+    /// Whole panes, sheets and pages may travel: slide, flip, be thrown. A
+    /// move that covers most of the surface re-draws most of its pixels every
+    /// frame, so on a device that cannot hold its frame rate through one the
+    /// honest answer is to arrive in place. Off only on measured evidence
+    /// (the platform's quality governor); every tier starts with it on.
+    pub layer_motion: bool,
 }
 
 impl QualityProfile {
@@ -126,6 +139,7 @@ impl QualityProfile {
         max_blur_px: 0.0,
         shadow_blur: false,
         ambient_motion: false,
+        layer_motion: true,
     };
 
     /// The Medium tier: the A36 / iPhone 13 class, where measurements already
@@ -140,6 +154,7 @@ impl QualityProfile {
         max_blur_px: 12.0,
         shadow_blur: true,
         ambient_motion: true,
+        layer_motion: true,
     };
 
     /// The High tier: everything passes with room, so nothing is scaled.
@@ -151,6 +166,7 @@ impl QualityProfile {
         max_blur_px: f32::INFINITY,
         shadow_blur: true,
         ambient_motion: true,
+        layer_motion: true,
     };
 
     /// The profile a tier gets on a phone. Kept for callers that predate
@@ -203,6 +219,36 @@ impl QualityProfile {
     #[must_use]
     pub const fn allows_ambient_motion(&self, reduce_motion: bool) -> bool {
         self.ambient_motion && !reduce_motion
+    }
+
+    /// Whether a pane, sheet or page may travel to its place, given the
+    /// person's reduce-motion preference. Either one can stop it, and a piece
+    /// that is told no arrives where it was going with no journey.
+    #[must_use]
+    pub const fn allows_layer_motion(&self, reduce_motion: bool) -> bool {
+        self.layer_motion && !reduce_motion
+    }
+
+    /// This profile with every paid-for effect gone: no blur, hard-edged
+    /// shadows, no fades worth an offscreen layer, no ambient motion. What a
+    /// device falls back to when its frames are late; resolution and travel
+    /// are left as they were.
+    #[must_use]
+    pub const fn without_effects(self) -> Self {
+        Self {
+            backdrop_blur: false,
+            max_blur_px: 0.0,
+            shadow_blur: false,
+            ambient_motion: false,
+            ..self
+        }
+    }
+
+    /// Whether this profile pays for any effect that
+    /// [`without_effects`](Self::without_effects) would remove.
+    #[must_use]
+    pub const fn has_effects(&self) -> bool {
+        self.backdrop_blur || self.shadow_blur || self.ambient_motion
     }
 }
 
@@ -286,6 +332,29 @@ mod tests {
         assert!(QualityProfile::HIGH.allows_ambient_motion(false));
         assert!(!QualityProfile::HIGH.allows_ambient_motion(true));
         assert!(!QualityProfile::LOW.allows_ambient_motion(false));
+    }
+
+    #[test]
+    fn every_tier_starts_with_travel_and_reduce_motion_stops_it() {
+        for profile in [
+            QualityProfile::LOW,
+            QualityProfile::MEDIUM,
+            QualityProfile::HIGH,
+        ] {
+            assert!(profile.allows_layer_motion(false));
+            assert!(!profile.allows_layer_motion(true));
+        }
+    }
+
+    #[test]
+    fn without_effects_keeps_resolution_and_travel() {
+        let lean = QualityProfile::HIGH.without_effects();
+        assert!(!lean.has_effects());
+        assert_eq!(lean.clamp_blur(24.0), None);
+        assert_eq!(lean.resolution_scale, QualityProfile::HIGH.resolution_scale);
+        assert!(lean.layer_motion);
+        assert!(QualityProfile::HIGH.has_effects());
+        assert!(!QualityProfile::LOW.has_effects());
     }
 
     #[test]

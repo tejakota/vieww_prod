@@ -1368,6 +1368,9 @@ struct WindowState {
     driver: FrameDriver,
     gpu: Option<Gpu>,
     input: PointerTranslator,
+    /// Wheel notches being eased and a trackpad scroll gliding on after its
+    /// lift — see [`crate::wheel`].
+    wheel: crate::wheel::Wheel,
     /// Modifier state, which `winit` reports as changes rather than per event.
     keys: KeyTranslator,
     scale: Scale,
@@ -1745,6 +1748,15 @@ impl WindowState {
         // the tree this frame shows. After the present it would leave the
         // previous build on screen until something else asked for a frame — on
         // an idle screen, indefinitely.
+        // What a wheel notch still owes, or a glide's next step: delivered
+        // here so the frame about to be built shows it (`crate::wheel`).
+        if let Some((at, delta)) = self.wheel.step(shared.epoch.elapsed()) {
+            let event = vieww_foundation::ScrollEvent::new(at, delta, shared.epoch.elapsed());
+            if !self.driver.handle_scroll(&event) {
+                // Nothing there scrolls (any more): stop asking.
+                self.wheel.stop();
+            }
+        }
         // Sensor readings first, so a hook sees this frame's tilt.
         crate::sensors::pump();
         for hook in &mut shared.config.before_frame {
@@ -1768,6 +1780,11 @@ impl WindowState {
         let stats = self
             .driver
             .drive(&mut self.scheduler, now, || epoch.elapsed());
+        // After `drive`, which consumed this frame's request: the wheel's
+        // next step needs the next frame.
+        if self.wheel.is_active() {
+            self.scheduler.request_frame();
+        }
         if !self.presented && stats.is_some() {
             crate::startup::mark("first build and layout");
         }
@@ -2059,6 +2076,11 @@ impl WindowState {
         // ⌘-click possible for an application without every recogniser, every
         // widget and every event constructor learning about a keyboard.
         let event = event.with_modifiers(self.keys.modifiers());
+        // A press is a hand on the content: whatever was gliding stops under
+        // it, as it does on every touch screen.
+        if event.phase == vieww_foundation::PointerPhase::Down {
+            self.wheel.stop_glide();
+        }
         self.driver.handle_pointer(&event);
         self.scheduler.request_frame();
         // **A tap is how focus moves on a phone**, and this was missing for as
@@ -3073,6 +3095,7 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             driver,
             gpu: None,
             input,
+            wheel: crate::wheel::Wheel::new(),
             keys: KeyTranslator::new(),
             scale,
             accessibility,
@@ -3837,19 +3860,39 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                     }
                 }
             }
-            WindowEvent::MouseWheel { delta, .. } => {
+            WindowEvent::MouseWheel { delta, phase, .. } => {
                 let window = &mut self.windows[index];
-                let delta = match delta {
-                    MouseScrollDelta::LineDelta(x, y) => WheelDelta::Lines(x, y),
+                // Through `crate::wheel` first: a notch is kept and handed
+                // out over the next frames (`WindowState::draw`), a
+                // trackpad's pixels pass straight through and may glide on
+                // after the lift. With no cursor there is nowhere to scroll.
+                let now_pixels = window.input.cursor().and_then(|at| match delta {
+                    MouseScrollDelta::LineDelta(x, y) => {
+                        window.wheel.lines(x, y, crate::input::LINE_HEIGHT, at)
+                    }
                     MouseScrollDelta::PixelDelta(position) => {
                         let scale = window.scale.factor();
-                        WheelDelta::Pixels((position.x as f32) / scale, (position.y as f32) / scale)
+                        window.wheel.pixels(
+                            vieww_foundation::Offset::new(
+                                (position.x as f32) / scale,
+                                (position.y as f32) / scale,
+                            ),
+                            phase.into(),
+                            at,
+                            now,
+                        )
                     }
-                };
-                if let Some(event) = window.input.scroll(delta, now) {
-                    if window.driver.handle_scroll(&event) {
-                        window.scheduler.request_frame();
+                });
+                if let Some(pixels) = now_pixels {
+                    let delta = WheelDelta::Pixels(pixels.dx, pixels.dy);
+                    if let Some(event) = window.input.scroll(delta, now) {
+                        if window.driver.handle_scroll(&event) {
+                            window.scheduler.request_frame();
+                        }
                     }
+                }
+                if window.wheel.is_active() {
+                    window.scheduler.request_frame();
                 }
             }
             WindowEvent::CursorLeft { .. } => {

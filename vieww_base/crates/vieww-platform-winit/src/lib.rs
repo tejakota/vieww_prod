@@ -153,11 +153,13 @@ pub mod drag;
 /// scenario and narrates it in Market Watch's `__MW__` protocol.
 pub mod farm;
 mod frame_budget;
+pub mod governor;
 mod gpu_route;
 /// Native haptics, share sheet and photo picker (UX-02).
 pub mod mobile_services;
 mod os_accessibility;
 mod perf_hint;
+pub mod power;
 mod quality;
 #[cfg(all(
     feature = "desktop-services",
@@ -181,6 +183,7 @@ mod tray_pace;
 // Idle wakeups, the way `cpu_time` is idle CPU: the OS-side cost of an app
 // that is presenting nothing, which is what FW-15's idle budget gates on.
 mod wakeups;
+mod wheel;
 mod windows;
 
 pub use app::{App, CloseRequest, Closing, Pinch, PinchPhase, PlatformError, Waker, WindowIcon};
@@ -202,7 +205,11 @@ pub use os_accessibility::{
     from_android, from_gnome, from_ios, from_macos, from_web, from_windows, ios_text_scale,
     with_overrides, AccessibilityWatch,
 };
+pub use governor::{
+    Conditions, Governor, QualityChoice, QualityGovernor, QualityLevel, QualityReason,
+};
 pub use perf_hint::perf_hint_status;
+pub use power::{power_reading, PowerReading};
 pub use quality::{cache_budgets_for, cache_budgets_status, gpu_scale_status, QualityProfile};
 pub use rasterizer_choice::rasterizer_choice;
 pub use scale::{Physical, Scale};

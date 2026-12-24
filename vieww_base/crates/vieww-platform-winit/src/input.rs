@@ -47,7 +47,7 @@ const MOUSE: PointerId = PointerId(0);
 /// up its own: `winit` reports notches and nothing under it knows what a line
 /// means on this display. Chosen to match what a three-notch flick does in a
 /// browser, because that is what a user's hand is calibrated to.
-const LINE_HEIGHT: f32 = 40.0;
+pub(crate) const LINE_HEIGHT: f32 = 40.0;
 
 /// What a platform said a scroll was worth.
 ///
@@ -208,6 +208,13 @@ impl PointerTranslator {
         // Nothing pinned this. The one wheel test asserts the handler is reached
         // and passes its delta through unchanged, which is true of either sign.
         Some(ScrollEvent::new(position, pixels, now))
+    }
+
+    /// Where the cursor is, in logical pixels: `None` before it has entered
+    /// and after it has left.
+    #[must_use]
+    pub const fn cursor(&self) -> Option<Offset> {
+        self.cursor
     }
 
     /// The cursor left the window.

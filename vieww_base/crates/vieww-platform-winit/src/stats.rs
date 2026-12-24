@@ -523,6 +523,17 @@ impl FrameLog {
         self.frames
     }
 
+    /// The frame most recently presented, whole.
+    ///
+    /// For a per-frame hook that judges frames one at a time (the quality
+    /// governor): [`work_samples`](Self::work_samples) answers the same
+    /// question for the whole window and allocates to do it, which a hook
+    /// that runs on every frame should not.
+    #[must_use]
+    pub fn last_frame(&self) -> Option<Frame> {
+        self.recent.back().copied()
+    }
+
     /// Pixels rasterised over the whole run, as [`FrameReport::rasterised`]
     /// reports it — without building a report, which sorts the recent window
     /// and allocates. For a per-frame hook that only wants the running total
