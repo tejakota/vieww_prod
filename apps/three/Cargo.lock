@@ -2707,6 +2707,7 @@ dependencies = [
  "three-viewer",
  "vieww",
  "vieww-platform-winit",
+ "vieww-ui-kit",
 ]
 
 [[package]]
@@ -3232,6 +3233,16 @@ dependencies = [
  "cosmic-text",
  "ttf-parser",
  "vieww-foundation",
+]
+
+[[package]]
+name = "vieww-ui-kit"
+version = "0.1.0"
+dependencies = [
+ "vieww-animation",
+ "vieww-element",
+ "vieww-foundation",
+ "vieww-widget",
 ]
 
 [[package]]

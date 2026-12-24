@@ -13,19 +13,105 @@ use three_core::{CaptureMode, Moment, RgbImage};
 use three_social::journal::Store;
 use three_social::{MediaId, Op, PostId, UserId};
 use three_viewer::Viewer;
+use vieww::element::ScrollController;
+use vieww::foundation::mobile::HapticPattern;
 use vieww::foundation::TextEditingValue;
 use vieww::prelude::*;
+use vieww::ScrollPhysics;
+use vieww_ui_kit::sense::{buzz, Tilt};
 
 use crate::kit::{cover, image_data};
 
+/// The size the desktop window opens at, and the receipts are rendered at.
 pub const W: f32 = 414.0;
 pub const H: f32 = 896.0;
-/// The phone's status-bar inset.
-pub const TOP: f32 = 44.0;
 pub const TAB_BAR: f32 = 64.0;
-/// A post's 3D window in the feed: portrait 4:5.
-pub const POST_W: u32 = 414;
-pub const POST_H: u32 = 518;
+
+/// The surface the app is drawn on, as the root last saw it.
+///
+/// The screens used to be laid out for one 414 × 896 phone with a 44 px status
+/// bar. They read this instead, so the same code fits a 320-wide phone, a
+/// tablet, and whatever notch or gesture bar the device has.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Surface {
+    pub width: f32,
+    pub height: f32,
+    /// The status bar or notch, and the gesture bar.
+    pub top: f32,
+    pub bottom: f32,
+    /// 3D frames are rendered at this fraction of the logical size: the
+    /// device tier's own number, so a low tier draws a quarter of the pixels.
+    pub render_scale: f32,
+    /// Idle motion (the feed's turntable, tilt) is allowed: the tier can
+    /// afford it and the person has not asked for less.
+    pub ambient: bool,
+}
+
+impl Surface {
+    pub const DESIGN: Surface = Surface {
+        width: W,
+        height: H,
+        top: 44.0,
+        bottom: 0.0,
+        render_scale: 1.0,
+        ambient: true,
+    };
+
+    /// From what the platform published. A window with no inset of its own (a
+    /// desktop, a snapshot) keeps the design's 44 px, so receipts stay phone-shaped.
+    pub fn from(
+        metrics: &vieww::ViewMetrics,
+        quality: &vieww::foundation::QualityProfile,
+        reduce_motion: bool,
+    ) -> Surface {
+        let size = metrics.size;
+        Surface {
+            width: if size.width > 0.0 { size.width } else { W },
+            height: if size.height > 0.0 { size.height } else { H },
+            top: if metrics.safe_area.top > 0.0 {
+                metrics.safe_area.top
+            } else {
+                44.0
+            },
+            bottom: metrics.safe_area.bottom.max(0.0),
+            render_scale: quality.settled_scale(),
+            ambient: quality.allows_ambient_motion(reduce_motion),
+        }
+    }
+
+    /// Pixels a 3D frame is rendered at for a `w × h` logical box. Never more
+    /// than 720 wide: the renderer is on the CPU, and a tablet must not ask it
+    /// for four times a phone's pixels.
+    pub fn render_size(&self, w: f32, h: f32) -> (u32, u32) {
+        let k = self.render_scale * (720.0 / w.max(1.0)).min(1.0);
+        (((w * k) as u32).max(16), ((h * k) as u32).max(16))
+    }
+}
+
+thread_local! {
+    static SURFACE: Cell<Surface> = const { Cell::new(Surface::DESIGN) };
+}
+
+pub fn surface() -> Surface {
+    SURFACE.with(Cell::get)
+}
+
+/// The surface's width and height, the top inset, and a feed post's 4:5 box.
+pub fn sw() -> f32 {
+    surface().width
+}
+pub fn sh() -> f32 {
+    surface().height
+}
+pub fn top() -> f32 {
+    surface().top
+}
+pub fn post_w() -> f32 {
+    surface().width
+}
+pub fn post_h() -> f32 {
+    (surface().width * 1.25).round()
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -101,6 +187,15 @@ pub struct Inner {
     /// For a deterministic clock in snapshots.
     pub fixed_now: Cell<Option<u64>>,
     pub last_tap: Cell<Option<(Instant, PostId)>>,
+    /// The feed post in focus, by its place in the feed.
+    pub focus: Cell<usize>,
+    /// How far the idle turntable has turned the post in focus, in radians.
+    pub turned: Cell<f32>,
+    /// The tilt already applied to the post in focus.
+    pub leaned: Cell<(f32, f32)>,
+    /// Screens appear in place rather than sliding in: for snapshots, which
+    /// are of a screen and not of the way to it.
+    pub instant: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -113,10 +208,13 @@ pub struct Ui {
     pub inline_img: Signal<Option<(PostId, ImageData)>>,
     pub full_img: Signal<Option<ImageData>>,
     pub draft_img: Signal<Option<ImageData>>,
-    pub feed_scroll: Signal<f32>,
-    pub feed_extent: Signal<(f32, f32)>,
-    pub page_scroll: Signal<f32>,
-    pub page_extent: Signal<(f32, f32)>,
+    /// Flung and bounced by the frame's tickers; see `shell::attach`.
+    pub feed_scroll: ScrollController,
+    pub page_scroll: ScrollController,
+    /// The top screen is sliding away; it is popped when it has gone.
+    pub closing: Signal<bool>,
+    /// How the phone is leaning: the post in focus turns with it.
+    pub tilt: Tilt,
     pub caption: Signal<TextEditingValue>,
     pub comment: Signal<TextEditingValue>,
     pub search: Signal<TextEditingValue>,
@@ -137,10 +235,10 @@ impl Ui {
             inline_img: rt.signal(None),
             full_img: rt.signal(None),
             draft_img: rt.signal(None),
-            feed_scroll: rt.signal(0.0),
-            feed_extent: rt.signal((0.0, 0.0)),
-            page_scroll: rt.signal(0.0),
-            page_extent: rt.signal((0.0, 0.0)),
+            feed_scroll: ScrollController::new(rt, ScrollPhysics::ios()),
+            page_scroll: ScrollController::new(rt, ScrollPhysics::ios()),
+            closing: rt.signal(false),
+            tilt: Tilt::new(rt),
             caption: rt.signal(TextEditingValue::new("")),
             comment: rt.signal(TextEditingValue::new("")),
             search: rt.signal(TextEditingValue::new("")),
@@ -161,6 +259,10 @@ impl Ui {
                 touched: Cell::new(-10.0),
                 fixed_now: Cell::new(None),
                 last_tap: Cell::new(None),
+                focus: Cell::new(0),
+                turned: Cell::new(0.0),
+                leaned: Cell::new((0.0, 0.0)),
+                instant: Cell::new(false),
             }),
         }
     }
@@ -202,18 +304,66 @@ impl Ui {
     pub fn push(&self, s: Screen) {
         let mut st = self.stack.get();
         st.push(s);
+        self.closing.set(false);
         self.stack.set(st);
-        self.page_scroll.set(0.0);
+        self.page_scroll.jump_to(0.0);
     }
 
+    /// Go back: the top screen slides away, and is popped when it has gone
+    /// (`shell` calls [`pop_now`](Self::pop_now) from the slide's end).
     pub fn pop(&self) {
+        if !self.stack.get().is_empty() {
+            self.closing.set(true);
+        }
+    }
+
+    /// Take the top screen off at once.
+    pub fn pop_now(&self) {
         let mut st = self.stack.get();
         if let Some(Screen::Viewer(_)) = st.last() {
             *self.inner.full.borrow_mut() = None;
             self.full_img.set(None);
         }
         st.pop();
+        self.closing.set(false);
         self.stack.set(st);
+    }
+
+    /// The system Back button: a screen back, then to the feed, then out.
+    pub fn back(&self) -> bool {
+        if !self.stack.get().is_empty() {
+            if self.inner.capture.borrow().is_some() {
+                self.cancel_capture();
+            } else {
+                self.pop();
+            }
+            true
+        } else if self.tab.get() != Tab::Home {
+            self.go_tab(Tab::Home);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// The root saw a new surface: every live 3D view is re-sized to it.
+    pub fn set_surface(&self, next: Surface) {
+        if surface() == next {
+            return;
+        }
+        SURFACE.with(|s| s.set(next));
+        self.inner.posters.borrow_mut().clear();
+        let (pw, ph) = next.render_size(post_w(), post_h());
+        if let Some((_, v)) = self.inner.inline.borrow_mut().as_mut() {
+            v.resize(pw, ph);
+        }
+        if let Some(v) = self.inner.draft_view.borrow_mut().as_mut() {
+            v.resize(pw, ph);
+        }
+        let (fw, fh) = next.render_size(next.width, next.height);
+        if let Some((_, v)) = self.inner.full.borrow_mut().as_mut() {
+            v.resize(fw, fh);
+        }
     }
 
     pub fn top(&self) -> Option<Screen> {
@@ -226,9 +376,10 @@ impl Ui {
             self.start_capture_intro();
             return;
         }
+        self.closing.set(false);
         self.stack.set(Vec::new());
         self.tab.set(t);
-        self.page_scroll.set(0.0);
+        self.page_scroll.jump_to(0.0);
         if t == Tab::Activity {
             let me = self.me;
             self.act(Op::MarkRead { user: me });
@@ -277,8 +428,12 @@ impl Ui {
             return;
         };
         let Some(m) = self.moment(&media) else { return };
-        let v = Viewer::new(&m, POST_W, POST_H);
+        let (w, h) = surface().render_size(post_w(), post_h());
+        let v = Viewer::new(&m, w, h);
         *self.inner.inline.borrow_mut() = Some((post, v));
+        // A new post in focus gets its own turn, from level.
+        self.inner.turned.set(0.0);
+        self.inner.leaned.set(self.tilt.peek());
         self.render_inline();
     }
 
@@ -301,7 +456,8 @@ impl Ui {
             return;
         };
         let Some(m) = self.moment(&media) else { return };
-        let v = Viewer::new(&m, W as u32, H as u32);
+        let (w, h) = surface().render_size(sw(), sh());
+        let v = Viewer::new(&m, w, h);
         *self.inner.full.borrow_mut() = Some((post, v));
         self.push(Screen::Viewer(post));
         self.render_full();
@@ -356,6 +512,7 @@ impl Ui {
                     post,
                     at: self.now(),
                 });
+                buzz(HapticPattern::Success);
                 self.heart.set(Some(post));
                 return;
             }
@@ -367,6 +524,11 @@ impl Ui {
     pub fn toggle_like(&self, post: PostId) {
         let me = self.me;
         let liked = self.social(|s| s.post_view(me, post).map(|v| v.liked).unwrap_or(false));
+        buzz(if liked {
+            HapticPattern::Light
+        } else {
+            HapticPattern::Medium
+        });
         if liked {
             self.act(Op::Unlike { by: me, post });
         } else {
@@ -475,7 +637,8 @@ impl Ui {
             changed = true;
         }
         if let Some(p) = preview {
-            v.preview = Some(image_data(&cover(&p, W as u32, H as u32)));
+            let (w, h) = surface().render_size(sw(), sh());
+            v.preview = Some(image_data(&cover(&p, w, h)));
             changed = true;
         }
         if (progress - v.progress).abs() > 1e-3 || stage != v.stage {
@@ -501,7 +664,8 @@ impl Ui {
 
     pub fn set_draft(&self, bytes: Vec<u8>, m: Moment) {
         let m = Rc::new(m);
-        let mut view = Viewer::new(&m, POST_W, POST_H);
+        let (w, h) = surface().render_size(post_w(), post_h());
+        let mut view = Viewer::new(&m, w, h);
         self.draft_img.set(Some(image_data(&view.frame(&m))));
         *self.inner.draft_view.borrow_mut() = Some(view);
         *self.inner.draft.borrow_mut() = Some((bytes, m));
@@ -534,7 +698,8 @@ impl Ui {
                 self.bump();
                 self.stack.set(Vec::new());
                 self.tab.set(Tab::Home);
-                self.feed_scroll.set(0.0);
+                self.feed_scroll.jump_to(0.0);
+                buzz(HapticPattern::Success);
                 self.toast
                     .set(Some("Posted — in 3D, from every side".into()));
             }
@@ -545,20 +710,78 @@ impl Ui {
 
     // ── per frame ────────────────────────────────────────────────
 
-    /// Advance clocks, spin and loop the live views, poll a capture.
-    /// `dt` seconds since the last frame.
-    pub fn pump(&self, dt: f32) {
+    /// The height of one feed card, and so which post a scroll offset is on.
+    pub fn card_height() -> f32 {
+        post_h() + 170.0
+    }
+
+    /// The feed post nearest the top of the screen is the one in focus: it
+    /// is the live 3D view. Looked up only when the scroll crosses to another
+    /// card, so scrolling never rebuilds the feed to find out.
+    fn follow_feed(&self) {
+        let card = Self::card_height();
+        let index = ((self.feed_scroll.peek().max(0.0) + card * 0.3) / card) as usize;
+        if index == self.inner.focus.get() && self.inner.inline.borrow().is_some() {
+            return;
+        }
+        let me = self.me;
+        let post = self.social(|s| {
+            let posts = s.feed(me, None, 30);
+            posts
+                .get(index.min(posts.len().saturating_sub(1)))
+                .map(|v| v.post.id)
+        });
+        if let Some(post) = post {
+            self.inner.focus.set(index);
+            self.focus_inline(post);
+        }
+    }
+
+    /// Advance clocks, turn and loop the live views, poll a capture.
+    /// `dt` seconds since the last frame. `true` while anything is still
+    /// moving, so the caller knows whether to ask for another frame.
+    pub fn pump(&self, dt: f32) -> bool {
         self.poll_capture();
+        let mut moving = self.inner.capture.borrow().is_some();
+        let ambient = surface().ambient;
         let on_feed = self.stack.get().is_empty() && self.tab.get() == Tab::Home;
         if on_feed {
+            self.follow_feed();
             let mut redraw = false;
             if let Some((post, v)) = self.inner.inline.borrow_mut().as_mut() {
                 let media = self.social(|s| s.post(*post).map(|p| p.media.clone()));
                 if let Some(m) = media.and_then(|m| self.moment(&m)) {
-                    redraw |= v.tick(&m, dt);
-                    // Idle: a slow turntable, so the feed shows it is 3D.
-                    if v.time - self.inner.touched.get() > 1.5 && v.orbit.velocity == (0.0, 0.0) {
-                        v.orbit.yaw += dt * 0.45;
+                    let live = v.tick(&m, dt);
+                    redraw |= live;
+                    moving |= live;
+                    // Idle: one slow turn, so the feed shows it is 3D, and
+                    // then it rests. A turntable that never stops is a 3D
+                    // frame rendered sixty times a second for as long as the
+                    // app is open.
+                    let turned = self.inner.turned.get();
+                    if ambient
+                        && turned < std::f32::consts::TAU
+                        && v.time - self.inner.touched.get() > 1.5
+                        && v.orbit.velocity == (0.0, 0.0)
+                    {
+                        let step = (dt * 0.45).min(std::f32::consts::TAU - turned);
+                        v.orbit.yaw += step;
+                        self.inner.turned.set(turned + step);
+                        redraw = true;
+                        moving = true;
+                    } else if ambient && turned < std::f32::consts::TAU {
+                        // Waiting out the pause before the turn.
+                        moving = true;
+                    }
+                    // Lean the phone and the post turns with it.
+                    let (lean, was) = (self.tilt.peek(), self.inner.leaned.get());
+                    if (lean.0 - was.0).abs() > 1e-3 || (lean.1 - was.1).abs() > 1e-3 {
+                        v.orbit.yaw += (lean.0 - was.0) * 0.6;
+                        v.orbit.pitch = (v.orbit.pitch - (lean.1 - was.1) * 0.25).clamp(
+                            -three_viewer::orbit::MAX_PITCH,
+                            three_viewer::orbit::MAX_PITCH,
+                        );
+                        self.inner.leaned.set(lean);
                         redraw = true;
                     }
                 }
@@ -577,19 +800,26 @@ impl Ui {
             }
             if redraw {
                 self.render_full();
+                moving = true;
             }
         }
         if let Some(Screen::Compose) = self.top() {
             let draft = self.inner.draft.borrow().as_ref().map(|d| Rc::clone(&d.1));
             if let (Some(m), Some(v)) = (draft, self.inner.draft_view.borrow_mut().as_mut()) {
-                v.tick(&m, dt);
-                v.orbit.yaw += dt * 0.45;
-                self.draft_img.set(Some(image_data(&v.frame(&m))));
+                let live = v.tick(&m, dt);
+                if ambient {
+                    v.orbit.yaw += dt * 0.45;
+                }
+                if live || ambient {
+                    self.draft_img.set(Some(image_data(&v.frame(&m))));
+                    moving = true;
+                }
             }
         }
+        moving
     }
 
-    pub fn tick_real(&self) {
+    pub fn tick_real(&self) -> bool {
         let now = Instant::now();
         let dt = self
             .inner
@@ -597,7 +827,7 @@ impl Ui {
             .get()
             .map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f32().min(0.1));
         self.inner.last_tick.set(Some(now));
-        self.pump(dt);
+        self.pump(dt)
     }
 }
 

@@ -74,3 +74,8 @@ three-recon.workspace = true
 three-sim.workspace = true
 vieww.workspace = true
 vieww-platform-winit.workspace = true
+vieww-ui-kit.workspace = true
+
+[dev-dependencies]
+three-core.workspace = true
+three-format.workspace = true
