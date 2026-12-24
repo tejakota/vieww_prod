@@ -34,6 +34,12 @@
 //! - **Down** when more than [`LATE_SHARE`] of a window's frames ran past the
 //!   budget, [`DOWN_WINDOWS`] windows in a row; or at once when more than
 //!   [`STALL_SHARE`] of one window did.
+//! - **Straight to still** after [`HOPELESS_RUN`] frames in a row that each
+//!   took more than [`HOPELESS`] times the budget. Dropping effects buys back
+//!   about a fifth of a frame (measured: a pane sliding in the studio, 51.6 ms
+//!   with them and 41.5 without, on two cores at 1440x900). A device three
+//!   times over is not a fifth away from on time, and should stop travelling
+//!   after one bad slide, not five.
 //! - **Up** when the 90th-percentile frame of [`UP_WINDOWS`] windows in a row
 //!   fits in [`UP_HEADROOM`] of the budget. The step lands on the next quiet
 //!   frame, not mid-animation: a shadow that softens while a pane is moving
@@ -45,7 +51,7 @@
 //!
 //! The first [`WARM_UP`] continuous frames of a run are not judged. They lay
 //! out, shape and cache for the first time, and say nothing about the second
-//! minute.
+//! minute. (The same count `crate::rasterizer_choice` skips.)
 //!
 //! # What else it listens to
 //!
@@ -103,7 +109,12 @@ pub const UP_WINDOWS_MAX: u32 = 256;
 /// A step up undone within this many windows was a failed probe.
 pub const PROBE_FAILED_WITHIN: u32 = 6;
 /// Continuous frames at the start of a run that are not judged.
-pub const WARM_UP: u32 = 60;
+pub const WARM_UP: u32 = 20;
+/// A frame that took more than this many budgets is hopeless: no effect
+/// given up would have put it on time.
+pub const HOPELESS: f32 = 2.5;
+/// Hopeless frames in a row before travel stops outright.
+pub const HOPELESS_RUN: u32 = 10;
 
 /// How much of its profile a device is being asked to draw.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -216,6 +227,8 @@ pub struct Governor {
     late_run: u32,
     easy_run: u32,
     need_easy: u32,
+    /// Judged frames in a row that were each [`HOPELESS`].
+    hopeless_run: u32,
     /// Windows closed since the last step up, while it is still on probation.
     since_up: Option<u32>,
     /// A step up is earned and waiting for a quiet frame to land on.
@@ -242,6 +255,7 @@ impl Governor {
             late_run: 0,
             easy_run: 0,
             need_easy: UP_WINDOWS,
+            hopeless_run: 0,
             since_up: None,
             pending_up: false,
         }
@@ -347,7 +361,16 @@ impl Governor {
         if budget.is_zero() {
             return false;
         }
-        self.shares[self.filled] = work.as_secs_f32() / budget.as_secs_f32();
+        let share = work.as_secs_f32() / budget.as_secs_f32();
+        if share > HOPELESS {
+            self.hopeless_run += 1;
+            if self.hopeless_run >= HOPELESS_RUN && self.measured > QualityLevel::Still {
+                return self.stop_travelling();
+            }
+        } else {
+            self.hopeless_run = 0;
+        }
+        self.shares[self.filled] = share;
         self.filled += 1;
         if self.filled < WINDOW {
             return false;
@@ -396,6 +419,22 @@ impl Governor {
             self.pending_up = false;
         }
         false
+    }
+
+    /// Straight to [`QualityLevel::Still`]: the frames are too far over for
+    /// the step in between to matter.
+    fn stop_travelling(&mut self) -> bool {
+        self.filled = 0;
+        self.hopeless_run = 0;
+        self.late_run = 0;
+        self.easy_run = 0;
+        self.pending_up = false;
+        if self.since_up.take().is_some() {
+            self.need_easy = (self.need_easy * 2).min(UP_WINDOWS_MAX);
+        }
+        let before = self.profile();
+        self.measured = QualityLevel::Still;
+        self.profile() != before
     }
 
     fn step_down(&mut self) -> bool {
@@ -692,6 +731,30 @@ mod tests {
         // There is nothing below Still.
         assert!(!feed(&mut governor, 6, 30, 0.9));
         assert_eq!(governor.level(), QualityLevel::Still);
+    }
+
+    #[test]
+    fn a_run_of_hopeless_frames_stops_travel_after_one_bad_slide() {
+        let mut governor = warmed(QualityProfile::HIGH);
+        // Three times the budget, as a pane slide costs on two slow cores.
+        for i in 0..HOPELESS_RUN {
+            let changed = governor.observe(BUDGET * 3, BUDGET, true);
+            assert_eq!(changed, i + 1 == HOPELESS_RUN, "frame {i}");
+        }
+        assert_eq!(governor.level(), QualityLevel::Still);
+        assert!(!governor.profile().layer_motion);
+        assert!(!governor.profile().has_effects());
+        assert_eq!(governor.reason(), QualityReason::LateFrames);
+
+        // A slow frame here and there is not a run.
+        let mut governor = warmed(QualityProfile::HIGH);
+        for _ in 0..(HOPELESS_RUN * 3) {
+            governor.observe(BUDGET * 3, BUDGET, true);
+            governor.observe(BUDGET / 2, BUDGET, true);
+            governor.observe(BUDGET / 2, BUDGET, true);
+            governor.observe(BUDGET / 2, BUDGET, true);
+        }
+        assert!(governor.level() > QualityLevel::Still);
     }
 
     #[test]

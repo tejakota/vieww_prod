@@ -38,7 +38,9 @@ A tier is a guess from RAM and cores made before the first frame. The governor
 watches the frames an app actually draws (only continuous ones: an animation
 or a scroll) half a second at a time. A second of late frames steps down:
 first the paid-for effects go (blur, soft shadows, fade layers, idle motion),
-then travel (panes and pages arrive in place). Four seconds with half the
+then travel (panes and pages arrive in place). Ten frames in a row at more
+than two and a half times the budget stop travel at once: no effect given up
+would have saved them. Four seconds with half the
 budget to spare steps back up, on a quiet frame so nothing flickers
 mid-motion; a step up that is undone doubles the wait before the next. On a
 battery idle motion stops; while the OS is saving power or running hot the
