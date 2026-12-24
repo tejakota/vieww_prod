@@ -30,6 +30,10 @@ const MAX_HITS: usize = 200;
 #[derive(Debug)]
 pub struct Sidebar {
     pub studio: Studio,
+    /// The width to draw at, when it is not the one in the state: the pane
+    /// is collapsed (its stored width is zero) but still sliding shut, and
+    /// has to stay itself until it is gone.
+    pub width: Option<f32>,
 }
 
 impl Widget for Sidebar {
@@ -45,7 +49,9 @@ impl Widget for Sidebar {
         let chrome = StudioTheme::of(ctx);
         let theme = ThemeData::of(ctx);
         let view = self.studio.view.get();
-        let width = self.studio.sidebar_width.get();
+        // Read either way, so a change to the stored width rebuilds this.
+        let stored = self.studio.sidebar_width.get();
+        let width = self.width.unwrap_or(stored);
 
         // **Collapsed means not built.**
         //

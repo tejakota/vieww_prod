@@ -1010,6 +1010,7 @@ fn a_long_diagnostic_does_not_run_off_the_edge_of_the_sidebar() {
     // cutting text off mid-word with nothing to say it had.
     let sidebar = vieww_widget::debug_tree(viewwstudio::ui::sidebar::Sidebar {
         studio: studio.clone(),
+        width: None,
     });
     assert!(
         !sidebar.contains("rustc was still running after 10s and was killed"),

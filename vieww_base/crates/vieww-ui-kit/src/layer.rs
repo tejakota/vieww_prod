@@ -178,10 +178,14 @@ impl Widget for Reveal {
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let journey = travels(ctx);
+        let target = if self.open { 1.0 } else { 0.0 };
         with_state(ctx.state_handle().as_ref(), |s: &mut RevealState| {
             s.jump = !journey;
+            if !journey {
+                // Where it is going, now: nothing is left owing a frame.
+                s.at.jump(target);
+            }
         });
-        let target = if self.open { 1.0 } else { 0.0 };
         let shown = if journey {
             ctx.state(|s: &RevealState| s.at.value()).unwrap_or(target)
         } else {
@@ -367,10 +371,15 @@ impl Widget for Pop {
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let reduce = AccessibilityOf::of(ctx).reduce_motion;
+        let (open, target) = (self.open, if self.open { 1.0 } else { 0.0 });
         with_state(ctx.state_handle().as_ref(), |s: &mut PopState| {
             s.reduce = reduce;
+            if reduce {
+                // There or not, now: nothing is left owing a frame.
+                s.at.jump(target);
+                s.shown = open;
+            }
         });
-        let target = if self.open { 1.0 } else { 0.0 };
         let (shown, at) = ctx
             .state(|s: &PopState| (s.shown, s.at.value()))
             .unwrap_or((self.open, target));

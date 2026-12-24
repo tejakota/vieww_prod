@@ -2,6 +2,22 @@
 
 ## Unreleased — small models that do not invent, plans you shape by hand, motion that follows your finger
 
+- **Sheets slide, notices ease, and everything fits.** Settings and Help
+  slide up over the dimmed window, follow a drag downward, spring back
+  from a nudge and leave when thrown; a click outside closes them. The
+  crash notice and the toast ease in and out instead of cutting. Help
+  scrolls inside its sheet (its list had outgrown the card). Every
+  screen and sheet fits from 960x600 up, and the window cannot be made
+  smaller (`ui::MIN_WINDOW`).
+- **Motion and effects follow this computer.** Wright watches how fast
+  frames are drawn: when they run late it drops soft shadows and fades,
+  then stops pages sliding, and brings them back when there is room. On
+  battery it pauses idle motion; while the OS is saving power the
+  effects stay off. Settings → Appearance says what is in force and why,
+  and lets you choose: Automatic, Everything, Fewer effects, No sliding
+  (kept in `~/.wright/ui-quality`).
+- **Scrolling is eased.** A mouse wheel notch moves the page over a few
+  frames, and on Linux a two-finger scroll glides on after you lift.
 - **Small models build plans in checked steps.** With the built-in
   Qwen3-1.7B, a "mini"/"flash"/"haiku" model, an open model up to ~14B
   or a MiniMax model, the Interviewer no longer writes the blueprint.

@@ -85,9 +85,16 @@ fn main() {
         std::rc::Rc::new(std::cell::RefCell::new(None));
     let for_close = std::rc::Rc::clone(&quit_gate);
 
+    // Quality follows the frames this machine draws and the power it is on
+    // (`vieww_platform_winit::governor`): where frames run late the soft
+    // shadows go first, then the panes stop sliding, and both come back when
+    // there is room. `VIEWW_QUALITY=full|lean|still` pins a level.
+    let quality = vieww_platform_winit::QualityGovernor::new();
+
     let app = App::new()
         .title("vieww Studio")
         .size(window_size)
+        .govern_quality(&quality)
         .background(viewwstudio::StudioTheme::dark().chrome_0)
         // **The guard that did not exist.** Before this, clicking the window's
         // close button on a modified buffer lost it: no dialog, no autosave, no
@@ -371,6 +378,9 @@ fn main() {
             if studio.should_welcome() {
                 studio.welcome.set(true);
             }
+            // A window is where the chrome's motion belongs: panes slide,
+            // layers ease in. (Headless it stays off — see the field.)
+            studio.chrome_motion.set(true);
             *shared.borrow_mut() = Some(studio.clone());
             *quit_gate.borrow_mut() = Some(studio.clone());
             // **Render once, now.**

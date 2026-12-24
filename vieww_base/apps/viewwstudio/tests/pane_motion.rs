@@ -1,0 +1,221 @@
+//! The panes slide (UX-04).
+//!
+//! The right pane, the sidebar, the activity bar and the bottom panel used to
+//! be `if open { pane }`: on screen in one frame, gone in the next, with
+//! everything beside them jumping to fill the space. They open and shut on
+//! `vieww_ui_kit::layer::Reveal` now, and these pin the three things that
+//! makes true:
+//!
+//! - with the chrome's motion on (a window), a pane takes frames to shut and
+//!   its neighbours follow it the whole way;
+//! - headless, where `Studio::chrome_motion` is off, a toggle is still one
+//!   frame — which is what every other test in this crate assumes;
+//! - a person's reduce-motion preference and a device that may not travel
+//!   (`QualityProfile::layer_motion`) each make it one frame in a window too.
+
+use std::time::Duration;
+
+use vieww_foundation::{Cursor, Offset, QualityProfile, Size, TargetPlatform};
+use vieww_render::FrameDriver;
+use viewwstudio::{Shell, Studio};
+
+const WINDOW: Size = Size::new(1440.0, 900.0);
+/// Down the middle of the window, clear of the tab strips and the status bar.
+const MIDDLE: f32 = 400.0;
+
+fn shell(motion: bool) -> (FrameDriver, Studio) {
+    let mut driver = FrameDriver::new(WINDOW);
+    viewwstudio::install(&mut driver);
+    let runtime = driver.elements().runtime().clone();
+    let studio = Studio::new(&runtime).with_host(TargetPlatform::Linux);
+    studio.chrome_motion.set(motion);
+    driver.set_root(Shell {
+        studio: studio.clone(),
+    });
+    driver.draw_frame_at(Duration::ZERO);
+    (driver, studio)
+}
+
+/// Where the seams are at `y`: the left edge of each band in which the
+/// pointer takes the column-resize shape. The sidebar's seam, then the right
+/// pane's while that pane is in the tree.
+fn seams(driver: &FrameDriver, y: f32) -> Vec<f32> {
+    let mut found = Vec::new();
+    let mut inside = false;
+    for x in 0..(WINDOW.width as u32) {
+        let here = driver.cursor_at(Offset::new(x as f32, y)) == Cursor::ResizeColumn;
+        if here && !inside {
+            found.push(x as f32);
+        }
+        inside = here;
+    }
+    found
+}
+
+/// Draw 60 Hz frames from `*t` until nothing moves, returning the right
+/// pane's seam (or `None` once it has gone) at each frame.
+fn watch(driver: &mut FrameDriver, t: &mut u64) -> Vec<Option<f32>> {
+    let mut seen = Vec::new();
+    for _ in 0..240 {
+        *t += 16;
+        driver.draw_frame_at(Duration::from_millis(*t));
+        seen.push(seams(driver, MIDDLE).get(1).copied());
+        if !driver.is_animating() && seen.len() > 2 {
+            break;
+        }
+    }
+    seen
+}
+
+#[test]
+fn the_right_pane_slides_shut_and_open_and_the_editor_follows() {
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let home = seams(&driver, MIDDLE)[1];
+
+    studio.right_open.set(false);
+    let shutting = watch(&mut driver, &mut t);
+    let moved: Vec<f32> = shutting.iter().flatten().copied().collect();
+    assert!(
+        moved.len() >= 6,
+        "it takes frames to shut, not one: {shutting:?}"
+    );
+    assert!(
+        moved.windows(2).all(|w| w[1] >= w[0] - 0.5),
+        "the seam only ever moves toward the wall: {moved:?}"
+    );
+    assert!(
+        moved.last().unwrap() - home > 200.0,
+        "and the editor has followed it most of the way: {moved:?}"
+    );
+    assert_eq!(
+        shutting.last().copied().flatten(),
+        None,
+        "shut, the pane and its seam are out of the tree"
+    );
+    assert_eq!(seams(&driver, MIDDLE).len(), 1, "only the sidebar's seam");
+
+    studio.right_open.set(true);
+    let opening = watch(&mut driver, &mut t);
+    let moved: Vec<f32> = opening.iter().flatten().copied().collect();
+    assert!(moved.len() >= 6, "and frames to open: {opening:?}");
+    assert!(moved[0] > home + 100.0, "it starts at the wall: {moved:?}");
+    let rest = *moved.last().unwrap();
+    assert!(
+        (rest - home).abs() < 0.5,
+        "and comes to rest where it was: {rest} against {home}"
+    );
+}
+
+#[test]
+fn a_pane_turned_round_mid_flight_comes_back_from_where_it_was() {
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let home = seams(&driver, MIDDLE)[1];
+
+    studio.right_open.set(false);
+    for _ in 0..6 {
+        t += 16;
+        driver.draw_frame_at(Duration::from_millis(t));
+    }
+    let midway = seams(&driver, MIDDLE)[1];
+    assert!(midway > home + 20.0, "part of the way shut: {midway}");
+
+    studio.right_open.set(true);
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    let next = seams(&driver, MIDDLE)[1];
+    assert!(
+        (next - midway).abs() < 120.0,
+        "no jump back to an end: {midway} then {next}"
+    );
+    let back = watch(&mut driver, &mut t);
+    let rest = back.iter().flatten().last().copied().unwrap();
+    assert!((rest - home).abs() < 0.5, "home again: {rest}");
+}
+
+#[test]
+fn headless_a_toggle_is_still_one_frame() {
+    let (mut driver, studio) = shell(false);
+    assert_eq!(seams(&driver, MIDDLE).len(), 2);
+    studio.right_open.set(false);
+    driver.draw_frame_at(Duration::from_millis(16));
+    assert_eq!(
+        seams(&driver, MIDDLE).len(),
+        1,
+        "gone in the frame it was shut"
+    );
+    assert!(!driver.is_animating());
+    studio.right_open.set(true);
+    driver.draw_frame_at(Duration::from_millis(32));
+    assert_eq!(seams(&driver, MIDDLE).len(), 2, "and back in one");
+}
+
+#[test]
+fn reduce_motion_and_a_device_that_may_not_travel_are_one_frame_in_a_window_too() {
+    // A person's preference.
+    let (mut driver, studio) = shell(true);
+    driver.set_accessibility(vieww_foundation::Accessibility {
+        reduce_motion: true,
+        ..vieww_foundation::Accessibility::default()
+    });
+    driver.draw_frame_at(Duration::from_millis(16));
+    studio.right_open.set(false);
+    driver.draw_frame_at(Duration::from_millis(32));
+    assert_eq!(seams(&driver, MIDDLE).len(), 1, "reduce motion: no journey");
+
+    // A device measured dropping frames through a slide.
+    let (mut driver, studio) = shell(true);
+    driver.set_quality(QualityProfile {
+        layer_motion: false,
+        ..QualityProfile::HIGH
+    });
+    driver.draw_frame_at(Duration::from_millis(16));
+    studio.right_open.set(false);
+    driver.draw_frame_at(Duration::from_millis(32));
+    assert_eq!(seams(&driver, MIDDLE).len(), 1, "no travel: no journey");
+}
+
+#[test]
+fn the_sidebar_and_the_bottom_panel_slide_too() {
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let sidebar_seam = seams(&driver, MIDDLE)[0];
+
+    // The sidebar collapses to a width of zero; its seam walks to the wall.
+    studio.sidebar_width.set(0.0);
+    let mut walked = Vec::new();
+    for _ in 0..240 {
+        t += 16;
+        driver.draw_frame_at(Duration::from_millis(t));
+        walked.push(seams(&driver, MIDDLE)[0]);
+        if !driver.is_animating() && walked.len() > 2 {
+            break;
+        }
+    }
+    let distinct = walked
+        .windows(2)
+        .filter(|w| (w[0] - w[1]).abs() > 0.5)
+        .count();
+    assert!(distinct >= 5, "the sidebar shuts over frames: {walked:?}");
+    assert!(
+        sidebar_seam - walked.last().unwrap() > 200.0,
+        "all the way: {walked:?}"
+    );
+
+    // The bottom panel: while its body is shutting, frames are still owed.
+    studio.panel_open.set(false);
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(driver.is_animating(), "the panel's body is on its way down");
+    let mut frames = 0;
+    while driver.is_animating() && frames < 240 {
+        frames += 1;
+        t += 16;
+        driver.draw_frame_at(Duration::from_millis(t));
+    }
+    assert!((3..120).contains(&frames), "and arrives: {frames} frames");
+}

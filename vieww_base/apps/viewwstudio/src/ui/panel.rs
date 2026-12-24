@@ -46,8 +46,12 @@ impl Widget for Panel {
 
         let mut column = vec![self.tabs(ctx, &chrome, theme.colors, tab, diagnostics.len())];
 
-        if open {
-            column.push(hairline(chrome.line));
+        // **The body opens and shuts under the strip** (`layer::Reveal`): it
+        // is built whether or not the panel is open, because a body that is
+        // sliding shut still has to be drawn, and the reveal is what leaves
+        // it out of the tree once it is closed.
+        {
+            let mut revealed: Vec<WidgetNode> = vec![hairline(chrome.line)];
             // **The tabs are pages on one track** (`ui::slide`): choosing
             // another slides its contents in from the side it sits on.
             let studio = self.studio.clone();
@@ -94,12 +98,27 @@ impl Widget for Panel {
                         ])
                         .into()
                 });
-            column.push(
+            let height = self.studio.panel_height.get();
+            revealed.push(
                 Container::new()
                     .color(chrome.chrome_1)
-                    .height(self.studio.panel_height.get())
+                    .height(height)
                     .child(track)
                     .into(),
+            );
+            column.push(
+                vieww_ui_kit::layer::Reveal::new(
+                    open,
+                    // The hairline is one point tall.
+                    height + 1.0,
+                    Flex::column()
+                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                        .children(revealed),
+                )
+                .axis(vieww_foundation::Axis::Vertical)
+                .from(vieww_ui_kit::layer::Edge::End)
+                .key("panel-body")
+                .into(),
             );
         }
 

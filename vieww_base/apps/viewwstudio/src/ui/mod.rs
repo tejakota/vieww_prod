@@ -40,7 +40,15 @@ pub use shortcuts::Shortcuts;
 
 use crate::state::{Studio, MAX_SIDEBAR, MIN_PANE, MIN_SIDEBAR};
 use crate::theme::StudioTheme;
-use crate::ui::chrome::{card, space, CARD_GAP};
+use crate::ui::chrome::{card, space, CARD_FRAME, CARD_GAP};
+use vieww_ui_kit::layer::{Edge, Reveal};
+
+thread_local! {
+    /// The sidebar's width when it was last open, so it can be drawn at that
+    /// width while it slides shut (its stored width is already zero by then).
+    static SIDEBAR_WAS: std::cell::Cell<f32> =
+        const { std::cell::Cell::new(crate::state::OPEN_SIDEBAR) };
+}
 
 /// The whole application: keys, theme, chrome, overlay host, and the bands.
 #[derive(Debug)]
@@ -57,7 +65,7 @@ impl Widget for Shell {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
         // **The theme, with the token editor's overrides applied.**
         //
         // `theme_data(dark)` and `studio_theme(dark)` are still the base — see
@@ -81,15 +89,24 @@ impl Widget for Shell {
         // anything below here may want one.
         let services = self.studio.services.as_ref().clone();
 
-        // Reduce motion is deliberately *not* set from the studio's own
-        // setting: `preview_reduce_motion` is about the previewed screen, and
-        // the preview publishes its own below. The studio's chrome has one
-        // animation — the press wash — and turning it off is not a setting
-        // anybody has asked for.
+        // Reduce motion is deliberately *not* set from the studio's
+        // `preview_reduce_motion`: that is about the previewed screen, and
+        // the preview publishes its own below.
+        //
+        // **It is the OS's preference, passed on, and the chrome's own
+        // switch.** This value replaces the one the platform published, and
+        // for as long as it was `..default()` it replaced a person's "reduce
+        // motion" with `false`. The framework's own animations never noticed
+        // (they settle through the driver's ticker registry), but anything
+        // that reads the inherited value did not hear the preference at all
+        // — which is every spring in `vieww_ui_kit`, and so every pane that
+        // now slides. `chrome_motion` is the studio's half: off for a shell
+        // built headless, where a pane on its way is not what was asked for.
+        let os = vieww_widget::AccessibilityOf::of(ctx);
         let accessibility = vieww_foundation::Accessibility {
             text_scale: self.studio.ui_scale(),
             high_contrast: self.studio.high_contrast.get(),
-            ..vieww_foundation::Accessibility::default()
+            reduce_motion: os.reduce_motion || !self.studio.chrome_motion.get(),
         };
 
         // The shortcut layer is **outside** the theme, and that is not an
@@ -316,28 +333,56 @@ impl Widget for Workspace {
         // nothing. `Command::ToggleActivityBar` (Ctrl+Alt+U, the View menu)
         // is the switch; the choice persists in the settings file beside
         // `right_open`.
+        //
+        // **It slides out of the left wall and back** (`layer::Reveal`), the
+        // card and its gap as one piece, and the reveal is what takes them
+        // out of the tree once they are shut.
         let mut row: Vec<WidgetNode> = Vec::new();
-        if self.studio.activity_bar_open.get() {
-            row.push(
+        row.push(
+            Reveal::new(
+                self.studio.activity_bar_open.get(),
+                activity_bar::WIDTH + CARD_FRAME + CARD_GAP,
+                Flex::row()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(children![
+                        card(
+                            &chrome,
+                            chrome.chrome_0,
+                            activity_bar::ActivityBar {
+                                studio: self.studio.clone(),
+                            },
+                        ),
+                        space(CARD_GAP),
+                    ]),
+            )
+            .key("activity-bar")
+            .into(),
+        );
+        // **The sidebar collapses to a width of zero** (see
+        // `Command::ToggleSidebar`), and used to do it in one frame. It
+        // slides now: the reveal holds the pane at the width it last had
+        // while it shuts, and the divider beside it stays where it is.
+        let stored = self.studio.sidebar_width.get();
+        let width = SIDEBAR_WAS.with(|was| {
+            if stored > 0.0 {
+                was.set(stored);
+            }
+            was.get()
+        });
+        row.push(
+            Reveal::new(
+                stored > 0.0,
+                width + CARD_FRAME,
                 card(
                     &chrome,
-                    chrome.chrome_0,
-                    activity_bar::ActivityBar {
+                    chrome.chrome_1,
+                    sidebar::Sidebar {
                         studio: self.studio.clone(),
+                        width: Some(width),
                     },
-                )
-                .into(),
-            );
-            row.push(space(CARD_GAP));
-        }
-        row.push(
-            card(
-                &chrome,
-                chrome.chrome_1,
-                sidebar::Sidebar {
-                    studio: self.studio.clone(),
-                },
+                ),
             )
+            .key("sidebar")
             .into(),
         );
         row.push(
@@ -399,8 +444,11 @@ impl Widget for MainColumn {
                 },
             ))
             .into()];
-        if self.studio.right_open.get() {
-            row.push(
+        // **It slides in from the right wall** (`layer::Reveal`), the divider
+        // and the card as one piece. Still absent when shut: the reveal
+        // leaves a closed pane out of the tree.
+        {
+            let pane: Vec<WidgetNode> = vec![
                 divider::VerticalDivider {
                     width: self.studio.preview_width.clone(),
                     grows: divider::Grows::Trailing,
@@ -425,8 +473,6 @@ impl Widget for MainColumn {
                     hovered: self.studio.preview_seam_hovered.clone(),
                 }
                 .into(),
-            );
-            row.push(
                 card(
                     &chrome,
                     chrome.chrome_1,
@@ -434,6 +480,18 @@ impl Widget for MainColumn {
                         studio: self.studio.clone(),
                     },
                 )
+                .into(),
+            ];
+            row.push(
+                Reveal::new(
+                    self.studio.right_open.get(),
+                    divider::WIDTH + self.studio.preview_width.get() + CARD_FRAME,
+                    Flex::row()
+                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                        .children(pane),
+                )
+                .from(Edge::End)
+                .key("right-pane")
                 .into(),
             );
         }

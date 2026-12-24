@@ -2424,6 +2424,17 @@ pub struct Studio {
     pub preview_text_scale: Signal<f32>,
     /// Whether the previewed screen is told to reduce motion.
     pub preview_reduce_motion: Signal<bool>,
+    /// Whether the studio's own chrome travels: panes sliding open and shut,
+    /// layers easing in (`vieww_ui_kit::layer`).
+    ///
+    /// **Off until the window turns it on.** A `Studio` built headless — a
+    /// test, a screenshot, the CLI — is asked what the shell looks like
+    /// *after* a change, and a pane still on its way would be a picture of a
+    /// moment nobody chose. `main` sets it; the motion tests and
+    /// `examples/motion` set it to look at the journey itself. The OS's
+    /// reduce-motion preference and the device's quality profile can each
+    /// still say no (`ui::Shell`).
+    pub chrome_motion: Signal<bool>,
     /// Whether the previewed screen is themed dark.
     ///
     /// `ThemeData::adaptive(platform, dark)`'s `dark` argument used to be
@@ -2982,6 +2993,7 @@ impl Studio {
             font_size: runtime.signal(13.0),
             preview_text_scale: runtime.signal(1.0),
             preview_reduce_motion: runtime.signal(false),
+            chrome_motion: runtime.signal(false),
             // Light by default: the previewed screen is its own world, and a
             // designer iterating on it asks for dark explicitly rather than
             // inheriting the studio's chrome. This stays independent of the

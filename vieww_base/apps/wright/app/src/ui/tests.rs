@@ -610,6 +610,8 @@ deliverable kind=\"message\" {{ check \"the hook got a hello\" }}\nmodels {{ tie
         "6-settings-network",
         "6-settings-fleet",
         "6-settings-organization",
+        "6-settings-appearance",
+        "6-help",
         "7-light",
         "8-export",
         "9-thinking",

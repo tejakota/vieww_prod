@@ -396,7 +396,11 @@ mod tests {
 
         let hard = QualityProfile::LOW.shadow(asked);
         assert_eq!(hard.blur, 0.0);
-        assert_eq!(hard.offset, crate::Offset::new(0.0, 2.0), "same way, shorter");
+        assert_eq!(
+            hard.offset,
+            crate::Offset::new(0.0, 2.0),
+            "same way, shorter"
+        );
         assert_eq!(hard.color.a, 54);
         assert_eq!(hard.spread, asked.spread);
 
