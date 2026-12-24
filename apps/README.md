@@ -1,7 +1,34 @@
 This folder consists of real apps that must be deployed in mobiles and
 desktops (if supported).
 
-## The four apps
+## How they move (UX-03)
+
+Every app sits on one motion, gesture and sensor layer, `vieww-ui-kit`'s
+`flow` and `sense`, so they move as one hand made them:
+
+| rule | what it is here |
+|---|---|
+| smooth | springs with the release velocity carried through; a finger is never behind a spring |
+| flowing | lists arrive as a staggered wave; scrolls are flung and bounce |
+| sliding | pushed screens slide in and are swiped back; tabs are pages swiped between (twin) |
+| fluid | a target can change mid-flight and the motion bends to it with no restart |
+| interactive | controls sink under the finger and tick (haptics); the system Back button works in every app |
+| sensors | the accelerometer: twin's room leans, 3's post turns, soma looks round the body, upxcale's divider slides; a shake clears SnapSearch's search |
+
+And the rules that make it fit any phone on any graphics path:
+
+* **Any size.** twin and 3 are laid out from the surface they are given and
+  its safe area, and tested headless from 280 to 844 wide with no overflow.
+* **Any tier.** Effects follow `QualityProfile`: the low tier keeps movement
+  and drops fades; tilt is only listened for where idle motion is in budget;
+  3 renders its 3D at the tier's scale.
+* **Any rasteriser.** twin's scenes and sprites are baked to images, one
+  picture moved rather than thousands of rectangles filled, the same cost on
+  the CPU path as on a GPU.
+* **Nothing at rest.** A still screen asks for no frames. Reduced motion is
+  honoured by the layer itself, so no app has to remember to.
+
+## The apps
 
 All four are migrated off the old vello-backed vieww onto the in-repo
 `vieww_base` checkout — `vieww_paint::native::NativeRenderer` is the one
@@ -26,7 +53,7 @@ over); `three` renders its captures through the framework's own 3D stack
 | **vavlt** (`vavlt/`) | consent-first photo/video vault. One Vieww UI (`crates/app`) mounted by desktop, Android and iOS hosts; codec measurement harness with audit chain. | round 3: the Activity tab's composition card — what was handed over as a `vieww-dataviz::hierarchy` treemap (by class, by bytes, the engine's own numbers); 5 new unit tests; a mixed-vault screenshot state |
 | **upxcale** (`upxcale/`) | photo upscaler — Lanczos-3 resampler + unsharp mask behind a real render flow (grid → picker → progress → compare). | enriched round 2: landing masthead with a live count chip, fresh-tile success mark, ramped AFTER chip on the compare stage; 21 tests pass |
 | **SnapSearch** (`snapsearch/`) | find a photo by describing it, or by handing it one. Joint embedding space; local appearance encoder by default, CLIP ViT-B/32 behind `--features clip`. | round 3: the Space view — the library placed on a deterministic `vieww-dataviz::force` map of its own embeddings, kNN cosine links, mean-colour dots, viridis match rings, tap-to-open; 43 tests |
-| **twin** (`twin/`) | a digital life: 2D pixel twins with morse code woven into the pixels, living in creator-made worlds, taught their owner's ideal personality, E2E-encrypted so the server — and the creators — never see plaintext. See `twin/CONCEPT.md`. | concept: the exploration doc and eight SVG screen mockups (`design/screens/`); no code yet |
+| **twin** (`twin/`) | a digital life: 2D pixel twins with morse code woven into the pixels, living in creator-made worlds, taught their owner's ideal personality, E2E-encrypted so the server — and the creators — never see plaintext. See `twin/CONCEPT.md`. | the client's eight screens, built and moving: swiped tabs, sliding screens, a refined 20×32 twin that bobs and blinks, a redrawn room and world that lean with the phone; Android and iOS builds; 24 tests. Networking and the encrypted store are separate work |
 
 ## renders/
 

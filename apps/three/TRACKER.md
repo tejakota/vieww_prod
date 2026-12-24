@@ -1,5 +1,23 @@
 # Three implementation tracker
 
+## 2026-12-25 — any phone, and motion
+
+Status: implemented and verified headless (`crates/three-app/tests/app.rs`:
+six sizes on the low and high tiers, gestures, frame pacing).
+
+- Layout reads the surface (size, safe area, tier) instead of one 414 × 896
+  phone. Two overflows found by the size test and fixed: the create intro on
+  a 4-inch phone, the profile counts on a 280-wide one.
+- Pushed screens slide in and are swiped back; scrolling is flung and no
+  longer rebuilds the feed per frame; haptics; the system Back button.
+- Leaning the phone turns the post in focus (the accelerometer).
+- The frame pacer is parked unless something moves, and the feed's turntable
+  makes one turn and rests. It used to draw sixty frames a second for ever.
+
+### Open
+
+- Unchanged: the ARKit / ARCore adapters, GPU fusion, the network service.
+
 ## 2026-12-17 — rebuilt as real 3D: the person, all the way round, in their place
 
 Status: implemented and verified on the desktop (workspace tests, clippy
