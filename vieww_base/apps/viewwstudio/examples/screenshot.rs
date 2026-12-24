@@ -89,6 +89,13 @@ fn main() {
         WINDOW
     };
     let mut driver = FrameDriver::new(window);
+    // `--lean` — the shell as a device with the paid-for effects off draws
+    // it (the quality governor's "lean", and the default on a low-tier
+    // machine): hard-edged shadows, no blur. A picture is the only way to
+    // judge whether that still looks like the studio.
+    if rest.iter().any(|a| a == "--lean") {
+        driver.set_quality(vieww_foundation::QualityProfile::HIGH.without_effects());
+    }
     // Same call `main` makes. Without it the shell mounts with `Shortcuts`
     // unregistered, which prints a warning and drops the whole shortcut layer
     // out of the tree — so the picture was of a slightly different window than
