@@ -29,19 +29,24 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const SETUP_HINT: &str = "Wright needs an isolated WSL 2 runtime on Windows. Run `wright doctor --fix` to install it (WSL 2, an Ubuntu distribution, and `sudo apt install bubblewrap util-linux coreutils` inside it) — or do the same by hand. Wright will not run agent commands without isolation.";
 const PATH_HINT: &str = "The path could not be mapped into WSL. Keep the project on a local Windows drive (for example C:\\work\\project), ensure that drive is mounted in WSL, and retry.";
 
+use crate::console_text::decode;
+
 fn wsl() -> Command {
     let mut command = Command::new("wsl.exe");
     command.creation_flags(CREATE_NO_WINDOW);
+    // wsl.exe's own messages are UTF-16 unless asked for UTF-8; current
+    // WSL honours this, and `console_text::decode` reads either.
+    command.env("WSL_UTF8", "1");
     command
 }
 
 fn output_text(output: &Output) -> String {
-    let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
+    let mut text = decode(&output.stdout);
     if !output.stderr.is_empty() {
         if !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
-        text.push_str(&String::from_utf8_lossy(&output.stderr));
+        text.push_str(&decode(&output.stderr));
     }
     text.trim().to_string()
 }
@@ -72,7 +77,7 @@ fn linux_dir_exists(path: &str) -> bool {
 
 fn linux_home() -> Result<String, String> {
     let output = linux_command(&["--exec", "sh", "-c", "printf '%s' \"$HOME\""])?;
-    let home = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let home = decode(&output.stdout).trim().to_string();
     if !output.status.success() || !home.starts_with('/') || home.contains('\n') {
         return Err(format!(
             "could not determine the default WSL user's home directory. {}",
@@ -162,7 +167,7 @@ fn wsl_path(path: &Path) -> Result<String, String> {
             format!("{}: {}. {PATH_HINT}", path.display(), clipped(&detail))
         });
     }
-    let result = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let result = decode(&output.stdout).trim().to_string();
     if !result.starts_with('/') || result.contains('\n') || result.contains('\0') {
         return Err(format!("{}: {PATH_HINT}", path.display()));
     }
@@ -464,12 +469,12 @@ pub fn run(program: &str, args: &[&str], policy: &Policy) -> Result<RunOutput, S
     let (stderr, err_truncated) = err_thread.join().unwrap_or_default();
     let code = status.code();
     let timed_out = matches!(code, Some(124) | Some(137));
-    let mut combined = String::from_utf8_lossy(&stdout).into_owned();
+    let mut combined = decode(&stdout);
     if !stderr.is_empty() {
         if !combined.is_empty() && !combined.ends_with('\n') {
             combined.push('\n');
         }
-        combined.push_str(&String::from_utf8_lossy(&stderr));
+        combined.push_str(&decode(&stderr));
     }
     let truncated = out_truncated || err_truncated || combined.len() > MAX_OUTPUT;
     let output = clipped_to_max(&combined);

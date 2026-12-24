@@ -22,6 +22,7 @@
 #[cfg(windows)]
 mod appcontainer;
 pub mod browser;
+pub mod console_text;
 pub mod degraded;
 pub mod mcp;
 pub mod mcp_install;
