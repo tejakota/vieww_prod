@@ -168,6 +168,11 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         }
         None => app,
     };
+    // The system Back button: a screen back, the first tab, then out.
+    let app = app.on_back({
+        let slot = Rc::clone(&farm_state);
+        move |_driver| slot.borrow().as_ref().is_some_and(|state| state.system_back())
+    });
     let waker = Arc::new(app.waker());
 
     let result = app.run_android(android, move |driver: &mut FrameDriver| {

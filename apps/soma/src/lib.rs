@@ -156,6 +156,9 @@ pub struct AppState {
     pub placements: Vec<Placement>,
     /// The camera rig; also a ticker.
     pub rig: Rc<RefCell<Rig>>,
+    /// How the phone is leaning, and what carries it to the rig (UX-03).
+    pub tilt: vieww_ui_kit::sense::Tilt,
+    lean: Rc<RefCell<LeanToRig>>,
     /// The last frame's 3D statistics, for the caption.
     pub stats: Rc<RefCell<RenderStats>>,
     /// The last 3D frame and what it was rendered for: a rebuild with the
@@ -201,7 +204,14 @@ pub fn build_state(runtime: &vieww::element::Runtime) -> Rc<AppState> {
             (p.panel, p.pill)
         }
     });
+    let tilt = vieww_ui_kit::sense::Tilt::new(runtime);
+    let lean = Rc::new(RefCell::new(LeanToRig {
+        tilt: tilt.clone(),
+        rig: Rc::clone(&rig),
+    }));
     Rc::new(AppState {
+        tilt,
+        lean,
         db: database,
         dock,
         frame_period_ms: std::cell::Cell::new(1000.0 / 60.0),
@@ -387,6 +397,38 @@ pub fn go_back(state: &AppState) {
     }
 }
 
+/// Carries the phone's lean to the camera rig, once a frame.
+struct LeanToRig {
+    tilt: vieww_ui_kit::sense::Tilt,
+    rig: Rc<RefCell<Rig>>,
+}
+
+impl vieww::Ticker for LeanToRig {
+    fn tick(&mut self, _now: std::time::Duration) -> bool {
+        self.rig.borrow_mut().set_lean(self.tilt.peek());
+        false
+    }
+
+    /// The tilt has its own ticker to ask for frames; this only follows it.
+    fn is_animating(&self) -> bool {
+        false
+    }
+}
+
+/// The system Back button: the open answer, then the search. `false` on the
+/// resting body, where Back leaves the app.
+pub fn system_back(state: &AppState) -> bool {
+    if state.topic.get().is_some() {
+        go_back(state);
+        true
+    } else if !state.query.get().text.trim().is_empty() || !state.results.get().is_empty() {
+        clear(state);
+        true
+    } else {
+        false
+    }
+}
+
 /// Start a search from a suggestion chip, as if it had been typed.
 pub fn search_for(state: &AppState, text: &str) {
     state.query.set(TextEditingValue::new(text.to_owned()));
@@ -491,6 +533,17 @@ pub fn mount(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
     driver.tickers().add(&state.rig);
     state.panel_scroll.attach(driver.tickers());
     state.answer_scroll.attach(driver.tickers());
+    // The tilt, then what carries it to the rig: in that order, so a frame's
+    // lean reaches the camera in the same frame.
+    state.tilt.attach(driver.tickers());
+    driver.tickers().add(&state.lean);
+    // The accelerometer only where idle motion is in the device's budget.
+    #[cfg(not(target_arch = "wasm32"))]
+    if driver.quality().ambient_motion {
+        state
+            .tilt
+            .listen(&*vieww_platform_winit::sensors::device());
+    }
     driver.set_root(root(&state));
     state
 }
@@ -498,8 +551,15 @@ pub fn mount(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
 /// Start on a desktop, where the process owns its own event loop.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
-    match app().run(|driver| {
-        mount(driver);
+    #[cfg(target_os = "ios")]
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::IosServices,
+    ));
+    let slot: Rc<RefCell<Option<Rc<AppState>>>> = Rc::new(RefCell::new(None));
+    let for_back = Rc::clone(&slot);
+    let app = app().on_back(move |_| for_back.borrow().as_deref().is_some_and(system_back));
+    match app.run(move |driver| {
+        *slot.borrow_mut() = Some(mount(driver));
     }) {
         Ok(report) => println!("{report}"),
         Err(error) => eprintln!("soma failed to start: {error}"),
@@ -532,7 +592,11 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     // ours to keep or drop, and on a phone nothing else needs it.
     // A Firebase Game Loop launch plays the per-app scenario (CI-01); the
     // sheet phase runs a search (the results card rises) and clears it.
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
     let slot: Rc<RefCell<Option<Rc<AppState>>>> = Rc::new(RefCell::new(None));
+    let for_back = Rc::clone(&slot);
     let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "soma") {
         Some(farm) => {
             let slot = Rc::clone(&slot);
@@ -549,6 +613,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         }
         None => app(),
     };
+    let app = app.on_back(move |_| for_back.borrow().as_deref().is_some_and(system_back));
     if let Err(error) = app.run_android(android, move |driver| {
         *slot.borrow_mut() = Some(mount(driver));
     }) {
@@ -561,6 +626,50 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
 #[no_mangle]
 pub extern "C" fn vieww_ios_main() {
     run();
+}
+
+#[cfg(test)]
+mod motion_tests {
+    use super::*;
+
+    #[test]
+    fn leaning_the_phone_looks_round_the_body_and_level_puts_it_back() {
+        let runtime = vieww::element::Runtime::new();
+        let state = build_state(&runtime);
+        state.rig.borrow_mut().publish();
+        let level = state.pose.peek().camera;
+
+        state.rig.borrow_mut().set_lean((1.0, 0.0));
+        let leaned = state.pose.peek().camera;
+        assert!(
+            (leaned.position.x - level.position.x).abs() > 0.3,
+            "the view did not turn: {:?} to {:?}",
+            level.position,
+            leaned.position
+        );
+        // It looks at the same point from a different side: nothing was taken
+        // over, so there is nothing to recentre afterwards.
+        assert!((leaned.target.x - level.target.x).abs() < 1e-5);
+
+        state.rig.borrow_mut().set_lean((0.0, 0.0));
+        let back = state.pose.peek().camera;
+        assert!((back.position.x - level.position.x).abs() < 1e-5);
+        assert!((back.position.z - level.position.z).abs() < 1e-5);
+    }
+
+    #[test]
+    fn back_closes_the_search_and_leaves_from_the_resting_body() {
+        let runtime = vieww::element::Runtime::new();
+        let state = build_state(&runtime);
+        assert!(!system_back(&state), "at rest, Back leaves the app");
+
+        search_for(&state, "migraine");
+        assert!(!state.results.get().is_empty(), "the search found something");
+        assert!(system_back(&state));
+        assert!(state.results.get().is_empty());
+        assert!(state.query.get().text.is_empty());
+        assert!(!system_back(&state));
+    }
 }
 
 #[cfg(test)]

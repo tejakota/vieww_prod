@@ -25,6 +25,9 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     if let Some(dir) = android.internal_data_path() {
         workers::set_android_data_dir(dir);
     }
+    vieww_ui_kit::sense::set_haptics(std::rc::Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
     let (app, slot) = app::configure(vieww_platform_winit::App::new());
     // A Firebase Game Loop launch plays the per-app scenario (CI-01); the
     // sheet phase opens and closes the search sheet.

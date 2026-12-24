@@ -502,6 +502,33 @@ impl AppState {
         self.results.set(None);
     }
 
+    /// The system Back button, one step at a time: the photo on screen, then
+    /// the search sheet, then the search itself. `false` on the plain
+    /// library, where Back leaves the app.
+    pub fn back(&self) -> bool {
+        if self.detail.peek().is_some() {
+            self.close_detail();
+        } else if self.sheet_open.peek() {
+            self.close_sheet();
+        } else if self.results.peek().is_some() {
+            self.clear_search();
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The phone was shaken: clear the search, the way a shake undoes typing.
+    /// `false` when there was no search to clear, so nothing is announced.
+    pub fn shaken(&self) -> bool {
+        if self.results.peek().is_none() || self.detail.peek().is_some() {
+            return false;
+        }
+        self.clear_search();
+        self.show_toast("Search cleared");
+        true
+    }
+
     /// Switch the library between the grid and the Space map.
     pub fn set_view(&self, view: LibraryView) {
         self.view.set(view);
@@ -536,6 +563,15 @@ impl AppState {
         let count = matches.len();
         self.results.set(Some(Rc::new(matches)));
         self.searching.set(false);
+        // Felt as well as seen: found, or nothing close.
+        {
+            use vieww::foundation::mobile::HapticPattern;
+            vieww_ui_kit::sense::buzz(if count > 0 {
+                HapticPattern::Success
+            } else {
+                HapticPattern::Warning
+            });
+        }
 
         // Replay the staggered entrance. Every `Action` carries its own
         // `from`, so this always runs 0→1 — the current value is ignored and
@@ -754,6 +790,41 @@ mod tests {
         // set — deterministic, and present without touching the filesystem.
         state.fall_back_to_samples();
         (runtime, state)
+    }
+
+    #[test]
+    fn back_steps_out_of_the_photo_the_sheet_and_the_search_in_that_order() {
+        let (_rt, state) = state();
+        assert!(!state.back(), "on the library, Back leaves the app");
+
+        state.text_query.set("sunset".to_string());
+        state.results.set(Some(Rc::new(state.matches_for_query())));
+        state.open_sheet();
+        let photo = state.photos.peek()[0].clone();
+        state.detail.set(Some(photo));
+
+        assert!(state.back());
+        assert!(state.detail.peek().is_none(), "the photo closes first");
+        assert!(state.sheet_open.peek());
+        assert!(state.back());
+        assert!(!state.sheet_open.peek(), "then the sheet");
+        assert!(state.results.peek().is_some());
+        assert!(state.back());
+        assert!(state.results.peek().is_none(), "then the search");
+        assert!(!state.back());
+    }
+
+    #[test]
+    fn a_shake_clears_a_search_and_does_nothing_without_one() {
+        let (_rt, state) = state();
+        assert!(!state.shaken(), "nothing to clear");
+        assert!(state.toast.peek().is_none(), "and nothing announced");
+
+        state.text_query.set("the ocean".to_string());
+        state.results.set(Some(Rc::new(state.matches_for_query())));
+        assert!(state.shaken());
+        assert!(state.results.peek().is_none());
+        assert_eq!(state.toast.peek().as_deref(), Some("Search cleared"));
     }
 
     #[test]

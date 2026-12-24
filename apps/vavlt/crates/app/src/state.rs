@@ -273,6 +273,24 @@ impl VavltState {
         self.go(self.screen.peek().back());
     }
 
+    /// The system Back button, as the OS needs it answered: `true` when the
+    /// app used it (went back a screen, or refused to mid-run), `false` at the
+    /// root, where a back gesture belongs to the OS and leaves the app.
+    ///
+    /// On a tab other than the first, Back returns to the first: the same
+    /// rule every tabbed Android app follows.
+    pub fn system_back(&self) -> bool {
+        if self.screen.peek() != Screen::Root {
+            self.back();
+            return true;
+        }
+        if self.tab.peek() != Tab::Vavlt {
+            self.set_tab(Tab::Vavlt);
+            return true;
+        }
+        false
+    }
+
     pub fn set_tab(&self, tab: Tab) {
         self.tab.set(tab);
     }

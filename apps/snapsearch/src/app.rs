@@ -23,6 +23,12 @@ use crate::theme::build_theme;
 
 pub type SharedState = Rc<RefCell<Option<AppState>>>;
 
+thread_local! {
+    /// The shake subscription: dropping it would stop the sensor.
+    static SHAKE: RefCell<Option<vieww::foundation::capability::SensorSubscription>> =
+        const { RefCell::new(None) };
+}
+
 /// The platform's key/value store, if it has one.
 fn platform_storage() -> Option<Rc<dyn Storage>> {
     #[cfg(not(target_os = "android"))]
@@ -70,10 +76,12 @@ pub fn configure(app: App) -> (App, SharedState) {
     let slot: SharedState = Rc::new(RefCell::new(None));
     let last_tick = Rc::new(RefCell::new(Instant::now()));
     let slot_for_frame = slot.clone();
+    let slot_for_back = slot.clone();
 
     let app = app
         .title("SnapSearch")
         .background(Color::rgb(0x12, 0x10, 0x20))
+        .on_back(move |_driver| slot_for_back.borrow().as_ref().is_some_and(AppState::back))
         .before_frame(move |driver| {
             let Some(state) = slot_for_frame.borrow().clone() else {
                 return;
@@ -168,6 +176,17 @@ pub fn build_root(driver: &mut FrameDriver, slot: &SharedState) {
         })
         .build();
     *state.reveal_player.borrow_mut() = Some(timeline.attach(driver.tickers()));
+
+    // Shake the phone to clear a search. Kept for the life of the app; the
+    // sensor itself stops whenever the app is in the background.
+    let shaken = state.clone();
+    let shake = vieww_ui_kit::sense::ShakeDetector::listen(
+        &*vieww_platform_winit::sensors::device(),
+        move || {
+            shaken.shaken();
+        },
+    );
+    SHAKE.with(|slot| *slot.borrow_mut() = shake);
 
     *slot.borrow_mut() = Some(state.clone());
 

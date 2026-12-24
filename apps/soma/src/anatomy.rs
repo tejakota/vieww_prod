@@ -745,9 +745,18 @@ pub struct Rig {
     bias: SpringAnimation,
     /// The last flight's organ framing, for "recenter".
     focus_target: Option<(Vec3, f32)>,
+    /// How the phone is leaning, `-1..=1` each way: the body turns a little
+    /// toward it, on top of wherever the camera is. Not the person's camera:
+    /// it takes nothing over and hands nothing back.
+    lean: (f32, f32),
     pose: Signal<Pose>,
     selected: Signal<Option<usize>>,
 }
+
+/// How far a full lean of the phone turns and tips the view, radians: about
+/// 14 and 6 degrees, enough to see round the body and not enough to lose it.
+const LEAN_YAW: f32 = 0.25;
+const LEAN_PITCH: f32 = 0.10;
 
 /// How long the resting body sways after the last input, seconds.
 const SWAY_SECS: f32 = 8.0;
@@ -787,6 +796,7 @@ impl Rig {
             user_camera: false,
             bias: SpringAnimation::with_spec(0.0, FLOW),
             focus_target: None,
+            lean: (0.0, 0.0),
             pose,
             selected,
         };
@@ -952,6 +962,14 @@ impl Rig {
         self.poke();
     }
 
+    /// The phone leaned: look a little round the body. Shown at once.
+    pub fn set_lean(&mut self, lean: (f32, f32)) {
+        if self.lean != lean {
+            self.lean = lean;
+            self.publish();
+        }
+    }
+
     /// Note an input: restarts the idle sway's clock.
     pub fn poke(&mut self) {
         self.input_pending = true;
@@ -992,8 +1010,8 @@ impl Rig {
             self.target_y.value() + breathe - bias,
             self.target_z.value(),
         );
-        let yaw = self.yaw.value() + sway;
-        let pitch = self.pitch.value();
+        let yaw = self.yaw.value() + sway + self.lean.0 * LEAN_YAW;
+        let pitch = (self.pitch.value() - self.lean.1 * LEAN_PITCH).clamp(-MAX_PITCH, MAX_PITCH);
         let (sy, cy) = yaw.sin_cos();
         let (sp, cp) = pitch.sin_cos();
         let eye = target + Vec3::new(sy * cp, sp, cy * cp) * dist;

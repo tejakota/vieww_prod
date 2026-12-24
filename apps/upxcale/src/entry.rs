@@ -40,6 +40,8 @@ pub struct Pump {
     state: AppState,
     /// When the post-render glow is due to be dropped, if it is showing.
     settle_at: Option<Instant>,
+    /// The tilt already spent on the compare divider.
+    leaned: f32,
 }
 
 impl Pump {
@@ -47,7 +49,14 @@ impl Pump {
         Self {
             state,
             settle_at: None,
+            leaned: 0.0,
         }
+    }
+
+    /// The system Back button. See [`AppState::back`].
+    #[must_use]
+    pub fn back(&self) -> bool {
+        self.state.back()
     }
 
     pub fn tick(&mut self) {
@@ -55,7 +64,11 @@ impl Pump {
         self.state.expire_toast();
         if self.state.poll_render() {
             self.settle_at = Some(Instant::now() + FRESH_HOLD);
+            vieww_ui_kit::sense::buzz(vieww_foundation::mobile::HapticPattern::Success);
         }
+        let lean = self.state.tilt.peek().0;
+        self.state.lean_divider(lean - self.leaned);
+        self.leaned = lean;
         if matches!(self.settle_at, Some(at) if Instant::now() >= at) {
             self.settle_at = None;
             self.state.settle_grid();
@@ -127,6 +140,13 @@ pub fn boot_with(
     nav.attach(driver.tickers());
     state.grid_scroll.attach(driver.tickers());
     state.picker_scroll.attach(driver.tickers());
+    // The accelerometer only where idle motion is in the device's budget.
+    state.tilt.attach(driver.tickers());
+    if driver.quality().ambient_motion {
+        state
+            .tilt
+            .listen(&*vieww_platform_winit::sensors::device());
+    }
 
     driver.set_root(landing);
     state
@@ -146,12 +166,17 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     if let Some(dir) = android.internal_data_path() {
         crate::export::set_export_dir(dir.join("exports"));
     }
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
     let pump: Rc<RefCell<Option<Pump>>> = Rc::new(RefCell::new(None));
     let hook_pump = Rc::clone(&pump);
+    let back_pump = Rc::clone(&pump);
 
     let app = vieww_platform_winit::App::new()
         .title("upxcale")
         .background(crate::theme::scheme().surface)
+        .on_back(move |_driver| back_pump.borrow().as_ref().is_some_and(Pump::back))
         .before_frame(move |_driver| {
             if let Some(pump) = hook_pump.borrow_mut().as_mut() {
                 pump.tick();

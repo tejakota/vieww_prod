@@ -29,13 +29,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // it pumps cannot exist until `run` hands over a `FrameDriver` to take a
     // `Runtime` from. This cell is the join: the hook reads it every frame and
     // does nothing until `boot` has filled it in, which happens on the first.
+    #[cfg(target_os = "ios")]
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::IosServices,
+    ));
     let pump: Rc<RefCell<Option<Pump>>> = Rc::new(RefCell::new(None));
     let hook_pump = Rc::clone(&pump);
+    let back_pump = Rc::clone(&pump);
 
     let app = App::new()
         .title("upxcale")
         .size(SURFACE)
         .background(upxcale::theme::scheme().surface)
+        .on_back(move |_driver| back_pump.borrow().as_ref().is_some_and(Pump::back))
         .before_frame(move |_driver| {
             if let Some(pump) = hook_pump.borrow_mut().as_mut() {
                 pump.tick();

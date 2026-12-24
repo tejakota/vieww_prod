@@ -116,6 +116,9 @@ pub struct AppState {
     pub comparing: Signal<Option<String>>,
     /// Where the compare sheet's divider sits, 0..=1.
     pub divider: Signal<f32>,
+    /// How the phone is leaning. On the compare sheet, leaning it slides the
+    /// divider (UX-03); level where there is no accelerometer.
+    pub tilt: vieww_ui_kit::sense::Tilt,
 
     /// The masonry's scroll position, and the picker grid's. Two controllers
     /// rather than one: they scroll independently, and sharing would mean
@@ -187,6 +190,7 @@ impl AppState {
             progress: runtime.signal(RenderState::idle()),
             comparing: runtime.signal(None),
             divider: runtime.signal(0.5),
+            tilt: vieww_ui_kit::sense::Tilt::new(&runtime),
             toast: runtime.signal(None),
             save: Rc::new(RefCell::new(None)),
             expire_toast_at: Rc::new(std::cell::Cell::new(None)),
@@ -211,6 +215,7 @@ impl AppState {
 
     /// Tick or untick one photograph in the picker.
     pub fn toggle_pick(&self, id: &str) {
+        vieww_ui_kit::sense::buzz(vieww_foundation::mobile::HapticPattern::Selection);
         self.picked.update(|picked| {
             if let Some(at) = picked.iter().position(|p| p == id) {
                 picked.remove(at);
@@ -396,6 +401,21 @@ impl AppState {
             .with(|id| id.as_deref().and_then(photos::by_id))
     }
 
+    /// The system Back button: close the sheet or dialog on top. `false` on
+    /// the grid, where Back leaves the app. A render in progress is not
+    /// something to back out of, so Back is swallowed until it finishes.
+    pub fn back(&self) -> bool {
+        self.is_rendering() || self.nav.pop()
+    }
+
+    /// Lean the phone and the divider slides: `lean` is how far the tilt has
+    /// moved since the last frame, in its `-1..=1`. Only while comparing.
+    pub fn lean_divider(&self, lean: f32) {
+        if lean.abs() > 1e-3 && self.comparing.with(Option::is_some) {
+            self.set_divider(self.divider.peek() + lean * 0.4);
+        }
+    }
+
     /// Move the compare divider. Clamped, because a drag can leave the stage.
     pub fn set_divider(&self, fraction: f32) {
         self.divider.set(fraction.clamp(0.0, 1.0));
@@ -455,6 +475,13 @@ impl AppState {
             return;
         };
         *self.save.borrow_mut() = None;
+        {
+            use vieww_foundation::mobile::HapticPattern;
+            vieww_ui_kit::sense::buzz(match &outcome {
+                crate::export::SaveOutcome::Saved(_) => HapticPattern::Success,
+                crate::export::SaveOutcome::Failed(_) => HapticPattern::Error,
+            });
+        }
         if let crate::export::SaveOutcome::Failed(error) = &outcome {
             eprintln!("upxcale: save failed: {error}");
         }
