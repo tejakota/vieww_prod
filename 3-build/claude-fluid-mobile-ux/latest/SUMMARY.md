@@ -1,12 +1,12 @@
 # 3 · Build — SUCCESS
 
 - branch: `claude/fluid-mobile-ux`  sha: `017af4e31f51875415b7ab41120ece65d78757e2`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/51651076534
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51653548724
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / three · ios | PASS |  |
+| phase-1 / upxcale · ios | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / three · ios — PASS
+### phase-1 / upxcale · ios — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: three · ios
+- PASS: upxcale · ios
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -58,10 +58,14 @@
 ### phase-1 / matrix.title — skipped
 
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-2 — skipped
 
 ### phase-3 — skipped
 
-- artifacts: three-ios-ipa 
+- artifacts: upxcale-ios-ipa 
