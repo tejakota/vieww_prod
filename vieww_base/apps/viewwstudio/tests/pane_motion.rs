@@ -219,3 +219,59 @@ fn the_sidebar_and_the_bottom_panel_slide_too() {
     }
     assert!((3..120).contains(&frames), "and arrives: {frames} frames");
 }
+
+/// What a frame of the right pane sliding shut costs on this machine: the
+/// build, the layout (the editor reflows every frame) and a whole-window
+/// raster on the CPU, with the effects on and off.
+///
+/// A measurement, not a gate — see `docs/UX-RULES.md`. Run it in release:
+///
+/// ```console
+/// cargo test -p viewwstudio --release --test pane_motion -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "a measurement for real hardware: run in release with --ignored --nocapture"]
+fn measure_the_right_pane_sliding() {
+    use std::time::Instant;
+    use vieww_paint::native::NativeRenderer;
+    for (w, h) in [(1440.0, 900.0), (1920.0, 1080.0)] {
+        for (level, profile) in [
+            ("full", QualityProfile::HIGH),
+            ("lean", QualityProfile::HIGH.without_effects()),
+        ] {
+            let mut driver = FrameDriver::new(Size::new(w, h));
+            viewwstudio::install(&mut driver);
+            let runtime = driver.elements().runtime().clone();
+            let studio = Studio::new(&runtime).with_host(TargetPlatform::Linux);
+            studio.chrome_motion.set(true);
+            driver.set_root(Shell {
+                studio: studio.clone(),
+            });
+            driver.set_quality(profile);
+            let mut t = 0;
+            watch(&mut driver, &mut t);
+            let mut renderer = NativeRenderer::new();
+            let ground = vieww_foundation::Color::rgba(0, 0, 0, 255);
+            let _ = renderer.render_to_pixels(driver.scene(), w as u32, h as u32, ground);
+            studio.right_open.set(false);
+            let mut costs = Vec::new();
+            for _ in 0..40 {
+                t += 16;
+                let started = Instant::now();
+                driver.draw_frame_at(Duration::from_millis(t));
+                let _ = renderer.render_to_pixels(driver.scene(), w as u32, h as u32, ground);
+                costs.push(started.elapsed());
+            }
+            costs.sort();
+            let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+            let late = costs.iter().filter(|c| ms(**c) > 16.667).count();
+            eprintln!(
+                "MEASURE studio right pane {w}x{h} {level}: p50 {:.1} ms, p95 {:.1} ms, worst {:.1} ms, {late} of {} frames over 16.7 ms",
+                ms(costs[costs.len() / 2]),
+                ms(costs[costs.len() * 95 / 100]),
+                ms(*costs.last().unwrap()),
+                costs.len()
+            );
+        }
+    }
+}

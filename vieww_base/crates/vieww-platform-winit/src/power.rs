@@ -493,6 +493,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// What this machine says about itself, printed, for a run on real
+    /// hardware (`--ignored --nocapture`): the reading the governor acts on.
+    #[test]
+    #[ignore = "prints this machine's own reading"]
+    fn this_machine() {
+        eprintln!("MEASURE power: {}", power_reading().status_line());
+        eprintln!(
+            "MEASURE device: {}",
+            crate::device_tier::device_facts().status_line()
+        );
+        eprintln!(
+            "MEASURE quality: {:?}",
+            crate::device_tier::default_quality_profile()
+        );
+        eprintln!("MEASURE thermal: {:?}", crate::thermal::thermal_reading());
+    }
+
     #[test]
     fn a_machine_with_no_power_class_says_nothing() {
         let root = std::env::temp_dir().join(format!("vieww-power-none-{}", std::process::id()));

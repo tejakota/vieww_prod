@@ -3399,3 +3399,56 @@ fn the_motion_setting_is_said_in_words_and_remembered() {
     assert_eq!(store::quality_choice(), QualityChoice::Automatic);
     assert!(ui.quality.profile().layer_motion);
 }
+
+/// What a frame of a sheet sliding in costs on this machine: the build, the
+/// layout and a whole-window raster on the CPU, at two window sizes, with
+/// the effects on and with them off (the governor's "lean").
+///
+/// A measurement, not a gate: the numbers are what the governor reacts to on
+/// real hardware, and this prints them so a run on the reference laptop and
+/// on a Retina Mac can be read side by side.
+///
+/// ```console
+/// cargo test -p wright --features ui --release --lib -- --ignored --nocapture measure_
+/// ```
+#[test]
+#[ignore = "a measurement for real hardware: run in release with --ignored --nocapture"]
+fn measure_a_sheet_sliding_in() {
+    use vieww::foundation::QualityProfile;
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("measure-sheet"));
+    for (w, h) in [(1280.0, 800.0), (1920.0, 1080.0)] {
+        for (level, profile) in [
+            ("full", QualityProfile::HIGH),
+            ("lean", QualityProfile::HIGH.without_effects()),
+        ] {
+            let mut t = 0;
+            let (mut driver, ui) = shell_at(Size::new(w, h), &mut t);
+            driver.set_quality(profile);
+            rest(&mut driver, &mut t);
+            let mut renderer = NativeRenderer::new();
+            let ground = ui.pal().ground;
+            // Warm the caches a first frame fills (glyphs, shadows).
+            let _ = renderer.render_to_pixels(driver.scene(), w as u32, h as u32, ground);
+            ui.open_settings();
+            let mut costs = Vec::new();
+            for _ in 0..45 {
+                t += 16;
+                let started = Instant::now();
+                driver.draw_frame_at(Duration::from_millis(t));
+                let _ = renderer.render_to_pixels(driver.scene(), w as u32, h as u32, ground);
+                costs.push(started.elapsed());
+            }
+            costs.sort();
+            let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+            let late = costs.iter().filter(|c| ms(**c) > 16.667).count();
+            eprintln!(
+                "MEASURE wright sheet {w}x{h} {level}: p50 {:.1} ms, p95 {:.1} ms, worst {:.1} ms, {late} of {} frames over 16.7 ms",
+                ms(costs[costs.len() / 2]),
+                ms(costs[costs.len() * 95 / 100]),
+                ms(*costs.last().unwrap()),
+                costs.len()
+            );
+        }
+    }
+}
