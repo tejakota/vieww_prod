@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use vieww_foundation::{Alignment, Border, EdgeInsets, FontFamily, TextStyle};
 use vieww_widget::prelude::*;
-use vieww_widget::{widget_node_from, Container, SizedBox};
+use vieww_widget::{widget_node_from, Container};
 
 use crate::command::Command;
 use crate::state::{PaletteEntry, PaletteMode, Studio};
@@ -42,13 +42,46 @@ impl Widget for Palette {
         WidgetKind::Composed
     }
 
-    fn build(&self, ctx: &BuildContext) -> WidgetNode {
-        if !self.studio.palette_open.get() {
-            // Absent rather than transparent: an invisible overlay that is
-            // still in the tree still takes the pointer events under it.
-            return SizedBox::shrink().into();
-        }
+    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        // **It eases in and out** (`layer::Pop`) rather than being there in
+        // one frame and gone in the next. The pop keeps the palette in the
+        // tree while it leaves and takes it out once it has; while it is
+        // leaving it takes no input, so it is still true that a shut palette
+        // never swallows the pointer events under it. In place, not from a
+        // few pixels away: the scrim is part of this layer, and a scrim that
+        // moves shows its edge.
+        let studio = self.studio.clone();
+        vieww_ui_kit::layer::Pop::new(self.studio.palette_open.get(), move || {
+            PaletteBody {
+                studio: studio.clone(),
+            }
+            .into()
+        })
+        .from(vieww_foundation::Offset::ZERO)
+        .key("command-palette")
+        .into()
+    }
+}
 
+widget_node_from!(Palette);
+
+/// The palette itself: the scrim, the query and the results. Built only while
+/// [`Palette`] shows it.
+#[derive(Debug)]
+struct PaletteBody {
+    studio: Studio,
+}
+
+impl Widget for PaletteBody {
+    fn debug_name(&self) -> &'static str {
+        "CommandPaletteBody"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let chrome = StudioTheme::of(ctx);
         let theme = ThemeData::of(ctx);
         let colors = theme.colors;
@@ -208,9 +241,9 @@ impl Widget for Palette {
     }
 }
 
-widget_node_from!(Palette);
+widget_node_from!(PaletteBody);
 
-impl Palette {
+impl PaletteBody {
     /// One row, whatever the palette is currently listing.
     ///
     /// The four kinds share a shape on purpose — a title, a dimmer detail, and

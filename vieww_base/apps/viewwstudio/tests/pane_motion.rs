@@ -275,3 +275,55 @@ fn measure_the_right_pane_sliding() {
         }
     }
 }
+
+/// The command palette eases in and out: it is in the tree the frame it is
+/// opened, stays there while it leaves, and is gone once it has — and
+/// headless it is simply there or not.
+#[test]
+fn the_palette_eases_in_and_out() {
+    let said = |driver: &mut FrameDriver| {
+        driver
+            .elements()
+            .debug_tree()
+            .contains("CommandPaletteBody")
+    };
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    assert!(!said(&mut driver));
+
+    studio.palette_open.set(true);
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(said(&mut driver), "there the frame it is opened");
+    assert!(driver.is_animating(), "and on its way in");
+    watch(&mut driver, &mut t);
+
+    studio.palette_open.set(false);
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(said(&mut driver), "still drawn while it leaves");
+    let mut frames = 0;
+    while driver.is_animating() && frames < 120 {
+        frames += 1;
+        t += 16;
+        driver.draw_frame_at(Duration::from_millis(t));
+    }
+    assert!(
+        (3..60).contains(&frames),
+        "it takes frames to leave: {frames}"
+    );
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(!said(&mut driver), "and is out of the tree once it has");
+
+    // Headless: there or not, in the frame it changes.
+    let (mut driver, studio) = shell(false);
+    studio.palette_open.set(true);
+    driver.draw_frame_at(Duration::from_millis(16));
+    assert!(said(&mut driver));
+    assert!(!driver.is_animating());
+    studio.palette_open.set(false);
+    driver.draw_frame_at(Duration::from_millis(32));
+    assert!(!said(&mut driver));
+}

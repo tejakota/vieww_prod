@@ -74,7 +74,7 @@ Tests: `settings_slide_in_and_slide_out`,
 | rule | state | |
 |---|---|---|
 | smooth | new | The activity bar, sidebar, right pane and bottom panel appeared and vanished in one frame. |
-| flowing | done / open | Tab markers, the segmented thumb and page tracks ease. The palette, dialogs, menus, context menu and tooltips still cut in and out. |
+| flowing | new / open | Tab markers, the segmented thumb and page tracks already eased. The command palette eases in and out now. The dialogs, menus, context menu and tooltips still cut. |
 | sliding | new | All four panes slide from their wall and the editor follows them the whole way. |
 | fluid | new / open | A pane turned round mid-flight comes back from where it was. Page tracks are still a fixed 420 ms ease, not a spring. |
 | gesture | done / open | Dividers drag, the preview pans and zooms. Open: swipe between sidebar views and panel tabs, flick a divider to collapse, pinch to zoom the editor's text. |
