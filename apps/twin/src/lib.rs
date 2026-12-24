@@ -35,6 +35,7 @@ use vieww::{ScrollPhysics, Ticker};
 use vieww_ui_kit::sense::Tilt;
 
 mod pixel;
+pub mod scene;
 mod screens;
 
 pub use pixel::{morse_runs as pixel_runs, Avatar, Morse};

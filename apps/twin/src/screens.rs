@@ -7,7 +7,8 @@ use vieww::prelude::*;
 use vieww_ui_kit::flow::{self, Enter, Feel, Pager, Press, Sprung, Swipe, Toward};
 use vieww_ui_kit::sense::Lean;
 
-use crate::pixel::{Avatar, Morse, Place, Scene};
+use crate::pixel::{Avatar, Morse};
+use crate::scene::{Place, Scene};
 use vieww_ui_kit::Kind;
 use crate::{style, Motion, TwinState, AMBER, BLUE, EDGE, GROUND, INK, MINT, MUTED, PANEL, PX};
 
@@ -235,9 +236,9 @@ fn room(state: &Rc<TwinState>, width: f32) -> WidgetNode {
         .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(vec![
             // Oversized by its own travel, so a lean never shows an edge.
             Positioned::new().left(-PX * 2.0).top(-PX * 2.0).child(
-                Lean::new(tilt, -5.0, Scene { place: Place::Room }.widget(Size::new(w + PX * 4.0, h + PX * 4.0)))).into(),
+                Lean::new(tilt, -5.0, Scene::new(Place::Room, Size::new(w + PX * 4.0, h + PX * 4.0)))).into(),
             Positioned::new().left(grid(w * 0.36)).top(floor - scale * 16.8).child(twin).into(),
-            Positioned::new().left(grid(w * 0.58)).right(PX * 2.0).top(grid(h * 0.28)).child(
+            Positioned::new().left(grid(w * 0.60)).right(PX * 2.0).top(grid(h * 0.32)).child(
                 Align::new(Alignment::TOP_LEFT).child(words)).into(),
         ])))
         .into()
@@ -304,7 +305,7 @@ fn street(state: &Rc<TwinState>, width: f32) -> WidgetNode {
     SizedBox::from_size(Size::new(w, h))
         .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(vec![
             Positioned::new().left(-PX * 2.0).top(-PX * 2.0).child(
-                Lean::new(tilt, -5.0, Scene { place: Place::World }.widget(Size::new(w + PX * 4.0, h + PX * 4.0)))).into(),
+                Lean::new(tilt, -5.0, Scene::new(Place::World, Size::new(w + PX * 4.0, h + PX * 4.0)))).into(),
             Positioned::new().left(grid(w * 0.42)).top(feet - 96.0).child(Lean::new(tilt, 6.0, avatar(6.0, state))).into(),
             Positioned::new().left(grid(w * 0.66)).top(feet - 78.0).child(Lean::new(tilt, 8.0, kira.widget())).into(),
             Positioned::new().left(12.0).top(12.0).child(pixel_label("linden · north gate", MINT)).into(),
