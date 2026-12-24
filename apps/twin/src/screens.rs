@@ -149,11 +149,13 @@ fn page(state: &Rc<TwinState>, screen: Screen, children: Vec<WidgetNode>) -> Wid
     )
 }
 
-/// The twin. It bobs one sprite row on the idle beat; a held frame is rest.
+/// The twin. It bobs one cell on the idle beat and blinks now and then; a
+/// held frame is rest.
 #[derive(Debug)]
 struct Twin {
     state: Rc<TwinState>,
     scale: f32,
+    bust: bool,
 }
 
 impl Widget for Twin {
@@ -164,9 +166,13 @@ impl Widget for Twin {
         WidgetKind::Composed
     }
     fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let mut a = Avatar::new(self.scale);
+        let mut a = Avatar { bust: self.bust, ..Avatar::new(self.scale) };
         if self.state.motion == Motion::Ambient {
-            a.lift = self.state.lift.get();
+            a.blink = self.state.blink.get();
+            // A portrait is a picture of the twin: it blinks, it does not bob.
+            if !self.bust {
+                a.lift = self.state.lift.get();
+            }
         }
         a.widget()
     }
@@ -174,7 +180,12 @@ impl Widget for Twin {
 vieww::widget::widget_node_from!(Twin);
 
 fn avatar(scale: f32, state: &Rc<TwinState>) -> WidgetNode {
-    WidgetNode::new(Twin { state: state.clone(), scale })
+    WidgetNode::new(Twin { state: state.clone(), scale, bust: false })
+}
+
+/// The twin's portrait, for a header or a list: head and shoulders.
+fn portrait(state: &Rc<TwinState>) -> WidgetNode {
+    WidgetNode::new(Twin { state: state.clone(), scale: 4.0, bust: true })
 }
 
 /// Content laid out for the width it is given, so a scene fits any phone.
@@ -284,7 +295,12 @@ fn street(state: &Rc<TwinState>, width: f32) -> WidgetNode {
     let tilt = &state.tilt;
     // The horizon is at 55%; the twins stand on the ground past it.
     let feet = h * 0.76;
-    let kira = Avatar { shirt: Color::rgb(0x57, 0x2C, 0x3A), ..Avatar::new(6.0) };
+    let kira = Avatar {
+        shirt: Color::rgb(0x57, 0x2C, 0x3A),
+        hair: Color::rgb(0x2A, 0x22, 0x30),
+        skin: Color::rgb(0xF0, 0xC8, 0xA8),
+        ..Avatar::new(6.0)
+    };
     SizedBox::from_size(Size::new(w, h))
         .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(vec![
             Positioned::new().left(-PX * 2.0).top(-PX * 2.0).child(
@@ -338,7 +354,7 @@ fn chat(state: &Rc<TwinState>) -> WidgetNode {
         .padding(EdgeInsets::symmetric(16.0, 8.0))
         .child(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(10.0).children(vec![
             row(10.0, vec![
-                avatar(3.0, state),
+                portrait(state),
                 grow(col(2.0, vec![text("mara", 15.0, FontWeight::Bold, INK), text("awake · this device", 11.0, FontWeight::Regular, MINT)])),
                 kchip("key", AMBER, move || s.go(Screen::Key)),
             ]),
@@ -362,7 +378,8 @@ fn call(state: &Rc<TwinState>) -> WidgetNode {
     // Sized by the height it gets: a short phone has a smaller twin, and the
     // controls stay on screen.
     LayoutBuilder::new(move |c| {
-        let scale = if c.max_height >= 560.0 { 14.0 } else if c.max_height >= 430.0 { 9.0 } else { 5.0 };
+        // Even scales only: every sprite cell stays on whole pixels.
+        let scale = if c.max_height >= 560.0 { 14.0 } else if c.max_height >= 430.0 { 10.0 } else { 6.0 };
         let s = s.clone();
         Container::new()
             .padding(EdgeInsets::symmetric(16.0, 8.0))
@@ -436,8 +453,14 @@ fn mind(state: &Rc<TwinState>) -> WidgetNode {
 
 fn friends(state: &Rc<TwinState>) -> WidgetNode {
     let item = |name: &str, meta: &str, c: Color| {
+        // Each twin its own hair and skin, told apart at a glance.
+        let (hair, skin) = match name {
+            "kira" => (Color::rgb(0x2A, 0x22, 0x30), Color::rgb(0xF0, 0xC8, 0xA8)),
+            "juno" => (Color::rgb(0xB8, 0x7A, 0x3A), Color::rgb(0x9A, 0x6A, 0x4A)),
+            _ => (Color::rgb(0x5A, 0x40, 0x32), Color::rgb(0xE6, 0xB8, 0x94)),
+        };
         card(row(12.0, vec![
-            Avatar { shirt: c, ..Avatar::new(3.0) }.widget(),
+            Avatar { shirt: c, hair, skin, ..Avatar::portrait(4.0) }.widget(),
             grow(col(2.0, vec![text(name, 14.0, FontWeight::Medium, INK), text(meta, 11.0, FontWeight::Regular, MUTED)])),
             text("›", 18.0, FontWeight::Regular, MUTED),
         ]))

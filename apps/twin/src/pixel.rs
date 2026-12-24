@@ -18,42 +18,91 @@ fn rect(x: f32, y: f32, w: f32, h: f32, color: Color) -> DrawInstruction {
 
 // ---- the twin ---------------------------------------------------------------
 
-/// The 10×16 sprite. `.` is empty; letters index [`Avatar::colors`].
-const SPRITE: [&str; 16] = [
-    "...hhhh...",
-    "..hhhhhh..",
-    ".hhhhhhhh.",
-    ".hssssssh.",
-    ".hsessess.",
-    "..ssssss..",
-    "...ssss...",
-    "..cccccc..",
-    ".tttttttt.",
-    ".tttbbttt.",
-    ".stttttts.",
-    ".sttttttss",
-    "..pp..pp..",
-    "..pp..pp..",
-    "..pp..pp..",
-    "..ff..ff..",
+/// The sprite: 20 cells wide, 32 tall. `.` is empty; a capital is a part's
+/// own colour, the small letter beside it its shade or highlight, so one
+/// setting (a shirt colour) brings its light and dark with it.
+///
+/// `H h d` hair, light, dark · `S s r m` skin, shade, blush, mouth ·
+/// `E w` eye, glint · `C c` collar and the gaps that make it morse ·
+/// `T t u` shirt, shade, light · `B b` badge · `P p` trousers · `F f` shoes.
+const SPRITE: [&str; ROWS] = [
+    "......HHHHHHHH......",
+    "....HHhhhhHHHHHH....",
+    "...HhhhhhHHHHHHHH...",
+    "..HHhhHHHHHHHHHHHd..",
+    "..HHHHHHHHHHHHHHHd..",
+    "..HHHHHSSSHHHSSSdd..",
+    "..HHHSSSSSSHSSSSSd..",
+    "..HHSSSSSSSSSSSSSs..",
+    "..HdSddSSSSSSddSSs..",
+    ".sHSSSSSSSSSSSSSSss.",
+    ".sSSwEESSSSSSwEESss.",
+    ".sSSEEESSSSSSEEESss.",
+    "..SSSSSSSssSSSSSSs..",
+    "..SrrSSSSSSSSSSrrs..",
+    "...SSSSSmmmmSSSSs...",
+    "....SSSSSSSSSSss....",
+    ".......SSSSss.......",
+    "....CCcCCCcCcCCC....",
+    "...TTCCCCCCCCCCtt...",
+    "..TTTTTTTTTTTTTTtt..",
+    "..TTuTTTTBBBTTTTtt..",
+    ".TTTuTTTTBbBTTTTttt.",
+    ".SSTTTTTTTTTTTTTtss.",
+    ".SSTTTTTTTTTTTTTtss.",
+    ".SS.TTTTTTTTTTTt.sSS",
+    "....FFFFFFFFFFFF....",
+    "....PPPPPppPPPPp....",
+    "....PPPPp..PPPPp....",
+    "....PPPPp..PPPPp....",
+    "....PPPPp..PPPPp....",
+    "....PPPPp..PPPPp....",
+    "...fFFFFF..fFFFFF...",
 ];
 
+const COLS: usize = 20;
+const ROWS: usize = 32;
+/// The head and shoulders: the rows a portrait keeps.
+const BUST_ROWS: usize = 20;
+/// The two rows the eyes are on.
+const EYE_ROWS: (usize, usize) = (10, 11);
+
+/// `a` moved `t` of the way to `b`.
+fn mix(a: Color, b: Color, t: f32) -> Color {
+    let lerp = |x: u8, y: u8| {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let v = (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
+        v
+    };
+    Color::rgb(lerp(a.r, b.r), lerp(a.g, b.g), lerp(a.b, b.b))
+}
+
+const WHITE: Color = Color::rgb(0xFF, 0xFF, 0xFF);
+const BLACK: Color = Color::rgb(0x00, 0x00, 0x00);
+
 /// The pixel twin. Its colours are settings on the part (DESIGN: hair, skin,
-/// shirt, trousers, collar); the collar and badge carry the morse identity.
+/// shirt, trousers, collar); each brings its own shade and highlight. The
+/// collar and badge carry the morse identity.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Avatar {
+    /// Logical px per two sprite cells: the twin paints `10 × 16` of these,
+    /// so an even scale keeps every cell on whole pixels.
     pub scale: f32,
     pub hair: Color,
     pub skin: Color,
     pub shirt: Color,
     pub trousers: Color,
     pub collar: Color,
-    /// Rows the sprite is lifted by (the idle sway), 0 when motion is gated.
+    /// Cells the sprite is lifted by (the idle bob), 0 when motion is gated.
     pub lift: i32,
+    /// Eyes closed: one frame of a blink.
+    pub blink: bool,
+    /// Head and shoulders only: the portrait a list or a header shows.
+    pub bust: bool,
 }
 
 impl Avatar {
-    /// The default twin, drawn at `scale` logical px per sprite pixel.
+    /// The default twin, drawn at `scale` logical px per two sprite cells.
     #[must_use]
     pub fn new(scale: f32) -> Self {
         Self {
@@ -64,27 +113,67 @@ impl Avatar {
             trousers: Color::rgb(0x1C, 0x24, 0x38),
             collar: MINT,
             lift: 0,
+            blink: false,
+            bust: false,
         }
+    }
+
+    /// The same twin as a portrait: head and shoulders.
+    #[must_use]
+    pub fn portrait(scale: f32) -> Self {
+        Self { bust: true, ..Self::new(scale) }
+    }
+
+    fn rows(&self) -> usize {
+        if self.bust { BUST_ROWS } else { ROWS }
+    }
+
+    /// One cell, in logical px.
+    fn cell(&self) -> f32 {
+        self.scale / 2.0
     }
 
     /// The size it paints at.
     #[must_use]
     pub fn size(&self) -> Size {
-        Size::new(10.0 * self.scale, 16.0 * self.scale)
+        #[allow(clippy::cast_precision_loss)]
+        Size::new(COLS as f32 * self.cell(), self.rows() as f32 * self.cell())
     }
 
     fn color(&self, c: char) -> Option<Color> {
+        let warm = Color::rgb(0x8A, 0x4A, 0x3A);
         Some(match c {
-            'h' => self.hair,
-            's' => self.skin,
-            'e' => Color::rgb(0x10, 0x12, 0x10),
-            'c' => self.collar,
-            't' => self.shirt,
-            'b' => AMBER,
-            'p' => self.trousers,
-            'f' => Color::rgb(0x05, 0x06, 0x05),
+            'H' => self.hair,
+            'h' => mix(self.hair, WHITE, 0.22),
+            'd' => mix(self.hair, BLACK, 0.35),
+            'S' => self.skin,
+            's' => mix(self.skin, warm, 0.32),
+            'r' => mix(self.skin, Color::rgb(0xF0, 0x6A, 0x6A), 0.35),
+            'm' => mix(self.skin, Color::rgb(0x7A, 0x2A, 0x2A), 0.6),
+            'E' => Color::rgb(0x14, 0x16, 0x1C),
+            'w' => Color::rgb(0xF4, 0xF6, 0xFA),
+            'C' => self.collar,
+            'c' => mix(self.collar, BLACK, 0.45),
+            'T' => self.shirt,
+            't' => mix(self.shirt, BLACK, 0.3),
+            'u' => mix(self.shirt, WHITE, 0.16),
+            'B' => AMBER,
+            'b' => mix(AMBER, BLACK, 0.35),
+            'P' => self.trousers,
+            'p' => mix(self.trousers, BLACK, 0.35),
+            'F' => Color::rgb(0x0A, 0x0C, 0x10),
+            'f' => Color::rgb(0x2A, 0x30, 0x3C),
             _ => return None,
         })
+    }
+
+    /// The cell at `(row, x)`, with a blink's closed eyes drawn in.
+    fn cell_at(&self, row: usize, c: char) -> char {
+        if self.blink && matches!(c, 'E' | 'w') {
+            // The upper row closes to skin, the lower to a lash line.
+            return if row == EYE_ROWS.0 { 'S' } else { 'd' };
+        }
+        c
     }
 
     /// As a widget.
@@ -98,10 +187,12 @@ impl Avatar {
 impl CustomPainter for Avatar {
     fn paint(&self, _size: Size) -> Vec<DrawInstruction> {
         let mut out = Vec::new();
-        let dy = -(self.lift as f32) * self.scale;
-        for (row, line) in SPRITE.iter().enumerate() {
-            // Merge runs of one colour so a row is a few rects, not ten.
-            let cells: Vec<char> = line.chars().collect();
+        let cell = self.cell();
+        #[allow(clippy::cast_precision_loss)]
+        let dy = -(self.lift as f32) * cell;
+        for (row, line) in SPRITE.iter().take(self.rows()).enumerate() {
+            // Merge runs of one colour so a row is a few rects, not twenty.
+            let cells: Vec<char> = line.chars().map(|c| self.cell_at(row, c)).collect();
             let mut x = 0;
             while x < cells.len() {
                 let c = cells[x];
@@ -110,11 +201,12 @@ impl CustomPainter for Avatar {
                     end += 1;
                 }
                 if let Some(color) = self.color(c) {
+                    #[allow(clippy::cast_precision_loss)]
                     out.push(rect(
-                        x as f32 * self.scale,
-                        row as f32 * self.scale + dy,
-                        (end - x) as f32 * self.scale,
-                        self.scale,
+                        x as f32 * cell,
+                        row as f32 * cell + dy,
+                        (end - x) as f32 * cell,
+                        cell,
                         color,
                     ));
                 }
@@ -128,6 +220,46 @@ impl CustomPainter for Avatar {
     }
     fn should_repaint(&self, previous: &dyn CustomPainter) -> bool {
         previous.as_any().downcast_ref::<Self>() != Some(self)
+    }
+}
+
+#[cfg(test)]
+mod sprite_tests {
+    use super::*;
+
+    #[test]
+    fn the_sprite_is_a_full_grid_of_known_cells() {
+        let twin = Avatar::new(10.0);
+        for (row, line) in SPRITE.iter().enumerate() {
+            assert_eq!(line.chars().count(), COLS, "row {row}");
+            for c in line.chars().filter(|c| *c != '.') {
+                assert!(twin.color(c).is_some(), "row {row}: no colour for {c:?}");
+            }
+        }
+        for row in [EYE_ROWS.0, EYE_ROWS.1] {
+            assert!(SPRITE[row].contains('E'), "the eyes moved off row {row}");
+        }
+    }
+
+    #[test]
+    fn it_paints_at_the_size_it_always_did_and_a_portrait_is_square() {
+        assert_eq!(Avatar::new(10.0).size(), Size::new(100.0, 160.0));
+        assert_eq!(Avatar::portrait(4.0).size(), Size::new(40.0, 40.0));
+    }
+
+    #[test]
+    fn a_blink_closes_both_eyes_and_changes_nothing_else() {
+        let open = Avatar::new(10.0);
+        let shut = Avatar { blink: true, ..Avatar::new(10.0) };
+        let eye = open.color('E').expect("eyes");
+        let count = |a: &Avatar| {
+            a.paint(a.size())
+                .iter()
+                .filter(|d| matches!(d, DrawInstruction::FillRect { color, .. } if *color == eye))
+                .count()
+        };
+        assert!(count(&open) >= 2);
+        assert_eq!(count(&shut), 0);
     }
 }
 

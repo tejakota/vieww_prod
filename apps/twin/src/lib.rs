@@ -135,8 +135,10 @@ pub struct TwinState {
     closing: Signal<bool>,
     /// How the phone is leaning; level when motion is still.
     pub tilt: Tilt,
-    /// The twin's idle bob, in sprite rows.
+    /// The twin's idle bob, in sprite cells.
     pub lift: Signal<i32>,
+    /// The twin's eyes are closed: one frame of a blink.
+    pub blink: Signal<bool>,
     /// One scroll position per screen, so a page comes back where it was left.
     scrolls: Vec<ScrollController>,
     idle: Rc<RefCell<Idle>>,
@@ -180,29 +182,62 @@ impl TwinState {
     }
 }
 
-/// The twin's idle bob: up one sprite row, down again, [`Idle::BEAT`] apart.
+/// The twin's idle life: up one cell and down again, [`Idle::BEAT`] apart,
+/// and a blink every [`Idle::BLINK_EVERY`].
 ///
-/// Two frames a beat rather than sixty a second: it names its next change, so
-/// the loop sleeps in between.
+/// A handful of frames a second rather than sixty: it names its next change,
+/// so the loop sleeps in between.
 #[derive(Debug)]
 struct Idle {
     lift: Signal<i32>,
+    blink: Signal<bool>,
     reduced: bool,
 }
 
 impl Idle {
-    const BEAT: Duration = Duration::from_millis(900);
+    const BEAT: u128 = 900;
+    const BLINK_EVERY: u128 = 3_700;
+    /// Where in each cycle the eyes close, and for how long.
+    const BLINK_AT: u128 = 2_300;
+    const BLINK_FOR: u128 = 140;
+
+    /// The bob and the blink at `ms`.
+    const fn pose(ms: u128) -> (i32, bool) {
+        let phase = ms % Self::BLINK_EVERY;
+        let shut = phase >= Self::BLINK_AT && phase < Self::BLINK_AT + Self::BLINK_FOR;
+        ((ms / Self::BEAT % 2) as i32, shut)
+    }
+
+    /// The next time after `ms` that the pose changes.
+    fn next_change(ms: u128) -> u128 {
+        let bob = (ms / Self::BEAT + 1) * Self::BEAT;
+        let cycle = ms / Self::BLINK_EVERY * Self::BLINK_EVERY;
+        let blink = [
+            cycle + Self::BLINK_AT,
+            cycle + Self::BLINK_AT + Self::BLINK_FOR,
+            cycle + Self::BLINK_EVERY + Self::BLINK_AT,
+        ]
+        .into_iter()
+        .find(|at| *at > ms)
+        .unwrap_or(bob);
+        bob.min(blink)
+    }
 }
 
 impl Ticker for Idle {
     fn tick(&mut self, now: Duration) -> bool {
         self.reduced = false;
-        let up = i32::from((now.as_millis() / Self::BEAT.as_millis()) % 2 == 1);
-        if self.lift.peek() == up {
-            return false;
+        let (lift, shut) = Self::pose(now.as_millis());
+        let mut changed = false;
+        if self.lift.peek() != lift {
+            self.lift.set(lift);
+            changed = true;
         }
-        self.lift.set(up);
-        true
+        if self.blink.peek() != shut {
+            self.blink.set(shut);
+            changed = true;
+        }
+        changed
     }
 
     fn is_animating(&self) -> bool {
@@ -213,24 +248,25 @@ impl Ticker for Idle {
         if self.reduced {
             return Some(now + Duration::from_secs(3600));
         }
-        let beat = Self::BEAT.as_millis();
-        let next = (now.as_millis() / beat + 1) * beat;
+        let next = Self::next_change(now.as_millis());
         Some(Duration::from_millis(u64::try_from(next).unwrap_or(u64::MAX)))
     }
 
-    /// Reduced motion: the twin stands still.
+    /// Reduced motion: the twin stands still, eyes open.
     fn settle(&mut self, _now: Duration) -> bool {
         self.reduced = true;
-        if self.lift.peek() == 0 {
-            return false;
+        let moved = self.lift.peek() != 0 || self.blink.peek();
+        if moved {
+            self.lift.set(0);
+            self.blink.set(false);
         }
-        self.lift.set(0);
-        true
+        moved
     }
 }
 
 pub fn build_state(rt: &Runtime, motion: Motion) -> Rc<TwinState> {
     let lift = rt.signal(0);
+    let blink = rt.signal(false);
     Rc::new(TwinState {
         screen: rt.signal(Screen::Home),
         motion,
@@ -243,9 +279,11 @@ pub fn build_state(rt: &Runtime, motion: Motion) -> Rc<TwinState> {
             .collect(),
         idle: Rc::new(RefCell::new(Idle {
             lift: lift.clone(),
+            blink: blink.clone(),
             reduced: false,
         })),
         lift,
+        blink,
     })
 }
 
@@ -353,6 +391,38 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     let (app, slot) = configure(vieww_platform_winit::App::new());
     if let Err(error) = app.run_android(android, move |driver| start(driver, &slot)) {
         eprintln!("twin failed to start: {error}");
+    }
+}
+
+#[cfg(test)]
+mod idle_tests {
+    use super::*;
+
+    #[test]
+    fn the_twin_bobs_each_beat_and_blinks_briefly_each_cycle() {
+        assert_eq!(Idle::pose(0), (0, false));
+        assert_eq!(Idle::pose(900), (1, false));
+        assert_eq!(Idle::pose(1800), (0, false));
+        assert!(Idle::pose(2_350).1, "eyes shut mid-blink");
+        assert!(!Idle::pose(2_440).1, "and open again 140 ms later");
+        let shut = (0..Idle::BLINK_EVERY).filter(|ms| Idle::pose(*ms).1).count();
+        assert_eq!(shut as u128, Idle::BLINK_FOR);
+    }
+
+    #[test]
+    fn it_names_every_change_and_wakes_for_nothing_else() {
+        let mut ms = 0;
+        let mut wakes = 0;
+        while ms < 37_000 {
+            let next = Idle::next_change(ms);
+            assert!(next > ms);
+            // Nothing changes between now and the time it asked for.
+            assert_eq!(Idle::pose(ms), Idle::pose(next - 1), "missed a change before {next}");
+            assert_ne!(Idle::pose(next - 1), Idle::pose(next), "woke at {next} for nothing");
+            ms = next;
+            wakes += 1;
+        }
+        assert!(wakes < 37 * 4, "{wakes} wakes in 37 s is not sleeping");
     }
 }
 
