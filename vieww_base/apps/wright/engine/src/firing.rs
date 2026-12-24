@@ -232,6 +232,12 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
     // allow does not fire (and a policy that cannot be trusted stops all).
     crate::org::machine_check(&bp, &config)?;
     let policy = crate::org::enforce(&bp, &config)?;
+    // Wright's own agents with instructions edited on this machine: refused
+    // here if the policy wants them as shipped, otherwise recorded — the
+    // receipt signs each one's hash and the run keeps the text.
+    let agent_edits =
+        crate::org::edited_agents_in(&graph, &wright_runtime::config::wright_home());
+    crate::org::stock_agents_check(policy.as_ref(), &agent_edits)?;
 
     // Daily budget: what is left today caps this firing too.
     let day = today_utc();
@@ -288,6 +294,7 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
     }
 
     let env = Arc::new(FiringEnv {
+        agent_edits: agent_edits.clone(),
         gate: Gate::from_graph(&graph).with_identities(
             std::sync::Arc::new(wright_runtime::identity::Registry::new(
                 wright_runtime::signing::SigningKey::resolve().map_err(|e| {
@@ -350,24 +357,17 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
         ])),
     )?;
 
-    // An edited system agent is part of the record: the receipt says which.
-    let home = wright_runtime::config::wright_home();
-    for spec in wright_agents::WORKFORCE {
-        if wright_agents::prompt_in(spec.kind, Some(&home)).1
-            && graph
-                .tasks
-                .iter()
-                .any(|t| matches!(&t.kind, TaskKind::System(k) if *k == spec.kind))
-        {
-            env.spine.note(
-                EventKind::Note,
-                None,
-                format!(
-                    "the {} follows your edited instructions (Settings → Agents)",
-                    spec.name
-                ),
-            );
-        }
+    // An edited system agent is part of the record: the log says so, the
+    // run keeps the exact text, and the receipt signs its hash.
+    for (name, text) in &agent_edits {
+        env.spine.note(
+            EventKind::Note,
+            None,
+            format!(
+                "the {name} follows your edited instructions (Settings → Agents), blake3 {}",
+                wright_core::hash::short(&wright_core::hash::blake3_hex(text.as_bytes()))
+            ),
+        );
     }
 
     // Secrets are checked up front: a missing key fails now, not at 3AM
@@ -688,8 +688,36 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
         ("reproducible", Value::Bool(env.reproducible)),
         ("sampling", sampling_rows(&env.spine.events())),
         ("events_blake3", Value::str(events_hash)),
+        // Wright's own agents that followed instructions edited on this
+        // machine: each one's name and the hash of the exact text, which
+        // the run keeps beside this receipt (`agent-edits/<Name>.md`) for
+        // `wright verify` to check. Empty: they ran as shipped.
+        (
+            "agent_edits",
+            Value::Arr(
+                agent_edits
+                    .iter()
+                    .map(|(name, text)| {
+                        Value::obj(vec![
+                            ("agent", Value::str(*name)),
+                            (
+                                "blake3",
+                                Value::str(wright_core::hash::blake3_hex(text.as_bytes())),
+                            ),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
         ("wright", Value::str(APP_VERSION)),
     ]);
+    if !agent_edits.is_empty() {
+        let dir = store.run_dir(run).join("agent-edits");
+        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        for (name, text) in &agent_edits {
+            write_atomic(&dir.join(format!("{name}.md")), text.as_bytes())?;
+        }
+    }
     // Sign the exact bytes of the receipt as it stands (no signature
     // field yet), then append the signature block. The JSON writer is
     // insertion-ordered, so a verifier can re-parse, strip the field
@@ -798,9 +826,8 @@ fn key_for(env: &FiringEnv, task: &Task) -> Option<String> {
             let setup = matches!(kind, SystemKind::Logwright | SystemKind::Firewright);
             // Setup agents depend on the project shape only; checkers on
             // everything produced (all artifacts + the workspace).
-            // The prompt this machine actually uses: an edit changes the key.
-            let (prompt, _) =
-                wright_agents::prompt_in(spec.kind, Some(&wright_runtime::config::wright_home()));
+            // The prompt this firing uses: an edit changes the key.
+            let prompt = env.system_prompt(spec.kind);
             let mut def = format!(
                 "{}\nprompt-template=v{}\nmax-tokens={}\n{:?}\n{:?}\n",
                 prompt,

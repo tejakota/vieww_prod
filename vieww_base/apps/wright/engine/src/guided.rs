@@ -141,7 +141,18 @@ fn looks_small(model: &str) -> bool {
     const WORDS: &[&str] = &[
         "mini", "nano", "flash", "lite", "haiku", "small", "tiny", "minimax", "phi", "gemma",
     ];
-    if WORDS.iter().any(|w| m.contains(w)) {
+    // Whole words of the name only, or a word followed by its version
+    // ("gemma3", "phi4"): "mini" inside "gemini" is not a small model.
+    let small_word = |token: &str| {
+        WORDS.iter().any(|w| {
+            token
+                .strip_prefix(w)
+                .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit() || c == '.'))
+        })
+    };
+    if m.split(|c: char| !c.is_ascii_alphanumeric() && c != '.')
+        .any(small_word)
+    {
         return true;
     }
     // "…-7b", "qwen2.5:3b", "llama3.1-8b-instruct": a parameter count up to 14B.
@@ -734,8 +745,17 @@ mod tests {
             "llama3.1-8b-instruct",
             "MiniMax-M2",
             "phi-4",
+            "o4-mini",
+            "gpt-4o-mini",
+            "gemma3:4b",
+            "phi4",
+            "gemini-2.0-flash-lite",
         ] {
             assert!(needs_guidance(m, Guidance::Auto), "{m}");
+        }
+        // A small word inside another word is not one.
+        for m in ["gemini-2.5-pro", "gemini-3-pro-preview", "dominion-70b", "graphite-large"] {
+            assert!(!needs_guidance(m, Guidance::Auto), "{m}");
         }
         for m in [
             "claude-opus-4.6",

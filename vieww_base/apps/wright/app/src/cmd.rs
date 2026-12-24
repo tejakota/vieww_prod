@@ -312,7 +312,7 @@ fn report(summary: &wright_engine::RunSummary) {
 
 // ── trust: verify, explain, handoff, bench, recipes, mcp-hash ─────
 
-/// `wright verify [run|receipt|dir]` — seven checks, one verdict (ADR-025).
+/// `wright verify [run|receipt|dir]` — eight checks, one verdict (ADR-025).
 pub fn verify(args: &[String]) -> i32 {
     let (pos, _) = split(args);
     // Keys the person checked with the signer themselves, for this call.
@@ -1639,7 +1639,7 @@ pub fn where_(args: &[String]) -> i32 {
 /// one shared store directory — a network mount or a synced folder —
 /// is this project's store on every member machine. The event spine
 /// is the sync medium; the roster pins member keys at join time;
-/// receipts verify across machines through the same seven checks.
+/// receipts verify across machines through the same eight checks.
 /// No server process, no new outbound protocol.
 ///
 /// ```text
@@ -1753,7 +1753,7 @@ fn team_status(project: &Path, shared: &Path) -> Result<(), String> {
 
 /// `wright team pull`: verify EVERY receipt in the shared store against
 /// the roster's pinned keys — a receipt from machine A checks on
-/// machine B, seven checks each, honestly failing on a tree that has
+/// machine B, eight checks each, honestly failing on a tree that has
 /// not synced the artifacts yet. Returns the process exit code.
 fn team_pull(project: &Path, shared: &Path) -> i32 {
     use wright_engine::verify::verify_text_pinned;
@@ -1793,7 +1793,7 @@ fn team_pull(project: &Path, shared: &Path) -> i32 {
             .unwrap_or_else(|| "an unknown key".into());
         let v = verify_text_pinned(&store, &text, &pins);
         if v.ok {
-            println!("  run {run:<4} by {who:<14} all seven checks pass");
+            println!("  run {run:<4} by {who:<14} all eight checks pass");
         } else {
             bad += 1;
             println!("  run {run:<4} by {who:<14} FAILED:");

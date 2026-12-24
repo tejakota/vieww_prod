@@ -145,6 +145,9 @@ pub struct Form {
     /// Bumped when files under Wright's home change (edited prompts, the
     /// library), so what reads them reads again.
     pub disk_rev: Signal<u64>,
+    /// The organization's policy runs Wright's own agents as shipped:
+    /// their instructions are shown, not edited.
+    pub stock_agents: Signal<bool>,
 }
 
 fn tv(s: impl Into<String>) -> TextEditingValue {
@@ -186,6 +189,7 @@ impl Form {
             cmd_run: rt.signal(tv("")),
             cmd_summary: rt.signal(tv("")),
             disk_rev: rt.signal(0),
+            stock_agents: rt.signal(false),
         }
     }
 
@@ -217,7 +221,14 @@ impl Form {
             .and_then(|c| c.ca_file)
             .unwrap_or_default()));
         self.fleet.set(wright_engine::fleet::rows());
-        self.policy.set(match wright_runtime::policy::load() {
+        let policy = wright_runtime::policy::load();
+        // A policy that cannot be read locks the edits too: failing closed.
+        self.stock_agents.set(match &policy {
+            Ok(Some(p)) => p.require_stock_agents,
+            Ok(None) => false,
+            Err(_) => true,
+        });
+        self.policy.set(match policy {
             Ok(Some(p)) => Some(Ok(p.sentences())),
             Ok(None) => None,
             Err(e) => Some(Err(e)),
@@ -889,12 +900,20 @@ fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
     let mut rows = vec![section(
         p,
         "Wright's own agents",
-        "Built in, always there: Wright brings each one in when a plan needs it. Open one to change how it works. Your edit is used for every project on this machine, every run notes it, and Reset brings back the original.",
+        "Built in, always there: Wright brings each one in when a plan needs it. Open one to change how it works. Your edit is used for every project on this machine, every receipt signs its fingerprint, and Reset brings back the original.",
     )];
+    let locked = f.stock_agents.get();
+    if locked {
+        rows.push(t(
+            "Your organization's policy runs these agents as shipped, so their instructions cannot be edited here. A run that would use an edited one is refused.",
+            size::SMALL,
+            p.wait,
+        ));
+    }
     let open = f.agent_open.get();
     for a in wright_agents::WORKFORCE {
         let (text, edited) = wright_agents::prompt_in(a.kind, Some(&home));
-        let is_open = open == Some(a.name);
+        let is_open = open == Some(a.name) && !locked;
         let mut head = vec![b(a.name, size::BODY, p.ink)];
         if edited {
             head.push(pill("edited", p.accent_ink, p.accent_soft));
@@ -989,19 +1008,29 @@ fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
         } else {
             let (o, txt) = (f.clone(), text.clone());
             let name = a.name;
-            lines.push(row(
-                space::S,
-                vec![button(
+            let mut buttons = vec![button(
                     p,
                     "Edit how it works",
                     Look::Secondary,
-                    true,
+                    !locked,
                     move || {
                         o.agent_text.set(tv(txt.clone()));
                         o.agent_open.set(Some(name));
                     },
-                )],
-            ));
+                )];
+            // Locked with an edit still on disk: the way back must stay in
+            // reach, or no run of this machine could start.
+            if locked && edited {
+                let (reset, kind) = (f.clone(), a.kind);
+                buttons.push(button(p, "Reset to the original", Look::Primary, true, move || {
+                    let _ = wright_agents::reset_edit(&wright_runtime::config::wright_home(), kind);
+                    reset
+                        .message
+                        .set(format!("{name} is back to Wright's original."));
+                    reset.disk_rev.update(|r| *r += 1);
+                }));
+            }
+            lines.push(row(space::S, buttons));
         }
         rows.push(card(p, column(space::XS, lines)));
     }
@@ -1910,7 +1939,7 @@ fn organization(ui: &Ui, p: &Pal) -> WidgetNode {
         }
     }
     rows.push(divider(p));
-    rows.push(section(p, "Every receipt on this computer", "Each run of every project here and every scheduled one, through all seven checks: signature and signer, the event log, artifacts, inputs, the plan, the agents' identities, and the sampling settings."));
+    rows.push(section(p, "Every receipt on this computer", "Each run of every project here and every scheduled one, through all eight checks: signature and signer, the event log, artifacts, inputs, the plan, the agents' identities, the sampling settings, and whether Wright's own agents ran as shipped."));
     let go = f.clone();
     rows.push(row(
         space::M,

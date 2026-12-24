@@ -35,7 +35,7 @@ affected work runs again.
 | Installers: Windows, macOS, Linux — signed, plus a signed update channel | ✅ | wright's `installers` / `installers-release` jobs (`apps/wright/ci.toml`; 3 · Build, 4 · Release) (ADR-020): Authenticode (SHA-256 + RFC3161 timestamp) on Windows, Developer ID + `notarytool` staple on macOS; a publish without its signing secrets fails rather than shipping unsigned (WR-04). `wright update check` reads one static Ed25519-signed manifest, and only when a channel is configured |
 | Secrets: OS keychain via `security` / `secret-tool` / Windows Credential Manager, env for CI | ✅ | Windows goes through Credential Manager in-process (`runtime/src/wincred.rs`, WR-06) — no value ever appears in a command line |
 | Rule of Two: typed legs, taint fixpoint, validator + gate enforcement | ✅ | ADR-024; 3-leg agents need a human approval, and the gate asks anyway |
-| Signed receipts + `wright verify` (Ed25519, SHA-512 reference ports) | ✅ | ADR-025; seven checks, inputs' hashes, acceptance verdicts |
+| Signed receipts + `wright verify` (Ed25519, SHA-512 reference ports) | ✅ | ADR-025; eight checks, inputs' hashes, acceptance verdicts |
 | Workers: claude-code / codex / kimi-code / zcode steps, sandboxed copy, all-or-nothing | ✅ | ADR-026 |
 | MCP behind permits: hash-pinned servers, allow-listed tools | ✅ | ADR-029; `wright mcp-hash` |
 | Typed edges: out=/in=/schema= over five readable shapes | ✅ | ADR-027; checked at plan and fire time |
@@ -112,7 +112,7 @@ cargo build --release --features ui         # + the vieww shell
 # Fire it, choose what you pay (the estimate comes first):
 ./target/release/wright run myproject
 
-# Prove what ran — seven checks over the signed receipt:
+# Prove what ran — eight checks over the signed receipt:
 ./target/release/wright verify myproject
 
 # The one-screen story of the run:
@@ -239,7 +239,7 @@ any Linux machine with docker).
 | Speak | the mic — transcribed on this machine by the built-in Whisper (or any speech model you set) |
 | Settings | ⚙, or Ctrl/Cmd+, — models & keys, defaults, appearance, workspace, project |
 | Export | **Export** on the result: the source as a .zip, or the package (wheel, crate, web build) once a run has passed its checks |
-| Prove it | **See the receipt** on the result: `wright verify`'s seven checks in their own words, the verdict, the report to copy — the same store the CLI reads |
+| Prove it | **See the receipt** on the result: `wright verify`'s eight checks in their own words, the verdict, the report to copy — the same store the CLI reads |
 | Answer a question | tap a choice on the card above the composer (or tick several and send), or type your own; swipe the deck to look back at earlier answers |
 | Change the plan yourself | **Engine → Edit plan**: tap a card to rename it, rewrite its goal, switch tiers, give or take tools, rewire it; **+ Agent**, **From library**; **Review & save** opens the Confirm Gate with the changes first |
 | Your own tools, Wright's own agents | **Settings → Agents & tools**: switch built-in tools off, add a command as a tool, edit how the Testwright (or any built-in agent) works, manage your agent library, choose whether small models are guided |

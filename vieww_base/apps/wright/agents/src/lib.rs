@@ -470,6 +470,14 @@ pub fn save_edit(home: &std::path::Path, kind: SystemKind, text: &str) -> Result
     std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The edited instructions this machine would use for `kind`, if any.
+pub fn edited(kind: SystemKind, home: &std::path::Path) -> Option<String> {
+    match prompt_in(kind, Some(home)) {
+        (text, true) => Some(text),
+        _ => None,
+    }
+}
+
 /// Go back to the built-in prompt.
 pub fn reset_edit(home: &std::path::Path, kind: SystemKind) -> Result<(), String> {
     match std::fs::remove_file(edited_path(home, kind)) {

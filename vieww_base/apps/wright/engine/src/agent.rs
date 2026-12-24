@@ -43,6 +43,10 @@ use crate::spine::Spine;
 
 /// Everything shared by the agents of one firing.
 pub struct FiringEnv {
+    /// Wright's own agents that follow instructions edited on this machine,
+    /// as read once when the firing began: what the receipt signs is what
+    /// every task of the run is given, whatever happens to the files.
+    pub agent_edits: Vec<(&'static str, String)>,
     pub bp: Blueprint,
     pub graph: TaskGraph,
     pub gate: Gate,
@@ -156,6 +160,18 @@ fn input_summary(tool: &str, input: &Value) -> String {
         "http-read" | "http-post" => input.str_of("url").unwrap_or("?").to_string(),
         "git" => input.get("args").map(json::to_string).unwrap_or_default(),
         _ => short(&json::to_string(input), 120),
+    }
+}
+
+impl FiringEnv {
+    /// The instructions `kind` follows in this firing: the edit recorded
+    /// when it began, or Wright's own.
+    pub fn system_prompt(&self, kind: wright_core::compiler::SystemKind) -> String {
+        let spec = wright_agents::spec(kind);
+        self.agent_edits
+            .iter()
+            .find(|(n, _)| *n == spec.name)
+            .map_or_else(|| spec.prompt.to_string(), |(_, t)| t.clone())
     }
 }
 
@@ -305,8 +321,7 @@ impl FiringEnv {
                     }
                 }
                 user.push_str("\nDo your job now.");
-                let home = wright_runtime::config::wright_home();
-                let (prompt, _) = wright_agents::prompt_in(spec.kind, Some(&home));
+                let prompt = self.system_prompt(spec.kind);
                 format!(
                     "{}\n\nYou are working inside a Wright project that follows the universal project convention (src/, tests/, logs/, artifacts/; see AGENTS.md in the project root). Work only with your tools. Nobody is watching: do not ask questions.\n\n{}",
                     prompt,

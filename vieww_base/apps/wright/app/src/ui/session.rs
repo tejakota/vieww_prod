@@ -299,7 +299,7 @@ pub fn plan_view(bp: &Blueprint) -> Option<PlanView> {
     })
 }
 
-/// The receipt, in `wright verify`'s words — the same seven checks the
+/// The receipt, in `wright verify`'s words — the same eight checks the
 /// CLI prints, run over the same store, so the window and the terminal
 /// can never disagree about what the evidence says.
 pub fn load_receipt(project: &Path, run: RunId) -> Option<ReceiptView> {
@@ -1365,7 +1365,14 @@ impl Session {
         let Some(text) = self.composer.take_message(Some(&self.project)) else {
             return false;
         };
-        self.say(text);
+        // While a question card is open, what is typed is its answer: the
+        // card joins the deck instead of staying up with choices that would
+        // send a second, stale answer.
+        if self.question.get().is_some() && !text.trim().is_empty() {
+            self.answer_question(text);
+        } else {
+            self.say(text);
+        }
         true
     }
 

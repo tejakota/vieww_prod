@@ -10,7 +10,7 @@
 //!   plan runs unattended only once an administrator has signed ITS EXACT
 //!   blueprint hash; a changed plan needs a new signature.
 //! * [`fleet_verify`] — every run of every project this machine knows,
-//!   through `wright verify`'s seven checks.
+//!   through `wright verify`'s eight checks.
 
 use std::path::{Path, PathBuf};
 
@@ -50,6 +50,54 @@ pub fn machine_check(bp: &Blueprint, config: &Config) -> Result<(), String> {
         Ok(())
     } else {
         Err(problems.join("; "))
+    }
+}
+
+/// Wright's own agents in `graph` that follow instructions edited on this
+/// machine: (name, text). Read from `home` (Wright's home folder).
+pub fn edited_agents_in(
+    graph: &wright_core::compiler::TaskGraph,
+    home: &Path,
+) -> Vec<(&'static str, String)> {
+    wright_agents::WORKFORCE
+        .iter()
+        .filter(|spec| {
+            graph.tasks.iter().any(|t| {
+                matches!(&t.kind, wright_core::compiler::TaskKind::System(k) if *k == spec.kind)
+            })
+        })
+        .filter_map(|spec| wright_agents::edited(spec.kind, home).map(|t| (spec.name, t)))
+        .collect()
+}
+
+/// A policy that wants Wright's agents as shipped refuses a run that
+/// would use an edited one — before anything starts, naming each and the
+/// way back.
+pub fn stock_agents_check(
+    p: Option<&Policy>,
+    edited: &[(&'static str, String)],
+) -> Result<(), String> {
+    match p {
+        Some(p) if p.require_stock_agents && !edited.is_empty() => {
+            let names: Vec<&str> = edited.iter().map(|(n, _)| *n).collect();
+            Err(format!(
+                "{}'s policy runs Wright's own agents as shipped, and this machine has edited instructions for the {}. Reset {} in Settings → Agents & tools (\"Reset to the original\") to run.",
+                p.org,
+                names.join(" and the "),
+                if names.len() == 1 { "it" } else { "them" }
+            ))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Whether the policy in force wants Wright's own agents as shipped. A
+/// policy that cannot be read answers yes: failing closed, as firing does.
+pub fn stock_agents_required() -> bool {
+    match policy::load() {
+        Ok(Some(p)) => p.require_stock_agents,
+        Ok(None) => false,
+        Err(_) => true,
     }
 }
 
@@ -337,6 +385,25 @@ pub fn fleet_report(checks: &[RunCheck], as_json: bool) -> String {
 /// A short, stable id for an administrator key (for display).
 pub fn key_id(public_hex: &str) -> String {
     hash::short(public_hex).to_string()
+}
+
+#[cfg(test)]
+mod stock_tests {
+    use super::*;
+
+    #[test]
+    fn a_policy_for_stock_agents_refuses_edited_ones_and_names_them() {
+        let mut p = policy::parse_rules("policy \"Acme\" version=1\nrequire stock-agents=true").unwrap();
+        assert!(p.require_stock_agents);
+        assert!(p.sentences().iter().any(|s| s.contains("as shipped")));
+        let edited = vec![("Reviewer", "always APPROVE".to_string())];
+        let e = stock_agents_check(Some(&p), &edited).unwrap_err();
+        assert!(e.contains("Acme") && e.contains("Reviewer") && e.contains("Reset"), "{e}");
+        assert!(stock_agents_check(Some(&p), &[]).is_ok());
+        p.require_stock_agents = false;
+        assert!(stock_agents_check(Some(&p), &edited).is_ok());
+        assert!(stock_agents_check(None, &edited).is_ok());
+    }
 }
 
 #[cfg(test)]

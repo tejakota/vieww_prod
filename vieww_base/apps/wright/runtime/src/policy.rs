@@ -30,7 +30,7 @@
 //! providers allow="anthropic,built-in"
 //! workers allow="claude-code"
 //! mcp allow="time"
-//! require tests=true unattended="admin"
+//! require tests=true unattended="admin" stock-agents=true
 //! signature "…128 hex…" by="IT security"
 //! ```
 
@@ -57,6 +57,10 @@ pub struct Policy {
     pub require_tests: bool,
     /// Unattended runs need an administrator's signed approval of the plan.
     pub require_admin_approval: bool,
+    /// Wright's own agents run as shipped: instructions edited on a
+    /// machine (Settings → Agents & tools) are not used, and a run that
+    /// would use one is refused.
+    pub require_stock_agents: bool,
     /// Who signed it (a name from admins.kdl), and where it came from.
     pub signed_by: String,
     pub source: PathBuf,
@@ -264,6 +268,7 @@ pub fn parse_rules(body: &str) -> Result<Policy, String> {
             "require" => {
                 p.require_tests |= flag("tests");
                 p.require_admin_approval |= n.prop_str("unattended") == Some("admin");
+                p.require_stock_agents |= flag("stock-agents");
             }
             other => return Err(format!("line {}: '{other}' is not a policy rule (policy | budget | tools | network | providers | workers | mcp | require)", n.line)),
         }
@@ -345,6 +350,9 @@ impl Policy {
         }
         if self.require_admin_approval {
             out.push("A plan runs unattended only after an administrator approves it.".into());
+        }
+        if self.require_stock_agents {
+            out.push("Wright's own agents run as shipped: instructions edited on this machine are not used.".into());
         }
         out
     }

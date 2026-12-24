@@ -1156,6 +1156,24 @@ impl Widget for Spring {
         }))
     }
     fn build(&self, ctx: &Ctx) -> WidgetNode {
+        // Reduce Motion: no travel, no bounce — the thing is where it is
+        // going. The framework settles its own animations through its
+        // ticker registry; a spring keeps its own state, so it reads the
+        // preference here (it is inherited, and the driver re-publishes it
+        // the moment the person changes it).
+        if vieww::widget::AccessibilityOf::of(ctx).reduce_motion {
+            if let Some(h) = ctx.state_handle() {
+                if let Some(st) = h.borrow_mut().as_any_mut().downcast_mut::<SpringState>() {
+                    st.x = self.target;
+                    st.to = self.target;
+                    st.v = 0.0;
+                    st.moving = false;
+                    st.last = None;
+                    st.kick_seen = self.kick.map(|(seq, _)| seq);
+                }
+            }
+            return (self.builder)(self.target);
+        }
         let x = ctx.state(|s: &SpringState| s.x).unwrap_or(self.target);
         (self.builder)(x)
     }
@@ -1484,6 +1502,48 @@ mod spring_tests {
         assert!(x(s.as_ref()) > before, "it carried its velocity");
         run(s.as_mut(), 96, 1500);
         assert!(x(s.as_ref()).abs() < 0.2);
+    }
+
+    #[test]
+    fn under_reduce_motion_it_is_already_there() {
+        use vieww::foundation::Accessibility;
+        let reduced = Accessibility {
+            reduce_motion: true,
+            ..Accessibility::default()
+        };
+        let mut driver = vieww::render::FrameDriver::new(Size::new(200.0, 100.0));
+        let seen = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let log = seen.clone();
+        let target = driver.elements().runtime().signal(0.0f32);
+        let t2 = target.clone();
+        driver.set_root(Live::new("spring-rm", move || {
+            let log = log.clone();
+            let to = t2.get();
+            Spring::new(to)
+                .from(to - 100.0)
+                .kick(1, 5000.0)
+                .key("s")
+                .build(move |x| {
+                    log.borrow_mut().push(x);
+                    SizedBox::shrink().into()
+                })
+                .into()
+        }));
+        // The preference arrives (at startup, or turned on mid-flight): it
+        // rebuilds before anything is drawn, so count from here.
+        driver.set_accessibility(reduced);
+        seen.borrow_mut().clear();
+        driver.draw_frame_at(Duration::from_millis(16));
+        assert_eq!(*seen.borrow().last().unwrap(), 0.0, "an entrance lands at once");
+        target.set(50.0);
+        driver.draw_frame_at(Duration::from_millis(32));
+        driver.draw_frame_at(Duration::from_millis(48));
+        assert!(
+            seen.borrow().iter().all(|x| *x == 0.0 || *x == 50.0),
+            "never in between: {:?}",
+            seen.borrow()
+        );
+        assert_eq!(*seen.borrow().last().unwrap(), 50.0);
     }
 
     #[test]

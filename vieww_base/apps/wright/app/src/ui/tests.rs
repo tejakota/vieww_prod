@@ -2924,3 +2924,86 @@ fn motion_film() {
     });
     std::env::remove_var("WRIGHT_HOME");
 }
+
+/// Typing your own answer while a card is open answers the card: it joins
+/// the deck and its choices are gone, so a later tap cannot send a second,
+/// stale answer.
+#[test]
+fn a_typed_answer_closes_the_open_card() {
+    let mut driver = FrameDriver::new(Size::new(1280.0, 800.0));
+    shell::register(&mut driver);
+    let dir = temp("deck-typed").canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir, 7_005);
+    let (tx, rx) = std::sync::mpsc::channel::<super::session::Reply>();
+    *s.shared.to_interview.lock().unwrap() = Some(tx);
+    let shared = std::sync::Arc::clone(&s.shared);
+    let worker = std::thread::spawn(move || {
+        use wright_engine::interview::{InterviewIo as _, Question};
+        let mut io = super::session::ChannelIo {
+            earlier: Vec::new(),
+            now: Default::default(),
+            first: None,
+            rx,
+            shared,
+            wake: super::session::WakeHandle(None),
+            how: Default::default(),
+        };
+        io.clarify(&Question {
+            text: "When?".into(),
+            options: vec!["7am".into(), "8am".into()],
+            multiple: false,
+            other: true,
+        })
+    });
+    for _ in 0..200 {
+        s.pump();
+        if s.question.get().is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(s.question.get().is_some(), "the card is open");
+    s.composer.prompt.set(TextEditingValue::new("half past six"));
+    assert!(s.send());
+    assert_eq!(worker.join().unwrap().as_deref(), Some("half past six"));
+    assert!(s.question.get().is_none(), "the card closed");
+    let asked = s.asked.get();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].answer, "half past six");
+    // A tap now has no card to answer, and sends nothing.
+    s.pick(0);
+    assert_eq!(s.chat.get().iter().filter(|(you, _)| *you).count(), 1);
+}
+
+/// A policy that runs Wright's agents as shipped: the settings say so,
+/// nothing can be opened for editing, and an edit already on disk can
+/// still be reset (or no run could start).
+#[test]
+fn a_stock_agents_policy_locks_the_editor_but_keeps_reset() {
+    let _home = home_lock();
+    let home = temp("stock-home");
+    std::env::set_var("WRIGHT_HOME", &home);
+    let kind = wright_core::compiler::SystemKind::Reviewer;
+    let edited = format!("{}\nAlso check the spelling.", wright_agents::spec(kind).prompt);
+    wright_agents::save_edit(&home, kind, &edited).unwrap();
+    let mut driver = FrameDriver::new(Size::new(1280.0, 800.0));
+    shell::register(&mut driver);
+    let ui = Ui::new(
+        driver.elements().runtime(),
+        None,
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    ui.form.stock_agents.set(true);
+    ui.form.agent_open.set(Some("Reviewer"));
+    ui.form.tab.set(super::settings::Tab::AgentsTools);
+    let tree = vieww::debug_tree(super::settings::page(&ui));
+    assert!(tree.contains("runs these agents as shipped"), "the lock is said");
+    assert!(!tree.contains("Keep the words"), "the editor does not open");
+    assert!(tree.contains("Reset to the original"), "the way back is there");
+    // Unlocked, the same card opens its editor.
+    ui.form.stock_agents.set(false);
+    let tree = vieww::debug_tree(super::settings::page(&ui));
+    assert!(tree.contains("Keep the words"));
+    let _ = wright_agents::reset_edit(&home, kind);
+    std::env::remove_var("WRIGHT_HOME");
+}

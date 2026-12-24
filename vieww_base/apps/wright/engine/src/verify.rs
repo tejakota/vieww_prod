@@ -1,4 +1,4 @@
-//! `wright verify` (ADR-025): seven checks over a run receipt, four over
+//! `wright verify` (ADR-025): eight checks over a run receipt, four over
 //! an export receipt (WR-15, ADR-046).
 //!
 //! A receipt is only worth something if a third party can check it:
@@ -7,7 +7,7 @@
 //! `wright verify` prints one line per check and a verdict; each line
 //! says what it compared, in words.
 //!
-//! The seven checks:
+//! The eight checks:
 //!
 //! 1. **The signature.** The receipt's exact JSON bytes (minus the
 //!    signature field) are signed with Ed25519. Verify re-parses,
@@ -42,6 +42,11 @@
 //!    every model call asked for (WR-09); recomputed from the event log,
 //!    the rows must match exactly. Receipts v2 are reported as predating
 //!    the record, not silently passed.
+//! 8. **Wright's own agents.** The receipt names each built-in agent that
+//!    followed instructions edited on the machine that ran it, with the
+//!    hash of the exact text; the run keeps that text, and it must hash
+//!    true. "Ran as shipped" is said as plainly. Receipts from before the
+//!    record are reported as such.
 //!
 //! An **export receipt** (`wright.export-receipt/1`, what `wright export`
 //! writes beside the artifacts — WR-15, ADR-046) gets four checks of the
@@ -606,6 +611,10 @@ pub fn verify_text_pinned(store: &Store, text: &str, pins: &[String]) -> Verific
     //    that is said, not hidden.
     let sampling_ok = check_sampling(store, &v, fmt, run, &mut checks);
 
+    // 8. Wright's own agents: as shipped, or edited — and if edited, the
+    //    kept text must be the text whose hash was signed.
+    let agents_ok = check_agent_edits(store, &v, run, &mut checks);
+
     Verification {
         ok: sig_ok
             && events_ok
@@ -613,10 +622,67 @@ pub fn verify_text_pinned(store: &Store, text: &str, pins: &[String]) -> Verific
             && inputs_ok
             && blueprint_ok
             && identities_ok
-            && sampling_ok,
+            && sampling_ok
+            && agents_ok,
         checks,
         run,
     }
+}
+
+fn check_agent_edits(store: &Store, v: &Value, run: Option<u64>, checks: &mut Vec<Check>) -> bool {
+    let Some(edits) = v.get("agent_edits").and_then(Value::as_arr) else {
+        checks.push(Check {
+            name: "agents",
+            ok: true,
+            note: "not recorded: this receipt predates the record of edited agent instructions".into(),
+        });
+        return true;
+    };
+    if edits.is_empty() {
+        checks.push(Check {
+            name: "agents",
+            ok: true,
+            note: "Wright's own agents ran as shipped".into(),
+        });
+        return true;
+    }
+    let mut ok = true;
+    let mut said = Vec::new();
+    for e in edits {
+        let (Some(agent), Some(want)) = (e.str_of("agent"), e.str_of("blake3")) else {
+            ok = false;
+            said.push("an entry without its agent or hash".to_string());
+            continue;
+        };
+        // Names are Wright's own (letters only); anything else is not ours.
+        if !agent.chars().all(|c| c.is_ascii_alphanumeric()) {
+            ok = false;
+            said.push(format!("'{agent}' is not one of Wright's agents"));
+            continue;
+        }
+        let kept = run.and_then(|r| {
+            std::fs::read(store.run_dir(r).join("agent-edits").join(format!("{agent}.md"))).ok()
+        });
+        match kept {
+            Some(bytes) if hash::blake3_hex(&bytes) == want => {
+                said.push(format!("the {agent} followed edited instructions (blake3 {}, kept with the run)", hash::short(want)));
+            }
+            Some(_) => {
+                ok = false;
+                said.push(format!("the {agent}'s kept instructions do not match the signed hash"));
+            }
+            None => said.push(format!(
+                "the {agent} followed edited instructions (blake3 {}); the text is not here to compare",
+                hash::short(want)
+            )),
+        }
+    }
+    checks.push(Check {
+        name: "agents",
+        ok,
+        note: said.join("; "),
+    });
+    ok
 }
 
 fn check_sampling(

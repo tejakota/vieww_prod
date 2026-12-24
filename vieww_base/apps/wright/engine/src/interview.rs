@@ -140,7 +140,13 @@ An agent that holds private data, untrusted input AND an outbound channel needs 
 
 fn system_prompt(models_hint: &str, config: &Config) -> String {
     let home = wright_runtime::config::wright_home();
-    let (prompt, _) = wright_agents::prompt_in(compiler::SystemKind::Interviewer, Some(&home));
+    // A policy that wants Wright's agents as shipped gets the Interviewer
+    // as shipped too, rather than an interview that cannot start.
+    let prompt = if crate::org::stock_agents_required() {
+        wright_agents::spec(compiler::SystemKind::Interviewer).prompt.to_string()
+    } else {
+        wright_agents::prompt_in(compiler::SystemKind::Interviewer, Some(&home)).0
+    };
     let mut tools = String::from("\nTOOL PALETTE\n");
     for t in PALETTE.iter().filter(|t| {
         !["write-output", "worker", "mcp-call", "command"].contains(&t.name)
