@@ -143,7 +143,9 @@ fn system_prompt(models_hint: &str, config: &Config) -> String {
     // A policy that wants Wright's agents as shipped gets the Interviewer
     // as shipped too, rather than an interview that cannot start.
     let prompt = if crate::org::stock_agents_required() {
-        wright_agents::spec(compiler::SystemKind::Interviewer).prompt.to_string()
+        wright_agents::spec(compiler::SystemKind::Interviewer)
+            .prompt
+            .to_string()
     } else {
         wright_agents::prompt_in(compiler::SystemKind::Interviewer, Some(&home)).0
     };

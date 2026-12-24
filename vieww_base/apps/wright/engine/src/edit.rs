@@ -410,9 +410,12 @@ pub fn save_to_library(
 ) -> Result<PathBuf, String> {
     let mut a = agent.clone();
     a.inputs.clear();
+    // The file is named after the agent: normalised here, where the path
+    // is made, whatever the card says (no separators, no dots, no "..").
+    let file = agent_name(&a.name)?;
     let dir = library_dir(home);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let path = dir.join(format!("{}.kdl", a.name));
+    let path = dir.join(format!("{file}.kdl"));
     let text = format!(
         "// Saved from Wright. Drop into a plan from the agent editor.\n{}",
         canon::agent_canon(&a)
@@ -454,7 +457,7 @@ pub fn library(home: &Path) -> (Vec<wright_core::blueprint::AgentDef>, Vec<Strin
 
 /// Remove an agent from the library.
 pub fn remove_from_library(home: &Path, name: &str) -> Result<(), String> {
-    let path = library_dir(home).join(format!("{name}.kdl"));
+    let path = library_dir(home).join(format!("{}.kdl", agent_name(name)?));
     std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
@@ -699,6 +702,13 @@ mod tests {
         let s2 = b.agent("Summarizer2").unwrap();
         assert_eq!(s2.outputs, vec!["summarizer2.json".to_string()]);
         remove_from_library(&home, "Summarizer").unwrap();
+        // A name that would leave the library folder stays inside it.
+        let mut sneaky = bp.agent("Summarizer").unwrap().clone();
+        sneaky.name = "../../evil".into();
+        let path = save_to_library(&home, &sneaky).unwrap();
+        assert_eq!(path, library_dir(&home).join("Evil.kdl"));
+        assert!(remove_from_library(&home, "../../evil").is_ok());
+        assert!(!path.exists());
         assert!(library(&home).0.is_empty());
         let _ = std::fs::remove_dir_all(&home);
     }

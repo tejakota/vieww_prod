@@ -235,8 +235,7 @@ pub fn fire(project_dir: &Path, opts: FireOptions) -> Result<RunSummary, String>
     // Wright's own agents with instructions edited on this machine: refused
     // here if the policy wants them as shipped, otherwise recorded — the
     // receipt signs each one's hash and the run keeps the text.
-    let agent_edits =
-        crate::org::edited_agents_in(&graph, &wright_runtime::config::wright_home());
+    let agent_edits = crate::org::edited_agents_in(&graph, &wright_runtime::config::wright_home());
     crate::org::stock_agents_check(policy.as_ref(), &agent_edits)?;
 
     // Daily budget: what is left today caps this firing too.

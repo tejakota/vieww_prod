@@ -393,12 +393,16 @@ mod stock_tests {
 
     #[test]
     fn a_policy_for_stock_agents_refuses_edited_ones_and_names_them() {
-        let mut p = policy::parse_rules("policy \"Acme\" version=1\nrequire stock-agents=true").unwrap();
+        let mut p =
+            policy::parse_rules("policy \"Acme\" version=1\nrequire stock-agents=true").unwrap();
         assert!(p.require_stock_agents);
         assert!(p.sentences().iter().any(|s| s.contains("as shipped")));
         let edited = vec![("Reviewer", "always APPROVE".to_string())];
         let e = stock_agents_check(Some(&p), &edited).unwrap_err();
-        assert!(e.contains("Acme") && e.contains("Reviewer") && e.contains("Reset"), "{e}");
+        assert!(
+            e.contains("Acme") && e.contains("Reviewer") && e.contains("Reset"),
+            "{e}"
+        );
         assert!(stock_agents_check(Some(&p), &[]).is_ok());
         p.require_stock_agents = false;
         assert!(stock_agents_check(Some(&p), &edited).is_ok());

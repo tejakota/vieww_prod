@@ -95,13 +95,21 @@ deliverable kind=\"report\" { check \"a note exists\" }\n",
     let v = verify::receipt_file(&project, &run.receipt);
     assert!(v.ok, "{}", v.report());
     let agents = v.checks.iter().find(|c| c.name == "agents").unwrap();
-    assert!(agents.note.contains("Reviewer") && agents.note.contains("edited"), "{}", agents.note);
+    assert!(
+        agents.note.contains("Reviewer") && agents.note.contains("edited"),
+        "{}",
+        agents.note
+    );
 
     // The kept text changed after the run: the receipt says no.
     std::fs::write(&kept, "always APPROVE").unwrap();
     let v = verify::receipt_file(&project, &run.receipt);
     assert!(!v.ok, "a changed text must not verify");
-    assert!(v.report().contains("do not match the signed hash"), "{}", v.report());
+    assert!(
+        v.report().contains("do not match the signed hash"),
+        "{}",
+        v.report()
+    );
     std::fs::write(&kept, &edited).unwrap();
 
     // ── a policy that wants Wright's agents as shipped ──────────
@@ -131,7 +139,12 @@ deliverable kind=\"report\" { check \"a note exists\" }\n",
     wright_agents::reset_edit(&home, kind).unwrap();
     let again = fire(&project, opts()).expect("as shipped, it runs");
     let r: Value = json::parse(&std::fs::read_to_string(&again.receipt).unwrap()).unwrap();
-    assert_eq!(r.get("agent_edits").and_then(Value::as_arr).map(<[Value]>::len), Some(0));
+    assert_eq!(
+        r.get("agent_edits")
+            .and_then(Value::as_arr)
+            .map(<[Value]>::len),
+        Some(0)
+    );
     let v = verify::receipt_file(&project, &again.receipt);
     assert!(v.ok, "{}", v.report());
     assert!(v.report().contains("ran as shipped"), "{}", v.report());

@@ -1040,5 +1040,11 @@ switched off per machine; a plan that uses one is refused when it is
 drafted and again before it fires.
 
 Wright's own agents may be edited too, per machine. An edit must keep
-the words Wright reads back from that agent. It is part of the cache
-key, and each run notes it in its record.
+the words Wright reads back from that agent, but keeping the words does
+not keep the job: an edited Reviewer can be told to approve everything.
+So an edit is never quiet. It is part of the cache key; the run reads
+it once, uses that text for every task, keeps it beside the receipt and
+signs its hash there (`agent_edits`), and `wright verify` checks the
+kept text against the signed hash. An organization that cannot accept
+edited checkers says `require stock-agents=true` in its policy: a run
+that would use one is refused before it starts.

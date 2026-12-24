@@ -1009,26 +1009,33 @@ fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
             let (o, txt) = (f.clone(), text.clone());
             let name = a.name;
             let mut buttons = vec![button(
-                    p,
-                    "Edit how it works",
-                    Look::Secondary,
-                    !locked,
-                    move || {
-                        o.agent_text.set(tv(txt.clone()));
-                        o.agent_open.set(Some(name));
-                    },
-                )];
+                p,
+                "Edit how it works",
+                Look::Secondary,
+                !locked,
+                move || {
+                    o.agent_text.set(tv(txt.clone()));
+                    o.agent_open.set(Some(name));
+                },
+            )];
             // Locked with an edit still on disk: the way back must stay in
             // reach, or no run of this machine could start.
             if locked && edited {
                 let (reset, kind) = (f.clone(), a.kind);
-                buttons.push(button(p, "Reset to the original", Look::Primary, true, move || {
-                    let _ = wright_agents::reset_edit(&wright_runtime::config::wright_home(), kind);
-                    reset
-                        .message
-                        .set(format!("{name} is back to Wright's original."));
-                    reset.disk_rev.update(|r| *r += 1);
-                }));
+                buttons.push(button(
+                    p,
+                    "Reset to the original",
+                    Look::Primary,
+                    true,
+                    move || {
+                        let _ =
+                            wright_agents::reset_edit(&wright_runtime::config::wright_home(), kind);
+                        reset
+                            .message
+                            .set(format!("{name} is back to Wright's original."));
+                        reset.disk_rev.update(|r| *r += 1);
+                    },
+                ));
             }
             lines.push(row(space::S, buttons));
         }

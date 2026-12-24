@@ -634,7 +634,8 @@ fn check_agent_edits(store: &Store, v: &Value, run: Option<u64>, checks: &mut Ve
         checks.push(Check {
             name: "agents",
             ok: true,
-            note: "not recorded: this receipt predates the record of edited agent instructions".into(),
+            note: "not recorded: this receipt predates the record of edited agent instructions"
+                .into(),
         });
         return true;
     };
@@ -661,7 +662,13 @@ fn check_agent_edits(store: &Store, v: &Value, run: Option<u64>, checks: &mut Ve
             continue;
         }
         let kept = run.and_then(|r| {
-            std::fs::read(store.run_dir(r).join("agent-edits").join(format!("{agent}.md"))).ok()
+            std::fs::read(
+                store
+                    .run_dir(r)
+                    .join("agent-edits")
+                    .join(format!("{agent}.md")),
+            )
+            .ok()
         });
         match kept {
             Some(bytes) if hash::blake3_hex(&bytes) == want => {

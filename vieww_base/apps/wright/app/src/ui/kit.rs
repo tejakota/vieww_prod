@@ -1534,7 +1534,11 @@ mod spring_tests {
         driver.set_accessibility(reduced);
         seen.borrow_mut().clear();
         driver.draw_frame_at(Duration::from_millis(16));
-        assert_eq!(*seen.borrow().last().unwrap(), 0.0, "an entrance lands at once");
+        assert_eq!(
+            *seen.borrow().last().unwrap(),
+            0.0,
+            "an entrance lands at once"
+        );
         target.set(50.0);
         driver.draw_frame_at(Duration::from_millis(32));
         driver.draw_frame_at(Duration::from_millis(48));

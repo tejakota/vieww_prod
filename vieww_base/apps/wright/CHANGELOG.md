@@ -63,6 +63,22 @@
   streaming reply, swiping pages, dragging the deck and editing in the
   Engine view. The editors read the blueprint from disk once per change
   instead of once per frame.
+- **Edited agents are on the record.** A run that uses one of Wright's
+  agents with edited instructions signs the hash of the exact text into
+  its receipt (`agent_edits`) and keeps the text with the run;
+  `wright verify` gains an eighth check, *agents*, that recomputes it
+  (and says "ran as shipped" when nothing was edited). An organization
+  policy can say `require stock-agents=true`: a run that would use an
+  edited agent is then refused before it starts, Settings shows the
+  instructions locked (with Reset still in reach), and the Interviewer
+  uses its own.
+- Under Reduce Motion, every spring lands at once: no travel, no
+  bounce.
+- Typing your own answer while a question card is open answers the
+  card (it no longer stays up with choices that could send a second
+  answer). Questions carry a note on their back like any reply.
+- "mini" inside "gemini" no longer makes Gemini Pro a small model:
+  small-model words match whole words of the name.
 - **Fixed: MCP cards never received their server at run time.** The
   agent's tool context was not given the card's server or allow list,
   so every `mcp-call` failed with "no MCP server on its card".

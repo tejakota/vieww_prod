@@ -2963,7 +2963,9 @@ fn a_typed_answer_closes_the_open_card() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(s.question.get().is_some(), "the card is open");
-    s.composer.prompt.set(TextEditingValue::new("half past six"));
+    s.composer
+        .prompt
+        .set(TextEditingValue::new("half past six"));
     assert!(s.send());
     assert_eq!(worker.join().unwrap().as_deref(), Some("half past six"));
     assert!(s.question.get().is_none(), "the card closed");
@@ -2984,7 +2986,10 @@ fn a_stock_agents_policy_locks_the_editor_but_keeps_reset() {
     let home = temp("stock-home");
     std::env::set_var("WRIGHT_HOME", &home);
     let kind = wright_core::compiler::SystemKind::Reviewer;
-    let edited = format!("{}\nAlso check the spelling.", wright_agents::spec(kind).prompt);
+    let edited = format!(
+        "{}\nAlso check the spelling.",
+        wright_agents::spec(kind).prompt
+    );
     wright_agents::save_edit(&home, kind, &edited).unwrap();
     let mut driver = FrameDriver::new(Size::new(1280.0, 800.0));
     shell::register(&mut driver);
@@ -2997,13 +3002,73 @@ fn a_stock_agents_policy_locks_the_editor_but_keeps_reset() {
     ui.form.agent_open.set(Some("Reviewer"));
     ui.form.tab.set(super::settings::Tab::AgentsTools);
     let tree = vieww::debug_tree(super::settings::page(&ui));
-    assert!(tree.contains("runs these agents as shipped"), "the lock is said");
+    assert!(
+        tree.contains("runs these agents as shipped"),
+        "the lock is said"
+    );
     assert!(!tree.contains("Keep the words"), "the editor does not open");
-    assert!(tree.contains("Reset to the original"), "the way back is there");
+    assert!(
+        tree.contains("Reset to the original"),
+        "the way back is there"
+    );
     // Unlocked, the same card opens its editor.
     ui.form.stock_agents.set(false);
     let tree = vieww::debug_tree(super::settings::page(&ui));
     assert!(tree.contains("Keep the words"));
     let _ = wright_agents::reset_edit(&home, kind);
     std::env::remove_var("WRIGHT_HOME");
+}
+
+/// A question the model asks is one of its replies: it has a back too.
+#[test]
+fn a_question_has_a_back_like_any_reply() {
+    let mut driver = FrameDriver::new(Size::new(800.0, 600.0));
+    let dir = temp("question-note").canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir, 7_006);
+    let (tx, rx) = std::sync::mpsc::channel::<super::session::Reply>();
+    *s.shared.to_interview.lock().unwrap() = Some(tx.clone());
+    let shared = std::sync::Arc::clone(&s.shared);
+    let worker = std::thread::spawn(move || {
+        use wright_engine::interview::{InterviewIo as _, Question};
+        let mut io = super::session::ChannelIo {
+            earlier: Vec::new(),
+            now: Default::default(),
+            first: Some("a digest".into()),
+            rx,
+            shared,
+            wake: super::session::WakeHandle(None),
+            how: Default::default(),
+        };
+        io.endpoint("glm-5.3-flash", "zai", "https://api.z.ai/api/paas/v4", None);
+        let _ = io.ask();
+        io.thinking("They did not say when.");
+        io.clarify(&Question {
+            text: "When?".into(),
+            options: vec!["7am".into(), "8am".into()],
+            multiple: false,
+            other: true,
+        })
+    });
+    for _ in 0..200 {
+        s.pump();
+        if s.question.get().is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let chat = s.chat.get();
+    let at = chat
+        .iter()
+        .position(|(you, t)| !*you && t == "When?")
+        .expect("the question is in the chat");
+    let note = s
+        .notes
+        .get()
+        .get(&at)
+        .cloned()
+        .expect("the question has a note");
+    assert_eq!(note.model, "glm-5.3-flash");
+    assert_eq!(note.thinking, "They did not say when.");
+    tx.send(super::session::Reply::Text("8am".into())).unwrap();
+    assert_eq!(worker.join().unwrap().as_deref(), Some("8am"));
 }

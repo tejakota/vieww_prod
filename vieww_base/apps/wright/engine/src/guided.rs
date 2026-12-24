@@ -754,7 +754,12 @@ mod tests {
             assert!(needs_guidance(m, Guidance::Auto), "{m}");
         }
         // A small word inside another word is not one.
-        for m in ["gemini-2.5-pro", "gemini-3-pro-preview", "dominion-70b", "graphite-large"] {
+        for m in [
+            "gemini-2.5-pro",
+            "gemini-3-pro-preview",
+            "dominion-70b",
+            "graphite-large",
+        ] {
             assert!(!needs_guidance(m, Guidance::Auto), "{m}");
         }
         for m in [

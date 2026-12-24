@@ -814,12 +814,18 @@ impl InterviewIo for ChannelIo {
             return None;
         }
         // The question stays in the conversation; the card is how it is
-        // answered.
+        // answered. It came from the model like any reply, so it carries
+        // the same note on its back (model, timing, what it thought).
+        let note = self.how.note(&self.now.2);
         self.shared
             .chat
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .push((false, q.text.clone(), None));
+            .push((false, q.text.clone(), note));
+        self.live(|l| {
+            l.1.clear();
+            l.2.clear();
+        });
         *self
             .shared
             .question
