@@ -109,7 +109,7 @@ pub fn tier_control(
 
                         Flexible::expanded(1)
                             .child(
-                                Semantics::button(format!("{label}, {figure}")).child(
+                                Semantics::button(if figure.is_empty() { (*label).to_string() } else { format!("{label}, {figure}") }).child(
                                     GestureDetector::new()
                                         .on_tap(move |_| pick(tier))
                                         // A segment is a control: Tab reaches it, Space/Enter pick it.
@@ -126,13 +126,25 @@ pub fn tier_control(
                                                         CrossAxisAlignment::Center,
                                                     )
                                                     .spacing(1.0)
-                                                    .children(children![
-                                                        Text::new((*label).to_string())
-                                                            .style(theme.body().color(ink))
-                                                            .bold(),
-                                                        Text::new(figure.clone())
-                                                            .style(theme.caption().color(sub)),
-                                                    ]),
+                                                    .children({
+                                                        let mut lines = children![
+                                                            Text::new((*label).to_string())
+                                                                .style(theme.body().color(ink))
+                                                                .bold(),
+                                                        ];
+                                                        // With no figure yet the name stands alone and is
+                                                        // centred alone. An empty second line still takes
+                                                        // its height, and the name then sits in the top
+                                                        // half of the button over nothing.
+                                                        if !figure.is_empty() {
+                                                            lines.push(
+                                                                Text::new(figure.clone())
+                                                                    .style(theme.caption().color(sub))
+                                                                    .into(),
+                                                            );
+                                                        }
+                                                        lines
+                                                    }),
                                             ),
                                     ),
                                 ),

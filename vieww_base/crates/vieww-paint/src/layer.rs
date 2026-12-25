@@ -830,7 +830,19 @@ impl LayerTree {
                 open = open.saturating_add_signed(group_delta(&layer.scene.commands()[cut..at]));
                 cut = at;
             }
+            let before = scene.len();
             self.composite_into(scene, child, transform, clip, open > 0);
+            if open > 0 {
+                // The groups still open here closed in the parent's own
+                // recording, where `Scene::pop_layer` sized each to what the
+                // parent drew inside it. The child was not there to be
+                // measured — it records elsewhere — so the group has to grow
+                // to hold it now. Left alone, a backend sizes the group's
+                // target from a box the child is outside of, and the child is
+                // cut off at it: a scrolling page under a fading `Opacity`
+                // showed only where the button pinned over it happened to be.
+                scene.grow_open_layers(before);
+            }
         }
         if cut < total {
             scene.append_range_clipped(&layer.scene, cut..total, transform, clip);
@@ -1736,6 +1748,49 @@ mod tests {
             vec![Some(Rect::new(0.0, 0.0, 10.0, 10.0)), None],
             "the sibling is composited unclipped"
         );
+    }
+
+    #[test]
+    fn a_group_grows_to_hold_the_boundary_spliced_into_it() {
+        // A fading group whose own ink is one small bar, with a nested
+        // boundary — a scrolling page — reached while the group is open.
+        let mut tree = LayerTree::with_root();
+        let root = tree.root().expect("root");
+        let page = tree.insert(Some(root), Transform::IDENTITY);
+        paint(
+            &mut tree,
+            page,
+            Rect::new(0.0, 0.0, 400.0, 800.0),
+            Color::BLUE,
+        );
+        {
+            let canvas = tree.begin_paint(root);
+            canvas.push_layer(
+                Rect::new(0.0, 0.0, 400.0, 800.0),
+                0.5,
+                crate::BlendMode::Normal,
+            );
+            canvas.fill_rect(Rect::new(0.0, 700.0, 400.0, 800.0), Color::RED.into());
+            canvas.pop_layer();
+        }
+        // Reached straight after the group opened, before the bar.
+        tree.set_slot(page, 1);
+
+        let scene = tree.composite();
+        let group = scene
+            .commands()
+            .iter()
+            .find_map(|command| match command {
+                crate::Command::PushLayer { bounds, .. } => Some(*bounds),
+                _ => None,
+            })
+            .expect("the group");
+        assert_eq!(
+            group,
+            Rect::new(0.0, 0.0, 400.0, 800.0),
+            "the group holds the page, not only the bar"
+        );
+        assert_eq!(layer_alphas(&scene), vec![0.5], "and it is still one group");
     }
 
     #[test]

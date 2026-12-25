@@ -113,6 +113,7 @@ fn walk(name: &str, from: Screen, to: Screen) {
     std::fs::create_dir_all(&out).ok();
 
     let mut runs: Vec<(u64, usize)> = Vec::new();
+    let mut inks: Vec<(u64, usize)> = Vec::new();
     for ms in SAMPLES {
         driver.draw_frame_at(Duration::from_millis(ms));
         let (pixels, report) = gpu
@@ -138,6 +139,16 @@ fn walk(name: &str, from: Screen, to: Screen) {
             report.shapes, report.glyph_runs
         );
         runs.push((ms, report.glyph_runs));
+        // How much of the upper two thirds — the scrolling body, clear of the
+        // pinned button — is not plain background.
+        let (w, h) = (pixels.width() as usize, pixels.height() as usize);
+        let data = pixels.data();
+        let ground = &data[(h - 2) * w * 4..][..3];
+        let inked = (60..h * 2 / 3)
+            .flat_map(|y| (0..w).map(move |x| (y * w + x) * 4))
+            .filter(|&at| (0..3).any(|c| data[at + c].abs_diff(ground[c]) > 1))
+            .count();
+        inks.push((ms, inked));
     }
 
     // **The assertion the PNGs were being read by eye for.**
@@ -168,6 +179,24 @@ fn walk(name: &str, from: Screen, to: Screen) {
             "{name} at {ms}ms drew {count} runs of text against {most} at its \
              fullest — the arriving screen is invisible, which is a blank \
              flash rather than a transition"
+        );
+    }
+
+    // **And the picture, not only the recording.** The runs above are what
+    // was *recorded*; for a long time every one of them was there at every
+    // sample while the screen showed an empty page with a button at the
+    // bottom for the whole transition, the body appearing at once at the end.
+    // The fading group had been sized to the button alone, and the scrolling
+    // body — recorded separately and spliced in — was cut off at it. So the
+    // body has to be *on the picture* from the first frame.
+    let (_, settled_ink) = *inks.last().expect("samples were taken");
+    for &(ms, inked) in &inks {
+        assert!(
+            // A third of full strength on the first frame makes a dim tile on
+            // a dark ground nearly the ground; a quarter is far above "nothing".
+            inked * 4 > settled_ink,
+            "{name} at {ms}ms: {inked} pixels of the body are drawn against {settled_ink} once settled — \
+             the body is missing from the picture during the transition"
         );
     }
 

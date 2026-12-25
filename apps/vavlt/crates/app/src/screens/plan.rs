@@ -54,7 +54,9 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
                 ),
                 ui::figure(
                     theme,
-                    estimate.selected_label.clone(),
+                    // Before there is an estimate — no photos yet — the figure
+                    // is nothing saved, said as a number, not a blank.
+                    if estimate.selected_label.is_empty() { "0 B".to_string() } else { estimate.selected_label.clone() },
                     50.0,
                     if deep {
                         colors.destructive_txt

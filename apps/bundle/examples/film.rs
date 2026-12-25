@@ -1,4 +1,4 @@
-//! Each app's motion as a strip of frames: `-- OUT_DIR`.
+//! Each app's motion as a strip of frames: `-- OUT_DIR [APP]`.
 //!
 //! Twelve frames an app: arriving, its sheet opening, the sheet closing, and
 //! a finger dragging up the middle of the screen and letting go.
@@ -23,10 +23,18 @@ fn main() {
     let mut renderer = NativeRenderer::new();
     let mut now = Duration::ZERO;
     for (index, app) in bundle::APPS.iter().enumerate() {
+        // `-- OUT_DIR APP`: only that app.
+        if std::env::args().nth(2).is_some_and(|only| only != app.id) {
+            continue;
+        }
         let mut n = 0;
         let mut step = |driver: &mut FrameDriver, frames: u32, keep: bool| {
             for _ in 0..frames {
                 now += Duration::from_millis(16);
+                // In real time: apps load pictures on other threads, and a
+                // film run faster than a phone shows tiles the phone would
+                // have filled by then as blank.
+                std::thread::sleep(Duration::from_millis(16));
                 bundle.frame(driver);
                 driver.draw_frame_at(now);
             }

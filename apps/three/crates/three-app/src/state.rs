@@ -182,10 +182,6 @@ pub struct Inner {
     /// The full-screen viewer.
     pub full: RefCell<Option<(PostId, Viewer)>>,
     pub capture: RefCell<Option<Arc<Mutex<CaptureShared>>>>,
-    /// The sample post a new install is making for itself, and how far along
-    /// it last said it was.
-    pub sample: RefCell<Option<Arc<Mutex<CaptureShared>>>>,
-    pub sample_progress: Cell<f32>,
     /// The capture's finished post, waiting for a caption.
     pub draft: RefCell<Option<(Vec<u8>, Rc<Moment>)>>,
     pub draft_view: RefCell<Option<Viewer>>,
@@ -261,8 +257,6 @@ impl Ui {
                 inline: RefCell::new(None),
                 full: RefCell::new(None),
                 capture: RefCell::new(None),
-                sample: RefCell::new(None),
-                sample_progress: Cell::new(0.0),
                 draft: RefCell::new(None),
                 draft_view: RefCell::new(None),
                 last_tick: Cell::new(None),
@@ -688,71 +682,38 @@ impl Ui {
     }
 
     /// On a new install the feed is empty, and on a phone with no depth
-    /// camera it would stay empty until a practice capture. So the app makes
-    /// one sample post for itself, in the background, with the same
-    /// simulated phone a practice capture uses: there is something in 3D to
-    /// turn, like and comment on straight away. It is posted by an account
-    /// called "3 Samples", its caption says what it is, and it carries the
-    /// same "synthetic test subject" tag as every practice capture.
+    /// camera it would stay empty until a practice capture. So the app comes
+    /// with one sample post — a practice capture of the simulated figure,
+    /// made ahead of time by `examples/bake_sample.rs` — and a new install
+    /// posts it: there is something in 3D to turn, like and comment on
+    /// straight away. It is posted by an account called "3 Samples", its
+    /// caption says what it is, and it carries the same "synthetic test
+    /// subject" tag as every practice capture.
     ///
     /// Does nothing in a store that already has an account besides the
     /// person's own.
     pub fn start_sample(&self) {
-        let fresh = self.social(|s| s.feed(self.me, None, 1).is_empty() && s.by_handle(SAMPLE_HANDLE).is_none())
-            && self.social(|s| s.user(UserId(2)).is_none());
-        if !fresh || self.inner.sample.borrow().is_some() {
+        let fresh = self.social(|s| {
+            s.feed(self.me, None, 1).is_empty() && s.by_handle(SAMPLE_HANDLE).is_none() && s.user(UserId(2)).is_none()
+        });
+        if !fresh {
             return;
         }
-        let shared = Arc::new(Mutex::new(CaptureShared::default()));
-        let mode = CaptureMode::TurnInPlace;
-        let (sim, ro) = crate::capture::sample_options(mode);
-        crate::capture::spawn_with(mode, Arc::clone(&shared), sim, ro);
-        *self.inner.sample.borrow_mut() = Some(shared);
-        self.bump();
-    }
-
-    /// How far along the sample post is, while one is being made.
-    pub fn sample_progress(&self) -> Option<f32> {
-        self.inner.sample.borrow().as_ref().map(|_| self.inner.sample_progress.get())
-    }
-
-    /// Post the sample when its worker has finished.
-    fn poll_sample(&self) {
-        let Some(shared) = self.inner.sample.borrow().clone() else {
-            return;
-        };
-        let (progress, result) = {
-            let Ok(mut s) = shared.lock() else { return };
-            // Filming is the first third of the wait; building is the rest.
-            let filmed = s.guidance.as_ref().map_or(0.0, |g| {
-                let cells = g.filled.iter().map(Vec::len).sum::<usize>().max(1);
-                g.filled.iter().flatten().filter(|c| **c).count() as f32 / cells as f32
-            });
-            (0.3 * filmed + 0.7 * s.progress, s.result.take())
-        };
-        if (progress - self.inner.sample_progress.get()).abs() >= 0.02 {
-            self.inner.sample_progress.set(progress);
-            self.bump();
-        }
-        let Some(result) = result else { return };
-        *self.inner.sample.borrow_mut() = None;
-        if let Ok(bytes) = result {
-            let at = self.now();
+        let at = self.now();
+        {
             let mut store = self.inner.store.borrow_mut();
             let by = match store.apply(Op::SignUp { handle: SAMPLE_HANDLE.into(), name: "3 Samples".into(), at }) {
-                Ok(three_social::Applied::User(id)) => Some(id),
-                _ => None,
+                Ok(three_social::Applied::User(id)) => id,
+                _ => return,
             };
-            if let Some(by) = by {
-                let _ = store.apply(Op::EditProfile {
-                    user: by,
-                    name: "3 Samples".into(),
-                    bio: "Sample posts, made on this phone by the practice capture. Not real people.".into(),
-                    private: false,
-                });
-                let _ = store.apply(Op::Follow { by: self.me, who: by, at });
-                let _ = store.publish(by, SAMPLE_CAPTION, &bytes, at);
-            }
+            let _ = store.apply(Op::EditProfile {
+                user: by,
+                name: "3 Samples".into(),
+                bio: "Sample posts that come with the app. Not real people.".into(),
+                private: false,
+            });
+            let _ = store.apply(Op::Follow { by: self.me, who: by, at });
+            let _ = store.publish(by, SAMPLE_CAPTION, SAMPLE_POST, at);
         }
         self.bump();
     }
@@ -837,8 +798,7 @@ impl Ui {
     /// moving, so the caller knows whether to ask for another frame.
     pub fn pump(&self, dt: f32) -> bool {
         self.poll_capture();
-        self.poll_sample();
-        let mut moving = self.inner.capture.borrow().is_some() || self.inner.sample.borrow().is_some();
+        let mut moving = self.inner.capture.borrow().is_some();
         let ambient = surface().ambient;
         let on_feed = self.stack.get().is_empty() && self.tab.get() == Tab::Home;
         if on_feed {
@@ -928,22 +888,12 @@ impl Ui {
 }
 
 /// For the compose screen: the phase words.
-impl Drop for Inner {
-    /// An app that is closed stops filming its sample; the next opening
-    /// starts one again.
-    fn drop(&mut self) {
-        if let Some(shared) = self.sample.borrow().as_ref() {
-            if let Ok(mut s) = shared.lock() {
-                s.cancel = true;
-            }
-        }
-    }
-}
-
 /// The account the sample post is from, and what the post says it is.
 pub const SAMPLE_HANDLE: &str = "samples";
 pub const SAMPLE_CAPTION: &str =
-    "Sample post: a practice capture of a synthetic figure, made on this phone. Drag to turn it, pinch to zoom. #sample";
+    "Sample post: a practice capture of a synthetic figure, not a real person. Drag to turn it, pinch to zoom. #sample";
+/// The sample itself, as `examples/bake_sample.rs` wrote it.
+pub const SAMPLE_POST: &[u8] = include_bytes!("../assets/sample.3");
 
 pub fn phase_label(p: Phase) -> &'static str {
     match p {

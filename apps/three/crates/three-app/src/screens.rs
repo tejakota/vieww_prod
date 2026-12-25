@@ -169,25 +169,6 @@ pub fn home(ui: &Ui) -> WidgetNode {
         let _ = ui.version.get();
         let posts = ui.social(|s| s.feed(ui.me, None, 30));
         if posts.is_empty() {
-            if let Some(done) = ui.sample_progress() {
-                return pad(
-                    EdgeInsets::all(32.0),
-                    column(
-                        10.0,
-                        vec![
-                            b("Making a sample post", size::HEAD, pal::INK),
-                            t(
-                                format!(
-                                    "{}% · A 3D post is being made on this phone so there is something to try. It takes a minute or two, once.",
-                                    (done * 100.0).round().clamp(0.0, 99.0)
-                                ),
-                                size::UI,
-                                pal::MUTED,
-                            ),
-                        ],
-                    ),
-                );
-            }
             return pad(
                 EdgeInsets::all(32.0),
                 column(

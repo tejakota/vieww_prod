@@ -416,34 +416,31 @@ fn caret_over_keyboard(rig: &mut Rig, keyboard: f32) -> vieww::foundation::Rect 
     rig.driver.ime_cursor_area().expect("a caret")
 }
 
-/// A new install makes itself one sample post, says so while it does, and
-/// labels the post as what it is.
+/// A new install comes with one sample post, at once, labelled as what it is.
 #[test]
-fn a_new_install_makes_itself_a_labelled_sample_post() {
+fn a_new_install_has_a_labelled_sample_post() {
     let runtime = vieww::element::Runtime::new();
     let dir = std::env::temp_dir().join(format!("three-sample-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let (store, me) = shell::open(&dir).expect("a store");
     let ui = Ui::new(&runtime, store, me);
     assert!(ui.social(|s| s.feed(me, None, 5)).is_empty());
-    ui.start_sample();
-    assert!(ui.sample_progress().is_some(), "a fresh store starts a sample");
     let started = std::time::Instant::now();
-    while ui.sample_progress().is_some() {
-        assert!(started.elapsed() < Duration::from_secs(900), "the sample never finished");
-        assert!(ui.pump(0.016), "the app must keep asking for frames while the sample is made");
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    println!("sample post made in {:?}", started.elapsed());
+    ui.start_sample();
+    assert!(started.elapsed() < Duration::from_secs(2), "the sample took {:?}", started.elapsed());
     let feed = ui.social(|s| s.feed(me, None, 5));
     assert_eq!(feed.len(), 1, "the sample is in the person's feed");
     assert!(feed[0].post.synthetic, "it is tagged as a synthetic subject");
     assert!(feed[0].post.caption.starts_with("Sample post"));
     assert_eq!(feed[0].author.handle, three_app::state::SAMPLE_HANDLE);
-    // Once is enough: a store with the samples account never makes another.
+    // Once is enough.
     ui.start_sample();
-    assert!(ui.sample_progress().is_none());
-    let size = std::fs::read_dir(dir.join("media")).map(|d| d.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum::<u64>()).unwrap_or(0);
-    println!("sample post is {} KB", size / 1024);
+    assert_eq!(ui.social(|s| s.feed(me, None, 5)).len(), 1);
+    // And it is there the next time the app opens.
+    drop(ui);
+    let (store, me) = shell::open(&dir).expect("the same store");
+    let ui = Ui::new(&runtime, store, me);
+    ui.start_sample();
+    assert_eq!(ui.social(|s| s.feed(me, None, 5)).len(), 1);
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -19,7 +19,7 @@ use crate::photos::Library;
 use crate::screens::landing::{landing_route, Landing};
 use crate::state::AppState;
 
-use vieww_asset::{AssetBundle, DirectoryBundle};
+use vieww_asset::{AssetBundle, AssetError};
 use vieww_element::NavigatorController;
 use vieww_foundation::task::{FrameWaker, Spawn, Threads};
 use vieww_foundation::SharedServices;
@@ -107,17 +107,12 @@ pub fn boot_with(
 ) -> AppState {
     let runtime = driver.elements().runtime().clone();
 
-    // The platform registers a bundle pointing at `assets/` beside the
-    // executable. On a desktop `cargo run` that is not where the assets are, so
-    // fall back to the crate's own directory — a development convenience, and
-    // the reason it is a fallback rather than the primary is that on a phone
-    // the platform's answer is the only correct one.
-    let bundle: Rc<dyn AssetBundle> = services.get::<dyn AssetBundle>().unwrap_or_else(|| {
-        Rc::new(DirectoryBundle::at(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/assets"
-        )))
-    });
+    // The platform's bundle first — the APK's assets on Android — and the
+    // copies built into the app where it has none. iOS and a desktop build
+    // answer with "a directory beside the executable", and nothing puts the
+    // sample photos there: without the built-in copies every tile on the
+    // first screen is an empty grey box.
+    let bundle: Rc<dyn AssetBundle> = Rc::new(WithBuiltIn(services.get::<dyn AssetBundle>()));
     let library = Rc::new(Library::new(bundle));
 
     // A placeholder home route, replaced immediately: `NavigatorController::new`
@@ -256,5 +251,61 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         *pump.borrow_mut() = Some(Pump::new(state));
     }) {
         eprintln!("upxcale: {error}");
+    }
+}
+
+/// The platform's asset bundle, and behind it the sample photos built into
+/// the app (384 KB).
+struct WithBuiltIn(Option<Rc<dyn AssetBundle>>);
+
+/// One of the sample photos, by its bundle path.
+fn built_in(path: &str) -> Option<&'static [u8]> {
+    Some(match path {
+            "photos/aurora-night.png" => include_bytes!("../assets/photos/aurora-night.png"),
+            "photos/city-dusk.png" => include_bytes!("../assets/photos/city-dusk.png"),
+            "photos/dune-field.png" => include_bytes!("../assets/photos/dune-field.png"),
+            "photos/high-peak.png" => include_bytes!("../assets/photos/high-peak.png"),
+            "photos/morning-fog.png" => include_bytes!("../assets/photos/morning-fog.png"),
+            "photos/mountain-ridge.png" => include_bytes!("../assets/photos/mountain-ridge.png"),
+            "photos/north-coast.png" => include_bytes!("../assets/photos/north-coast.png"),
+            "photos/pine-forest.png" => include_bytes!("../assets/photos/pine-forest.png"),
+            "photos/red-canyon.png" => include_bytes!("../assets/photos/red-canyon.png"),
+            "photos/slow-river.png" => include_bytes!("../assets/photos/slow-river.png"),
+            "photos/still-lake.png" => include_bytes!("../assets/photos/still-lake.png"),
+            "photos/summer-meadow.png" => include_bytes!("../assets/photos/summer-meadow.png"),
+        _ => return None,
+    })
+}
+
+impl AssetBundle for WithBuiltIn {
+    fn open(&self, path: &str) -> Result<Vec<u8>, AssetError> {
+        match self.0.as_ref().map(|platform| platform.open(path)) {
+            Some(Ok(bytes)) => Ok(bytes),
+            other => match built_in(path) {
+                Some(bytes) => Ok(bytes.to_vec()),
+                None => other.unwrap_or_else(|| Err(AssetError::NotFound(path.to_string()))),
+            },
+        }
+    }
+
+    fn contains(&self, path: &str) -> bool {
+        built_in(path).is_some() || self.0.as_ref().is_some_and(|platform| platform.contains(path))
+    }
+}
+
+#[cfg(test)]
+mod built_in_tests {
+    use super::*;
+
+    /// Every sample photo opens with no platform bundle at all, which is
+    /// what iOS and a desktop build have.
+    #[test]
+    fn every_sample_photo_is_in_the_app() {
+        let bundle = WithBuiltIn(None);
+        for photo in crate::photos::CATALOGUE.iter() {
+            let bytes = bundle.open(&photo.asset_path()).unwrap_or_else(|e| panic!("{}: {e:?}", photo.slug));
+            assert!(vieww_asset::decode(&bytes).is_ok(), "{} does not decode", photo.slug);
+        }
+        assert!(bundle.open("photos/none.png").is_err());
     }
 }
