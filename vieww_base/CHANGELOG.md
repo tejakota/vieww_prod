@@ -18,6 +18,11 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 - **The power source**: `vieww_platform_winit::power` reads battery or mains and the OS's battery saver on Linux (sysfs), Windows (`GetSystemPowerStatus`) and macOS (IOKit, `NSProcessInfo`).
 - **Smooth wheel, gliding trackpad**: a mouse wheel notch is handed out over a few frames instead of as one 40-pixel jump, and on Wayland (where the compositor sends no momentum) a two-finger scroll glides on after the lift. `VIEWW_WHEEL=raw` delivers reports as before (`vieww_platform_winit::wheel`).
 - **`App::min_size`**: the smallest a window may be made.
+- **A finger's reach** (`RenderTree::hit_test_reaching`, `FrameDriver::hit_test_for`): a touch or pen press beside a small control goes to the nearest one within the theme's touch target. The reach existed and was lost over any painted background, which is every real screen. A mouse is unchanged. `FrameDriver::tap_targets` lists every target with its measured reach; `a_finger_can_press_everything` holds the studio and Wright to it.
+- **The pointer's approach** (UX-05): `PointerSense`, and `vieww_ui_kit::near` — `Near`, `Spotlight`.
+- **`Wrap`**, a row that breaks; `Pop::showing`, `Present`, `Timed` and `on_pixel` in `vieww_ui_kit`.
+- **The studio in small windows and under the hand**: a 960x600 floor with a fit test, springs and swipes on the page tracks, dividers that can be pushed or thrown shut, pinch to size the code, overlays that ease, a Motion and effects setting.
+- **Real input in CI**: `ci/tools/with-headless-gnome.sh`, `ci/tools/mutter-input.py`.
 - **Studio panes slide**: the activity bar, sidebar, right pane and bottom panel open and shut on `Reveal`; the OS's reduce-motion preference now reaches the chrome; the quality governor is installed (`tests/pane_motion.rs`, `docs/UX-RULES.md`).
 - **Image to 3D** (`vieww-mesh::relief`): `heightmap_relief` (a plane displaced by a picture's shading — emboss, terrain, intaglio) and `silhouette_solid` (a watertight, rounded solid grown from an image's alpha silhouette, optionally sculpted by its shading into a bas-relief). The builders take a `vieww-foundation::Image` and return the same `Mesh` the loaders produce. 5 tests, including an edge-pairing proof of watertightness.
 - **Say grows** (ST-20): `an image "…"`, `a scroll view:`, `a set of tabs:` with `a tab "…":`, a `the theme:` block over the host's colour slots, fade and slide transitions that now play, and `rust:` / ```` ```rust ```` blocks passed through verbatim. `compile_with` and `Options::asset_root`; `docs/guide/say.md`.
@@ -140,6 +145,11 @@ tag needs a `## [x.y.z]` section here before it is pushed.
   scratch); it now sorts in place. Clips and step sequencers gain
   `events_into` for allocation-free dispatch (AU-18).
 - `84-particles-retarget` captured a different picture on every run.
+
+### Changed
+
+- **GPU frames of moving panels cost the processor 2 ms to plan, not 330**: a rounded clip, a card's border and a large shadow are masked along their edges only, the mask atlas packs by height, and sliding panes sit on whole pixels. Same pixels, to 1/255.
+- **`App::auto_rasterizer`** gives up on a GPU after three launches that never finished measuring it (a driver that takes the process down no longer does so for ever), and on a desktop no longer measures again for every window size. The studio and Wright use it.
 
 ## [0.1.0] - unreleased
 

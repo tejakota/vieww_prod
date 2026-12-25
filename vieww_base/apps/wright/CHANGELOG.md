@@ -7,8 +7,15 @@
   from a nudge and leave when thrown; a click outside closes them. The
   crash notice and the toast ease in and out instead of cutting. Help
   scrolls inside its sheet (its list had outgrown the card). Every
-  screen and sheet fits from 960x600 up, and the window cannot be made
-  smaller (`ui::MIN_WINDOW`).
+  screen and sheet fits from 680x500 up, half a laptop's screen, and the
+  window cannot be made smaller (`ui::MIN_WINDOW`).
+- **Made for fingers too.** On a touch screen every button, tab and
+  session dot can be pressed by a fingertip, however small it is drawn.
+  Cards on Home light as the pointer comes near them. Hold to allow
+  fills with your hold even under Reduce Motion.
+- **Drawn by whichever is faster here.** Wright measures the processor
+  over its first launch and the graphics card over its second, and keeps
+  the faster.
 - **Motion and effects follow this computer.** Wright watches how fast
   frames are drawn: when they run late it drops soft shadows and fades,
   then stops pages sliding, and brings them back when there is room. On

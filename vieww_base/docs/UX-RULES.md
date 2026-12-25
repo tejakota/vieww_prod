@@ -24,6 +24,13 @@ place with no journey.
 |---|---|---|
 | `Sprung`, `Press`, `Swipe`, `Pager`, `Enter` | `vieww_ui_kit::flow` (UX-03) | flowing, fluid, gesture |
 | `Reveal`, `Sheet`, `Pop`, `travels` | `vieww_ui_kit::layer` (UX-04) | smooth, flowing, sliding |
+| `Pop::showing` (keeps its last content while it leaves), `Present` (a scrim that only dims, a card that rises), `Timed` (a value that is a clock's, reduced motion or not) | `vieww_ui_kit::layer`, `flow` | flowing |
+| `on_pixel`: a pane in flight sits on whole pixels, so its text is last frame's text somewhere else | `vieww_ui_kit::layer` | smooth, any graphics |
+| `Near`, `Spotlight`, over `PointerSense`: a piece that notices the pointer before it arrives | `vieww_ui_kit::near` (UX-05) | sensor |
+| a finger beside a small control presses it, over any background; a mouse stays exact | `RenderTree::hit_test_reaching` | gesture, any device |
+| `FrameDriver::tap_targets`: every place a tap does something, measured by pressing | `vieww_render` | any device |
+| `Wrap`: a row that breaks | `vieww_widget` | any device |
+| `App::auto_rasterizer`: CPU or GPU, by measuring both | `vieww_platform_winit::rasterizer_choice` | any graphics |
 | haptics, `Tilt`, `ShakeDetector` | `vieww_ui_kit::sense` (UX-03) | sensor, on phones |
 | a wheel notch eased over frames; a trackpad scroll that glides on after the lift where the OS sends no momentum | `vieww_platform_winit::wheel` | smooth, fluid |
 | the quality governor | `vieww_platform_winit::governor` | any device, any graphics |
@@ -42,48 +49,56 @@ then travel (panes and pages arrive in place). Ten frames in a row at more
 than two and a half times the budget stop travel at once: no effect given up
 would have saved them. Four seconds with half the
 budget to spare steps back up, on a quiet frame so nothing flickers
-mid-motion; a step up that is undone doubles the wait before the next. On a
-battery idle motion stops; while the OS is saving power or running hot the
+mid-motion; a step up that is undone doubles the wait before the next. A low
+tier starts without the effects and earns them the same way. On a battery idle motion stops; while the OS is saving power or running hot the
 effects stay off. A person can pin a level, and `VIEWW_QUALITY=full|lean|still`
 pins one for a measurement. An app opts in with
 `App::govern_quality(&QualityGovernor::new())`; its widgets change nothing.
 
 ## Where the two apps stand
 
-`done` was true before this pass, `new` is true as of it, `open` is not yet.
-
 ### wright
 
-| rule | state | |
-|---|---|---|
-| smooth | new | Settings, Help, the crash notice and the toast were one-frame cuts. A wheel notch was a 40-pixel jump. Help overflowed its own card by 280 points. |
-| flowing | done / new | Cards, the question deck and replies already arrived on springs. Sheets and notices now have an entrance and an exit. |
-| sliding | done / new | Pages slide and the session turns over like a postcard. Settings and Help slide up over a scrim. |
-| fluid | done / new | Springs keep their speed. Sheets follow a drag, spring back from a nudge and leave when thrown. |
-| gesture | done / new | Swipe pages, pinch for all sessions, hold-and-drag to flip, hold to allow. New: drag a sheet down, or click outside it. |
-| sensor | new | Battery pauses idle motion; battery saver and late frames drop effects. Appearance says which and why. |
-| any device | new | Every screen and sheet fits from 960x600 up (the window cannot be made smaller) to 1920x1080. Quality follows the frames, with a choice in Appearance. |
-| | open | Narrower than 960 needs a wrapping row layout the framework does not have. The GPU rasterizer is not chosen per device (`App::auto_rasterizer`) until it has been measured on real GPUs. Touch-sized targets. |
+| rule | |
+|---|---|
+| smooth | Settings, Help, the crash notice and the toast arrive and leave; a wheel notch is eased. |
+| flowing | Cards, the question deck, replies, sheets and notices all have an entrance and an exit. |
+| sliding | Pages slide, the session turns over like a postcard, sheets slide up over a scrim. |
+| fluid | Springs keep their speed. Sheets follow a drag, spring back from a nudge and leave when thrown. |
+| gesture | Swipe pages, pinch for all sessions, hold and drag to flip, hold to allow (its fill is the hold's own clock, reduced motion or not), drag a sheet down or click outside it. |
+| sensor | Cards on Home light as the pointer comes near. Battery pauses idle motion; battery saver and late frames drop effects; Appearance says which and why. |
+| any device | Fits from 680x500 up. A finger can press everything. CPU or GPU by measurement. |
 
-Tests: `settings_slide_in_and_slide_out`,
-`a_sheet_is_thrown_away_by_a_drag_and_closed_by_a_click_outside`,
-`where_the_device_may_not_travel_a_sheet_arrives_in_place`,
-`everything_fits_from_the_smallest_window_up`,
-`the_motion_setting_is_said_in_words_and_remembered` (`app/src/ui/tests.rs`).
+Held by `app/src/ui/tests.rs`: `everything_fits_from_the_smallest_window_up`,
+`a_finger_can_press_everything`, `a_card_lights_as_the_pointer_comes_near`,
+`a_toast_keeps_its_words_while_it_sinks_away`,
+`the_allow_fill_follows_the_hold_under_reduced_motion_too`,
+`settings_slide_in_and_slide_out`,
+`a_sheet_is_thrown_away_by_a_drag_and_closed_by_a_click_outside`.
 
 ### viewwstudio
 
-| rule | state | |
-|---|---|---|
-| smooth | new | The activity bar, sidebar, right pane and bottom panel appeared and vanished in one frame. |
-| flowing | new / open | Tab markers, the segmented thumb and page tracks already eased. The command palette eases in and out now. The dialogs, menus, context menu and tooltips still cut. |
-| sliding | new | All four panes slide from their wall and the editor follows them the whole way. |
-| fluid | new / open | A pane turned round mid-flight comes back from where it was. Page tracks are still a fixed 420 ms ease, not a spring. |
-| gesture | done / open | Dividers drag, the preview pans and zooms. Open: swipe between sidebar views and panel tabs, flick a divider to collapse, pinch to zoom the editor's text. |
-| sensor | new | The OS's reduce-motion preference was replaced by `false` in the shell's own accessibility value; it is passed on now. Battery and frame pace reach the chrome through the governor. |
-| any device | new / open | The governor is installed and every card's shadow follows it. Open: a stated minimum window size with a fit test, and a setting to pin the level. |
+| rule | |
+|---|---|
+| smooth | No pane, menu, dialog or tooltip is one frame long. |
+| flowing | Dialogs, menus, the context menu, the picker, the palette and tooltips ease in and out. |
+| sliding | All four panes slide from their wall and the editor follows them the whole way. |
+| fluid | Page tracks are springs that keep a finger's speed; a pane turned round in flight comes back from where it was. |
+| gesture | Swipe between sidebar views and panel tabs, drag or throw a divider shut, pinch the code's size or the preview's zoom. Each has a key or a button too. |
+| sensor | Dividers and the activity bar notice the pointer coming. Battery and frame pace reach the chrome through the governor. |
+| any device | Fits from 960x600 up: the panes give way before the editor does (`ui::fit`). A finger can press everything. Settings has Motion and effects. CPU or GPU by measurement. |
 
-Tests: `tests/pane_motion.rs`.
+Held by `tests/pane_motion.rs` and `tests/fit.rs`.
+
+### What a slide costs to draw
+
+`window_bench` (in both apps' `examples/`) walks the real shell in a real
+window on the rasterizer named; `plan_cost` (studio) times the processor's
+half of a GPU frame with no GPU. Planning a frame of a studio pane sliding was
+330 ms, because every rounded card's clip, border and shadow was a mask the
+size of the card and new every frame; the atlas overflowed and the processor
+then drew the frame too. They are masks of the edges now, and the planning is
+about 2 ms.
 
 `Studio::chrome_motion` is off for a shell built headless (a test, a
 screenshot, the CLI) and turned on by the window: a picture is of a screen at
@@ -97,3 +112,13 @@ rest, and the tests that look at the journey turn it on themselves.
    profile; a hand-drawn one must read `QualityProfile` itself.
 4. Does it fit the app's smallest window? Add it to the app's fit test.
 5. Does it have a gesture? Then it has a key or a button too.
+6. Can a finger press it? Add the screen to the app's `every_screen`, and
+   `a_finger_can_press_everything` answers.
+
+## Checking it with real input
+
+`ci/tools/with-headless-gnome.sh COMMAND` runs a command in a private GNOME
+session with no screen, on a machine nobody is logged in to;
+`ci/tools/mutter-input.py` sends that session's windows real wheel notches,
+trackpad swipes and lifts. `VIEWW_REAL_INPUT=mutter` turns on the scenario in
+`crates/vieww-platform-winit/tests/wait_loop.rs` that uses both.
