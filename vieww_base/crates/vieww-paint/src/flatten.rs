@@ -639,23 +639,14 @@ impl SceneFlattener {
                 at += len;
                 continue;
             }
-            // Groups opened and closed inside this one segment are already
-            // right; `own` keeps them apart from the ones that span segments.
-            let mut own = 0usize;
             for command_index in at..at + len {
                 let commands = self.scene.commands_mut();
                 match &commands[command_index] {
-                    Command::PushLayer { .. } => {
-                        own += 1;
-                        open.push((command_index, Rect::ZERO));
-                    }
+                    Command::PushLayer { .. } => open.push((command_index, Rect::ZERO)),
                     Command::PopLayer => {
                         let Some((opened, contents)) = open.pop() else {
                             continue;
                         };
-                        if own > 0 {
-                            own -= 1;
-                        }
                         let mut settled = Rect::ZERO;
                         if let Command::PushLayer { bounds, filter, .. } = &mut commands[opened] {
                             if !filter.backdrop {
@@ -690,7 +681,6 @@ impl SceneFlattener {
                     }
                 }
             }
-            let _ = own;
             at += len;
         }
     }
