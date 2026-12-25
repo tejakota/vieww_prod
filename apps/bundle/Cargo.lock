@@ -2962,7 +2962,6 @@ dependencies = [
  "log",
  "vieww",
  "vieww-3d",
- "vieww-image",
  "vieww-mesh",
  "vieww-paint",
  "vieww-platform-web",
