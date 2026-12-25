@@ -1,0 +1,16 @@
+# CI manifest: what this project is and what CI runs for it.
+# ci/README.md explains every field; `ci/projects check` validates it.
+
+name = "care-suite"
+kind = "site"
+platforms = ["web"]
+uses = ["vieww"]
+# Builds the site into <this folder>/dist/, run from the workspace root.
+build = "build-site.sh"
+
+# Build only: 3 · Build uploads dist/ as the artifact `site-care-suite`,
+# to upload to any static host by hand. To have 4 · Release → Publish
+# deploy it to Cloudflare Pages instead, add:
+#
+#   [deploy]
+#   cloudflare_pages = "care-suite"

@@ -1,0 +1,27 @@
+[package]
+name = "care-suite"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+vieww = { path = "../../vieww_base/crates/vieww" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+vieww-platform-web = { path = "../../vieww_base/crates/vieww-platform-web" }
+wasm-bindgen = "0.2"
+
+[dev-dependencies]
+vieww = { path = "../../vieww_base/crates/vieww", features = ["native"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+opt-level = 3
