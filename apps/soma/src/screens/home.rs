@@ -1486,7 +1486,8 @@ fn related_topics(state: &Rc<AppState>, index: usize) -> Vec<(usize, WidgetNode)
         .into_iter()
         .take(4)
         .map(|(i, _score, title)| {
-            let label = short(title, 22);
+            // 19: a chip of 22 wide letters did not fit a 320 pt phone at large text.
+            let label = short(title, 19);
             (
                 label.chars().count(),
                 chip(
