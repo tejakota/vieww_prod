@@ -476,7 +476,12 @@ fn status_button(
         Container::new()
             .color(fill)
             .radius(corner::SMALL)
-            .padding(EdgeInsets::symmetric(space::S, 3.0))
+            // A picture alone is made a finger wide; the bar is not a finger
+            // tall, and what is above it may be another layer.
+            .padding(EdgeInsets::symmetric(
+                if named { space::S } else { 15.0 },
+                3.0,
+            ))
             .child(row(
                 space::XS,
                 if named {
