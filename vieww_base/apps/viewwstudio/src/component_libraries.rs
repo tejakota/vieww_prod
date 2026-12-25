@@ -57,7 +57,7 @@ impl Library {
         let tail = self
             .url
             .trim_end_matches('/')
-            .rsplit(['/', ':'])
+            .rsplit(['/', '\\', ':'])
             .next()
             .unwrap_or(&self.url);
         tail.trim_end_matches(".git").to_owned()
