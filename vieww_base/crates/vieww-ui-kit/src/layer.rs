@@ -10,7 +10,7 @@
 //! |---|---|---|
 //! | [`Reveal`] | a pane beside other panes | opens and closes along one axis, pushing its neighbours |
 //! | [`Sheet`] | a modal over the window | slides in over a dimming scrim, follows a drag, is thrown away |
-//! | [`Pop`] | a menu, palette, tooltip, toast | eases a few pixels into place and out again |
+//! | [`Pop`] | a menu, palette, tooltip, toast, dialog | eases a few pixels into place and out again |
 //!
 //! # They own the leaving
 //!
@@ -40,8 +40,8 @@ use std::time::Duration;
 use vieww_foundation::{Alignment, Axis, Color, Key, Offset, QualityProfile};
 use vieww_widget::prelude::*;
 use vieww_widget::{
-    widget_node_from, AccessibilityOf, Align, Clip, ElementState, IgnorePointer, Opacity,
-    Positioned, Stack, StackFit, Transformed,
+    widget_node_from, AccessibilityOf, Align, Clip, ElementState, IgnorePointer, Inherited,
+    Opacity, Positioned, Stack, StackFit, Transformed,
 };
 
 use crate::flow::{Feel, Sprung, Swipe, Toward, UnitSpring};
@@ -297,8 +297,86 @@ impl ElementState for RevealState {
 /// Builds a [`Pop`]'s or a [`Sheet`]'s content. Called only while it shows.
 pub type LayerBuilder = Rc<dyn Fn() -> WidgetNode>;
 
+/// How far a layer has arrived, for content that wants to move its own
+/// parts: published by a [`Pop`] built [`plain`](Pop::plain).
+///
+/// A dialog is a scrim and a card. Moved as one, the scrim slides with the
+/// card and uncovers a strip of the window; faded as one, the whole window
+/// goes through an offscreen layer. So a plain pop moves nothing itself and
+/// says how far along it is, and the dialog dims its scrim with
+/// [`tint`](Self::tint) and brings its card in with
+/// [`arrive`](Self::arrive).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Present {
+    /// `0.0` away, `1.0` in place.
+    pub t: f32,
+    /// On its way out: closed, and still on screen.
+    pub leaving: bool,
+}
+
+impl Present {
+    /// In place: what content built outside any pop reads.
+    pub const HERE: Self = Self {
+        t: 1.0,
+        leaving: false,
+    };
+
+    /// How far the nearest plain [`Pop`] above has arrived; [`HERE`](Self::HERE)
+    /// when there is none.
+    #[must_use]
+    pub fn of(ctx: &BuildContext) -> Self {
+        ctx.inherit::<Self>().map_or(Self::HERE, |present| *present)
+    }
+
+    /// `color` with its alpha scaled by how far this has arrived. A scrim
+    /// dimmed this way costs no layer.
+    #[must_use]
+    pub fn tint(self, color: Color) -> Color {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a fraction of a u8 is a u8"
+        )]
+        let a = (f32::from(color.a) * self.t.clamp(0.0, 1.0)).round() as u8;
+        color.with_alpha(a)
+    }
+
+    /// `child` brought in from `from` (relative to its place) and faded by
+    /// how far this has arrived: what a [`Pop`] does to its whole content,
+    /// for one part of it. The fade is dropped where the device has no fade
+    /// layers ([`fades`]), and the tree keeps one shape either way.
+    #[must_use]
+    pub fn arrive(
+        self,
+        ctx: &BuildContext,
+        from: Offset,
+        child: impl Into<WidgetNode>,
+    ) -> WidgetNode {
+        let at = self.t.clamp(0.0, 1.0);
+        let away = 1.0 - at;
+        let moved =
+            Transformed::translate(Offset::new(from.dx * away, from.dy * away)).child(child);
+        // Always an `Opacity`, at 1.0 when there is nothing to fade: the tree
+        // keeps one shape, so the content keeps its element (and a palette
+        // its typed text) from the first frame to the last. A layer at 1.0
+        // composites nothing.
+        let alpha = if fades(ctx) { at } else { 1.0 };
+        Opacity::new(alpha).child(moved).into()
+    }
+}
+
+/// Where a [`Pop`]'s content comes from.
+#[derive(Clone)]
+enum PopSource {
+    /// Built on demand, while it shows.
+    Builder(LayerBuilder),
+    /// Given while it should show. The last one given is kept while it
+    /// leaves.
+    Content(Option<WidgetNode>),
+}
+
 /// A small layer that eases into place and out again: a menu, a palette, a
-/// tooltip, a toast.
+/// tooltip, a toast, a dialog.
 ///
 /// It arrives from [`from`](Self::from) (a few pixels above, by default) while
 /// fading in, and leaves the way it came. While it is leaving it takes no
@@ -310,11 +388,24 @@ pub type LayerBuilder = Rc<dyn Fn() -> WidgetNode>;
 /// ```ignore
 /// Pop::new(menu_open, move || menu(&items)).from(Offset::new(0.0, -8.0))
 /// ```
+///
+/// # Content that is gone the moment it closes
+///
+/// A context menu is built from "which file was clicked", and a dialog from
+/// the question being asked. Closing either clears that, so there is nothing
+/// left to build the leaving frames from — which is why such overlays cut.
+/// [`showing`](Self::showing) takes the content itself, `Some` while it should
+/// show, and keeps the last one on screen while it leaves:
+///
+/// ```ignore
+/// Pop::showing(studio.context_menu.get().map(|menu| menu_panel(&menu)))
+/// ```
 #[derive(Clone)]
 pub struct Pop {
     open: bool,
-    builder: LayerBuilder,
+    source: PopSource,
     from: Offset,
+    plain: bool,
     key: Option<Key>,
 }
 
@@ -323,10 +414,32 @@ impl Pop {
     pub fn new(open: bool, builder: impl Fn() -> WidgetNode + 'static) -> Self {
         Self {
             open,
-            builder: Rc::new(builder),
+            source: PopSource::Builder(Rc::new(builder)),
             from: Offset::new(0.0, -10.0),
+            plain: false,
             key: None,
         }
+    }
+
+    /// A pop that shows `content` while there is some, and keeps the last
+    /// one on screen while it leaves.
+    #[must_use]
+    pub fn showing(content: Option<WidgetNode>) -> Self {
+        Self {
+            open: content.is_some(),
+            source: PopSource::Content(content),
+            from: Offset::new(0.0, -10.0),
+            plain: false,
+            key: None,
+        }
+    }
+
+    /// Move and fade nothing here: publish [`Present`] and let the content
+    /// place its own parts (a scrim that only dims, a card that rises).
+    #[must_use]
+    pub const fn plain(mut self) -> Self {
+        self.plain = true;
+        self
     }
 
     /// Where it starts, relative to its place. Small: this is an entrance,
@@ -366,7 +479,11 @@ impl Widget for Pop {
     }
 
     fn create_state(&self) -> Option<Box<dyn ElementState>> {
-        Some(Box::new(PopState::new(self.open)))
+        let mut state = PopState::new(self.open);
+        if let PopSource::Content(Some(content)) = &self.source {
+            state.kept = Some(content.clone());
+        }
+        Some(Box::new(state))
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
@@ -378,6 +495,9 @@ impl Widget for Pop {
                 // There or not, now: nothing is left owing a frame.
                 s.at.jump(target);
                 s.shown = open;
+                if !open {
+                    s.kept = None;
+                }
             }
         });
         let (shown, at) = ctx
@@ -387,17 +507,27 @@ impl Widget for Pop {
         if !shown || (reduce && !self.open) {
             return SizedBox::shrink().into();
         }
-        let away = 1.0 - at;
-        let moved = Transformed::translate(Offset::new(self.from.dx * away, self.from.dy * away))
-            .child((self.builder)());
-        // Always an `Opacity`, at 1.0 when there is nothing to fade: the tree
-        // keeps one shape, so the content keeps its element (and a palette
-        // its typed text) from the first frame to the last. A layer at 1.0
-        // composites nothing.
-        let alpha = if fades(ctx) { at } else { 1.0 };
+        let content = match &self.source {
+            PopSource::Builder(builder) => builder(),
+            PopSource::Content(Some(content)) => content.clone(),
+            // Leaving: what it last showed.
+            PopSource::Content(None) => match ctx.state(|s: &PopState| s.kept.clone()).flatten() {
+                Some(kept) => kept,
+                None => return SizedBox::shrink().into(),
+            },
+        };
+        let present = Present {
+            t: at,
+            leaving: !self.open,
+        };
+        let placed = if self.plain {
+            Inherited::new(present, content).into()
+        } else {
+            present.arrive(ctx, self.from, content)
+        };
         IgnorePointer::new()
             .ignoring(!self.open)
-            .child(Opacity::new(alpha).child(moved))
+            .child(placed)
             .into()
     }
 }
@@ -411,6 +541,9 @@ pub struct PopState {
     /// The content is in the tree: open, or still leaving.
     shown: bool,
     reduce: bool,
+    /// The last content a [`Pop::showing`] was given, for the frames in
+    /// which it leaves.
+    kept: Option<WidgetNode>,
 }
 
 impl PopState {
@@ -421,6 +554,7 @@ impl PopState {
             at,
             shown: open,
             reduce: false,
+            kept: None,
         }
     }
 
@@ -454,6 +588,9 @@ impl ElementState for PopState {
         if widget.open {
             self.shown = true;
         }
+        if let PopSource::Content(Some(content)) = &widget.source {
+            self.kept = Some(content.clone());
+        }
         if (target - self.at.target()).abs() > f32::EPSILON {
             self.at.retarget(target);
         }
@@ -465,8 +602,9 @@ impl ElementState for PopState {
             && self.at.target() <= 0.0
             && (self.at.value() <= 0.01 || !self.at.is_animating())
         {
-            // Gone: take the content out of the tree.
+            // Gone: take the content out of the tree, and let go of it.
             self.shown = false;
+            self.kept = None;
             self.at.jump(0.0);
             return true;
         }
@@ -845,6 +983,40 @@ mod tests {
         state.widget_updated(&WidgetNode::from(Pop::new(false, pane)));
         state.tick(ms(32));
         assert!(!state.shown());
+    }
+
+    #[test]
+    fn a_pop_keeps_what_it_last_showed_until_it_has_left() {
+        let mut state = PopState::new(false);
+        assert!(state.kept.is_none());
+        state.widget_updated(&WidgetNode::from(Pop::showing(Some(pane()))));
+        assert!(state.shown() && state.kept.is_some());
+        run(&mut state, 0);
+
+        // Closed: the app has nothing to build it from any more.
+        state.widget_updated(&WidgetNode::from(Pop::showing(None)));
+        assert!(state.shown(), "still there while it leaves");
+        assert!(state.kept.is_some(), "and still has what to draw");
+        state.tick(ms(2000));
+        run(&mut state, 2000);
+        assert!(!state.shown());
+        assert!(state.kept.is_none(), "let go of once it has left");
+    }
+
+    #[test]
+    fn how_far_a_layer_has_arrived_dims_a_scrim() {
+        let scrim = Color::rgba(0, 0, 0, 120);
+        assert_eq!(Present::HERE.tint(scrim), scrim);
+        let half = Present {
+            t: 0.5,
+            leaving: false,
+        };
+        assert_eq!(half.tint(scrim), Color::rgba(0, 0, 0, 60));
+        let gone = Present {
+            t: 0.0,
+            leaving: true,
+        };
+        assert_eq!(gone.tint(scrim).a, 0);
     }
 
     #[test]

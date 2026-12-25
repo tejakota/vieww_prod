@@ -16,12 +16,30 @@
 //!
 //! | level | gives up |
 //! |---|---|
-//! | [`Full`](QualityLevel::Full) | nothing: the tier's own profile |
+//! | [`Full`](QualityLevel::Full) | nothing: every effect |
 //! | [`Lean`](QualityLevel::Lean) | blur, blurred shadows, fade layers, idle motion |
 //! | [`Still`](QualityLevel::Still) | also travel: panes and pages arrive in place |
 //!
 //! Resolution is never traded here. On a desktop it never is
 //! (`vieww_foundation::quality`), and on a phone it is the tier's own decision.
+//!
+//! # The tier is where a device starts, not all it can have
+//!
+//! A medium or high tier starts at `Full`. The low tier — two gigabytes, or
+//! four cores, which is the reference laptop — starts at `Lean`, because that
+//! is what its tier's profile is. It used to stay there: nothing a four-core
+//! machine drew could ever earn it a soft shadow. Now `Full` on that device
+//! is its profile with the effects it can earn
+//! ([`QualityProfile::with_earned_effects`]), and it gets there the way any
+//! device gets a level back: by drawing with room to spare.
+//!
+//! An earned level is held to a harder rule than a recovered one. Frames
+//! that are easy say little about the frames that are not (a list scrolls in
+//! four milliseconds on a machine where a sheet with a blurred shadow takes
+//! twenty), so **every** time an earned level has to be given back the wait
+//! for the next try doubles, with no forgiveness for having held a while.
+//! A device that cannot afford its effects stops being asked within a few
+//! tries, and one that can keeps them.
 //!
 //! # The evidence
 //!
@@ -205,6 +223,9 @@ pub enum QualityReason {
     Chosen,
     /// Frames were running past their budget.
     LateFrames,
+    /// This device's tier starts without effects, and its frames have not
+    /// yet shown room for them.
+    Unproven,
     /// The OS is saving power or the battery is nearly empty.
     SavingPower,
     /// The machine is running hot.
@@ -215,7 +236,11 @@ pub enum QualityReason {
 /// window, nothing platform-shaped, so every rule above is a unit test.
 #[derive(Debug, Clone)]
 pub struct Governor {
-    base: QualityProfile,
+    /// What [`QualityLevel::Full`] publishes: the tier's profile with the
+    /// effects it can earn.
+    full: QualityProfile,
+    /// The level the tier's own profile is, where a run starts.
+    start: QualityLevel,
     choice: QualityChoice,
     conditions: Conditions,
     /// What the frames have settled on.
@@ -227,6 +252,9 @@ pub struct Governor {
     late_run: u32,
     easy_run: u32,
     need_easy: u32,
+    /// Easy windows before a level above [`start`](Self::start) is tried.
+    /// Doubles every time one has to be given back, and is not forgiven.
+    need_earned: u32,
     /// Judged frames in a row that were each [`HOPELESS`].
     hopeless_run: u32,
     /// Windows closed since the last step up, while it is still on probation.
@@ -237,24 +265,32 @@ pub struct Governor {
 
 impl Governor {
     /// A governor over `base`: the tier's profile on this class of device,
-    /// which is also the most it will ever publish.
+    /// which is where it starts. A `base` with no effects starts at
+    /// [`QualityLevel::Lean`] and can earn [`QualityLevel::Full`].
     #[must_use]
     pub const fn new(base: QualityProfile) -> Self {
+        let start = if base.has_effects() {
+            QualityLevel::Full
+        } else {
+            QualityLevel::Lean
+        };
         Self {
-            base,
+            full: base.with_earned_effects(),
+            start,
             choice: QualityChoice::Automatic,
             conditions: Conditions {
                 on_battery: false,
                 saving_power: false,
                 hot: false,
             },
-            measured: QualityLevel::Full,
+            measured: start,
             shares: [0.0; WINDOW],
             filled: 0,
             warm_up: WARM_UP,
             late_run: 0,
             easy_run: 0,
             need_easy: UP_WINDOWS,
+            need_earned: UP_WINDOWS,
             hopeless_run: 0,
             since_up: None,
             pending_up: false,
@@ -288,6 +324,10 @@ impl Governor {
         if self.measured <= self.cap() {
             return if self.measured == QualityLevel::Full {
                 QualityReason::Unconstrained
+            } else if self.measured == self.start && self.need_earned == UP_WINDOWS {
+                // Where its tier put it, and nothing has been tried and
+                // failed yet.
+                QualityReason::Unproven
             } else {
                 QualityReason::LateFrames
             };
@@ -303,7 +343,7 @@ impl Governor {
     #[must_use]
     pub fn profile(&self) -> QualityProfile {
         let level = self.level();
-        let mut profile = self.base;
+        let mut profile = self.full;
         if level <= QualityLevel::Lean {
             profile = profile.without_effects();
         }
@@ -395,6 +435,8 @@ impl Governor {
             *windows += 1;
             if *windows > PROBE_FAILED_WITHIN {
                 self.since_up = None;
+                // A recovery that held was right. (An earned level's wait is
+                // `need_earned`, which holding does not shorten.)
                 self.need_easy = UP_WINDOWS;
             }
         }
@@ -411,7 +453,14 @@ impl Governor {
         self.late_run = 0;
         if p90 <= UP_HEADROOM {
             self.easy_run += 1;
-            if self.easy_run >= self.need_easy && self.measured < QualityLevel::Full {
+            // Back to where the tier started is a recovery; past it has to
+            // be earned.
+            let need = if self.measured < self.start {
+                self.need_easy
+            } else {
+                self.need_earned
+            };
+            if self.easy_run >= need && self.measured < QualityLevel::Full {
                 self.pending_up = true;
             }
         } else {
@@ -429,28 +478,34 @@ impl Governor {
         self.late_run = 0;
         self.easy_run = 0;
         self.pending_up = false;
-        if self.since_up.take().is_some() {
-            self.need_easy = (self.need_easy * 2).min(UP_WINDOWS_MAX);
-        }
+        self.failed_up();
         let before = self.profile();
         self.measured = QualityLevel::Still;
         self.profile() != before
+    }
+
+    /// The level is about to drop: if it was one that had been stepped up
+    /// to, that step was wrong, and the next waits twice as long.
+    fn failed_up(&mut self) {
+        let on_probation = self.since_up.take().is_some();
+        if self.measured > self.start {
+            // Earned, and given back: however long it held.
+            self.need_earned = (self.need_earned * 2).min(UP_WINDOWS_MAX);
+        } else if on_probation {
+            self.need_easy = (self.need_easy * 2).min(UP_WINDOWS_MAX);
+        }
     }
 
     fn step_down(&mut self) -> bool {
         self.late_run = 0;
         self.easy_run = 0;
         self.pending_up = false;
-        if self.since_up.take().is_some() {
-            // The probe failed: wait twice as long before the next.
-            self.need_easy = (self.need_easy * 2).min(UP_WINDOWS_MAX);
-        }
         let next = match self.measured {
-            // A profile with no effects has nothing to give up but travel.
-            QualityLevel::Full if self.base.has_effects() => QualityLevel::Lean,
-            QualityLevel::Full | QualityLevel::Lean => QualityLevel::Still,
+            QualityLevel::Full => QualityLevel::Lean,
+            QualityLevel::Lean => QualityLevel::Still,
             QualityLevel::Still => return false,
         };
+        self.failed_up();
         let before = self.profile();
         self.measured = next;
         self.profile() != before
@@ -460,14 +515,41 @@ impl Governor {
         self.pending_up = false;
         self.easy_run = 0;
         let next = match self.measured {
-            QualityLevel::Still if self.base.has_effects() => QualityLevel::Lean,
-            QualityLevel::Still | QualityLevel::Lean => QualityLevel::Full,
+            QualityLevel::Still => QualityLevel::Lean,
+            QualityLevel::Lean => QualityLevel::Full,
             QualityLevel::Full => return false,
         };
         self.since_up = Some(0);
         let before = self.profile();
         self.measured = next;
         self.profile() != before
+    }
+
+    /// What is on and why, as a sentence for a settings page.
+    #[must_use]
+    pub fn sentence(&self) -> String {
+        let level = match self.level() {
+            QualityLevel::Full => "Everything is on",
+            QualityLevel::Lean => "Soft shadows and fades are off",
+            QualityLevel::Still => "Soft shadows, fades and sliding pages are off",
+        };
+        let why = match self.reason() {
+            QualityReason::Unconstrained => "this computer is drawing on time",
+            QualityReason::Chosen => "you chose this",
+            QualityReason::LateFrames => {
+                "this computer was drawing late, and it will try again when there is room"
+            }
+            QualityReason::Unproven => {
+                "they come on once this computer has shown it can draw them on time"
+            }
+            QualityReason::SavingPower => "this computer is saving power",
+            QualityReason::Hot => "this computer is running hot",
+        };
+        let mut sentence = format!("{level}: {why}.");
+        if self.choice == QualityChoice::Automatic && self.conditions.on_battery {
+            sentence += " On battery, idle motion is paused.";
+        }
+        sentence
     }
 
     /// The level and why, in one line, for a diagnostic.
@@ -477,6 +559,7 @@ impl Governor {
             QualityReason::Unconstrained => "frames are on time",
             QualityReason::Chosen => "chosen",
             QualityReason::LateFrames => "frames were late",
+            QualityReason::Unproven => "effects not yet earned",
             QualityReason::SavingPower => "saving power",
             QualityReason::Hot => "running hot",
         };
@@ -580,6 +663,12 @@ impl QualityGovernor {
     #[must_use]
     pub fn status_line(&self) -> String {
         self.inner.borrow().governor.status_line()
+    }
+
+    /// What is on and why, as a sentence for a settings page.
+    #[must_use]
+    pub fn sentence(&self) -> String {
+        self.inner.borrow().governor.sentence()
     }
 
     /// The per-frame half: feed the newest frame, and ask the machine about
@@ -764,15 +853,114 @@ mod tests {
         assert_eq!(governor.level(), QualityLevel::Lean);
     }
 
+    /// The reference laptop: four cores, so the low tier, at full resolution.
+    fn laptop() -> QualityProfile {
+        QualityProfile::for_device(
+            vieww_foundation::DeviceTier::Low,
+            vieww_foundation::DeviceClass::Desktop,
+        )
+    }
+
     #[test]
-    fn a_profile_with_no_effects_goes_straight_to_still() {
-        let mut governor = warmed(QualityProfile::LOW);
+    fn a_slow_tier_starts_lean_and_earns_its_effects() {
+        let mut governor = warmed(laptop());
+        assert_eq!(governor.level(), QualityLevel::Lean);
+        assert_eq!(governor.profile(), laptop(), "it starts as its tier says");
+        assert_eq!(governor.reason(), QualityReason::Unproven);
+        assert_eq!(
+            governor.status_line(),
+            "quality lean (effects not yet earned)"
+        );
+
+        // On time, but with no room: it stays where its tier put it.
+        assert!(!feed(&mut governor, 40, 0, 0.8));
+        assert!(!quiet(&mut governor));
+        assert_eq!(governor.level(), QualityLevel::Lean);
+
+        // Half of every frame free, for four seconds of motion: earned, and
+        // it lands on the next quiet frame.
+        assert!(!feed(&mut governor, UP_WINDOWS, 0, 0.4));
+        assert!(quiet(&mut governor));
+        assert_eq!(governor.level(), QualityLevel::Full);
+        assert_eq!(governor.reason(), QualityReason::Unconstrained);
+        let earned = governor.profile();
+        assert!(earned.shadow_blur, "soft shadows on four cores");
+        assert!(earned.ambient_motion && earned.backdrop_blur);
+        assert_eq!(earned.resolution_scale, laptop().resolution_scale);
+        assert_eq!(earned, laptop().with_earned_effects());
+
+        // And it keeps them while the frames stay on time.
+        assert!(!feed(&mut governor, 60, 2, 0.8));
+        assert_eq!(governor.level(), QualityLevel::Full);
+    }
+
+    #[test]
+    fn an_earned_level_given_back_waits_twice_as_long_every_time() {
+        let mut governor = warmed(laptop());
+        let mut wait = UP_WINDOWS;
+        for round in 0..4 {
+            // The old wait is not enough after a failure…
+            if round > 0 {
+                feed(&mut governor, wait / 2, 0, 0.4);
+                assert!(!quiet(&mut governor), "round {round}");
+                // (`easy_run` carries: the rest of the wait completes it.)
+                feed(&mut governor, wait / 2, 0, 0.4);
+            } else {
+                feed(&mut governor, wait, 0, 0.4);
+            }
+            assert!(quiet(&mut governor), "round {round}: earned after {wait}");
+            assert_eq!(governor.level(), QualityLevel::Full);
+
+            // It holds for a long while, far past any probation…
+            assert!(!feed(&mut governor, PROBE_FAILED_WITHIN * 3, 0, 0.8));
+            // …and is then too much (a sheet with a blurred shadow).
+            assert!(feed(&mut governor, 2, 10, 0.9));
+            assert_eq!(governor.level(), QualityLevel::Lean);
+            assert_eq!(
+                governor.reason(),
+                QualityReason::LateFrames,
+                "tried, and it was too much"
+            );
+            wait *= 2;
+        }
+        // It never asks more than the ceiling.
+        for _ in 0..8 {
+            feed(&mut governor, UP_WINDOWS_MAX, 0, 0.4);
+            assert!(quiet(&mut governor));
+            feed(&mut governor, 2, 10, 0.9);
+        }
+        feed(&mut governor, UP_WINDOWS_MAX, 0, 0.4);
+        assert!(quiet(&mut governor), "the wait is capped");
+    }
+
+    #[test]
+    fn a_slow_tier_that_is_late_stops_travelling_and_recovers_to_its_start() {
+        let mut governor = warmed(laptop());
         assert!(feed(&mut governor, 2, 10, 0.9));
         assert_eq!(governor.level(), QualityLevel::Still);
-        // And comes straight back.
+        assert!(!governor.profile().layer_motion);
+        assert_eq!(governor.reason(), QualityReason::LateFrames);
+
+        // Room to spare brings travel back, at the ordinary pace…
+        feed(&mut governor, UP_WINDOWS, 0, 0.3);
+        assert!(quiet(&mut governor));
+        assert_eq!(governor.level(), QualityLevel::Lean);
+        assert_eq!(governor.profile(), laptop());
+        // …and more of the same earns the effects after it.
         feed(&mut governor, UP_WINDOWS, 0, 0.3);
         assert!(quiet(&mut governor));
         assert_eq!(governor.level(), QualityLevel::Full);
+    }
+
+    #[test]
+    fn a_person_can_have_the_effects_on_a_slow_tier_by_asking() {
+        let mut governor = Governor::new(laptop());
+        assert!(governor.choose(QualityChoice::Pinned(QualityLevel::Full)));
+        assert!(governor.profile().shadow_blur);
+        assert_eq!(governor.reason(), QualityReason::Chosen);
+        // Saving power still caps what is *measured*, not what is chosen.
+        assert!(governor.choose(QualityChoice::Automatic));
+        assert_eq!(governor.profile(), laptop());
     }
 
     #[test]
@@ -884,6 +1072,37 @@ mod tests {
         // Handing it back returns to what the conditions allow.
         assert!(governor.choose(QualityChoice::Automatic));
         assert_eq!(governor.level(), QualityLevel::Lean);
+    }
+
+    #[test]
+    fn a_settings_page_can_say_it_in_a_sentence() {
+        let mut governor = warmed(QualityProfile::HIGH);
+        assert_eq!(
+            governor.sentence(),
+            "Everything is on: this computer is drawing on time."
+        );
+        feed(&mut governor, 2, 10, 0.9);
+        assert_eq!(
+            governor.sentence(),
+            "Soft shadows and fades are off: this computer was drawing late, \
+             and it will try again when there is room."
+        );
+        governor.choose(QualityChoice::Pinned(QualityLevel::Still));
+        assert_eq!(
+            governor.sentence(),
+            "Soft shadows, fades and sliding pages are off: you chose this."
+        );
+
+        let mut governor = Governor::new(laptop());
+        governor.set_conditions(Conditions {
+            on_battery: true,
+            ..Conditions::default()
+        });
+        assert_eq!(
+            governor.sentence(),
+            "Soft shadows and fades are off: they come on once this computer has \
+             shown it can draw them on time. On battery, idle motion is paused."
+        );
     }
 
     #[test]

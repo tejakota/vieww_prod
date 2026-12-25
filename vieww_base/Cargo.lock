@@ -6791,6 +6791,7 @@ dependencies = [
  "vieww-animation",
  "vieww-element",
  "vieww-foundation",
+ "vieww-render",
  "vieww-widget",
 ]
 

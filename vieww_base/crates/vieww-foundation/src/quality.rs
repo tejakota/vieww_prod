@@ -244,6 +244,30 @@ impl QualityProfile {
         }
     }
 
+    /// This profile with the effects a device can *earn*: a tier that starts
+    /// with none (the low one) gets the medium tier's — soft shadows, fade
+    /// layers, idle motion, blur up to its ceiling. Resolution, travel and
+    /// the tier itself stay as they were, and a profile that already pays
+    /// for an effect is returned as it is.
+    ///
+    /// A tier is a guess from RAM and cores made before the first frame. It
+    /// is the right place to *start*; whether a four-core laptop can afford a
+    /// soft shadow is something its frames say better than its core count,
+    /// and `vieww_platform_winit::governor` is what listens to them.
+    #[must_use]
+    pub const fn with_earned_effects(self) -> Self {
+        if self.has_effects() {
+            return self;
+        }
+        Self {
+            backdrop_blur: Self::MEDIUM.backdrop_blur,
+            max_blur_px: Self::MEDIUM.max_blur_px,
+            shadow_blur: Self::MEDIUM.shadow_blur,
+            ambient_motion: Self::MEDIUM.ambient_motion,
+            ..self
+        }
+    }
+
     /// The shadow this profile draws where `shadow` was asked for.
     ///
     /// With blurred shadows allowed (or nothing to blur) it is the one asked
@@ -422,6 +446,36 @@ mod tests {
         assert!(lean.layer_motion);
         assert!(QualityProfile::HIGH.has_effects());
         assert!(!QualityProfile::LOW.has_effects());
+    }
+
+    #[test]
+    fn a_tier_with_no_effects_can_earn_the_next_ones() {
+        let low = QualityProfile::for_device(DeviceTier::Low, DeviceClass::Desktop);
+        let earned = low.with_earned_effects();
+        assert!(earned.shadow_blur && earned.backdrop_blur && earned.ambient_motion);
+        assert_eq!(
+            earned.clamp_blur(40.0),
+            Some(QualityProfile::MEDIUM.max_blur_px)
+        );
+        // What a frame costs in pixels is still the tier's decision.
+        assert_eq!(earned.resolution_scale, low.resolution_scale);
+        assert_eq!(earned.tier, DeviceTier::Low);
+        // And giving them up again is exactly where it started.
+        assert_eq!(earned.without_effects(), low);
+        // On a phone the low tier keeps its half resolution through it.
+        assert_eq!(
+            QualityProfile::LOW.with_earned_effects().resolution_scale,
+            QualityProfile::LOW.resolution_scale
+        );
+        // A tier that already pays for effects earns nothing new.
+        assert_eq!(
+            QualityProfile::MEDIUM.with_earned_effects(),
+            QualityProfile::MEDIUM
+        );
+        assert_eq!(
+            QualityProfile::HIGH.with_earned_effects(),
+            QualityProfile::HIGH
+        );
     }
 
     #[test]

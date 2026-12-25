@@ -1255,27 +1255,7 @@ pub const MIN_WINDOW: Size = Size::new(960.0, 600.0);
 
 /// What the governor is doing, as a sentence for the Appearance page.
 fn quality_sentence(quality: &vieww_platform_winit::QualityGovernor) -> String {
-    use vieww_platform_winit::{QualityLevel, QualityReason};
-    let level = match quality.level() {
-        QualityLevel::Full => "Everything is on",
-        QualityLevel::Lean => "Soft shadows and fades are off",
-        QualityLevel::Still => "Soft shadows, fades and sliding pages are off",
-    };
-    let why = match quality.reason() {
-        QualityReason::Unconstrained => "this computer is drawing on time",
-        QualityReason::Chosen => "you chose this",
-        QualityReason::LateFrames => {
-            "this computer was drawing late, and it will try again when there is room"
-        }
-        QualityReason::SavingPower => "this computer is saving power",
-        QualityReason::Hot => "this computer is running hot",
-    };
-    let mut sentence = format!("{level}: {why}.");
-    let automatic = quality.choice() == vieww_platform_winit::QualityChoice::Automatic;
-    if automatic && quality.conditions().on_battery {
-        sentence += " On battery, idle motion is paused.";
-    }
-    sentence
+    quality.sentence()
 }
 
 #[cfg(test)]
