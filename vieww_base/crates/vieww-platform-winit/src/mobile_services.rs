@@ -480,7 +480,17 @@ mod ios {
                             }
                         }
                     });
-                    let uti = ns_string("public.image");
+                    // Not "public.image": that hands back the file as the
+                    // library stores it, and an iPhone stores HEIC, which
+                    // nothing downstream decodes. Asked for JPEG, the item
+                    // provider transcodes — keeping the orientation tag. A
+                    // PNG (a screenshot) is passed through as it is, so it
+                    // is not re-compressed for no reason.
+                    let png = ns_string("public.png");
+                    let is_png: Bool = unsafe {
+                        msg_send![provider, hasItemConformingToTypeIdentifier: &*png]
+                    };
+                    let uti = if is_png.as_bool() { png } else { ns_string("public.jpeg") };
                     unsafe {
                         let _progress: *mut AnyObject = msg_send![
                             provider,

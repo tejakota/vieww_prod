@@ -128,8 +128,8 @@ fn pack(source: &Path, target: &Path) {
         let offsets = entry.get("data_offsets").and_then(Json::as_array).expect("offsets");
         let (a, b) = (offsets[0].as_usize().expect("start"), offsets[1].as_usize().expect("end"));
         let start = data.len();
-        for v in body[a..b].chunks_exact(4) {
-            let half = f32_to_f16(f32::from_le_bytes([v[0], v[1], v[2], v[3]]));
+        for v in body[a..b].as_chunks::<4>().0 {
+            let half = f32_to_f16(f32::from_le_bytes(*v));
             data.extend_from_slice(&half.to_le_bytes());
         }
         fields.push((

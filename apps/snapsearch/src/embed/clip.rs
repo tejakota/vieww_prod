@@ -40,8 +40,8 @@ use crate::photo::Image_;
 
 /// The channel statistics CLIP was trained against. These are not
 /// ImageNet's, and using ImageNet's by mistake degrades similarity silently.
-const MEAN: [f32; 3] = [0.481_454_66, 0.457_827_5, 0.408_210_73];
-const STD: [f32; 3] = [0.268_629_54, 0.261_302_58, 0.275_777_1];
+const MEAN: [f32; 3] = [0.481_454_7, 0.457_827_5, 0.408_210_7];
+const STD: [f32; 3] = [0.268_629_5, 0.261_302_6, 0.275_777_1];
 
 /// A directory holding `model.safetensors` and `config.json`.
 pub const MODEL_DIR_ENV: &str = "SNAPSEARCH_CLIP_DIR";
@@ -125,7 +125,7 @@ impl ClipEmbedder {
         let heads = |tower: &str, width: usize| {
             field(tower, "num_attention_heads")
                 .and_then(|v| v.as_usize())
-                .filter(|h| *h > 0 && width % h == 0)
+                .filter(|h| *h > 0 && width.is_multiple_of(*h))
                 .unwrap_or((width / 64).max(1))
         };
         let act = match field("vision_config", "hidden_act").as_ref().and_then(Json::as_str) {

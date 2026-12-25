@@ -214,13 +214,12 @@ impl Pack {
 
 fn decode(dtype: DType, raw: &[u8], out: &mut Vec<f32>) {
     match dtype {
-        DType::F32 => out.extend(
-            raw.chunks_exact(4)
-                .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
-        ),
+        DType::F32 => out.extend(raw.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b))),
         DType::F16 => out.extend(
-            raw.chunks_exact(2)
-                .map(|b| f16_to_f32(u16::from_le_bytes([b[0], b[1]]))),
+            raw.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|b| f16_to_f32(u16::from_le_bytes(*b))),
         ),
     }
 }

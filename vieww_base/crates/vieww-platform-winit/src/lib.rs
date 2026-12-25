@@ -165,6 +165,7 @@ mod quality;
 ))]
 mod raster;
 pub mod rasterizer_choice;
+pub mod android_photos;
 pub mod sensors;
 mod startup;
 mod stats;

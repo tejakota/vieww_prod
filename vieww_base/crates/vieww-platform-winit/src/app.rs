@@ -1747,6 +1747,8 @@ impl WindowState {
         // an idle screen, indefinitely.
         // Sensor readings first, so a hook sees this frame's tilt.
         crate::sensors::pump();
+        // And the answers to permission dialogs that have closed.
+        crate::android_photos::pump();
         for hook in &mut shared.config.before_frame {
             hook(&mut self.driver);
         }
@@ -3382,6 +3384,7 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
         // machine has at all.
         self.monitors_may_have_changed(event_loop);
         crate::sensors::set_paused(false);
+        crate::android_photos::focus_changed(true);
         if let Some(context) = &self.shared.crash_context {
             context.set("lifecycle", "resumed");
         }
@@ -3389,6 +3392,7 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
 
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
         crate::sensors::set_paused(true);
+        crate::android_photos::focus_changed(false);
         // In this order: the pointers have to be cancelled while the tree can
         // still receive them, and the surface has to go before the platform
         // reclaims it underneath us.
@@ -3702,6 +3706,7 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                 }
             }
             WindowEvent::Focused(focused) => {
+                crate::android_photos::focus_changed(focused);
                 let shared = &self.shared;
                 let window = &mut self.windows[index];
                 window.set_lifecycle(window.lifecycle.focused(focused));
