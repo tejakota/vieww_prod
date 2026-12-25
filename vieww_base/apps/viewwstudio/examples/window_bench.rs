@@ -43,6 +43,8 @@ use viewwstudio::{Shell, Studio};
 
 /// How long the walk lasts.
 const WALK: Duration = Duration::from_millis(9_000);
+/// Then left alone this long, to see that it goes quiet.
+const REST: Duration = Duration::from_millis(2_000);
 /// Frames before this are the window arriving, not the shell moving.
 const SETTLE: Duration = Duration::from_millis(1_200);
 
@@ -111,9 +113,14 @@ fn main() {
     std::thread::spawn({
         let (done, waker) = (Arc::clone(&done), waker.clone());
         move || {
+            let began = Instant::now();
             while !done.load(Ordering::SeqCst) {
+                let at = began.elapsed();
+                // At rest nobody wakes it; whatever draws then, draws itself.
+                if at < SETTLE + WALK || at > SETTLE + WALK + REST {
+                    waker.wake();
+                }
                 std::thread::sleep(Duration::from_millis(40));
-                waker.wake();
             }
         }
     });
@@ -122,7 +129,9 @@ fn main() {
     let started = Instant::now();
     let step = Rc::new(Cell::new(0_u32));
     // Frames drawn once the shell has settled and the walk is under way.
-    let from_frame = Rc::new(Cell::new(None::<usize>));
+    // Every frame of the walk that moved something, and frames drawn at rest.
+    let walked = Rc::new(RefCell::new(Vec::<Duration>::new()));
+    let at_rest = Rc::new(Cell::new(0_u32));
 
     let result = app
         .before_frame({
@@ -145,27 +154,32 @@ fn main() {
             }
         })
         .on_frame({
-            let (done, from_frame) = (Arc::clone(&done), Rc::clone(&from_frame));
+            let (done, walked, at_rest) =
+                (Arc::clone(&done), Rc::clone(&walked), Rc::clone(&at_rest));
             let mode = mode.clone();
             move |log| {
                 let at = started.elapsed();
-                if at >= SETTLE && from_frame.get().is_none() {
-                    from_frame.set(Some(log.work_samples().len()));
+                if let Some(frame) = log.last_frame() {
+                    if at >= SETTLE && at < SETTLE + WALK {
+                        walked
+                            .borrow_mut()
+                            .push(frame.work.saturating_sub(frame.wait));
+                    } else if at >= SETTLE + WALK + REST / 4 && at < SETTLE + WALK + REST {
+                        at_rest.set(at_rest.get() + 1);
+                    }
                 }
-                if at < SETTLE + WALK || done.load(Ordering::SeqCst) {
+                if at < SETTLE + WALK + REST || done.load(Ordering::SeqCst) {
                     return;
                 }
                 done.store(true, Ordering::SeqCst);
                 let report = log.report();
-                let samples = log.work_samples();
-                let mut walked: Vec<Duration> =
-                    samples[from_frame.get().unwrap_or(0).min(samples.len())..].to_vec();
+                let mut walked = walked.borrow().clone();
                 walked.sort();
                 let over = walked.iter().filter(|work| **work > log.budget()).count();
                 let ms = |d: Duration| d.as_secs_f64() * 1000.0;
                 println!(
                     "MEASURE studio window {mode} {}x{}: {} frames ({} on the GPU, {} direct), \
-                     work p50 {:.1} ms p95 {:.1} ms worst {:.1} ms, {over} of {} over {:.1} ms{}",
+                     work p50 {:.1} ms p95 {:.1} ms worst {:.1} ms, {over} of {} over {:.1} ms, {} drawn at rest{}",
                     size.width,
                     size.height,
                     report.frames,
@@ -176,6 +190,7 @@ fn main() {
                     ms(walked.last().copied().unwrap_or_default()),
                     walked.len(),
                     ms(log.budget()),
+                    at_rest.get(),
                     vieww_platform_winit::rasterizer_choice()
                         .map(|choice| format!("; chose: {choice}"))
                         .unwrap_or_default(),

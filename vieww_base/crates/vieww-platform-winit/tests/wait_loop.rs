@@ -1423,37 +1423,40 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
         .size(vieww_foundation::Size::new(1100.0, 720.0));
     let waker = app.waker();
 
-    // 1 once the window has been told where the pointer is.
-    let arrived = Arc::new(AtomicU32::new(0));
+    // Made by the window once it has been told where the pointer is.
+    let heard = std::env::temp_dir().join(format!("vieww-heard-{}", std::process::id()));
+    let _ = std::fs::remove_file(&heard);
     // 0 running, 1 finished, 2 could not send.
     let done = Arc::new(AtomicU32::new(0));
     let output = Arc::new(std::sync::Mutex::new(String::new()));
     std::thread::spawn({
         let (done, output) = (Arc::clone(&done), Arc::clone(&output));
-        let arrived = Arc::clone(&arrived);
+        let (heard, waker) = (heard.clone(), waker.clone());
+        // A pointer that moves over a still window draws nothing, so the
+        // window is asked to look until it has heard one.
+        std::thread::spawn({
+            let (heard, waker) = (heard.clone(), waker.clone());
+            move || {
+                while !heard.exists() {
+                    std::thread::sleep(Duration::from_millis(150));
+                    waker.wake();
+                }
+            }
+        });
         move || {
             // Let the window map first.
             std::thread::sleep(Duration::from_millis(1500));
-            // Bring the pointer over the window, and go on only once the
-            // window says it is there: how long the shell takes to leave its
-            // overview is the machine's business, and everything sent before
-            // that goes to the shell.
-            for attempt in 1..=8 {
-                let _ = std::process::Command::new("python3")
-                    .arg(script)
-                    .args(["key:0xff1b", "sleep:900", "far", "move:-839,-499"])
-                    .output();
-                waker.wake();
-                std::thread::sleep(Duration::from_millis(600));
-                if arrived.load(Ordering::SeqCst) == 1 {
-                    eprintln!("wait_loop: the pointer is over the window (attempt {attempt})");
-                    break;
-                }
-            }
             let ran = std::process::Command::new("python3")
                 .arg(script)
+                // Bring the pointer over the window, and go on only once the
+                // window says it is there: how long the shell takes to leave
+                // its overview is the machine's business, and everything sent
+                // before that goes to the shell. The window is 1100 by 720 on
+                // a 1440 by 900 monitor, so 601, 401 is inside it wherever the
+                // shell put it. From the far corner: the near one is GNOME's
+                // hot corner, which opens the overview again.
+                .arg(format!("seek:-839,-499,{}", heard.display()))
                 .args([
-                    "move:2,2",
                     "sleep:500",
                     // Three notches of a mouse wheel, apart.
                     "wheel:v,1",
@@ -1492,6 +1495,7 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
                     done.store(2, Ordering::SeqCst);
                 }
             }
+            let _ = std::fs::remove_file(&heard);
             waker.wake();
         }
     });
@@ -1501,10 +1505,10 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
 
     let result = app
         .before_frame({
-            let arrived = Arc::clone(&arrived);
+            let heard = heard.clone();
             move |driver| {
-                if driver.pointer_sense().position().is_some() {
-                    arrived.store(1, Ordering::SeqCst);
+                if driver.pointer_sense().position().is_some() && !heard.exists() {
+                    let _ = std::fs::write(&heard, "");
                 }
             }
         })

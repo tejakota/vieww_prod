@@ -18,6 +18,11 @@ Steps, run in order:
                           (GNOME's hot corner: it opens the overview)
     far                   pin the pointer to the bottom-right corner
     move:DX,DY            move the pointer (pixels, relative)
+    seek:DX,DY,FILE       leave the overview, go to the far corner and move by
+                          DX,DY, again and again until FILE exists (the window
+                          makes it when it hears the pointer) or ten tries.
+                          One session throughout: a session that ends takes its
+                          mouse with it, and the window's pointer too
     click                 press and release the left button
     wheel:AXIS,STEPS      a mouse wheel: AXIS is v or h, STEPS notches (signed)
     scroll:DX,DY          one trackpad scroll sample (pixels, two fingers)
@@ -32,6 +37,7 @@ line the events up with the frames it drew.
 Exit status: 0 done, 3 the interface is not there (not a mutter session).
 """
 
+import os
 import sys
 import time
 
@@ -103,6 +109,25 @@ def main(steps):
                 send("NotifyPointerMotionRelative", "(dd)", dx / strides, dy / strides)
                 time.sleep(0.004)
             mark("move")
+        elif verb == "seek":
+            dx, dy, file = rest.split(",", 2)
+            for _ in range(10):
+                if os.path.exists(file):
+                    break
+                send("NotifyKeyboardKeysym", "(ub)", 0xFF1B, True)
+                send("NotifyKeyboardKeysym", "(ub)", 0xFF1B, False)
+                time.sleep(0.9)
+                for _ in range(8):
+                    send("NotifyPointerMotionRelative", "(dd)", 4000.0, 4000.0)
+                    time.sleep(0.01)
+                for _ in range(20):
+                    send("NotifyPointerMotionRelative", "(dd)", float(dx) / 20, float(dy) / 20)
+                    time.sleep(0.004)
+                time.sleep(0.6)
+            else:
+                print(f"mutter-input: the window never heard the pointer ({file})", file=sys.stderr)
+                return 4
+            mark("seek")
         elif verb == "click":
             send("NotifyPointerButton", "(ib)", BTN_LEFT, True)
             time.sleep(0.03)
