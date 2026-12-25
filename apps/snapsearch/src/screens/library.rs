@@ -16,6 +16,7 @@ use vieww::widget::Handler;
 use crate::photo::Photo;
 use crate::state::{Access, AppState, LibraryView, Match, SearchMode, SpaceStatus};
 use crate::theme::FluidTokens;
+use vieww_ui_kit::flow::{Swipe, Toward};
 use crate::widgets::Ambient;
 use crate::widgets::icons as app_icons;
 use crate::widgets::{Masonry, SpaceMap};
@@ -349,22 +350,28 @@ impl Widget for LibraryScreen {
                 toast_bar,
                 // Above everything, including the sheet — it is the most
                 // modal thing on the screen.
-                Animated::new(if detail.is_some() { 1.0 } else { 0.0 })
-                    .duration(theme.motion.duration_medium)
-                    .curve(theme.motion.curve_emphasized)
-                    .build({
-                        let state = state.clone();
-                        move |t| match (&detail, t) {
-                            (Some(photo), t) if t > 0.001 => DetailView {
-                                state: state.clone(),
-                                photo: photo.clone(),
-                                full: detail_full.clone(),
-                                progress: t,
-                            }
-                            .into(),
-                            _ => SizedBox::shrink().into(),
-                        }
-                    }),
+                // It comes up from below, follows a finger down, and a flick
+                // sends it away: the way every photo viewer on a phone is left.
+                match &detail {
+                    Some(photo) => {
+                        let gone = state.clone();
+                        Positioned::fill()
+                            .key(photo.id.clone())
+                            .child(
+                                Swipe::new(Toward::Down, DetailView {
+                                    state: state.clone(),
+                                    photo: photo.clone(),
+                                    full: detail_full.clone(),
+                                    progress: 1.0,
+                                })
+                                .scrim(Color::rgba(0x06, 0x05, 0x0c, 0xc0))
+                                .closing(state.detail_closing.get())
+                                .on_dismiss(move || gone.close_detail()),
+                            )
+                            .into()
+                    }
+                    None => WidgetNode::from(SizedBox::shrink()),
+                },
             ]))
             .into()
     }

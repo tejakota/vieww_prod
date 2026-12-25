@@ -169,7 +169,7 @@ impl Widget for DetailView {
                         Positioned::fill().child(
                             ModalBarrier::new()
                                 .color(Color::rgba(0x06, 0x05, 0x0c, 0xf2))
-                                .on_dismiss(move || close.close_detail()),
+                                .on_dismiss(move || close.dismiss_detail()),
                         ),
                         Positioned::fill().child(
                             SafeArea::new().child(
@@ -255,7 +255,7 @@ fn close_button(state: &AppState, tokens: &FluidTokens, pad: f32) -> WidgetNode 
         )
         .into()
     })
-    .on_tap(move || close.close_detail())
+    .on_tap(move || close.dismiss_detail())
     .into()
 }
 

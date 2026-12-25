@@ -169,3 +169,46 @@ fn the_field_stays_in_sight_over_the_keyboard() {
         rig.check("the sheet over a keyboard");
     }
 }
+
+/// A photo is left the way photos are left on a phone: pulled down and let
+/// go. A short pull puts it back.
+#[test]
+fn an_open_photo_is_flicked_away() {
+    use vieww::foundation::{Offset, PointerEvent, PointerId};
+    let mut rig = Rig::new(390.0, 844.0, QualityProfile::HIGH, 1.0);
+    let photo = rig.state.photos.peek()[0].clone();
+    let pull = |rig: &mut Rig, by: f32, steps: u32| {
+        let id = PointerId(1);
+        let mut last = Offset::new(195.0, 300.0);
+        rig.driver.handle_pointer(&PointerEvent::down(id, last, rig.now));
+        for step in 1..=steps {
+            let at = Offset::new(195.0, 300.0 + by * step as f32 / steps as f32);
+            rig.now += Duration::from_millis(16);
+            rig.driver.handle_pointer(&PointerEvent::moved(id, last, at, rig.now));
+            rig.driver.draw_frame_at(rig.now);
+            last = at;
+        }
+        // Held still a moment, so only the distance counts for a short pull.
+        if by < 100.0 {
+            rig.now += Duration::from_millis(200);
+            rig.driver.handle_pointer(&PointerEvent::moved(id, last, last, rig.now));
+        }
+        rig.driver.handle_pointer(&PointerEvent::up(id, last, rig.now));
+        for _ in 0..90 {
+            rig.now += Duration::from_millis(16);
+            rig.driver.draw_frame_at(rig.now);
+        }
+    };
+    rig.state.open_detail(photo.clone());
+    rig.check("the photo");
+    pull(&mut rig, 40.0, 10);
+    assert!(rig.state.detail.peek().is_some(), "a short pull puts it back");
+    pull(&mut rig, 420.0, 10);
+    assert!(rig.state.detail.peek().is_none(), "a long one sends it away");
+    // And the system Back slides it out as well.
+    rig.state.open_detail(photo);
+    rig.check("the photo again");
+    assert!(rig.state.back());
+    pull(&mut rig, 0.0, 1);
+    assert!(rig.state.detail.peek().is_none());
+}

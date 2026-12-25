@@ -108,6 +108,8 @@ pub struct AppState {
 
     /// The photo open full-screen, if any.
     pub detail: Signal<Option<Photo>>,
+    /// The open photo is on its way out.
+    pub detail_closing: Signal<bool>,
 
     /// The full-resolution decode of [`Self::detail`], once a worker has
     /// finished it. `None` means "still showing the thumbnail".
@@ -286,6 +288,7 @@ impl AppState {
             loader: Rc::new(RefCell::new(loader)),
             loading: runtime.signal(0),
             detail: runtime.signal(None),
+            detail_closing: runtime.signal(false),
             detail_full: runtime.signal(None),
             spawner,
             full_rx: Rc::new(full_rx),
@@ -629,6 +632,7 @@ impl AppState {
 
     /// Open a photo full screen, and start decoding it properly.
     pub fn open_detail(&self, photo: Photo) {
+        self.detail_closing.set(false);
         self.detail_full.set(None);
 
         // Only a real file has a full resolution to go and get; a generated
@@ -652,7 +656,14 @@ impl AppState {
         self.detail.set(Some(photo));
     }
 
+    /// Slide the open photo away; [`Self::close_detail`] follows when it has
+    /// left the screen.
+    pub fn dismiss_detail(&self) {
+        self.detail_closing.set(true);
+    }
+
     pub fn close_detail(&self) {
+        self.detail_closing.set(false);
         self.detail.set(None);
         self.detail_full.set(None);
     }
@@ -784,7 +795,7 @@ impl AppState {
     /// library, where Back leaves the app.
     pub fn back(&self) -> bool {
         if self.detail.peek().is_some() {
-            self.close_detail();
+            self.dismiss_detail();
         } else if self.sheet_open.peek() {
             self.close_sheet();
         } else if self.results.peek().is_some() {
@@ -1082,7 +1093,8 @@ mod tests {
         state.detail.set(Some(photo));
 
         assert!(state.back());
-        assert!(state.detail.peek().is_none(), "the photo closes first");
+        assert!(state.detail_closing.peek(), "the photo goes first");
+        state.close_detail(); // what the screen does once it has slid away
         assert!(state.sheet_open.peek());
         assert!(state.back());
         assert!(!state.sheet_open.peek(), "then the sheet");

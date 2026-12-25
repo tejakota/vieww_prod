@@ -178,4 +178,3 @@ embed, and a cache round-trip proving a second run re-embeds nothing.
 - **iOS searches what the person picks**, not the whole library — that needs
   PhotoKit authorization, which the framework does not have.
 - **English.** CLIP's text tower was trained on English captions.
-- No shared-element flight from the grid into the detail view.
