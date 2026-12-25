@@ -1248,10 +1248,15 @@ fn window(project: Option<PathBuf>) -> i32 {
     }
 }
 
-/// The smallest window Wright lays out for: half of a 1920-wide screen. Every
-/// screen and sheet fits from here up, and the window cannot be dragged
-/// smaller.
-pub const MIN_WINDOW: Size = Size::new(960.0, 600.0);
+/// The smallest window Wright lays out for: half of a 1366-wide laptop
+/// screen (683), which is where a window snapped to one side ends up. Every
+/// screen, sheet and card fits from here up (`tests::everything_fits_…`
+/// walks them), and the window cannot be dragged smaller.
+///
+/// It was 960 by 600 while a line of buttons could not break. Now that one
+/// can (`kit::flow`, `kit::spread`, on the framework's `Wrap`), what used to
+/// run off the side of a narrow sheet goes onto a second line instead.
+pub const MIN_WINDOW: Size = Size::new(680.0, 500.0);
 
 /// What the governor is doing, as a sentence for the Appearance page.
 fn quality_sentence(quality: &vieww_platform_winit::QualityGovernor) -> String {

@@ -87,6 +87,12 @@ impl RenderObject for RenderWrap {
         let lines = runs(&sizes, self.spacing, limit);
 
         let widest = lines.iter().map(|run| run.width).fold(0.0_f32, f32::max);
+        // Pushing a line's ends apart needs the whole line to push against.
+        let widest = if self.alignment == WrapAlignment::SpaceBetween && limit.is_finite() {
+            limit
+        } else {
+            widest
+        };
         #[expect(
             clippy::cast_precision_loss,
             reason = "a count of lines, far below f32's exact range"
@@ -99,9 +105,19 @@ impl RenderObject for RenderWrap {
         for run in &lines {
             let free = (size.width - run.width).max(0.0);
             let lead = match self.alignment {
-                WrapAlignment::Start => 0.0,
+                WrapAlignment::Start | WrapAlignment::SpaceBetween => 0.0,
                 WrapAlignment::Center => free / 2.0,
                 WrapAlignment::End => free,
+            };
+            // What a spread line adds between each pair of its children.
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "a count of children on one line"
+            )]
+            let apart = if self.alignment == WrapAlignment::SpaceBetween && run.count > 1 {
+                free / (run.count - 1) as f32
+            } else {
+                0.0
             };
             // The distance from the reading edge to this child's near side.
             let mut along = lead;
@@ -118,7 +134,7 @@ impl RenderObject for RenderWrap {
                         WrapCrossAlignment::End => run.height - child.height,
                     };
                 ctx.place_child(children[index], Offset::new(x, y));
-                along += child.width + self.spacing;
+                along += child.width + self.spacing + apart;
             }
             top += run.height + self.run_spacing;
         }
@@ -315,6 +331,56 @@ mod tests {
         let wide = rect_of(&driver, B);
         assert!(wide.width() <= 120.0, "no wider than the wrap: {wide:?}");
         assert_eq!(crate::overflow::reported(), 0);
+    }
+
+    #[test]
+    fn a_spread_line_pushes_its_ends_apart_and_drops_the_last_when_cramped() {
+        // A title and its buttons, with room: one at each end.
+        let driver = drawn(
+            Size::new(300.0, 100.0),
+            top_left(
+                Wrap::new()
+                    .spacing(10.0)
+                    .run_spacing(6.0)
+                    .alignment(WrapAlignment::SpaceBetween)
+                    .children(children![block(120.0, 20.0, A), block(80.0, 20.0, B)]),
+            ),
+        );
+        assert_eq!(rect_of(&driver, A).left, 0.0);
+        assert_eq!(rect_of(&driver, B).right, 300.0, "against the far edge");
+        assert_eq!(rect_of(&driver, B).top, 0.0, "on the same line");
+
+        // Cramped: the buttons go under the title, at the reading edge.
+        let driver = drawn(
+            Size::new(180.0, 100.0),
+            top_left(
+                Wrap::new()
+                    .spacing(10.0)
+                    .run_spacing(6.0)
+                    .alignment(WrapAlignment::SpaceBetween)
+                    .children(children![block(120.0, 20.0, A), block(80.0, 20.0, B)]),
+            ),
+        );
+        let (title, buttons) = (rect_of(&driver, A), rect_of(&driver, B));
+        assert_eq!((title.left, title.top), (0.0, 0.0));
+        assert_eq!((buttons.left, buttons.top), (0.0, 26.0));
+        assert_eq!(crate::overflow::reported(), 0);
+
+        // Three on a line share the room between them equally.
+        let driver = drawn(
+            Size::new(300.0, 100.0),
+            top_left(
+                Wrap::new()
+                    .alignment(WrapAlignment::SpaceBetween)
+                    .children(children![
+                        block(60.0, 20.0, A),
+                        block(60.0, 20.0, B),
+                        block(60.0, 20.0, C),
+                    ]),
+            ),
+        );
+        assert_eq!(rect_of(&driver, B).left, 120.0, "in the middle");
+        assert_eq!(rect_of(&driver, C).right, 300.0);
     }
 
     #[test]

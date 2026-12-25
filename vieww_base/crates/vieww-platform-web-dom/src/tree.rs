@@ -508,6 +508,7 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
                 vieww_widget::WrapAlignment::Start => "flex-start",
                 vieww_widget::WrapAlignment::Center => "center",
                 vieww_widget::WrapAlignment::End => "flex-end",
+                vieww_widget::WrapAlignment::SpaceBetween => "space-between",
             },
             match w.line_cross_alignment() {
                 vieww_widget::WrapCrossAlignment::Start => "flex-start",

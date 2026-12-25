@@ -557,15 +557,7 @@ fn builtin(ui: &Ui, p: &Pal, cfg: &Config) -> Vec<WidgetNode> {
             "speech to text"
         };
         let mut block = vec![
-            row(
-                space::M,
-                vec![
-                    b(m.id.to_string(), size::BODY, p.ink),
-                    badge,
-                    gap(),
-                    row(space::S, actions),
-                ],
-            ),
+            spread(vec![b(m.id.to_string(), size::BODY, p.ink), badge], actions),
             para(m.about.to_string(), size::SMALL, p.muted),
             mono(
                 format!(
@@ -625,19 +617,12 @@ fn builtin(ui: &Ui, p: &Pal, cfg: &Config) -> Vec<WidgetNode> {
             },
         ),
     ];
-    if roomy(ui) {
-        let mut line = vec![t("When a model has no key:", size::SMALL, p.ink)];
-        line.extend(answers);
-        rows.push(row(space::M, line));
-    } else {
-        rows.push(column(
-            space::S,
-            vec![
-                t("When a model has no key:", size::SMALL, p.ink),
-                row(space::M, answers),
-            ],
-        ));
-    }
+    // Wrapped: the question and its two answers are one line where the
+    // sheet has room for all three, and go onto as many lines as they need
+    // where it has not.
+    let mut line = vec![t("When a model has no key:", size::SMALL, p.ink)];
+    line.extend(answers);
+    rows.push(flow(space::M, line));
     rows
 }
 
@@ -717,21 +702,12 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
                 form.reload(project.as_deref());
             }));
         }
+        let mut title = vec![b(prov.name.clone(), size::BODY, p.ink), badge];
+        if mine.contains(&prov.name) {
+            title.push(pill("yours", p.accent_ink, p.accent_soft));
+        }
         let mut block = vec![
-            row(
-                space::M,
-                vec![
-                    b(prov.name.clone(), size::BODY, p.ink),
-                    badge,
-                    if mine.contains(&prov.name) {
-                        pill("yours", p.accent_ink, p.accent_soft)
-                    } else {
-                        SizedBox::shrink().into()
-                    },
-                    gap(),
-                    row(space::S, actions),
-                ],
-            ),
+            spread(title, actions),
             copyable_mono(
                 match &prov.reasoning {
                     Some(r) => format!(
@@ -817,20 +793,22 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
             ),
         ],
     ));
-    rows.push(row(
-        space::M,
-        vec![
-            grow(field(ui, p, "Name", &f.new_name, "local", false)),
-            grow(field(
-                ui,
-                p,
-                "Address",
-                &f.new_base,
-                "http://127.0.0.1:11434/v1",
-                false,
-            )),
-        ],
-    ));
+    // Side by side where there is room for two fields, one above the other
+    // where there is not: each field keeps a width it can be typed into.
+    let name = field(ui, p, "Name", &f.new_name, "local", false);
+    let address = field(
+        ui,
+        p,
+        "Address",
+        &f.new_base,
+        "http://127.0.0.1:11434/v1",
+        false,
+    );
+    rows.push(if roomy(ui) {
+        row(space::M, vec![grow(name), grow(address)])
+    } else {
+        column(space::M, vec![name, address])
+    });
     rows.push(field(
         ui,
         p,
@@ -888,11 +866,15 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
                 }
                 form.reload(project.as_deref());
             }),
-            t(
-                "Local addresses need no key; anything else gets a keychain entry to fill in.",
+            // A paragraph that takes what the button leaves and wraps in
+            // it: as one unbroken line it ran off the side of a narrow
+            // sheet.
+            grow(para(
+                "Local addresses need no key; anything else gets a keychain entry to fill in."
+                    .to_string(),
                 size::SMALL,
                 p.muted,
-            ),
+            )),
         ],
     ));
     stretch(space::M, rows)
@@ -1497,21 +1479,17 @@ fn quality_row(ui: &Ui, p: &Pal) -> WidgetNode {
         };
         button(p, label, look, true, move || set.set_quality(choice))
     };
-    let first = vec![
-        option("Automatic", QualityChoice::Automatic),
-        option("Everything", QualityChoice::Pinned(QualityLevel::Full)),
-    ];
-    let second = vec![
-        option("Fewer effects", QualityChoice::Pinned(QualityLevel::Lean)),
-        option("No sliding", QualityChoice::Pinned(QualityLevel::Still)),
-    ];
-    // One row where the sheet is wide enough for four buttons, two where
+    // Wrapped: four on a line where the sheet is wide enough, fewer where
     // it is not.
-    if roomy(ui) {
-        row(space::M, first.into_iter().chain(second).collect())
-    } else {
-        column(space::S, vec![row(space::M, first), row(space::M, second)])
-    }
+    flow(
+        space::M,
+        vec![
+            option("Automatic", QualityChoice::Automatic),
+            option("Everything", QualityChoice::Pinned(QualityLevel::Full)),
+            option("Fewer effects", QualityChoice::Pinned(QualityLevel::Lean)),
+            option("No sliding", QualityChoice::Pinned(QualityLevel::Still)),
+        ],
+    )
 }
 
 /// Whether the window is wide enough for a settings page to keep a sentence
@@ -1881,14 +1859,9 @@ fn fleet(ui: &Ui, p: &Pal) -> WidgetNode {
             }));
         }
         let mut block = vec![
-            row(
-                space::M,
-                vec![
-                    b(r.name.clone(), size::BODY, p.ink),
-                    pill(label, fg, bg),
-                    gap(),
-                    row(space::S, actions),
-                ],
+            spread(
+                vec![b(r.name.clone(), size::BODY, p.ink), pill(label, fg, bg)],
+                actions,
             ),
             copyable_mono(
                 format!(

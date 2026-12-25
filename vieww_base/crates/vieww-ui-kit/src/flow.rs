@@ -345,6 +345,182 @@ impl ElementState for SprungState {
     }
 }
 
+// ─── Timed ───────────────────────────────────────────────────────────────
+
+/// Time passing, as a value: it runs from `0.0` to `1.0` over
+/// [`over`](Self::over) while it is `running`, and falls back when it is not.
+///
+/// For a thing that *is* a duration: a button that has to be held for half a
+/// second, a countdown before an action. It is not motion to be reduced — it
+/// is the clock, drawn — so unlike a spring or an `Animated` it keeps running
+/// under reduced motion, where a fill that jumped to full the moment it was
+/// pressed would say "done" for the half second in which it is not. Only the
+/// falling back, which measures nothing, is dropped there.
+///
+/// ```ignore
+/// // Fills while held, and is full exactly when the hold is recognised.
+/// Timed::new(pressed, HOLD).build(move |held| fill_bar(held))
+/// ```
+#[derive(Clone)]
+pub struct Timed {
+    running: bool,
+    over: Duration,
+    fall: Duration,
+    builder: ValueBuilder,
+    key: Option<Key>,
+}
+
+impl Timed {
+    #[must_use]
+    pub fn new(running: bool, over: Duration) -> Self {
+        Self {
+            running,
+            over,
+            fall: Duration::from_millis(120),
+            builder: Rc::new(|_| SizedBox::shrink().into()),
+            key: None,
+        }
+    }
+
+    /// How long it takes to fall back to nothing once it stops running.
+    #[must_use]
+    pub const fn fall(mut self, fall: Duration) -> Self {
+        self.fall = fall;
+        self
+    }
+
+    #[must_use]
+    pub fn build(mut self, builder: impl Fn(f32) -> WidgetNode + 'static) -> Self {
+        self.builder = Rc::new(builder);
+        self
+    }
+
+    #[must_use]
+    pub fn key(mut self, key: impl Into<Key>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl fmt::Debug for Timed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Timed")
+            .field("running", &self.running)
+            .field("over", &self.over)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Widget for Timed {
+    fn debug_name(&self) -> &'static str {
+        "Timed"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn key(&self) -> Option<&Key> {
+        self.key.as_ref()
+    }
+
+    fn create_state(&self) -> Option<Box<dyn ElementState>> {
+        Some(Box::new(TimedState {
+            running: self.running,
+            over: self.over,
+            fall: self.fall,
+            at: 0.0,
+            stamp: None,
+            reduce: false,
+        }))
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let reduce = AccessibilityOf::of(ctx).reduce_motion;
+        with_state(ctx.state_handle().as_ref(), |s: &mut TimedState| {
+            s.reduce = reduce;
+        });
+        let at = ctx.state(|s: &TimedState| s.at).unwrap_or(0.0);
+        (self.builder)(at)
+    }
+}
+
+widget_node_from!(Timed);
+
+/// How far a [`Timed`] has run.
+#[derive(Debug)]
+pub struct TimedState {
+    running: bool,
+    over: Duration,
+    fall: Duration,
+    at: f32,
+    stamp: Option<Duration>,
+    reduce: bool,
+}
+
+impl TimedState {
+    /// How far it has run, `0.0 ..= 1.0`.
+    #[must_use]
+    pub const fn value(&self) -> f32 {
+        self.at
+    }
+}
+
+impl ElementState for TimedState {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn widget_updated(&mut self, widget: &WidgetNode) {
+        let Some(widget) = widget.downcast_ref::<Timed>() else {
+            return;
+        };
+        if widget.running != self.running {
+            // The clock starts from the frame that hears of it.
+            self.stamp = None;
+        }
+        self.running = widget.running;
+        self.over = widget.over;
+        self.fall = widget.fall;
+    }
+
+    fn tick(&mut self, now: Duration) -> bool {
+        let dt = self
+            .stamp
+            .map_or(0.0, |last| now.saturating_sub(last).as_secs_f32());
+        self.stamp = Some(now);
+        let before = self.at;
+        if self.running {
+            let over = self.over.as_secs_f32();
+            self.at = if over <= 0.0 {
+                1.0
+            } else {
+                (self.at + dt / over).min(1.0)
+            };
+        } else {
+            let fall = self.fall.as_secs_f32();
+            self.at = if self.reduce || fall <= 0.0 {
+                0.0
+            } else {
+                (self.at - dt / fall).max(0.0)
+            };
+        }
+        (self.at - before).abs() > f32::EPSILON
+    }
+
+    fn is_animating(&self) -> bool {
+        if self.running {
+            self.at < 1.0
+        } else {
+            self.at > 0.0
+        }
+    }
+}
+
 // ─── Enter ───────────────────────────────────────────────────────────────
 
 /// A child that rises into place when it mounts, later the higher its index.
@@ -1371,6 +1547,63 @@ mod tests {
             state.tick(ms(from + frames * 16));
         }
         frames
+    }
+
+    #[test]
+    fn a_timed_value_is_full_exactly_when_its_time_is_up_reduced_motion_or_not() {
+        for reduce in [false, true] {
+            let mut state = TimedState {
+                running: false,
+                over: Duration::from_millis(400),
+                fall: Duration::from_millis(120),
+                at: 0.0,
+                stamp: None,
+                reduce,
+            };
+            assert!(!state.is_animating(), "idle, it costs no frames");
+            let held = Timed::new(true, Duration::from_millis(400));
+            state.widget_updated(&WidgetNode::from(held.clone()));
+            assert!(state.is_animating());
+            state.tick(ms(1000));
+            assert_eq!(state.value(), 0.0, "the clock starts at the first frame");
+            state.tick(ms(1200));
+            assert!(
+                (state.value() - 0.5).abs() < 1e-4,
+                "half the time, half full (reduce {reduce}): {}",
+                state.value()
+            );
+            state.tick(ms(1390));
+            assert!(state.value() < 1.0, "not full before its time");
+            state.tick(ms(1400));
+            assert!((state.value() - 1.0).abs() < 1e-5);
+            assert!(!state.is_animating(), "full: nothing more is owed");
+
+            // Let go early: it falls back (at once under reduced motion).
+            let mut state = TimedState {
+                running: true,
+                over: Duration::from_millis(400),
+                fall: Duration::from_millis(120),
+                at: 0.6,
+                stamp: Some(ms(2000)),
+                reduce,
+            };
+            state.widget_updated(&WidgetNode::from(Timed::new(
+                false,
+                Duration::from_millis(400),
+            )));
+            state.tick(ms(2016));
+            state.tick(ms(2076));
+            if reduce {
+                assert_eq!(state.value(), 0.0);
+            } else {
+                // Sixty of its hundred and twenty milliseconds: half a
+                // whole fill has drained.
+                assert!((state.value() - 0.1).abs() < 1e-3, "{}", state.value());
+                run(&mut state, 2076);
+                assert_eq!(state.value(), 0.0);
+            }
+            assert!(!state.is_animating());
+        }
     }
 
     #[test]

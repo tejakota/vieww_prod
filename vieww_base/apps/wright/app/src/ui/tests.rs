@@ -2433,6 +2433,101 @@ fn refusing_is_still_one_press() {
     assert!(s.approvals.get().is_empty(), "one press refuses");
 }
 
+/// How much of the Allow button is filled with the accent colour: the
+/// share of the row of pixels through its middle, from its left edge to its
+/// right, that is the fill and not the darker pill behind it.
+fn allow_fill(driver: &FrameDriver, ui: &Ui) -> f32 {
+    let bounds = driver
+        .semantics()
+        .nodes()
+        .iter()
+        .find(|n| {
+            n.label
+                .as_deref()
+                .is_some_and(|l| l.starts_with("Allow: hold, or press twice"))
+        })
+        .map(|n| n.bounds)
+        .expect("Allow is on screen");
+    let size = driver.size();
+    let (w, h) = (size.width as u32, size.height as u32);
+    let (pixels, _) = NativeRenderer::new()
+        .render_to_pixels(driver.scene(), w, h, ui.pal().ground)
+        .unwrap();
+    let data = pixels.data();
+    let accent = ui.pal().accent;
+    // Just under the top edge, clear of the words in the middle.
+    let y = (bounds.top + 4.0) as usize;
+    let (from, to) = (bounds.left as usize + 8, bounds.right as usize - 8);
+    let filled = (from..to)
+        .filter(|x| {
+            let i = (y * w as usize + x) * 4;
+            data[i].abs_diff(accent.r) <= 6
+                && data[i + 1].abs_diff(accent.g) <= 6
+                && data[i + 2].abs_diff(accent.b) <= 6
+        })
+        .count();
+    filled as f32 / (to - from) as f32
+}
+
+/// The fill is the hold's own clock, so it runs under Reduce Motion as it
+/// does without: part-way through the hold it is part-way full. (As an
+/// animation it jumped to full the moment the button was pressed there, and
+/// sat full for the half second in which nothing had been allowed.)
+#[test]
+fn the_allow_fill_follows_the_hold_under_reduced_motion_too() {
+    use vieww::foundation::{Accessibility, PointerEvent, PointerId};
+    let _home = home_lock();
+    for reduce in [false, true] {
+        let (mut driver, ui, s) = approval_shell("allow-reduced", 7_305);
+        driver.set_accessibility(Accessibility {
+            reduce_motion: reduce,
+            ..Accessibility::default()
+        });
+        let mut frame = 20;
+        settle_frames(&mut driver, &ui, &mut frame);
+        let allow = button_at(&driver, "Allow: hold, or press twice");
+        assert!(
+            allow_fill(&driver, &ui) < 0.05,
+            "empty before it is touched"
+        );
+
+        let ms = Duration::from_millis;
+        driver.handle_pointer(&PointerEvent::down(PointerId(1), allow, ms(5_000)));
+        let hold = super::thread::HOLD_TO_ALLOW.as_millis() as u64;
+        let mut seen = Vec::new();
+        for t in (5_000..5_000 + hold - 40).step_by(16) {
+            driver.tick_pointers(ms(t));
+            driver.draw_frame_at(ms(t));
+            seen.push(allow_fill(&driver, &ui));
+        }
+        let half = seen[seen.len() / 2];
+        assert!(
+            (0.15..0.85).contains(&half),
+            "reduce {reduce}: half way through the hold it is part-way full, not {half}: {seen:?}"
+        );
+        assert!(
+            seen.windows(2).all(|w| w[1] >= w[0] - 0.02),
+            "reduce {reduce}: and it only fills: {seen:?}"
+        );
+        assert_eq!(s.approvals.get().len(), 1, "nothing is allowed yet");
+
+        // Held to the end: full, and allowed.
+        for t in (5_000 + hold - 40..5_000 + hold + 120).step_by(16) {
+            driver.tick_pointers(ms(t));
+            driver.draw_frame_at(ms(t));
+        }
+        assert!(
+            s.approvals.get().is_empty(),
+            "reduce {reduce}: held until full: allowed"
+        );
+        driver.handle_pointer(&PointerEvent::up(
+            PointerId(1),
+            allow,
+            ms(5_000 + hold + 200),
+        ));
+    }
+}
+
 /// For the eye: Allow part-way filled under a held press.
 #[test]
 fn hold_to_allow_picture() {
@@ -3308,11 +3403,33 @@ fn where_the_device_may_not_travel_a_sheet_arrives_in_place() {
     assert!(!said(&driver, "Esc closes"), "and gone at once");
 }
 
-/// Every screen and every sheet fits the smallest window Wright allows
-/// (half a 1920-wide screen) and the sizes above it: nothing is laid out
-/// into room it does not have, and no sheet is larger than its window.
+/// How many layouts overflow with the tree at rest as it is now.
+///
+/// Measured from a **whole** layout, top down, rather than from whatever was
+/// reported on the way here: a frame that changes one part lays out the
+/// subtrees that changed, and a child can be visited with its old
+/// constraints before the parent that is about to hand it new ones — which
+/// reports an overflow the same frame then corrects and nothing paints.
+/// Resizing the surface by a point and back makes the root lay everything
+/// out again, in order, and what that reports is what is on screen.
+fn overflowing(driver: &mut FrameDriver, t: &mut u64, size: Size) -> usize {
+    rest(driver, t);
+    driver.resize(Size::new(size.width, size.height + 1.0));
+    *t += 16;
+    driver.draw_frame_at(Duration::from_millis(*t));
+    driver.resize(size);
+    vieww::render::overflow::forget_reported();
+    *t += 16;
+    driver.draw_frame_at(Duration::from_millis(*t));
+    vieww::render::overflow::reported()
+}
+
+/// Every screen, sheet and card fits the smallest window Wright allows
+/// (half a 1366-wide laptop screen) and the sizes above it: nothing is laid
+/// out into room it does not have, and no sheet is larger than its window.
 #[test]
 fn everything_fits_from_the_smallest_window_up() {
+    use wright_engine::interview::Question;
     let _home = home_lock();
     let home = temp("fits-small");
     std::env::set_var("WRIGHT_HOME", &home);
@@ -3322,19 +3439,25 @@ fn everything_fits_from_the_smallest_window_up() {
     let mut misfits = Vec::new();
     for size in [
         smallest,
+        Size::new(800.0, 560.0),
+        Size::new(960.0, 600.0),
         Size::new(1024.0, 640.0),
         Size::new(1366.0, 700.0),
         Size::new(1920.0, 1080.0),
     ] {
         let mut t = 0;
         let (mut driver, ui) = shell_at(size, &mut t);
-        vieww::render::overflow::forget_reported();
+        let mut found: Vec<String> = Vec::new();
+        let mut check = |driver: &mut FrameDriver, t: &mut u64, what: &str| {
+            if overflowing(driver, t, size) > 0 {
+                found.push(what.to_owned());
+            }
+        };
+        check(&mut driver, &mut t, "home");
         ui.set_overview(true);
-        rest(&mut driver, &mut t);
+        check(&mut driver, &mut t, "all sessions");
         ui.set_overview(false);
-        rest(&mut driver, &mut t);
         ui.open_settings();
-        rest(&mut driver, &mut t);
         for tab in [
             settings::Tab::Models,
             settings::Tab::AgentsTools,
@@ -3347,24 +3470,68 @@ fn everything_fits_from_the_smallest_window_up() {
             settings::Tab::Project,
         ] {
             ui.form.tab.set(tab);
-            rest(&mut driver, &mut t);
+            check(&mut driver, &mut t, &format!("settings: {tab:?}"));
         }
         ui.settings.set(false);
         ui.help.set(true);
-        rest(&mut driver, &mut t);
+        check(&mut driver, &mut t, "help");
         ui.help.set(false);
-        rest(&mut driver, &mut t);
-        if vieww::render::overflow::reported() > 0 {
-            misfits.push(format!("{}x{}", size.width, size.height));
+
+        // A session with a conversation in it, then everything that can sit
+        // on top of one: a question with its choices, a request to allow
+        // something, and the engine behind it.
+        let dir = temp("fits-small-proj").canonicalize().unwrap();
+        let s = super::session::Session::open(driver.elements().runtime(), dir, 7_400);
+        s.chat.set(vec![
+            (true, "Summarise the CSVs in my sales folder every Monday and email the team a one-page summary".into()),
+            (
+                false,
+                "Done. The plan reads the CSVs, totals each region, and emails a one-page summary to the team list every Monday at nine.".into(),
+            ),
+        ]);
+        ui.sessions.set(vec![s.clone()]);
+        ui.go(1);
+        check(&mut driver, &mut t, "a session");
+        s.question.set(Some(Question {
+            text: "Which regions should the summary cover, and who should it go to?".into(),
+            options: vec![
+                "Every region, to the whole team".into(),
+                "Only the regions that changed, to their leads".into(),
+                "Just the totals, to me".into(),
+            ],
+            multiple: true,
+            other: true,
+        }));
+        check(&mut driver, &mut t, "a question");
+        s.question.set(None);
+        s.approvals.set(vec![(
+            42,
+            1,
+            "Notifier".into(),
+            "Send the summary email to the team list (twelve people) from your work address".into(),
+        )]);
+        check(&mut driver, &mut t, "a request to allow");
+        s.approvals.set(Vec::new());
+        ui.set_engine(EngineView::Open);
+        check(&mut driver, &mut t, "the engine");
+        ui.set_engine(EngineView::Hidden);
+        ui.set_overview(true);
+        check(&mut driver, &mut t, "all sessions, with one");
+        ui.set_overview(false);
+
+        if !found.is_empty() {
+            misfits.push(format!("{}x{}: {found:?}", size.width, size.height));
         }
         for want in [Size::new(1000.0, 720.0), Size::new(560.0, 640.0)] {
             let fit = shell::sheet_size(size, want);
             assert!(fit.width <= size.width && fit.height <= size.height);
         }
     }
+    std::env::remove_var("WRIGHT_HOME");
     assert!(
         misfits.is_empty(),
-        "something did not fit a window of {misfits:?} (the reports are printed above)"
+        "something did not fit (the reports are printed above):\n{}",
+        misfits.join("\n")
     );
 }
 

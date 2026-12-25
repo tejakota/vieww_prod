@@ -1100,12 +1100,24 @@ fn the_app_builds_the_next_frame_while_the_gpu_draws_this_one() {
         overlap_gpu, overlap_frames,
         "every overlapped frame on the GPU"
     );
-    // Serial: the CPU waits for the GPU's whole frame — and there is one to
-    // wait for, or this test proves nothing.
-    assert!(
-        serial_wait >= Duration::from_micros(500),
-        "the GPU's frame is too quick to measure an overlap against: {serial_wait:?}"
-    );
+    // Serial: the CPU waits for the GPU's whole frame — and there has to be
+    // one to wait for, or this compares nothing with nothing.
+    //
+    // The floor was half a millisecond, which is right for lavapipe (it
+    // waits eight) and wrong for a real GPU: the reference laptop's draws
+    // this frame in 0.41 ms, and overlapping still takes the wait to 0.01 —
+    // a result the old floor threw away as "too quick to measure". Under a
+    // tenth of a millisecond there really is nothing to overlap; the
+    // scenario says so and stops there rather than fail a machine for
+    // being fast.
+    if serial_wait < Duration::from_micros(100) {
+        eprintln!(
+            "wait_loop: gpu_overlap: this GPU finishes the frame in {serial_wait:?}, \
+             too little to measure an overlap against — every frame was a GPU frame, \
+             and that is all this run can say"
+        );
+        return;
+    }
     // Overlapped: the application's work covered most of it.
     assert!(
         overlap_wait * 2 <= serial_wait,
@@ -1425,11 +1437,16 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
                     // The shell starts in its overview: leave it.
                     "key:0xff1b",
                     "sleep:900",
-                    // Onto the window: it opens near the top-left corner and
-                    // is 1100 by 720.
-                    "home",
-                    "move:420,330",
-                    "sleep:300",
+                    // Onto the window. From the far corner, because the
+                    // near one is GNOME's hot corner: a pointer pinned there
+                    // opens the overview again, the window loses the
+                    // pointer, and every event after it goes to the shell
+                    // (which is what the first run of this did). The window
+                    // is 1100 by 720 on a 1440 by 900 monitor, so the point
+                    // 600, 400 is inside it wherever the shell put it.
+                    "far",
+                    "move:-839,-499",
+                    "sleep:400",
                     // Three notches of a mouse wheel, apart.
                     "wheel:v,1",
                     "sleep:700",

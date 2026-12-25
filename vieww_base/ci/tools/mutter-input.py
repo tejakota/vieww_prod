@@ -15,6 +15,8 @@ Steps, run in order:
     sleep:MS              wait
     key:KEYSYM            press and release a key (0xff1b is Escape)
     home                  pin the pointer to the monitor's top-left corner
+                          (GNOME's hot corner: it opens the overview)
+    far                   pin the pointer to the bottom-right corner
     move:DX,DY            move the pointer (pixels, relative)
     click                 press and release the left button
     wheel:AXIS,STEPS      a mouse wheel: AXIS is v or h, STEPS notches (signed)
@@ -86,11 +88,12 @@ def main(steps):
             send("NotifyKeyboardKeysym", "(ub)", keysym, True)
             send("NotifyKeyboardKeysym", "(ub)", keysym, False)
             mark("key")
-        elif verb == "home":
+        elif verb in ("home", "far"):
+            toward = -4000.0 if verb == "home" else 4000.0
             for _ in range(8):
-                send("NotifyPointerMotionRelative", "(dd)", -4000.0, -4000.0)
+                send("NotifyPointerMotionRelative", "(dd)", toward, toward)
                 time.sleep(0.01)
-            mark("home")
+            mark(verb)
         elif verb == "move":
             dx, dy = (float(v) for v in rest.split(","))
             # In strides: a single huge jump is clamped by some pointer

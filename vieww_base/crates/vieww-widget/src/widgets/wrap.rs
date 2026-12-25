@@ -15,6 +15,14 @@ pub enum WrapAlignment {
     Center,
     /// Against the edge the interface reads toward.
     End,
+    /// The first child of a line against the edge the interface reads from
+    /// and the last against the far one, with the room between them shared
+    /// out. A line with one child sits at the reading edge.
+    ///
+    /// What a title with its buttons wants: side by side and pushed apart
+    /// where there is room, the buttons on a line of their own where there
+    /// is not. The wrap takes the whole width it is offered.
+    SpaceBetween,
 }
 
 /// Where a child shorter than its line sits within that line's height.

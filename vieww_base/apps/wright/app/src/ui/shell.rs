@@ -815,7 +815,22 @@ fn mini(ui: &Ui, p: &Pal, i: usize, words: bool) -> WidgetNode {
             Center::new().child(mark.widget(150.0)).into(),
             pad(
                 EdgeInsets::all(space::L),
-                Align::new(Alignment::TOP_LEFT).child(body),
+                // **Drawn smaller where the card is too short for it.** A
+                // miniature is thirty percent of its page, and in the
+                // smallest window that is a card 84 points tall for three
+                // lines that need 108: the last ran under the card's edge.
+                // The words keep the card's width to wrap in and the whole
+                // is scaled to the height there is — a miniature is the one
+                // place where smaller is right.
+                LayoutBuilder::new(move |c: Constraints| {
+                    let body = body.clone();
+                    if !c.max_width.is_finite() {
+                        return Align::new(Alignment::TOP_LEFT).child(body).into();
+                    }
+                    Align::new(Alignment::TOP_LEFT)
+                        .child(Fitted::new().child(SizedBox::width(c.max_width).child(body)))
+                        .into()
+                }),
             ),
         ])
         .into()

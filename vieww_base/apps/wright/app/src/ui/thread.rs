@@ -1096,46 +1096,48 @@ fn hold_to_allow(p: &Pal, s: &Session, run: wright_core::events::RunId, n: u32) 
     let body = Pressable::sensed(move |st: Sense| {
         let pressed = st.press > 0.0;
         let p = p;
-        Animated::new(if pressed { 1.0 } else { 0.0 })
-            // A press shows only after PRESS_TIMEOUT, so the fill has the
-            // rest of the hold to run in, and is full as it is recognised.
-            .duration(if pressed {
-                HOLD_TO_ALLOW.saturating_sub(vieww::foundation::PRESS_TIMEOUT)
-            } else {
-                std::time::Duration::from_millis(120)
-            })
-            .curve(Curve::Linear)
-            .build(move |fill| {
-                // The pill fills from the left while it is held; the words
-                // sit on top. The fill is a layer of the stack the words
-                // size, so its width is the button's.
-                let bar: WidgetNode = LayoutBuilder::new(move |c: Constraints| {
-                    Align::new(Alignment::CENTER_LEFT)
-                        .child(
-                            Container::new()
-                                .width(c.max_width * fill)
-                                .height(c.max_height)
-                                .color(p.accent),
-                        )
-                        .into()
-                })
-                .into();
-                Container::new()
-                    .color(p.accent.lerp(Color::hex(0x000000), 0.3))
-                    .radius(corner::PILL)
-                    .border(Border::new(p.accent, 1.0))
+        // A press shows only after PRESS_TIMEOUT, so the fill has the rest
+        // of the hold to run in, and is full as it is recognised.
+        //
+        // `Timed`, not an animation: the fill is the hold's own clock, so it
+        // runs under Reduce Motion too. As an `Animated` it jumped to full
+        // the moment the button was pressed there, and then sat full for
+        // the half second in which nothing had been allowed yet.
+        vieww::ui_kit::flow::Timed::new(
+            pressed,
+            HOLD_TO_ALLOW.saturating_sub(vieww::foundation::PRESS_TIMEOUT),
+        )
+        .build(move |fill| {
+            // The pill fills from the left while it is held; the words
+            // sit on top. The fill is a layer of the stack the words
+            // size, so its width is the button's.
+            let bar: WidgetNode = LayoutBuilder::new(move |c: Constraints| {
+                Align::new(Alignment::CENTER_LEFT)
                     .child(
-                        Clip::rounded(corner::PILL).child(Stack::new().children(vec![
+                        Container::new()
+                            .width(c.max_width * fill)
+                            .height(c.max_height)
+                            .color(p.accent),
+                    )
+                    .into()
+            })
+            .into();
+            Container::new()
+                .color(p.accent.lerp(Color::hex(0x000000), 0.3))
+                .radius(corner::PILL)
+                .border(Border::new(p.accent, 1.0))
+                .child(
+                    Clip::rounded(corner::PILL).child(Stack::new().children(vec![
                         layer(bar),
                         Container::new()
                             .padding(EdgeInsets::symmetric(space::L, 8.0))
                             .child(t(label, size::UI, p.on_accent))
                             .into(),
                     ])),
-                    )
-                    .into()
-            })
-            .into()
+                )
+                .into()
+        })
+        .into()
     })
     .on_tap(move || {
         if tap.allow_armed.get() == Some((run, n)) {

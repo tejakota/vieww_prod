@@ -131,6 +131,44 @@ pub fn grow(child: impl Into<WidgetNode>) -> WidgetNode {
     Flexible::expanded(1).child(child).into()
 }
 
+/// Things in a line that goes onto the next when it runs out of room: a
+/// question with its answers, a set of choices. A `row` that can break.
+pub fn flow(spacing: f32, items: Vec<WidgetNode>) -> WidgetNode {
+    Wrap::new()
+        .spacing(spacing)
+        .run_spacing(space::S)
+        .cross_alignment(WrapCrossAlignment::Center)
+        .children(items)
+        .into()
+}
+
+/// A title with what can be done to it: `leading` at the reading edge and
+/// `trailing` pushed to the far one while there is room for both on a line,
+/// and `trailing` on a line of its own under it where there is not. Each
+/// side wraps within itself too, so three badges or three buttons in a
+/// narrow card go onto more lines rather than under its edge.
+///
+/// What `row(.., [title, gap(), buttons])` was for, without the overflow: a
+/// row cannot break, so in a window narrower than its children the last
+/// button was cut off.
+pub fn spread(leading: Vec<WidgetNode>, trailing: Vec<WidgetNode>) -> WidgetNode {
+    let side = |spacing: f32, items: Vec<WidgetNode>| -> WidgetNode {
+        Wrap::new()
+            .spacing(spacing)
+            .run_spacing(space::S)
+            .cross_alignment(WrapCrossAlignment::Center)
+            .children(items)
+            .into()
+    };
+    Wrap::new()
+        .spacing(space::M)
+        .run_spacing(space::S)
+        .alignment(WrapAlignment::SpaceBetween)
+        .cross_alignment(WrapCrossAlignment::Center)
+        .children(vec![side(space::M, leading), side(space::S, trailing)])
+        .into()
+}
+
 pub fn gap() -> WidgetNode {
     grow(SizedBox::new())
 }
