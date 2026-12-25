@@ -55,8 +55,21 @@ impl Widget for Panel {
             // **The tabs are pages on one track** (`ui::slide`): choosing
             // another slides its contents in from the side it sits on.
             let studio = self.studio.clone();
-            let track =
-                crate::ui::slide::track(ctx, "panel", tab.index(), chrome.chrome_1, |index| {
+            // Two fingers move it too: a sideways swipe over the panel goes
+            // to the tab beside this one (`ui::slide`).
+            let _ = self.studio.track_poke.get();
+            let swipe = self
+                .studio
+                .track_swipe(PanelTab::ALL.len(), |studio, page| {
+                    studio.panel_tab.set(PanelTab::ALL[page]);
+                });
+            let track = crate::ui::slide::track_swiped(
+                ctx,
+                "panel",
+                tab.index(),
+                chrome.chrome_1,
+                swipe,
+                |index| {
                     let tab = PanelTab::ALL[index];
                     let scroll = studio.panel_scroll(tab).clone();
                     let chrome: &StudioTheme = &chrome;
@@ -97,7 +110,8 @@ impl Widget for Panel {
                             ),
                         ])
                         .into()
-                });
+                },
+            );
             let height = self.studio.panel_height.get();
             revealed.push(
                 Container::new()

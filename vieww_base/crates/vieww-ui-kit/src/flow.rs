@@ -92,6 +92,12 @@ impl UnitSpring {
         self.0.retarget(target * UNIT);
     }
 
+    /// How fast it is moving, in units a second.
+    #[must_use]
+    pub fn velocity(&self) -> f32 {
+        self.0.velocity() / UNIT
+    }
+
     /// Be at `value`, stopped.
     pub fn jump(&mut self, value: f32) {
         self.0.jump(value * UNIT);

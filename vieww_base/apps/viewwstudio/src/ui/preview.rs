@@ -93,9 +93,20 @@ impl Widget for PreviewPane {
         // **The tabs are pages on one track** (`ui::slide`): the strip stays
         // put and everything under it slides — the stage, the devices list,
         // the generated Rust — in tab order.
-        let track = crate::ui::slide::track(ctx, "right", index, chrome.chrome_1, |i| {
-            self.page(ctx, &chrome, &theme, crate::state::RightTab::ALL[i])
-        });
+        //
+        // Two fingers move it too: a sideways swipe over the pane goes to
+        // the tab beside this one (`ui::slide`). The stage's own pan and
+        // the code view's sideways scroll are inside it and are asked first.
+        let _ = self.studio.track_poke.get();
+        let swipe = self
+            .studio
+            .track_swipe(crate::state::RightTab::ALL.len(), |studio, page| {
+                studio.right_tab.set(crate::state::RightTab::ALL[page]);
+            });
+        let track =
+            crate::ui::slide::track_swiped(ctx, "right", index, chrome.chrome_1, swipe, |i| {
+                self.page(ctx, &chrome, &theme, crate::state::RightTab::ALL[i])
+            });
         Container::new()
             .color(chrome.chrome_1)
             .width(width)

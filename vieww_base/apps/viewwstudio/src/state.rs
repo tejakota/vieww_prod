@@ -2435,6 +2435,11 @@ pub struct Studio {
     /// reduce-motion preference and the device's quality profile can each
     /// still say no (`ui::Shell`).
     pub chrome_motion: Signal<bool>,
+    /// Bumped when a page track needs a page its owner has not built: the
+    /// neighbour a two-finger swipe has started to pull in (`ui::slide`).
+    /// The widgets that own a swiped track read it, so they rebuild and
+    /// build that page; nothing else does.
+    pub track_poke: Signal<u64>,
     /// Whether the previewed screen is themed dark.
     ///
     /// `ThemeData::adaptive(platform, dark)`'s `dark` argument used to be
@@ -2994,6 +2999,7 @@ impl Studio {
             preview_text_scale: runtime.signal(1.0),
             preview_reduce_motion: runtime.signal(false),
             chrome_motion: runtime.signal(false),
+            track_poke: runtime.signal(0),
             // Light by default: the previewed screen is its own world, and a
             // designer iterating on it asks for dark explicitly rather than
             // inheriting the studio's chrome. This stays independent of the

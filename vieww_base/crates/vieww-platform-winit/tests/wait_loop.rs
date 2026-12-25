@@ -114,7 +114,7 @@
 //! the parent reports. `App::run` therefore never returns in a passing scenario,
 //! which is exactly what item 3 above says would happen anyway.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
@@ -1248,6 +1248,371 @@ fn cpu_frames_between_gpu_frames_in_flight_present_cleanly() {
     }
 }
 
+// ─── Real input: a wheel and a trackpad, through the compositor ─────────
+
+/// A tall list on a scroll controller, for the real-input scenario.
+#[derive(Debug)]
+struct TallList {
+    scroll: vieww_element::ScrollController,
+}
+
+impl Widget for TallList {
+    fn debug_name(&self) -> &'static str {
+        "TallList"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        let rows: Vec<WidgetNode> = (0..400_u32)
+            .map(|row| {
+                let shade = 40 + u8::try_from(row % 12).unwrap_or(0) * 14;
+                SizedBox::height(48.0)
+                    .child(ColoredBox::new(Color::rgb(shade, shade, 70)))
+                    .into()
+            })
+            .collect();
+        Scrollable::vertical(self.scroll.offset())
+            .on_drag(self.scroll.on_drag())
+            .on_drag_end(self.scroll.on_drag_end())
+            .on_extents(self.scroll.on_extents())
+            .child(
+                Flex::column()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(rows),
+            )
+            .into()
+    }
+}
+
+vieww_widget::widget_node_from!(TallList);
+
+/// Milliseconds on the wall clock, which is the one clock the injector
+/// (another process) and this one share.
+fn wall_ms() -> u64 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "milliseconds since 1970 fit"
+    )]
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64);
+    ms
+}
+
+/// `MARK name ms` lines from the injector, in order.
+fn marks(stdout: &str) -> Vec<(String, u64)> {
+    stdout
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            (parts.next()? == "MARK").then_some(())?;
+            Some((parts.next()?.to_owned(), parts.next()?.parse().ok()?))
+        })
+        .collect()
+}
+
+/// What the list did in the `window` ms after `from`: how far it moved in
+/// all, over how many frames, how long after `from` it last moved, and
+/// whether every step went the same way.
+struct Motion {
+    distance: f32,
+    frames: usize,
+    last_ms: u64,
+    one_way: bool,
+    biggest_share: f32,
+}
+
+fn motion(samples: &[(u64, f32)], from: u64, window: u64) -> Motion {
+    let before = samples
+        .iter()
+        .rev()
+        .find(|(at, _)| *at <= from)
+        .map_or_else(|| samples.first().map_or(0.0, |s| s.1), |s| s.1);
+    let mut last = before;
+    let (mut frames, mut last_ms, mut up, mut down) = (0, 0, 0, 0);
+    let mut biggest = 0.0_f32;
+    for (at, offset) in samples
+        .iter()
+        .filter(|(at, _)| *at > from && *at <= from + window)
+    {
+        let step = offset - last;
+        if step.abs() > 0.01 {
+            frames += 1;
+            last_ms = at - from;
+            biggest = biggest.max(step.abs());
+            if step > 0.0 {
+                up += 1;
+            } else {
+                down += 1;
+            }
+        }
+        last = *offset;
+    }
+    let distance = last - before;
+    Motion {
+        distance,
+        frames,
+        last_ms,
+        one_way: up == 0 || down == 0,
+        biggest_share: if distance.abs() > 0.0 {
+            biggest / distance.abs()
+        } else {
+            0.0
+        },
+    }
+}
+
+/// A real wheel notch is eased over several frames, a trackpad swipe moves
+/// the list with the fingers, and fingers lifted in motion glide to a stop
+/// — all three sent through the compositor, the way a person's arrive.
+///
+/// # Why this needs its own scenario
+///
+/// `crate::wheel` is unit-tested against the numbers winit *documents*. What
+/// a compositor actually delivers is a different question, and it is the one
+/// a hand asks: whether a notch arrives as lines or as pixels, whether the
+/// finger leaving the pad is reported at all (on X11 it is not, which is why
+/// the glide is this platform's to add), and whether the events and the
+/// frames interleave the way the easing assumes. None of that has a
+/// representation in a harness.
+///
+/// # What sends the input
+///
+/// `ci/tools/mutter-input.py`, over mutter's remote-desktop interface: the
+/// compositor itself synthesises the pointer events, so they reach this
+/// window over Wayland exactly as a device's would. It runs only where that
+/// interface exists — `VIEWW_REAL_INPUT=mutter`, set by a run under
+/// `ci/tools/with-headless-gnome.sh` — and says so when it does not.
+fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
+    vieww_hardware::skip_without!(display, gpu);
+    if std::env::var("VIEWW_REAL_INPUT").as_deref() != Ok("mutter") {
+        eprintln!(
+            "wait_loop: real_input skipped — nothing here can send real input \
+             (run under ci/tools/with-headless-gnome.sh with VIEWW_REAL_INPUT=mutter)"
+        );
+        return;
+    }
+    // Its own deadline: the script below takes about eleven seconds.
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(45));
+        eprintln!("wait_loop: real_input did not finish within 45s; aborting");
+        std::process::abort();
+    });
+
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../ci/tools/mutter-input.py"
+    );
+    let app = App::new()
+        .title("vieww wait-loop: real input")
+        .size(vieww_foundation::Size::new(1100.0, 720.0));
+    let waker = app.waker();
+
+    // 0 running, 1 finished, 2 could not send.
+    let done = Arc::new(AtomicU32::new(0));
+    let output = Arc::new(std::sync::Mutex::new(String::new()));
+    std::thread::spawn({
+        let (done, output) = (Arc::clone(&done), Arc::clone(&output));
+        move || {
+            // Let the window map first.
+            std::thread::sleep(Duration::from_millis(1500));
+            let ran = std::process::Command::new("python3")
+                .arg(script)
+                .args([
+                    // The shell starts in its overview: leave it.
+                    "key:0xff1b",
+                    "sleep:900",
+                    // Onto the window: it opens near the top-left corner and
+                    // is 1100 by 720.
+                    "home",
+                    "move:420,330",
+                    "sleep:300",
+                    // Three notches of a mouse wheel, apart.
+                    "wheel:v,1",
+                    "sleep:700",
+                    "wheel:v,1",
+                    "sleep:700",
+                    "wheel:v,1",
+                    "sleep:900",
+                    // Two fingers, fast, lifted in motion: 40 samples of 9 px
+                    // 8 ms apart is about 1100 px a second.
+                    "swipe:0,9,40,8",
+                    "lift",
+                    "sleep:1800",
+                    // Two fingers, then held still before lifting: no glide.
+                    "swipe:0,9,20,8",
+                    "sleep:250",
+                    "lift",
+                    "sleep:900",
+                ])
+                .output();
+            match ran {
+                Ok(out) if out.status.success() => {
+                    *output.lock().unwrap() = String::from_utf8_lossy(&out.stdout).into_owned();
+                    done.store(1, Ordering::SeqCst);
+                }
+                Ok(out) => {
+                    eprintln!(
+                        "wait_loop: the injector failed ({}): {}",
+                        out.status,
+                        String::from_utf8_lossy(&out.stderr)
+                    );
+                    done.store(2, Ordering::SeqCst);
+                }
+                Err(error) => {
+                    eprintln!("wait_loop: could not run python3: {error}");
+                    done.store(2, Ordering::SeqCst);
+                }
+            }
+            waker.wake();
+        }
+    });
+
+    let scroll: Rc<RefCell<Option<vieww_element::ScrollController>>> = Rc::default();
+    let samples: Rc<RefCell<Vec<(u64, f32)>>> = Rc::default();
+
+    let result = app
+        .on_frame({
+            let (scroll, samples) = (Rc::clone(&scroll), Rc::clone(&samples));
+            let (done, output) = (Arc::clone(&done), Arc::clone(&output));
+            move |_log| {
+                if let Some(scroll) = scroll.borrow().as_ref() {
+                    samples.borrow_mut().push((wall_ms(), scroll.peek()));
+                }
+                match done.load(Ordering::SeqCst) {
+                    0 => return,
+                    1 => {}
+                    _ => panic!("real input could not be sent; see the injector's message above"),
+                }
+                let samples = samples.borrow();
+                let marks = marks(&output.lock().unwrap());
+                let at = |name: &str, nth: usize| {
+                    marks
+                        .iter()
+                        .filter(|(mark, _)| mark == name)
+                        .nth(nth)
+                        .map(|(_, at)| *at)
+                        .unwrap_or_else(|| {
+                            panic!("the injector never said {name} #{nth}: {marks:?}")
+                        })
+                };
+                let moved_at_all = samples
+                    .iter()
+                    .any(|(_, offset)| (offset - samples[0].1).abs() > 1.0);
+                assert!(
+                    moved_at_all,
+                    "nothing scrolled: the events did not reach this window \
+                     ({} frames, marks {marks:?})",
+                    samples.len()
+                );
+
+                // 1. A wheel notch: eased over frames, not delivered in one.
+                for notch in 0..3 {
+                    let m = motion(&samples, at("wheel", notch), 600);
+                    eprintln!(
+                        "wait_loop: MEASURE wheel notch {notch}: {:.1} px over {} frames, \
+                         settled {} ms after it, biggest step {:.0}% of it",
+                        m.distance,
+                        m.frames,
+                        m.last_ms,
+                        m.biggest_share * 100.0
+                    );
+                    assert!(
+                        m.distance.abs() > 8.0,
+                        "a notch scrolls: {:.1} px",
+                        m.distance
+                    );
+                    assert!(m.one_way, "and only one way");
+                    assert!(
+                        m.frames >= 3,
+                        "a notch is eased over several frames, not jumped: {} frame(s)",
+                        m.frames
+                    );
+                    assert!(
+                        m.biggest_share < 0.7,
+                        "no one frame carries most of a notch: {:.0}%",
+                        m.biggest_share * 100.0
+                    );
+                    assert!(m.last_ms < 450, "and it has settled: {} ms", m.last_ms);
+                }
+                let first = motion(&samples, at("wheel", 0), 600).distance;
+                let third = motion(&samples, at("wheel", 2), 600).distance;
+                assert!(
+                    (first - third).abs() < first.abs() * 0.25 + 1.0,
+                    "every notch scrolls the same distance: {first:.1} and {third:.1}"
+                );
+
+                // 2. Two fingers: the list follows them while they are down…
+                let (swipe, lifted) = (at("swipe", 0), at("lift", 0));
+                let under = motion(&samples, swipe, lifted - swipe);
+                eprintln!(
+                    "wait_loop: MEASURE swipe: {:.1} px over {} frames in {} ms under the fingers",
+                    under.distance,
+                    under.frames,
+                    lifted - swipe
+                );
+                assert!(
+                    (under.distance.abs() - 360.0).abs() < 90.0,
+                    "40 samples of 9 px move it about 360 px: {:.1}",
+                    under.distance
+                );
+                assert!(under.one_way);
+                // …and glides after they lift in motion.
+                let glide = motion(&samples, lifted, 1700);
+                eprintln!(
+                    "wait_loop: MEASURE glide: {:.1} px over {} frames, for {} ms after the lift",
+                    glide.distance, glide.frames, glide.last_ms
+                );
+                assert!(
+                    glide.distance.abs() > 40.0 && glide.last_ms > 200,
+                    "fingers lifted at 1100 px/s glide on: {:.1} px for {} ms",
+                    glide.distance,
+                    glide.last_ms
+                );
+                assert!(glide.one_way, "the glide only slows, it does not turn");
+                assert_eq!(
+                    glide.distance.signum(),
+                    under.distance.signum(),
+                    "and it goes the way the fingers were going"
+                );
+                assert!(glide.last_ms < 1600, "and it stops: {} ms", glide.last_ms);
+
+                // 3. Fingers that rest before lifting leave it where it is.
+                let rested = motion(&samples, at("lift", 1), 800);
+                eprintln!(
+                    "wait_loop: MEASURE rested lift: {:.1} px over {} frames",
+                    rested.distance, rested.frames
+                );
+                assert!(
+                    rested.distance.abs() < 6.0,
+                    "a pause before the lift means stop here: {:.1} px",
+                    rested.distance
+                );
+                pass("a wheel is eased, a swipe is followed, a lift glides");
+            }
+        })
+        .run({
+            let scroll = Rc::clone(&scroll);
+            move |driver| {
+                let runtime = driver.elements().runtime().clone();
+                let controller = vieww_element::ScrollController::new(
+                    &runtime,
+                    vieww_gestures::ScrollPhysics::android(),
+                );
+                controller.attach(driver.tickers());
+                // From the middle, so either direction has somewhere to go.
+                controller.resize(ScrollExtents::new(720.0, 400.0 * 48.0));
+                controller.drag(-6000.0);
+                *scroll.borrow_mut() = Some(controller.clone());
+                driver.set_root(TallList { scroll: controller });
+            }
+        });
+    panic!("the real-input scenario's loop ended before it judged anything: {result:?}");
+}
+
 /// The scenarios, by the name a child process is given.
 ///
 /// One table rather than three `if` arms so that the parent's list and the
@@ -1278,6 +1643,7 @@ const SCENARIOS: &[(&str, fn())] = &[
         "gpu_cpu_mix",
         cpu_frames_between_gpu_frames_in_flight_present_cleanly,
     ),
+    ("real_input", a_real_wheel_is_eased_and_lifted_fingers_glide),
 ];
 
 /// Processes a scenario starts for itself, not run on their own.

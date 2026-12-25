@@ -69,10 +69,23 @@ impl Widget for Sidebar {
         // **The views are pages on one track** (`ui::slide`): choosing
         // another slides the one being left out and the one chosen in, in
         // activity-bar order, instead of swapping them in a frame.
-        let track =
-            crate::ui::slide::track(ctx, "sidebar", view.index(), chrome.chrome_1, |index| {
-                self.page(&chrome, &theme, View::ALL[index])
-            });
+        //
+        // **And two fingers move it.** A sideways swipe over the sidebar
+        // drags the view and lets go onto the one beside it; the lists
+        // inside keep every vertical wheel. Reading `track_poke` is what
+        // gets the neighbour built the moment a swipe starts (`ui::slide`).
+        let _ = self.studio.track_poke.get();
+        let swipe = self.studio.track_swipe(View::ALL.len(), |studio, page| {
+            studio.view.set(View::ALL[page]);
+        });
+        let track = crate::ui::slide::track_swiped(
+            ctx,
+            "sidebar",
+            view.index(),
+            chrome.chrome_1,
+            swipe,
+            |index| self.page(&chrome, &theme, View::ALL[index]),
+        );
 
         Container::new()
             .color(chrome.chrome_1)

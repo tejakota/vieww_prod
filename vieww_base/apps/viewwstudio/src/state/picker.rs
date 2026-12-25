@@ -41,6 +41,26 @@ impl Studio {
         self.menu_open.set(menu);
     }
 
+    /// Two fingers on a page track: what it tells the app. `choose` is
+    /// called with the page a swipe settled on; the poke rebuilds whoever
+    /// read [`track_poke`](Self::track_poke), which is how the track gets
+    /// the neighbouring page built the moment a swipe starts pulling it in.
+    #[must_use]
+    pub fn track_swipe(
+        &self,
+        count: usize,
+        choose: impl Fn(&Self, usize) + 'static,
+    ) -> crate::ui::slide::Swipe {
+        let (chooser, poker) = (self.clone(), self.clone());
+        crate::ui::slide::Swipe {
+            count,
+            on_page: std::rc::Rc::new(move |page| choose(&chooser, page)),
+            poke: std::rc::Rc::new(move || {
+                poker.track_poke.update(|n| *n = n.wrapping_add(1));
+            }),
+        }
+    }
+
     pub fn open_picker(&self) {
         self.picker_mode.set(PickerMode::Open);
         let at = self.root.peek().clone();

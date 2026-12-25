@@ -528,3 +528,191 @@ fn a_dialog_that_is_leaving_takes_no_input() {
         "the leaving dialog let the click through, and it shut the menu"
     );
 }
+
+// ─── Two fingers on a page track (UX-04) ─────────────────────────────────
+
+/// A point over the sidebar's list, clear of the activity bar and the seam.
+const OVER_SIDEBAR: Offset = Offset::new(190.0, 420.0);
+
+/// One wheel event of `dx` finger travel at `over`, then the frame it lands
+/// in. 12 ms apart, as a trackpad reports.
+fn wheel(driver: &mut FrameDriver, t: &mut u64, over: Offset, delta: Offset) -> bool {
+    use vieww_foundation::ScrollEvent;
+    *t += 12;
+    let taken = driver.handle_scroll(&ScrollEvent::new(over, delta, Duration::from_millis(*t)));
+    driver.draw_frame_at(Duration::from_millis(*t));
+    taken
+}
+
+/// The sidebar pages in the tree, by index.
+fn sidebar_pages(driver: &mut FrameDriver) -> Vec<usize> {
+    let tree = driver.elements().debug_tree();
+    (0..viewwstudio::state::View::ALL.len())
+        .filter(|index| tree.contains(&format!("sidebar-page-{index}>")))
+        .collect()
+}
+
+#[test]
+fn two_fingers_over_the_sidebar_drag_its_view_and_let_go_onto_the_next() {
+    use viewwstudio::state::View;
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    assert_eq!(studio.view.get(), View::ALL[0]);
+    assert_eq!(sidebar_pages(&mut driver), vec![0], "one page at rest");
+
+    // Content dragged left: the next view comes in beside this one.
+    for _ in 0..10 {
+        assert!(
+            wheel(&mut driver, &mut t, OVER_SIDEBAR, Offset::new(-14.0, 0.0)),
+            "the track takes a sideways wheel"
+        );
+    }
+    assert_eq!(
+        sidebar_pages(&mut driver),
+        vec![0, 1],
+        "both are on the track while the fingers are down"
+    );
+    assert_eq!(studio.view.get(), View::ALL[0], "nothing is chosen yet");
+    assert!(driver.is_animating());
+
+    // The fingers lift: it was dragged well past a third of the way.
+    for _ in 0..12 {
+        frame(&mut driver, &mut t);
+    }
+    assert_eq!(
+        studio.view.get(),
+        View::ALL[1],
+        "let go, onto the next view"
+    );
+    rest(&mut driver, &mut t);
+    frame(&mut driver, &mut t);
+    assert_eq!(sidebar_pages(&mut driver), vec![1], "and one page again");
+    assert!(!driver.is_animating(), "at rest it costs no frames");
+
+    // And back: content dragged right brings the earlier view in.
+    for _ in 0..40 {
+        frame(&mut driver, &mut t);
+    }
+    for _ in 0..10 {
+        wheel(&mut driver, &mut t, OVER_SIDEBAR, Offset::new(14.0, 0.0));
+    }
+    assert_eq!(sidebar_pages(&mut driver), vec![0, 1]);
+    for _ in 0..12 {
+        frame(&mut driver, &mut t);
+    }
+    assert_eq!(studio.view.get(), View::ALL[0]);
+}
+
+#[test]
+fn a_short_swipe_comes_back_and_the_first_view_has_nothing_before_it() {
+    use viewwstudio::state::View;
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+
+    // A nudge, slowly: not a third of the way and not a flick.
+    for _ in 0..4 {
+        wheel(&mut driver, &mut t, OVER_SIDEBAR, Offset::new(-6.0, 0.0));
+        frame(&mut driver, &mut t);
+        frame(&mut driver, &mut t);
+    }
+    assert_eq!(sidebar_pages(&mut driver), vec![0, 1]);
+    rest(&mut driver, &mut t);
+    frame(&mut driver, &mut t);
+    assert_eq!(studio.view.get(), View::ALL[0], "it sprang back");
+    assert_eq!(sidebar_pages(&mut driver), vec![0]);
+
+    // Dragged the other way on the first view: there is no view before it.
+    for _ in 0..40 {
+        frame(&mut driver, &mut t);
+    }
+    for _ in 0..20 {
+        wheel(&mut driver, &mut t, OVER_SIDEBAR, Offset::new(14.0, 0.0));
+    }
+    assert_eq!(sidebar_pages(&mut driver), vec![0], "nothing comes in");
+    rest(&mut driver, &mut t);
+    assert_eq!(studio.view.get(), View::ALL[0]);
+}
+
+#[test]
+fn an_up_and_down_wheel_over_the_sidebar_is_still_the_lists() {
+    use viewwstudio::state::View;
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    for _ in 0..20 {
+        // Mostly vertical, with the sideways drift a trackpad always has.
+        wheel(&mut driver, &mut t, OVER_SIDEBAR, Offset::new(-3.0, -24.0));
+    }
+    rest(&mut driver, &mut t);
+    assert_eq!(studio.view.get(), View::ALL[0]);
+    assert_eq!(sidebar_pages(&mut driver), vec![0]);
+}
+
+#[test]
+fn headless_a_swipe_still_changes_the_view_in_one_step() {
+    use viewwstudio::state::View;
+    let (mut driver, studio) = shell(false);
+    let mut t = 0;
+    let mut changed_at = None;
+    for i in 0..12 {
+        wheel(&mut driver, &mut t, OVER_SIDEBAR, Offset::new(-14.0, 0.0));
+        assert_eq!(sidebar_pages(&mut driver).len(), 1, "one page, always");
+        if changed_at.is_none() && studio.view.get() == View::ALL[1] {
+            changed_at = Some(i);
+        }
+        if changed_at.is_none() {
+            // (Once the view changes the activity bar's marker moves, which
+            // is its own motion and not the track's.)
+            assert!(
+                !driver.is_animating(),
+                "nothing travels, so the swipe owes no frames"
+            );
+        }
+    }
+    assert!(changed_at.is_some(), "the swipe chose the next view");
+    assert_eq!(
+        studio.view.get(),
+        View::ALL[1],
+        "once: the rest is the same swipe"
+    );
+}
+
+#[test]
+fn the_panel_and_the_right_pane_take_two_fingers_too() {
+    use viewwstudio::state::{PanelTab, RightTab};
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let was = studio.panel_tab.get().index();
+    // Over the bottom panel's body.
+    let over_panel = Offset::new(700.0, WINDOW.height - 90.0);
+    for _ in 0..12 {
+        wheel(&mut driver, &mut t, over_panel, Offset::new(-40.0, 0.0));
+    }
+    for _ in 0..12 {
+        frame(&mut driver, &mut t);
+    }
+    assert_eq!(
+        studio.panel_tab.get(),
+        PanelTab::ALL[was + 1],
+        "the panel went to the tab beside it"
+    );
+    rest(&mut driver, &mut t);
+
+    // Over the right pane, under its tab strip.
+    let pane = seams(&driver, MIDDLE)[1];
+    let over_right = Offset::new(pane + 40.0, 120.0);
+    let was = RightTab::ALL
+        .iter()
+        .position(|tab| *tab == studio.right_tab.get())
+        .unwrap();
+    for _ in 0..12 {
+        wheel(&mut driver, &mut t, over_right, Offset::new(-24.0, 0.0));
+    }
+    for _ in 0..12 {
+        frame(&mut driver, &mut t);
+    }
+    assert_eq!(studio.right_tab.get(), RightTab::ALL[was + 1]);
+}
