@@ -14,6 +14,7 @@ pub mod dialog;
 pub mod divider;
 pub mod editor;
 pub mod find_bar;
+pub mod floating;
 pub mod icons;
 pub mod icons_filled;
 pub mod inspector;

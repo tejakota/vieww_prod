@@ -236,40 +236,27 @@ impl Widget for MenuLayer {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
-        let Some(open) = self.studio.menu_open.get() else {
-            return SizedBox::shrink().into();
-        };
+        use crate::ui::floating::{floating, Floating, Place};
         let chrome = StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
 
-        // A full-window scrim under the panel, so clicking anywhere else shuts
-        // the menu — which is what every menu bar does, and what makes one
-        // safe to open by accident.
-        let studio = self.studio.clone();
-        let scrim = crate::ui::chrome::clickable(
-            move || Container::new().color(Color::rgba(0, 0, 0, 1)).into(),
-            move || studio.open_menu(None),
-        );
-
-        let bar = TitleBar {
-            studio: self.studio.clone(),
-        };
-
-        Stack::new()
-            .alignment(Alignment::TOP_LEFT)
-            .children(children![
-                Positioned::new()
-                    .left(0.0)
-                    .right(0.0)
-                    .top(0.0)
-                    .bottom(0.0)
-                    .child(scrim),
-                Positioned::new()
-                    .left(menu_offset(open))
-                    .top(HEIGHT)
-                    .child(bar.dropdown(open, &chrome, colors)),
-            ])
-            .into()
+        // `None` once it is shut: `floating` keeps the dropdown that was
+        // open on screen for the frames in which it leaves.
+        floating(self.studio.menu_open.get().map(|open| {
+            let bar = TitleBar {
+                studio: self.studio.clone(),
+            };
+            // A full-window scrim under the panel, so clicking anywhere else
+            // shuts the menu — which is what every menu bar does, and what
+            // makes one safe to open by accident.
+            let studio = self.studio.clone();
+            Floating::new(
+                Place::At(Offset::new(menu_offset(open), HEIGHT)),
+                bar.dropdown(open, &chrome, colors),
+            )
+            .from(Offset::new(0.0, -6.0))
+            .dismiss(Color::rgba(0, 0, 0, 1), move || studio.open_menu(None))
+        }))
     }
 }
 

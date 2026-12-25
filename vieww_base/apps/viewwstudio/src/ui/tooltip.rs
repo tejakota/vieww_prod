@@ -48,8 +48,10 @@
 //! `apps/viewwstudio/tests/hover.rs` holds the pointer still on every icon in
 //! the bar and asserts the name does not change.
 
+use vieww_foundation::Rect;
+use vieww_ui_kit::layer::{Pop, Present};
 use vieww_widget::prelude::*;
-use vieww_widget::{widget_node_from, SizedBox};
+use vieww_widget::widget_node_from;
 
 use crate::state::Studio;
 
@@ -75,9 +77,18 @@ impl Widget for TooltipLayer {
     }
 
     fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let Some(view) = self.studio.hovered_view.get() else {
-            return SizedBox::shrink().into();
-        };
+        // Eased in and out, and the last name shown is the one that fades:
+        // a card that vanished the instant the pointer left an icon made the
+        // bar flash as the pointer ran down it. *Plain*, so the card can fold
+        // the fade into the one opacity it already has (`TooltipCard`).
+        Pop::showing(self.card()).plain().into()
+    }
+}
+
+impl TooltipLayer {
+    /// The card for the icon under the pointer, if there is one.
+    fn card(&self) -> Option<WidgetNode> {
+        let view = self.studio.hovered_view.get()?;
 
         // Where the button is, as of the last time it was painted. Zero means
         // it has not been laid out yet — the very first frame, or a bar that is
@@ -85,9 +96,38 @@ impl Widget for TooltipLayer {
         // worse than none.
         let anchor = self.studio.view_anchors.borrow()[view.index()];
         if anchor.width() <= 0.0 || anchor.height() <= 0.0 {
-            return SizedBox::shrink().into();
+            return None;
         }
+        Some(
+            TooltipCard {
+                title: crate::i18n::t(view.title()).to_owned(),
+                anchor,
+            }
+            .into(),
+        )
+    }
+}
 
+widget_node_from!(TooltipLayer);
+
+/// One tooltip, drawn by how far its layer has arrived.
+#[derive(Debug, Clone)]
+struct TooltipCard {
+    title: String,
+    anchor: Rect,
+}
+
+impl Widget for TooltipCard {
+    fn debug_name(&self) -> &'static str {
+        "TooltipCard"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let present = Present::of(ctx);
         // **Not fully opaque.** `vieww_widget::Tooltip` draws on the theme's
         // inverse surface, which in a dark studio is a bright white card — and a
         // bright card that appears under the pointer every time it crosses the
@@ -96,16 +136,25 @@ impl Widget for TooltipLayer {
         // contrast the framework chose: `Opacity` applies per drawing command,
         // so the label fades with its own background rather than being
         // composited through it.
+        //
+        // The arrival is folded into the same opacity rather than stacked on
+        // it: one layer, not two. Where the device has no fade layers the
+        // card is simply there.
+        let arrived = if vieww_ui_kit::layer::fades(ctx) {
+            present.t.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
         // `IgnorePointer` outside the opacity, so nothing in the subtree —
         // panel, text, or anything added to it later — can be hit. See the
         // module docs: this is the flicker fix, not a precaution.
         vieww_widget::IgnorePointer::new()
             .child(
-                Opacity::new(TOOLTIP_OPACITY)
-                    .child(vieww_widget::Tooltip::new(crate::i18n::t(view.title())).anchor(anchor)),
+                Opacity::new(TOOLTIP_OPACITY * arrived)
+                    .child(vieww_widget::Tooltip::new(self.title.clone()).anchor(self.anchor)),
             )
             .into()
     }
 }
 
-widget_node_from!(TooltipLayer);
+widget_node_from!(TooltipCard);

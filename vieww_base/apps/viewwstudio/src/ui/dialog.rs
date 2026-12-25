@@ -32,8 +32,19 @@
 //!
 //! **The list is bounded and says so.** Twelve unsaved files is a list; ninety
 //! is a wall the buttons fall off the bottom of.
+//!
+//! # It arrives, and it leaves
+//!
+//! Every prompt here used to be `if asked { dialog }`: a card over a dimmed
+//! window in one frame, and the bare window in the next. Each one is now
+//! shown through [`modal`], which eases it in and keeps the last card on
+//! screen while it eases out — the scrim only dims (it does not slide), the
+//! card drops a few pixels into place, and while it is leaving it takes no
+//! input, so the answer just given cannot be given twice. Headless, and for
+//! anyone who asked for reduced motion, it is one frame as before.
 
-use vieww_foundation::{Alignment, Border, Color, EdgeInsets};
+use vieww_foundation::{Alignment, Border, Color, EdgeInsets, Offset};
+use vieww_ui_kit::layer::{Pop, Present};
 use vieww_widget::prelude::*;
 use vieww_widget::{Container, Flexible, SizedBox};
 
@@ -41,6 +52,19 @@ use crate::theme::StudioTheme;
 use crate::ui::chrome::{button, clickable, hairline, label, label_bold, mono, space};
 
 const WIDTH: f32 = 460.0;
+
+/// Where a card starts from, relative to its place: a little above, so it
+/// settles downward the way the palette and the menus do.
+const RISE: Offset = Offset::new(0.0, -12.0);
+
+/// Present `card` as a modal: it eases in while there is one, and the last
+/// one shown stays on screen while it eases out. See the module docs.
+///
+/// *Plain*, so the pop moves nothing itself: [`Dialog`] reads how far it has
+/// arrived and dims its scrim and places its card separately.
+pub fn modal(card: Option<WidgetNode>) -> WidgetNode {
+    Pop::showing(card).plain().into()
+}
 
 /// How many list rows are drawn before the rest are summarised.
 pub const VISIBLE: usize = 8;
@@ -222,34 +246,41 @@ impl Widget for Dialog {
         column.push(hairline(chrome.line));
         column.push(self.buttons(colors, chrome));
 
+        // How far the modal has arrived (`modal`), or "here" for a dialog
+        // built on its own.
+        let present = Present::of(ctx);
+        let card = Container::new()
+            .color(chrome.chrome_2)
+            .radius(10.0)
+            .width(WIDTH)
+            .border(Border {
+                color: chrome.line,
+                width: 1.0,
+            })
+            .child(
+                Flex::column()
+                    .main_axis_size(MainAxisSize::Min)
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(column),
+            );
+
         Stack::new()
             .alignment(Alignment::TOP_CENTER)
             .children(children![
                 // A scrim that swallows clicks and answers nothing. See the
                 // module docs: dismissing a data-loss question by clicking
-                // beside it is not an answer anybody meant to give.
+                // beside it is not an answer anybody meant to give. It dims
+                // in place — a scrim that slid with the card would uncover a
+                // strip of the window.
                 Positioned::new()
                     .left(0.0)
                     .right(0.0)
                     .top(0.0)
                     .bottom(0.0)
-                    .child(swallow(Color::rgba(0, 0, 0, 120))),
-                Positioned::new().top(96.0).child(
-                    Container::new()
-                        .color(chrome.chrome_2)
-                        .radius(10.0)
-                        .width(WIDTH)
-                        .border(Border {
-                            color: chrome.line,
-                            width: 1.0,
-                        })
-                        .child(
-                            Flex::column()
-                                .main_axis_size(MainAxisSize::Min)
-                                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                                .children(column)
-                        )
-                ),
+                    .child(swallow(present.tint(Color::rgba(0, 0, 0, 120)))),
+                Positioned::new()
+                    .top(96.0)
+                    .child(present.arrive(ctx, RISE, card)),
             ])
             .into()
     }
@@ -338,10 +369,16 @@ impl Widget for QuitPrompt {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let Some(unsaved) = self.studio.quit_prompt.get() else {
-            return SizedBox::shrink().into();
-        };
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl QuitPrompt {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
+        let unsaved = self.studio.quit_prompt.get()?;
         let count = unsaved.len();
         let message = if count == 1 {
             crate::i18n::t("One file has changes that have not been written to disk.").to_owned()
@@ -356,7 +393,7 @@ impl Widget for QuitPrompt {
         let discarding = self.studio.clone();
         let cancelling = self.studio.clone();
 
-        Dialog::new(crate::i18n::t("Close vieww Studio?"), message)
+        let card: WidgetNode = Dialog::new(crate::i18n::t("Close vieww Studio?"), message)
             .items((*unsaved).clone())
             // Safe first — `Dialog` draws them right to left, so this ends up
             // as [Close without saving] [Cancel] [Save all and close].
@@ -383,7 +420,8 @@ impl Widget for QuitPrompt {
                     discarding.request_close();
                 },
             ))
-            .into()
+            .into();
+        Some(card)
     }
 }
 
@@ -411,10 +449,18 @@ impl Widget for ConflictPrompt {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl ConflictPrompt {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
         let names = self.studio.conflict_names();
         if names.is_empty() {
-            return SizedBox::shrink().into();
+            return None;
         }
         let message = if names.len() == 1 {
             crate::i18n::t(
@@ -433,7 +479,7 @@ impl Widget for ConflictPrompt {
         let mine = self.studio.clone();
         let theirs = self.studio.clone();
 
-        Dialog::new(crate::i18n::t("Changed on disk"), message)
+        let card: WidgetNode = Dialog::new(crate::i18n::t("Changed on disk"), message)
             .items(names)
             // "Keep mine" is the safe answer here — it is the one that does not
             // discard anything the user typed — so it is the primary, and
@@ -450,7 +496,8 @@ impl Widget for ConflictPrompt {
                 Tone::Danger,
                 move || theirs.take_theirs(),
             ))
-            .into()
+            .into();
+        Some(card)
     }
 }
 
@@ -477,9 +524,15 @@ impl Widget for NamePromptDialog {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
-        let Some(prompt) = self.studio.name_prompt.get() else {
-            return SizedBox::shrink().into();
-        };
+        modal(self.card(ctx))
+    }
+}
+
+impl NamePromptDialog {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, ctx: &BuildContext) -> Option<WidgetNode> {
+        let prompt = self.studio.name_prompt.get()?;
         let chrome = *StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
 
@@ -619,7 +672,7 @@ impl Widget for NamePromptDialog {
         if let Some(error) = &prompt.error {
             dialog.footnote = Some(error.clone());
         }
-        dialog
+        let card: WidgetNode = dialog
             .action(Action::new(
                 // The button says what will happen. "Create" is right for the
                 // three that make something new and wrong for the two that do
@@ -648,7 +701,8 @@ impl Widget for NamePromptDialog {
                     cancelling.close_name_prompt();
                 },
             ))
-            .into()
+            .into();
+        Some(card)
     }
 }
 
@@ -679,8 +733,16 @@ impl Widget for KeystorePromptDialog {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl KeystorePromptDialog {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, ctx: &BuildContext) -> Option<WidgetNode> {
         if !self.studio.keystore_prompt.get() {
-            return SizedBox::shrink().into();
+            return None;
         }
         let chrome = *StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
@@ -738,7 +800,7 @@ impl Widget for KeystorePromptDialog {
             .to_owned(),
         );
         dialog.body = Some(field);
-        dialog
+        let card: WidgetNode = dialog
             .action(Action::new(
                 crate::i18n::t("Sign the package"),
                 Tone::Primary,
@@ -749,7 +811,8 @@ impl Widget for KeystorePromptDialog {
                 Tone::Neutral,
                 move || cancelling.cancel_keystore_prompt(),
             ))
-            .into()
+            .into();
+        Some(card)
     }
 }
 
@@ -775,10 +838,16 @@ impl Widget for DeletePrompt {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let Some(name) = self.studio.pending_delete_name() else {
-            return SizedBox::shrink().into();
-        };
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl DeletePrompt {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
+        let name = self.studio.pending_delete_name()?;
         let confirming = self.studio.clone();
         let cancelling = self.studio.clone();
 
@@ -795,7 +864,7 @@ impl Widget for DeletePrompt {
             .is_some_and(|path| self.studio.is_workspace_root(&path))
         {
             let dismiss = self.studio.clone();
-            return Dialog::new(
+            let refusal: WidgetNode = Dialog::new(
                 crate::i18n::t("That folder is the workspace"),
                 crate::i18n::t(
                     "The trash is a folder inside it, so the workspace cannot be \
@@ -813,9 +882,10 @@ impl Widget for DeletePrompt {
                 },
             ))
             .into();
+            return Some(refusal);
         }
 
-        Dialog::new(
+        let card: WidgetNode = Dialog::new(
             crate::i18n::t("Move to trash?"),
             crate::i18n::t(
                 "It goes to a .viewwstudio-trash folder at the workspace root, \
@@ -838,7 +908,8 @@ impl Widget for DeletePrompt {
                 confirming.confirm_delete();
             },
         ))
-        .into()
+        .into();
+        Some(card)
     }
 }
 
@@ -864,10 +935,16 @@ impl Widget for ReplacePlanDialog {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let Some(plan) = self.studio.replace_plan.get() else {
-            return SizedBox::shrink().into();
-        };
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl ReplacePlanDialog {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
+        let plan = self.studio.replace_plan.get()?;
         let root = self.studio.root.get();
         let total = plan.total();
         let files = plan.files.len();
@@ -934,7 +1011,8 @@ impl Widget for ReplacePlanDialog {
                 },
             ));
         }
-        dialog.into()
+        let card: WidgetNode = dialog.into();
+        Some(card)
     }
 }
 
@@ -959,16 +1037,24 @@ impl Widget for LiveCaution {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl LiveCaution {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
         if !self.studio.live_caution.get() {
-            return SizedBox::shrink().into();
+            return None;
         }
 
         let accepting = self.studio.clone();
         let cancelling = self.studio.clone();
         let materializing = self.studio.clone();
 
-        Dialog::new(
+        let card: WidgetNode = Dialog::new(
             crate::i18n::t("Live Preview"),
             crate::i18n::t(
                 "This draws live.rs from this workspace without compiling it, so it \
@@ -1005,7 +1091,8 @@ impl Widget for LiveCaution {
                 accepting.accept_live_preview();
             },
         ))
-        .into()
+        .into();
+        Some(card)
     }
 }
 
@@ -1031,14 +1118,22 @@ impl Widget for LiveMissing {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl LiveMissing {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
         if !self.studio.live_missing.get() {
-            return SizedBox::shrink().into();
+            return None;
         }
         let creating = self.studio.clone();
         let cancelling = self.studio.clone();
 
-        Dialog::new(
+        let card: WidgetNode = Dialog::new(
             crate::i18n::t("This workspace has no live.rs"),
             crate::i18n::t(
                 "The Live Preview draws live.rs at the workspace root — screens, \
@@ -1064,7 +1159,8 @@ impl Widget for LiveMissing {
                 creating.create_live_file();
             },
         ))
-        .into()
+        .into();
+        Some(card)
     }
 }
 
@@ -1093,8 +1189,16 @@ impl Widget for SayPromptDialog {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl SayPromptDialog {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, ctx: &BuildContext) -> Option<WidgetNode> {
         if !self.studio.say_prompt_open.get() {
-            return SizedBox::shrink().into();
+            return None;
         }
         let chrome = *StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
@@ -1137,7 +1241,7 @@ impl Widget for SayPromptDialog {
             ),
         );
         dialog.body = Some(field);
-        dialog
+        let card: WidgetNode = dialog
             .action(Action::new(
                 crate::i18n::t("Cancel"),
                 Tone::Neutral,
@@ -1152,7 +1256,8 @@ impl Widget for SayPromptDialog {
                     submitting.say_ai_submit();
                 },
             ))
-            .into()
+            .into();
+        Some(card)
     }
 }
 
@@ -1180,14 +1285,20 @@ impl Widget for SayProposalDialog {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let Some(proposal) = self.studio.say_proposal.get() else {
-            return SizedBox::shrink().into();
-        };
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        modal(self.card(ctx))
+    }
+}
+
+impl SayProposalDialog {
+    /// The card, while there is something to ask. `None` once it is
+    /// answered: [`modal`] keeps the last one on screen while it leaves.
+    fn card(&self, _ctx: &BuildContext) -> Option<WidgetNode> {
+        let proposal = self.studio.say_proposal.get()?;
         let applying = self.studio.clone();
         let refusing = self.studio.clone();
 
-        Dialog::new(
+        let card: WidgetNode = Dialog::new(
             crate::i18n::t("The model wrote a screen"),
             crate::i18n::t(
                 "It compiled and rendered pixel-identically twice. This is the .say \
@@ -1213,7 +1324,8 @@ impl Widget for SayProposalDialog {
                 applying.say_ai_apply();
             },
         ))
-        .into()
+        .into();
+        Some(card)
     }
 }
 

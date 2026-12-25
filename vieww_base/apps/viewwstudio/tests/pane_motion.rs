@@ -327,3 +327,204 @@ fn the_palette_eases_in_and_out() {
     driver.draw_frame_at(Duration::from_millis(32));
     assert!(!said(&mut driver));
 }
+
+// ─── Everything that floats (UX-04) ──────────────────────────────────────
+
+/// Whether the element tree has `marker` in it.
+fn drawn(driver: &mut FrameDriver, marker: &str) -> bool {
+    driver.elements().debug_tree().contains(marker)
+}
+
+/// One 60 Hz frame.
+fn frame(driver: &mut FrameDriver, t: &mut u64) {
+    *t += 16;
+    driver.draw_frame_at(Duration::from_millis(*t));
+}
+
+/// Frames until nothing moves.
+fn rest(driver: &mut FrameDriver, t: &mut u64) -> usize {
+    let mut frames = 0;
+    while driver.is_animating() && frames < 240 {
+        frames += 1;
+        frame(driver, t);
+    }
+    frames
+}
+
+/// `open` puts a layer on screen and `close` takes it away. With the chrome's
+/// motion on it eases in, is still drawn while it leaves, and is out of the
+/// tree once it has left; headless it is there or not in the frame it changes.
+fn eases(what: &str, marker: &str, open: impl Fn(&Studio), close: impl Fn(&Studio)) {
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    assert!(
+        !drawn(&mut driver, marker),
+        "{what}: not there to begin with"
+    );
+
+    open(&studio);
+    frame(&mut driver, &mut t);
+    assert!(
+        drawn(&mut driver, marker),
+        "{what}: there the frame it opens"
+    );
+    assert!(driver.is_animating(), "{what}: and on its way in");
+    let arriving = rest(&mut driver, &mut t);
+    assert!(
+        (3..60).contains(&arriving),
+        "{what}: it takes frames to arrive: {arriving}"
+    );
+
+    close(&studio);
+    frame(&mut driver, &mut t);
+    assert!(
+        drawn(&mut driver, marker),
+        "{what}: still drawn while it leaves"
+    );
+    let leaving = rest(&mut driver, &mut t);
+    assert!(
+        (3..60).contains(&leaving),
+        "{what}: it takes frames to leave: {leaving}"
+    );
+    frame(&mut driver, &mut t);
+    assert!(
+        !drawn(&mut driver, marker),
+        "{what}: out of the tree once it has left"
+    );
+    assert!(!driver.is_animating(), "{what}: gone, it costs no frames");
+
+    // Headless: there or not, in the frame it changes.
+    let (mut driver, studio) = shell(false);
+    open(&studio);
+    driver.draw_frame_at(Duration::from_millis(16));
+    assert!(
+        drawn(&mut driver, marker),
+        "{what}: headless, there at once"
+    );
+    assert!(!driver.is_animating(), "{what}: headless, nothing is owed");
+    close(&studio);
+    driver.draw_frame_at(Duration::from_millis(32));
+    assert!(
+        !drawn(&mut driver, marker),
+        "{what}: headless, gone at once"
+    );
+}
+
+#[test]
+fn the_menus_ease_in_and_out() {
+    use viewwstudio::command::Menu;
+    eases(
+        "a menu",
+        "Floating",
+        |studio| studio.open_menu(Some(Menu::File)),
+        |studio| studio.open_menu(None),
+    );
+}
+
+#[test]
+fn the_context_menu_eases_in_and_out() {
+    eases(
+        "the context menu",
+        "Floating",
+        |studio| {
+            studio.open_context_menu(Offset::new(300.0, 300.0), std::path::PathBuf::from("a.rs"));
+        },
+        Studio::close_context_menu,
+    );
+}
+
+#[test]
+fn the_dialogs_ease_in_and_out() {
+    // The card itself, not one of the prompts that are always mounted
+    // (`NamePromptDialog` and the rest).
+    eases(
+        "a dialog",
+        "─ Dialog ",
+        |studio| studio.live_missing.set(true),
+        |studio| studio.live_missing.set(false),
+    );
+    eases(
+        "About",
+        "─ Dialog ",
+        |studio| studio.about.set(true),
+        |studio| studio.about.set(false),
+    );
+}
+
+#[test]
+fn the_folder_picker_and_the_welcome_card_ease_in_and_out() {
+    eases(
+        "the folder picker",
+        "Floating",
+        Studio::open_picker,
+        Studio::close_picker,
+    );
+    eases(
+        "the welcome card",
+        "Floating",
+        |studio| studio.welcome.set(true),
+        |studio| studio.welcome.set(false),
+    );
+}
+
+#[test]
+fn a_tooltip_fades_in_and_the_last_name_fades_out() {
+    use viewwstudio::state::View;
+    eases(
+        "a tooltip",
+        "TooltipCard",
+        |studio| studio.hovered_view.set(Some(View::Explorer)),
+        |studio| studio.hovered_view.set(None),
+    );
+}
+
+/// A layer on its way out must not take the click that follows the one that
+/// dismissed it: the dialog's scrim swallows every click while it is up, and
+/// none from the frame it is answered.
+#[test]
+fn a_dialog_that_is_leaving_takes_no_input() {
+    use vieww_foundation::{PointerEvent, PointerId};
+    let click = |driver: &mut FrameDriver, t: &mut u64, at: Offset| {
+        let now = Duration::from_millis(*t);
+        driver.handle_pointer(&PointerEvent::down(PointerId(1), at, now));
+        driver.handle_pointer(&PointerEvent::up(
+            PointerId(1),
+            at,
+            now + Duration::from_millis(30),
+        ));
+        frame(driver, t);
+    };
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    // The simplest thing under a dialog's scrim that answers a click is
+    // another layer's scrim, so use two: a dialog over an open menu, whose
+    // own scrim shuts it when clicked.
+    studio.live_missing.set(true);
+    rest(&mut driver, &mut t);
+    frame(&mut driver, &mut t);
+    let at = Offset::new(700.0, 700.0);
+
+    // Up: the click is swallowed (a menu under it would have been shut).
+    studio.open_menu(Some(viewwstudio::command::Menu::File));
+    rest(&mut driver, &mut t);
+    click(&mut driver, &mut t, at);
+    assert!(
+        studio.menu_open.get().is_some(),
+        "the dialog's scrim took the click, so the menu under it is still open"
+    );
+
+    // Answered: from that frame the click goes through to what is under it.
+    studio.live_missing.set(false);
+    frame(&mut driver, &mut t);
+    assert!(
+        drawn(&mut driver, "─ Dialog "),
+        "it is still on screen, leaving"
+    );
+    click(&mut driver, &mut t, at);
+    assert!(
+        studio.menu_open.get().is_none(),
+        "the leaving dialog let the click through, and it shut the menu"
+    );
+}

@@ -35,7 +35,7 @@
 
 use vieww_foundation::{Alignment, Border, Color, EdgeInsets};
 use vieww_widget::prelude::*;
-use vieww_widget::{widget_node_from, Constrained, Container, Flexible, Scrollable, SizedBox};
+use vieww_widget::{widget_node_from, Constrained, Container, Flexible, Scrollable};
 
 use crate::picker::Volume;
 use crate::state::{PickerMode, Studio};
@@ -86,11 +86,20 @@ impl Widget for FolderPicker {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
-        let Some(picker) = self.studio.picker.get() else {
-            // Absent rather than transparent, for the reason the palette gives:
-            // an invisible overlay still eats the pointer events under it.
-            return SizedBox::shrink().into();
-        };
+        // Absent rather than transparent once it has left, for the reason
+        // the palette gives: an invisible overlay still eats the pointer
+        // events under it. `floating` keeps it on screen while it leaves.
+        crate::ui::floating::floating(self.card(ctx))
+    }
+}
+
+widget_node_from!(FolderPicker);
+
+impl FolderPicker {
+    /// The picker's card over its scrim, while it is open.
+    fn card(&self, ctx: &BuildContext) -> Option<crate::ui::floating::Floating> {
+        use crate::ui::floating::{Floating, Place};
+        let picker = self.studio.picker.get()?;
 
         let chrome = *StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
@@ -206,44 +215,27 @@ impl Widget for FolderPicker {
         column.push(self.actions(&picker, colors, chrome, mode));
 
         let studio = self.studio.clone();
-        let scrim = clickable(
-            move || Container::new().color(Color::rgba(0, 0, 0, 90)).into(),
-            move || studio.close_picker(),
-        );
-
-        Stack::new()
-            .alignment(Alignment::TOP_CENTER)
-            .children(children![
-                Positioned::new()
-                    .left(0.0)
-                    .right(0.0)
-                    .top(0.0)
-                    .bottom(0.0)
-                    .child(scrim),
-                Positioned::new().top(64.0).child(
-                    Container::new()
-                        .color(chrome.chrome_2)
-                        .radius(10.0)
-                        .width(WIDTH)
-                        .border(Border {
-                            color: chrome.line,
-                            width: 1.0,
-                        })
-                        .child(
-                            Flex::column()
-                                .main_axis_size(MainAxisSize::Min)
-                                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                                .children(column)
-                        )
-                ),
-            ])
-            .into()
+        let card = Container::new()
+            .color(chrome.chrome_2)
+            .radius(10.0)
+            .width(WIDTH)
+            .border(Border {
+                color: chrome.line,
+                width: 1.0,
+            })
+            .child(
+                Flex::column()
+                    .main_axis_size(MainAxisSize::Min)
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(column),
+            );
+        Some(
+            Floating::new(Place::TopCenter(64.0), card)
+                .from(Offset::new(0.0, -12.0))
+                .dismiss(Color::rgba(0, 0, 0, 90), move || studio.close_picker()),
+        )
     }
-}
 
-widget_node_from!(FolderPicker);
-
-impl FolderPicker {
     /// Cancel, and confirm.
     ///
     /// What confirming does is mode-dependent — see [`PickerMode`] and

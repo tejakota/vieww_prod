@@ -225,6 +225,48 @@ fn scenes() -> Vec<Scene> {
                 (1200, Box::new(|s, _| s.panel_open.set(true))),
             ],
         },
+        // Everything that floats (UX-04): each one opened and dismissed, so
+        // the arrival and the leaving are both on film.
+        Scene {
+            name: "menu",
+            length: 1400,
+            beats: vec![
+                (
+                    200,
+                    Box::new(|s, _| s.open_menu(Some(viewwstudio::command::Menu::File))),
+                ),
+                (800, Box::new(|s, _| s.open_menu(None))),
+            ],
+        },
+        Scene {
+            name: "context-menu",
+            length: 1400,
+            beats: vec![
+                (
+                    200,
+                    Box::new(|s, _| {
+                        s.open_context_menu(Offset::new(420.0, 360.0), PathBuf::from("lib.rs"));
+                    }),
+                ),
+                (800, Box::new(|s, _| s.close_context_menu())),
+            ],
+        },
+        Scene {
+            name: "dialog",
+            length: 1400,
+            beats: vec![
+                (200, Box::new(|s, _| s.about.set(true))),
+                (800, Box::new(|s, _| s.about.set(false))),
+            ],
+        },
+        Scene {
+            name: "picker",
+            length: 1400,
+            beats: vec![
+                (200, Box::new(|s, _| s.open_picker())),
+                (800, Box::new(|s, _| s.close_picker())),
+            ],
+        },
         Scene {
             name: "tabs",
             length: 2400,
