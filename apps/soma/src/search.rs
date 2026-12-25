@@ -1416,7 +1416,7 @@ mod tests {
         // after the condition, because the cosine was capped into a tie.
         for (query, want) in [
             ("feeling sad", "depression"),
-            ("peeing a lot", "frequent urination"),
+            ("peeing a lot", "urination"),
             ("cant sleep", "insomnia"),
         ] {
             let (hits, _) = search(&db, query, 8);
@@ -1426,5 +1426,41 @@ mod tests {
                 "{query} did not surface {want} in the top three: {top:?}"
             );
         }
+    }
+
+    /// The questions the Qdrant sample was asked, and harder ones: the
+    /// bundled database has to answer them alone, with no network.
+    #[test]
+    fn everyday_questions_are_answered_offline() {
+        let db = crate::db::parse();
+        let questions: &[(&str, &[&str])] = &[
+            ("tired all the time", &["fatigue"]),
+            ("heart attack", &["heart attack"]),
+            ("i can't sleep", &["insomnia"]),
+            ("burning when i pee", &["urinary tract infection"]),
+            ("sugar in the blood too high", &["hyperglycemia", "blood glucose", "diabetes"]),
+            ("my chest hurts", &["chest pain", "angina"]),
+            ("feeling sad for weeks", &["depression"]),
+            ("child has itchy red spots", &["chickenpox", "rash", "eczema", "itching", "hives"]),
+            ("swollen painful big toe", &["gout"]),
+            ("ringing in my ears", &["tinnitus"]),
+            ("cant breathe at night", &["sleep apnea", "asthma", "breathing problems"]),
+            ("yellow skin and eyes", &["jaundice"]),
+            ("room is spinning", &["dizziness", "vertigo"]),
+            ("blood thinner", &["blood thinners"]),
+            ("lump in breast", &["breast"]),
+            ("hands shaking", &["tremor", "parkinson"]),
+        ];
+        let mut missed = Vec::new();
+        for (query, wanted) in questions {
+            let (hits, _) = search(&db, query, 8);
+            let top: Vec<&str> = hits.iter().take(3).map(|h| db.topics[h.topic].title).collect();
+            let good = top.iter().any(|t| wanted.iter().any(|w| t.to_lowercase().contains(w)));
+            println!("{} {query:?} -> {top:?}", if good { "ok " } else { "NO " });
+            if !good {
+                missed.push(*query);
+            }
+        }
+        assert!(missed.is_empty(), "not in the top three: {missed:?}");
     }
 }

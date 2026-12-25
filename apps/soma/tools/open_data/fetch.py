@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Collect soma's source data from open sources only.
 
-    python3 fetch.py OUT_DIR [--wiki N]
+    python3 fetch.py OUT_DIR              # MedlinePlus: a minute
+    python3 fetch.py OUT_DIR --wiki N     # and N Wikipedia articles; 0 = all, hours
 
 | Source | What | Terms |
 |---|---|---|
@@ -141,6 +142,8 @@ def genetics(out):
             "title": (c.findtext("name") or "").strip(), "url": c.findtext("ghr-page"),
             "also": [s.text for s in c.iter("synonym") if s.text],
             "parts": parts,
+            "inheritance": [m.text for m in c.iter("memo") if m.text],
+            "genes": [g.text for g in c.iter("gene-symbol") if g.text],
             "db_keys": [(k.findtext("db"), k.findtext("key")) for k in c.iter("db-key")],
         })
     save(out / "genetics.jsonl.gz", items)
@@ -222,9 +225,10 @@ def wikipedia(out, limit):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
-    ap.add_argument("--wiki", type=int, default=0, help="only the first N Wikipedia candidates")
+    ap.add_argument("--wiki", type=int, default=None, help="also fetch the first N Wikipedia candidates (0 = all; hours)")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     medlineplus(args.out)
     genetics(args.out)
-    wikipedia(args.out, args.wiki)
+    if args.wiki is not None:
+        wikipedia(args.out, args.wiki)
