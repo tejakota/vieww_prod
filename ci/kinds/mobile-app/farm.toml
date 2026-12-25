@@ -41,6 +41,29 @@ ls -l "$APK"
 '''
 
 [[step]]
+name = "Give the APK the code Test Lab insists on"
+# The apps are all Rust behind NativeActivity, so cargo-apk builds them with
+# `hasCode="false"` and no classes.dex. That installs and runs on any phone,
+# but Test Lab refuses it before a phone is picked: "NO_CODE_APK: APK contains
+# no code". apk-add-code.sh adds one empty class, flips hasCode, re-aligns and
+# re-signs — what Market Watch's Test Lab job has always done to its APK.
+#
+# Re-signed with a key made here and thrown away: this copy goes to Test Lab's
+# phones and nowhere else, so it has no need of the release key, and this job
+# then needs no signing secret.
+run = '''
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+ks="$RUNNER_TEMP/farm.keystore"
+keytool -genkeypair -keystore "$ks" -storepass android -keypass android -alias farm \
+  -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Test Lab copy" >/dev/null 2>&1
+export CARGO_APK_RELEASE_KEYSTORE="$ks" CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
+vieww_base/ci/mobile/apk-add-code.sh "$APK" "$RUNNER_TEMP/with-code.apk"
+mv "$RUNNER_TEMP/with-code.apk" "$APK"
+rm -f "$ks"
+ls -l "$APK"
+'''
+
+[[step]]
 name = "gcloud"
 run = '''
 if ! command -v gcloud >/dev/null; then
