@@ -596,6 +596,11 @@ impl Ui {
                 s.finish = true;
             }
         }
+        self.show_processing();
+    }
+
+    /// The viewfinder gives way to the building screen.
+    fn show_processing(&self) {
         let st: Vec<Screen> = self
             .stack
             .get()
@@ -645,6 +650,11 @@ impl Ui {
             v.progress = progress;
             v.stage = stage;
             changed = true;
+        }
+        // The worker moved on by itself — every side is in, or the camera
+        // failed — so the screen leaves the viewfinder with it.
+        if (progress > 0.0 || result.is_some()) && self.stack.peek().contains(&Screen::Capture) {
+            self.show_processing();
         }
         if let Some(r) = result {
             *self.inner.capture.borrow_mut() = None;

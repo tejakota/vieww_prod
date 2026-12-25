@@ -3,12 +3,12 @@
 //! Two services a phone app cannot be finished without, written against the
 //! activity through JNI alone — no Java source, no Gradle, no dex:
 //!
-//! * [`AndroidPermissions`] — the runtime-permission dialog, as
-//!   [`Permissions`]. `NativeActivity` never delivers
+//! * `AndroidPermissions` — the runtime-permission dialog, as
+//!   [`Permissions`](vieww_foundation::permission::Permissions). `NativeActivity` never delivers
 //!   `onRequestPermissionsResult`, so the answer is *observed*: the dialog is
 //!   another activity, this one loses focus while it is up, and when focus
 //!   returns the permission is simply checked again.
-//! * [`AndroidPhotoLibrary`] — `MediaStore`, as [`PhotoLibrary`]. Listing is a
+//! * `AndroidPhotoLibrary` — `MediaStore`, as [`PhotoLibrary`](vieww_foundation::mobile::PhotoLibrary). Listing is a
 //!   `ContentResolver.query`; reading is `openFileDescriptor` + `detachFd`, so
 //!   the bytes are read by Rust from a plain file descriptor and never cross
 //!   JNI as a Java array; saving is an `insert` and a write to the descriptor
@@ -182,10 +182,12 @@ mod android {
             if pending.is_empty() {
                 return Vec::new();
             }
-            let (ready, waiting) = std::mem::take(&mut *pending).into_iter().partition(|request| {
-                request.returned
-                    || request.service.state(request.permission) == PermissionState::Granted
-            });
+            let (ready, waiting) = std::mem::take(&mut *pending)
+                .into_iter()
+                .partition(|request| {
+                    request.returned
+                        || request.service.state(request.permission) == PermissionState::Granted
+                });
             *pending = waiting;
             ready
         });
@@ -197,7 +199,9 @@ mod android {
     impl AndroidPermissions {
         #[must_use]
         pub fn new(android: &crate::AndroidApp) -> Self {
-            Self { android: android.clone() }
+            Self {
+                android: android.clone(),
+            }
         }
 
         /// Where "this permission has been asked for" is remembered. Android
@@ -205,7 +209,9 @@ mod android {
         /// refused for good — both read as "denied, no rationale" — so the
         /// difference is kept here, in the app's private files.
         fn asked_file(&self) -> Option<std::path::PathBuf> {
-            self.android.internal_data_path().map(|dir| dir.join("vieww-permissions-asked"))
+            self.android
+                .internal_data_path()
+                .map(|dir| dir.join("vieww-permissions-asked"))
         }
 
         fn was_asked(&self, permission: Permission) -> bool {
@@ -383,7 +389,9 @@ mod android {
     impl AndroidPhotoLibrary {
         #[must_use]
         pub fn new(android: &crate::AndroidApp) -> Self {
-            Self { android: android.clone() }
+            Self {
+                android: android.clone(),
+            }
         }
     }
 
@@ -396,7 +404,10 @@ mod android {
         .l()
     }
 
-    fn resolver<'local>(env: &mut jni::Env<'local>, activity: &JObject<'_>) -> Jni<JObject<'local>> {
+    fn resolver<'local>(
+        env: &mut jni::Env<'local>,
+        activity: &JObject<'_>,
+    ) -> Jni<JObject<'local>> {
         env.call_method(
             activity,
             jni_str!("getContentResolver"),
@@ -472,7 +483,14 @@ mod android {
             with_activity(&self.android, |env, activity| {
                 let resolver = resolver(env, activity)?;
                 let images = images_uri(env)?;
-                let columns = ["_id", "_display_name", "date_modified", "_size", "width", "height"];
+                let columns = [
+                    "_id",
+                    "_display_name",
+                    "date_modified",
+                    "_size",
+                    "width",
+                    "height",
+                ];
                 let projection: JObjectArray<'_> = env.new_object_array(
                     columns.len() as i32,
                     jni_str!("java/lang/String"),
@@ -550,7 +568,8 @@ mod android {
                     match row {
                         Ok(photo) => photos.push(photo),
                         Err(error) => {
-                            let _ = env.call_method(&cursor, jni_str!("close"), jni_sig!("()V"), &[]);
+                            let _ =
+                                env.call_method(&cursor, jni_str!("close"), jni_sig!("()V"), &[]);
                             return Err(error);
                         }
                     }
@@ -574,7 +593,8 @@ mod android {
                     .l()?;
                 open_fd(env, &resolver, &parsed, "r")
             })?;
-            let mut file = file.ok_or_else(|| ServiceError::failed("the photo could not be opened"))?;
+            let mut file =
+                file.ok_or_else(|| ServiceError::failed("the photo could not be opened"))?;
             let mut bytes = Vec::new();
             file.read_to_end(&mut bytes)
                 .map_err(|e| ServiceError::failed(format!("reading the photo: {e}")))?;
@@ -681,7 +701,9 @@ mod tests {
 
     #[test]
     fn a_permission_a_release_does_not_have_needs_no_asking() {
-        assert!(manifest_permissions("notifications", 32).unwrap().is_empty());
+        assert!(manifest_permissions("notifications", 32)
+            .unwrap()
+            .is_empty());
         assert!(is_granted("notifications", &[]));
     }
 

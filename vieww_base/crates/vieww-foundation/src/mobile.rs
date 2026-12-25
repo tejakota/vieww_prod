@@ -506,8 +506,13 @@ pub trait PhotoLibrary: Send + Sync + 'static {
     /// [`ServiceError::Unsupported`] where the platform cannot do this
     /// without more than this trait asks for; [`ServiceError::Failed`] when
     /// the write fails.
-    fn save_image(&self, album: &str, name: &str, mime: &str, bytes: &[u8])
-        -> Result<(), ServiceError>;
+    fn save_image(
+        &self,
+        album: &str,
+        name: &str,
+        mime: &str,
+        bytes: &[u8],
+    ) -> Result<(), ServiceError>;
 }
 
 impl Guarded for dyn PhotoLibrary {

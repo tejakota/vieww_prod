@@ -95,6 +95,15 @@ printf '%s\n' \
   '</plist>' \
   > "$app_dir/Info.plist"
 
+# An app's own keys: the sentences iOS shows when the app asks for the
+# camera or to add to the photo library. iOS ends an app that reaches for
+# either without its sentence, so they live beside the app that needs them.
+if [ -f ios/Info.extra.plist ]; then
+  plutil -lint ios/Info.extra.plist
+  /usr/libexec/PlistBuddy -c "Merge ios/Info.extra.plist" "$app_dir/Info.plist"
+  plutil -p "$app_dir/Info.plist"
+fi
+
 echo "==> bundled $app_dir"
 
 # Ad-hoc sign: available on any Mac with Xcode, no Apple account

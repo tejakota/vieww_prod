@@ -1142,8 +1142,21 @@ fn capture_intro(ui: &Ui) -> WidgetNode {
                     ))
                     .into(),
                 gap(0.0, 6.0),
-                button("Start capture", true, true, move || start_ui.start_capture()),
-                t("No depth camera on this computer: the capture uses the built-in simulated phone and its synthetic test subject.", size::SMALL, pal::MUTED),
+                button(
+                    if crate::capture::has_camera() { "Start capture" } else { "Start a practice capture" },
+                    true,
+                    true,
+                    move || start_ui.start_capture(),
+                ),
+                t(
+                    if crate::capture::has_camera() {
+                        "Stand about a metre and a half away, in even light. Everything is built on this phone."
+                    } else {
+                        "Capturing a person needs an iPhone or iPad with a LiDAR depth sensor. Here you can practise: the same guided capture, filming a made-up figure."
+                    },
+                    size::SMALL,
+                    pal::MUTED,
+                ),
             ],
         ),
     );
@@ -1364,7 +1377,11 @@ fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
                     ),
                     Center::new()
                         .child(t(
-                            "Simulated phone · synthetic test subject",
+                            if crate::capture::has_camera() {
+                                "Built on this phone"
+                            } else {
+                                "Practice · a made-up figure"
+                            },
                             size::SMALL,
                             Color::rgba(255, 255, 255, 150),
                         ))

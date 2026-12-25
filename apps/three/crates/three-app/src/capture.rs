@@ -2,9 +2,10 @@
 //! guidance and a preview for the screen, and builds the model when the
 //! person taps Finish.
 //!
-//! On a phone, frames come from ARKit / ARCore (adapters to be wired). On
-//! a computer there is no depth camera, so the camera is the **simulated
-//! phone** filming the synthetic test subject — and the screen says so.
+//! On an iPhone or iPad with a LiDAR sensor the frames are the real camera's
+//! ([`crate::arkit`]). Anywhere else there is no depth camera this app can
+//! read, so what runs is a **practice** capture: the simulated phone filming
+//! a synthetic figure. The screens say which, before and during.
 
 use std::sync::{Arc, Mutex};
 
@@ -31,10 +32,64 @@ pub fn demo_options(mode: CaptureMode) -> (SimOptions, ReconOptions) {
     (sim, ro)
 }
 
+/// Whether a capture here films a real person.
+#[must_use]
+pub fn has_camera() -> bool {
+    #[cfg(target_os = "ios")]
+    {
+        crate::arkit::available()
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        false
+    }
+}
+
+/// Where the frames come from.
+enum Camera {
+    Practice(Box<SimPhone>),
+    #[cfg(target_os = "ios")]
+    Device(crate::arkit::ArCamera),
+}
+
+impl Camera {
+    fn open(mode: CaptureMode, sim: SimOptions) -> Result<Self, String> {
+        #[cfg(target_os = "ios")]
+        if has_camera() {
+            return crate::arkit::ArCamera::start().map(Self::Device);
+        }
+        Ok(Self::Practice(Box::new(SimPhone::new(mode, sim))))
+    }
+
+    /// `Ok(None)` when a practice run is over; an error when a real camera
+    /// stops delivering.
+    fn next(&mut self) -> Result<Option<three_core::RgbdFrame>, String> {
+        match self {
+            Self::Practice(phone) => Ok(phone.next_frame().map(|(frame, _)| frame)),
+            // Long enough to read and answer iOS's question about the camera.
+            #[cfg(target_os = "ios")]
+            Self::Device(camera) => camera
+                .next_frame(std::time::Duration::from_secs(20))
+                .map(Some)
+                .ok_or_else(|| {
+                    "The camera isn't giving any pictures. Check that Camera is on for 3 in Settings.".to_string()
+                }),
+        }
+    }
+}
+
 pub fn spawn(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>) {
     std::thread::spawn(move || {
         let (sim, ro) = demo_options(mode);
-        let mut phone = SimPhone::new(mode, sim);
+        let fail = |why: String| {
+            if let Ok(mut s) = shared.lock() {
+                s.result = Some(Err(why));
+            }
+        };
+        let mut camera = match Camera::open(mode, sim) {
+            Ok(camera) => camera,
+            Err(why) => return fail(why),
+        };
         let mut session = CaptureSession::new(CapturePlan::person(mode), ro);
         loop {
             {
@@ -46,8 +101,10 @@ pub fn spawn(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>) {
                     break;
                 }
             }
-            let Some((frame, _)) = phone.next_frame() else {
-                break;
+            let frame = match camera.next() {
+                Ok(Some(frame)) => frame,
+                Ok(None) => break,
+                Err(why) => return fail(why),
             };
             let preview = frame.color.clone();
             let g = session.push(frame);
@@ -62,6 +119,9 @@ pub fn spawn(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>) {
                 break;
             }
         }
+        // The sensor off before the long part: building needs the battery and
+        // the memory more than the camera does.
+        drop(camera);
         let progress = {
             let shared = Arc::clone(&shared);
             move |stage: Stage, f: f32| {

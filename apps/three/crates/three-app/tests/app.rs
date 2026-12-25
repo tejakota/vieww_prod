@@ -356,3 +356,24 @@ fn frames_only_while_something_moves() {
         assert!(!rig.frame(), "it turned where it should rest");
     }
 }
+
+/// A capture whose worker ends by itself — the camera was refused, say —
+/// must leave the viewfinder and say why, not sit on a frozen picture.
+#[test]
+fn a_camera_that_fails_says_so_instead_of_freezing() {
+    use std::sync::{Arc, Mutex};
+    let runtime = vieww::element::Runtime::new();
+    let dir = std::env::temp_dir().join(format!("three-camera-fails-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (store, me) = shell::open(&dir).expect("a store");
+    let ui = Ui::new(&runtime, store, me);
+    ui.stack.set(vec![Screen::Capture]);
+    let shared = three_app::state::CaptureShared {
+        result: Some(Err("no pictures".into())),
+        ..Default::default()
+    };
+    *ui.inner.capture.borrow_mut() = Some(Arc::new(Mutex::new(shared)));
+    ui.poll_capture();
+    assert_eq!(ui.stack.peek(), vec![Screen::Processing]);
+    assert_eq!(ui.cap.peek().error.as_deref(), Some("no pictures"));
+}
