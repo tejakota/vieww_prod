@@ -472,7 +472,7 @@ mod android {
             with_activity(&self.android, |env, activity| {
                 let resolver = resolver(env, activity)?;
                 let images = images_uri(env)?;
-                let columns = ["_id", "_display_name", "date_modified", "_size"];
+                let columns = ["_id", "_display_name", "date_modified", "_size", "width", "height"];
                 let projection: JObjectArray<'_> = env.new_object_array(
                     columns.len() as i32,
                     jni_str!("java/lang/String"),
@@ -521,6 +521,10 @@ mod android {
                         let id = long(env, 0)?;
                         let modified = long(env, 2)?;
                         let size = long(env, 3)?;
+                        // Null for a file the scanner has not measured:
+                        // `getLong` reads that as 0, which is "unknown".
+                        let width = long(env, 4)?;
+                        let height = long(env, 5)?;
                         let name = env
                             .call_method(
                                 &cursor,
@@ -539,6 +543,8 @@ mod android {
                             name,
                             modified_secs: modified.max(0) as u64,
                             bytes: size.max(0) as u64,
+                            width: width.clamp(0, i64::from(u32::MAX)) as u32,
+                            height: height.clamp(0, i64::from(u32::MAX)) as u32,
                         })
                     });
                     match row {

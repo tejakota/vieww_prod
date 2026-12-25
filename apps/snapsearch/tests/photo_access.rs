@@ -54,6 +54,8 @@ impl FakeLibrary {
                 name: format!("IMG_{i:04}.png"),
                 modified_secs: 1_700_000_000 + i as u64,
                 bytes: 100,
+                width: 8,
+                height: 8,
             },
         );
     }

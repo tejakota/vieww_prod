@@ -9,6 +9,7 @@
 //! entry symbol must be exported from that library. A binary's `main` fn is
 //! never visible to the Android runtime.
 
+#[cfg(target_os = "android")]
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -61,6 +62,8 @@ impl Pump {
 
     pub fn tick(&mut self) {
         self.state.poll_save();
+        self.state.poll_own();
+        self.state.watch_access();
         self.state.expire_toast();
         if self.state.poll_render() {
             self.settle_at = Some(Instant::now() + FRESH_HOLD);
@@ -80,6 +83,17 @@ impl Pump {
 pub fn boot(driver: &mut FrameDriver, waker: Arc<dyn FrameWaker>) -> AppState {
     let services = SharedServices::new(vieww_platform_winit::services::platform());
     boot_with(driver, waker, services)
+}
+
+thread_local! {
+    static PHONE: std::cell::RefCell<Option<crate::state::Phone>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Hand over the platform's photo services before the app boots: the entry
+/// point knows the platform, [`boot_with`] does not.
+pub fn set_phone(phone: crate::state::Phone) {
+    PHONE.with(|slot| *slot.borrow_mut() = Some(phone));
 }
 
 /// Wire the tree up with caller-supplied services (Android, tests).
@@ -129,6 +143,10 @@ pub fn boot_with(
     let state = AppState::new(runtime, library, nav.clone(), spawner, Arc::clone(&waker));
     if let Some(share) = services.get::<dyn vieww_foundation::mobile::Share>() {
         state.set_share(share);
+    }
+    // The person's own photos, by whichever route this platform has.
+    if let Some(phone) = PHONE.with(|slot| slot.borrow_mut().take()) {
+        state.connect_phone(phone);
     }
 
     let landing = Landing {
@@ -210,6 +228,22 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     // Android's registry knows where the APK's assets live, which is the whole
     // reason this does not just call `boot`.
     let services = SharedServices::new(vieww_platform_winit::services::for_android(&android));
+
+    // The permission dialog, and the photo library behind it: where the
+    // person's own photos come from and where results are saved.
+    {
+        use vieww_platform_winit::android_photos::{AndroidPermissions, AndroidPhotoLibrary};
+        let permissions = Rc::new(AndroidPermissions::new(&android));
+        let settings = Rc::clone(&permissions);
+        set_phone(crate::state::Phone {
+            permissions: Some(permissions),
+            library: Some(Arc::new(AndroidPhotoLibrary::new(&android))),
+            picker: None,
+            open_settings: Some(Rc::new(move || {
+                let _ = settings.open_settings();
+            })),
+        });
+    }
 
     if let Err(error) = app.run_android(android, move |driver| {
         let state = boot_with(driver, waker, services);

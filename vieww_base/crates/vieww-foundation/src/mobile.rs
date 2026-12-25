@@ -464,6 +464,10 @@ pub struct LibraryPhoto {
     pub modified_secs: u64,
     /// Size of the encoded file.
     pub bytes: u64,
+    /// Pixel size as the library records it, before any EXIF rotation.
+    /// `(0, 0)` when the library does not know.
+    pub width: u32,
+    pub height: u32,
 }
 
 /// The device's whole photo library: list it, read from it, add to it.

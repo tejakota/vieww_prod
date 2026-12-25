@@ -42,7 +42,7 @@ use vieww_widget::prelude::*;
 use vieww_widget::{widget_node_from, KeyListener, SemanticRole, Semantics};
 
 use crate::icons;
-use crate::photos::{Photo, UPSCALE_FACTOR};
+use crate::photos::Photo;
 use crate::screens::landing::measure;
 use crate::theme;
 
@@ -162,6 +162,7 @@ impl CompareSheet {
         let title = self.photo.title;
         let label_style = theme_data.text.label;
 
+        let factor = self.photo.factor;
         let stage = LayoutBuilder::new(move |constraints: Constraints| {
             // `max_width` can be infinite if this ever ends up somewhere
             // unbounded. Falling back to the surface width keeps the clip
@@ -210,7 +211,7 @@ impl CompareSheet {
                 Positioned::new()
                     .left(8.0)
                     .top(8.0)
-                    .child(after_label(label_style)),
+                    .child(after_label(label_style, factor)),
             );
             layers = layers.push(
                 Positioned::new()
@@ -348,7 +349,7 @@ fn header(theme_data: &ThemeData, photo: &'static Photo, on_close: &Rc<dyn Fn()>
                             .style(theme_data.text.title)
                             .color(theme_data.colors.on_surface)
                             .bold(),
-                        Text::new(format!("{UPSCALE_FACTOR}x detail · Lanczos + unsharp"))
+                        Text::new(format!("{}x detail · Lanczos + unsharp", photo.factor))
                             .style(theme_data.text.label)
                             .color(theme_data.colors.on_surface_variant)
                             .size(12.0),
@@ -400,7 +401,7 @@ fn stage_label(text: &str, style: TextStyle) -> WidgetNode {
 /// app made is the side that visibly belongs to it. A horizontal ramp of the
 /// primary rather than a flat fill — flat over a photograph reads as a
 /// sticker, a ramp reads as light.
-fn after_label(style: TextStyle) -> WidgetNode {
+fn after_label(style: TextStyle, factor: u32) -> WidgetNode {
     Container::new()
         .decoration(
             BoxDecoration::new()
@@ -414,7 +415,7 @@ fn after_label(style: TextStyle) -> WidgetNode {
         )
         .padding(EdgeInsets::symmetric(10.0, 4.0))
         .child(
-            Text::new(format!("AFTER · {UPSCALE_FACTOR}x"))
+            Text::new(format!("AFTER · {factor}x"))
                 .style(style)
                 .color(theme::ON_PHOTO)
                 .size(11.0)
