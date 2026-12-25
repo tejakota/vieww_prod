@@ -219,8 +219,28 @@ pub fn fade(alpha: f32, child: impl Into<WidgetNode>) -> WidgetNode {
     Opacity::new(alpha).child(child).into()
 }
 
+thread_local! {
+    /// Device pixels in a point, on the screen the window is on.
+    static DENSITY: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+/// Told by [`Ui::pump`](super::Ui::pump), before every frame.
+pub fn set_density(ratio: f32) {
+    if ratio.is_finite() && ratio > 0.0 {
+        DENSITY.set(ratio);
+    }
+}
+
+/// `v` on a whole device pixel, so that what a page in flight draws is what
+/// it drew last frame, somewhere else (`vieww::ui_kit::layer::on_pixel`,
+/// for the parts of Wright that are functions rather than widgets).
+fn on_pixel(v: f32) -> f32 {
+    let ratio = DENSITY.get();
+    (v * ratio).round() / ratio
+}
+
 pub fn shift(dx: f32, dy: f32, child: impl Into<WidgetNode>) -> WidgetNode {
-    Transformed::translate(Offset::new(dx, dy))
+    Transformed::translate(Offset::new(on_pixel(dx), on_pixel(dy)))
         .child(child)
         .into()
 }
@@ -250,8 +270,8 @@ pub fn at_keyed(
 ) -> WidgetNode {
     Positioned::new()
         .key(key.into())
-        .left(left)
-        .top(top)
+        .left(on_pixel(left))
+        .top(on_pixel(top))
         .width(w)
         .height(h)
         .child(child)

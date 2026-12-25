@@ -35,6 +35,8 @@ use vieww_foundation::{
 use vieww_widget::prelude::*;
 use vieww_widget::{widget_node_from, AccessibilityOf, ElementState, Semantics};
 
+use crate::layer::on_pixel;
+
 /// How a spring feels. Three, so that motion across the apps reads as one hand.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Feel {
@@ -1054,8 +1056,8 @@ impl Widget for Swipe {
             .state(|s: &SwipeState| (s.at.value(), s.extent))
             .unwrap_or((0.0, fallback));
         let offset = match self.toward {
-            Toward::Down => Offset::new(0.0, at * extent),
-            Toward::Right => Offset::new(at * extent, 0.0),
+            Toward::Down => Offset::new(0.0, on_pixel(ctx, at * extent)),
+            Toward::Right => Offset::new(on_pixel(ctx, at * extent), 0.0),
         };
 
         let toward = self.toward;
@@ -1381,7 +1383,7 @@ impl Widget for Pager {
                 Positioned::fill()
                     .key(key)
                     .child(
-                        Transformed::translate(Offset::new(from_here * width, 0.0))
+                        Transformed::translate(Offset::new(on_pixel(ctx, from_here * width), 0.0))
                             .child((self.builder)(index)),
                     )
                     .into(),

@@ -832,6 +832,7 @@ impl Ui {
     /// Before each frame: drain workers into signals, settle a swipe whose
     /// fingers lifted, tick the clock while anything is live.
     pub fn pump(&self, driver: &mut FrameDriver) {
+        kit::set_density(driver.view_metrics().device_pixel_ratio);
         let now = Instant::now();
         let dt = self
             .inner
