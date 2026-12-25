@@ -86,6 +86,14 @@
   streaming reply, swiping pages, dragging the deck and editing in the
   Engine view. The editors read the blueprint from disk once per change
   instead of once per frame.
+- **Fixed: schedules in a named time zone failed on Windows.** Windows
+  ships no IANA zone database, so `tz="Asia/Kolkata"` was refused there
+  (and in containers without tzdata). Wright now carries every zone's
+  current rule (tzdata 2026f, 44 KB; zones whose future is set by dated
+  transitions, today only Cuba, are kept whole). The system's own
+  database still wins where there is one. `wright doctor` says which is
+  in use; `scripts/gen_tz_rules.py` refreshes the table after an IANA
+  release.
 - **Edited agents are on the record.** A run that uses one of Wright's
   agents with edited instructions signs the hash of the exact text into
   its receipt (`agent_edits`) and keeps the text with the run;
