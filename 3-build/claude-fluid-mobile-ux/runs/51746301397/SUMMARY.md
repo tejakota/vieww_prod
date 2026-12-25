@@ -5,24 +5,18 @@
 
 | job | verdict | failed steps |
 |---|---|---|
-| plan / plan | PASS |  |
-| phase-1 / vavlt · android | PASS |  |
 | phase-1 / vavlt · ios | CANCELLED |  |
-| phase-1 / approve | skipped |  |
+| phase-1 / vavlt · android | PASS |  |
 | phase-1 / matrix.title | skipped |  |
+| plan / plan | PASS |  |
+| phase-1 / approve | skipped |  |
 | results / publish | running |  |
 | phase-2 | skipped |  |
 | phase-3 | skipped |  |
 
 ## Steps
 
-### plan / plan — PASS
-- PASS: Set up job
-- PASS: Run actions/checkout@v4
-- PASS: Manifests valid, dropdowns in sync
-- PASS: What runs
-- PASS: Post Run actions/checkout@v4
-- PASS: Complete job
+### phase-1 / vavlt · ios — CANCELLED
 
 ### phase-1 / vavlt · android — PASS
 - PASS: Set up job
@@ -56,11 +50,17 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / vavlt · ios — CANCELLED
+### phase-1 / matrix.title — skipped
+
+### plan / plan — PASS
+- PASS: Set up job
+- PASS: Run actions/checkout@v4
+- PASS: Manifests valid, dropdowns in sync
+- PASS: What runs
+- PASS: Post Run actions/checkout@v4
+- PASS: Complete job
 
 ### phase-1 / approve — skipped
-
-### phase-1 / matrix.title — skipped
 
 ### results / publish — running
 - PASS: Set up job
