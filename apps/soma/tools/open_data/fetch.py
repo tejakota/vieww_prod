@@ -92,6 +92,8 @@ def markdown(fragment):
 
 
 def save(path, records):
+    if not records:
+        raise SystemExit(f"{path.name}: nothing found; has the source changed its format?")
     with gzip.open(path, "wt", encoding="utf8") as f:
         for r in records:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -125,6 +127,8 @@ def medlineplus(out):
 
 def genetics(out):
     root = ET.fromstring(get("https://medlineplus.gov/download/ghr-summaries.xml"))
+    for e in root.iter():  # the schema's namespace carries a date, so match without it
+        e.tag = e.tag.rpartition("}")[2]
     items = []
     for c in root.iter("health-condition-summary"):
         parts = []
