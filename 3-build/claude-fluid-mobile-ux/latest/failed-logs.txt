@@ -1,0 +1,302 @@
+===== phase-1 / bundle · ios	log =====
+2026-12-25T14:09:51.9660330Z [1m[92m   Compiling[0m crc32fast v1.5.5
+2026-12-25T14:09:52.2705120Z [1m[92m   Compiling[0m adler2 v2.0.1
+2026-12-25T14:09:52.4121560Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-12-25T14:09:53.5428520Z [1m[92m   Compiling[0m miniz_oxide v0.9.1
+2026-12-25T14:09:53.9700220Z [1m[92m   Compiling[0m bytemuck v1.25.2
+2026-12-25T14:09:54.1639560Z [1m[92m   Compiling[0m font-types v0.12.7
+2026-12-25T14:09:54.6418260Z [1m[92m   Compiling[0m read-fonts v0.41.0
+2026-12-25T14:09:54.8933470Z [1m[92m   Compiling[0m flate2 v1.1.11
+2026-12-25T14:09:55.8337290Z [1m[92m   Compiling[0m crossbeam-utils v0.8.23
+2026-12-25T14:09:56.2025180Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-25T14:09:56.3520130Z [1m[92m   Compiling[0m font-types v0.11.3
+2026-12-25T14:09:56.6654290Z [1m[92m   Compiling[0m rustc-hash v2.1.3
+2026-12-25T14:09:56.7336370Z [1m[92m   Compiling[0m crossbeam-epoch v0.9.21
+2026-12-25T14:09:56.9185790Z [1m[92m   Compiling[0m slotmap v1.1.1
+2026-12-25T14:09:56.9748520Z [1m[92m   Compiling[0m cfg_aliases v0.2.2
+2026-12-25T14:09:57.0309880Z [1m[92m   Compiling[0m read-fonts v0.37.0
+2026-12-25T14:09:57.6397430Z [1m[92m   Compiling[0m miniz_oxide v0.8.9
+2026-12-25T14:09:58.5931020Z [1m[92m   Compiling[0m fdeflate v0.3.7
+2026-12-25T14:09:59.2034950Z [1m[92m   Compiling[0m crossbeam-deque v0.8.8
+2026-12-25T14:09:59.5184860Z [1m[92m   Compiling[0m skrifa v0.44.0
+2026-12-25T14:10:10.6337230Z [1m[92m   Compiling[0m foldhash v0.2.0
+2026-12-25T14:10:10.8441850Z [1m[92m   Compiling[0m roxmltree v0.20.0
+2026-12-25T14:10:11.9065360Z [1m[92m   Compiling[0m objc2-encode v4.1.0
+2026-12-25T14:10:12.2240760Z [1m[92m   Compiling[0m fontconfig-parser v0.5.8
+2026-12-25T14:10:12.2366260Z [1m[92m   Compiling[0m hashbrown v0.17.1
+2026-12-25T14:10:12.4755270Z [1m[92m   Compiling[0m png v0.18.1
+2026-12-25T14:10:13.4148170Z [1m[92m   Compiling[0m memmap2 v0.9.12
+2026-12-25T14:10:13.5625200Z [1m[92m   Compiling[0m yazi v0.2.2
+2026-12-25T14:10:13.6417260Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-25T14:10:14.5794750Z [1m[92m   Compiling[0m zeno v0.3.3
+2026-12-25T14:10:14.6913220Z [1m[92m   Compiling[0m tinyvec v1.13.3
+2026-12-25T14:10:14.7006640Z [1m[92m   Compiling[0m smallvec v1.16.6
+2026-12-25T14:10:14.8637970Z [1m[92m   Compiling[0m arrayvec v0.7.8
+2026-12-25T14:10:15.0220930Z [1m[92m   Compiling[0m rayon-core v1.13.0
+2026-12-25T14:10:15.0732510Z [1m[92m   Compiling[0m zerocopy v0.8.63
+2026-12-25T14:10:15.2409280Z [1m[92m   Compiling[0m swash v0.2.10
+2026-12-25T14:10:15.4439940Z [1m[92m   Compiling[0m fontdb v0.23.0
+2026-12-25T14:10:15.9631040Z [1m[92m   Compiling[0m harfrust v0.5.2
+2026-12-25T14:10:16.5638860Z [1m[92m   Compiling[0m skrifa v0.40.0
+2026-12-25T14:10:23.4242760Z [1m[92m   Compiling[0m vieww-animation v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+2026-12-25T14:10:25.5616160Z [1m[92m   Compiling[0m self_cell v1.3.0
+2026-12-25T14:10:25.6710020Z [1m[92m   Compiling[0m unicode-script v0.5.9
+2026-12-25T14:10:26.1710640Z [1m[92m   Compiling[0m unicode-linebreak v0.1.5
+2026-12-25T14:10:26.2618540Z [1m[92m   Compiling[0m smol_str v0.3.7
+2026-12-25T14:10:26.4854100Z [1m[92m   Compiling[0m rangemap v1.8.0
+2026-12-25T14:10:26.6116700Z [1m[92m   Compiling[0m linebender_resource_handle v0.1.1
+2026-12-25T14:10:26.7212900Z [1m[92m   Compiling[0m sys-locale v0.3.2
+2026-12-25T14:10:26.7692230Z [1m[92m   Compiling[0m core-foundation-sys v0.8.7
+2026-12-25T14:10:26.8198550Z [1m[92m   Compiling[0m unicode-bidi v0.3.18
+2026-12-25T14:10:26.9676810Z [1m[92m   Compiling[0m core-foundation v0.9.4
+2026-12-25T14:10:27.3380660Z [1m[92m   Compiling[0m cosmic-text v0.19.0
+2026-12-25T14:10:28.4734400Z [1m[92m   Compiling[0m zerocopy-derive v0.8.63
+2026-12-25T14:10:29.9164260Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-12-25T14:10:32.6233920Z [1m[92m   Compiling[0m either v1.19.0
+2026-12-25T14:10:32.7995480Z [1m[92m   Compiling[0m uuid v1.29.3
+2026-12-25T14:10:33.2234490Z [1m[92m   Compiling[0m rayon v1.12.0
+2026-12-25T14:10:34.7908990Z [1m[92m   Compiling[0m vieww-text v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
+2026-12-25T14:10:35.1704080Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+2026-12-25T14:10:35.7239100Z [1m[92m   Compiling[0m equivalent v1.0.3
+2026-12-25T14:10:35.7898140Z [1m[92m   Compiling[0m objc-sys v0.3.5
+2026-12-25T14:10:36.0182540Z [1m[92m   Compiling[0m indexmap v2.14.2
+2026-12-25T14:10:36.5057470Z [1m[92m   Compiling[0m vieww-widget v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-25T14:10:36.6791660Z [1m[92m   Compiling[0m vieww-paint v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-paint)
+2026-12-25T14:10:36.8537940Z [1m[92m   Compiling[0m blake3 v1.8.7
+2026-12-25T14:10:38.0100920Z [1m[92m   Compiling[0m bitflags v1.3.2
+2026-12-25T14:10:38.0608530Z [1m[92m   Compiling[0m zune-core v0.5.3
+2026-12-25T14:10:38.2403740Z [1m[92m   Compiling[0m zune-jpeg v0.5.15
+2026-12-25T14:10:39.3370480Z [1m[92m   Compiling[0m core-graphics-types v0.1.3
+2026-12-25T14:10:41.8412790Z [1m[92m   Compiling[0m foreign-types-macros v0.2.4
+2026-12-25T14:10:43.1707830Z [1m[92m   Compiling[0m malloc_buf v0.0.6
+2026-12-25T14:10:43.2421620Z [1m[92m   Compiling[0m constant_time_eq v0.4.2
+2026-12-25T14:10:43.4615700Z [1m[92m   Compiling[0m objc2 v0.6.5
+2026-12-25T14:10:43.6667320Z [1m[92m   Compiling[0m foreign-types-shared v0.3.1
+2026-12-25T14:10:44.3902550Z [1m[92m   Compiling[0m foreign-types v0.5.0
+2026-12-25T14:10:45.1307990Z [1m[92m   Compiling[0m objc v0.2.7
+2026-12-25T14:10:45.4443270Z [1m[92m   Compiling[0m objc2 v0.5.3
+2026-12-25T14:10:46.8579610Z [1m[92m   Compiling[0m naga v30.0.2
+2026-12-25T14:10:47.2794990Z [1m[92m   Compiling[0m pkg-config v0.3.34
+2026-12-25T14:10:47.9636050Z [1m[92m   Compiling[0m raw-window-handle v0.6.2
+2026-12-25T14:10:48.2330370Z [1m[92m   Compiling[0m bit-vec v0.9.1
+2026-12-25T14:10:48.5940980Z [1m[92m   Compiling[0m rustc-hash v1.1.0
+2026-12-25T14:10:48.6784060Z [1m[92m   Compiling[0m pxfm v0.1.30
+2026-12-25T14:10:48.6804260Z [1m[92m   Compiling[0m block v0.1.6
+2026-12-25T14:10:48.7692190Z [1m[92m   Compiling[0m unicode-width v0.2.3
+2026-12-25T14:10:48.9115380Z [1m[92m   Compiling[0m codespan-reporting v0.13.1
+2026-12-25T14:10:48.9511400Z [1m[92m   Compiling[0m zstd-sys v2.2.1+zstd.1.6.0
+2026-12-25T14:10:49.9371220Z [1m[92m   Compiling[0m half v2.7.1
+2026-12-25T14:10:50.1099640Z [1m[92m   Compiling[0m naga-types v30.0.2
+2026-12-25T14:10:50.3642930Z [1m[92m   Compiling[0m bit-set v0.10.0
+2026-12-25T14:10:50.4162680Z [1m[92m   Compiling[0m spirv v0.4.0+sdk-1.4.341.0
+2026-12-25T14:10:50.4962690Z [1m[92m   Compiling[0m block2 v0.5.1
+2026-12-25T14:10:51.8842410Z [1m[92m   Compiling[0m moxcms v0.8.1
+2026-12-25T14:10:52.8236280Z [1m[92m   Compiling[0m vieww-gestures v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gestures)
+2026-12-25T14:10:53.8855580Z [1m[92m   Compiling[0m euclid v0.22.14
+2026-12-25T14:10:54.5280080Z [1m[92m   Compiling[0m dispatch v0.2.0
+2026-12-25T14:10:54.6404080Z [1m[92m   Compiling[0m byteorder-lite v0.1.0
+2026-12-25T14:10:54.8398380Z [1m[92m   Compiling[0m image v0.25.10
+2026-12-25T14:11:02.7933650Z [1m[92m   Compiling[0m objc2-foundation v0.2.2
+2026-12-25T14:11:06.9147370Z [1m[92m   Compiling[0m lyon_geom v1.0.20
+2026-12-25T14:11:07.4521740Z [1m[92m   Compiling[0m vieww-element v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+2026-12-25T14:11:10.8635900Z [1m[92m   Compiling[0m objc2-core-foundation v0.3.2
+2026-12-25T14:11:12.5425260Z [1m[92m   Compiling[0m cocoa-foundation v0.1.2
+2026-12-25T14:11:13.4284730Z [1m[92m   Compiling[0m core-graphics v0.23.2
+2026-12-25T14:11:14.4966410Z [1m[92m   Compiling[0m vieww-mesh v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
+2026-12-25T14:11:24.9390110Z [1m[92m   Compiling[0m memchr v2.8.3
+2026-12-25T14:11:25.6477110Z [1m[92m   Compiling[0m paste v1.0.15
+2026-12-25T14:11:26.0474950Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+2026-12-25T14:11:26.3023100Z [1m[92m   Compiling[0m pin-project-lite v0.2.17
+2026-12-25T14:11:26.5339550Z [1m[92m   Compiling[0m tracing-core v0.1.36
+2026-12-25T14:11:27.1043790Z [1m[92m   Compiling[0m ash v0.38.0+1.3.281
+2026-12-25T14:11:27.7456390Z [1m[92m   Compiling[0m tracing v0.1.44
+2026-12-25T14:11:28.9575290Z [1m[92m   Compiling[0m cocoa v0.25.0
+2026-12-25T14:11:29.4960580Z [1m[92m   Compiling[0m lyon_path v1.0.19
+2026-12-25T14:11:30.0636860Z [1m[92m   Compiling[0m objc2-ui-kit v0.2.2
+2026-12-25T14:11:31.3639680Z [1m[92m   Compiling[0m vieww-shaders v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-shaders)
+2026-12-25T14:11:32.3090630Z [1m[92m   Compiling[0m accesskit v0.25.2
+2026-12-25T14:11:33.1225060Z [1m[92m   Compiling[0m winit v0.30.13
+2026-12-25T14:11:33.2013930Z [1m[92m   Compiling[0m libloading v0.8.9
+2026-12-25T14:11:33.9271930Z [1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+2026-12-25T14:11:34.7196350Z [1m[92m   Compiling[0m float_next_after v1.0.0
+2026-12-25T14:11:34.8470860Z [1m[92m   Compiling[0m zstd-safe v7.4.2
+2026-12-25T14:11:35.7433490Z [1m[92m   Compiling[0m lyon_tessellation v1.0.23
+2026-12-25T14:11:54.1094800Z [1m[92m   Compiling[0m accesskit_consumer v0.39.2
+2026-12-25T14:11:58.9088370Z [1m[92m   Compiling[0m raw-window-metal v0.4.0
+2026-12-25T14:12:01.5248860Z [1m[92m   Compiling[0m objc2-foundation v0.3.2
+2026-12-25T14:12:03.1102220Z [1m[92m   Compiling[0m vieww-render v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+2026-12-25T14:12:12.1796510Z [1m[92m   Compiling[0m vieww-asset v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-asset)
+2026-12-25T14:12:12.8024230Z [1m[92m   Compiling[0m vieww-scene v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scene)
+2026-12-25T14:12:12.9567560Z [1m[92m   Compiling[0m vieww-image v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
+2026-12-25T14:12:13.4334370Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-12-25T14:12:14.3178520Z [1m[92m   Compiling[0m cursor-icon v1.2.0
+2026-12-25T14:12:14.4691680Z [1m[92m   Compiling[0m syn v1.0.109
+2026-12-25T14:12:15.0480640Z [1m[92m   Compiling[0m smol_str v0.2.2
+2026-12-25T14:12:15.3266650Z [1m[92m   Compiling[0m dpi v0.1.2
+2026-12-25T14:12:18.8157660Z [1m[92m   Compiling[0m vieww-video v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-video)
+2026-12-25T14:12:19.8682890Z [1m[92m   Compiling[0m vieww-render-graph v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-graph)
+2026-12-25T14:12:21.0060380Z [1m[92m   Compiling[0m objc2-quartz-core v0.3.2
+2026-12-25T14:12:21.8640770Z [1m[92m   Compiling[0m metal v0.31.0
+2026-12-25T14:12:22.3151950Z [1m[92m   Compiling[0m ash-window v0.13.0
+2026-12-25T14:12:23.0514060Z [1m[92m   Compiling[0m accesskit_ios v0.2.2
+2026-12-25T14:12:24.6796320Z [1m[92m   Compiling[0m vieww-gpu v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gpu)
+2026-12-25T14:12:28.4900410Z [1m[92m   Compiling[0m objc2-core-graphics v0.3.2
+2026-12-25T14:12:29.1237260Z [1m[92m   Compiling[0m vieww-effects v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-effects)
+2026-12-25T14:12:29.1781630Z [1m[92m   Compiling[0m vieww-embed v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-embed)
+2026-12-25T14:12:29.6034780Z [1m[92m   Compiling[0m vieww-spatial v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-spatial)
+2026-12-25T14:12:30.5119400Z [1m[92m   Compiling[0m libdeflate-sys v1.27.1
+2026-12-25T14:12:31.0741680Z [1m[92m   Compiling[0m vieww-network v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
+2026-12-25T14:12:32.0276130Z [1m[92m   Compiling[0m vieww-physics v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
+2026-12-25T14:12:32.7663370Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-25T14:12:33.3465280Z [1m[92m   Compiling[0m byteorder v1.5.1
+2026-12-25T14:12:33.4909300Z [1m[92m   Compiling[0m vieww v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)
+2026-12-25T14:12:33.7090260Z [1m[92m   Compiling[0m softbuffer v0.4.8
+2026-12-25T14:12:34.2205710Z [1m[92m   Compiling[0m zstd v0.13.6
+2026-12-25T14:12:34.6614410Z [1m[92m   Compiling[0m vieww-hal v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hal)
+2026-12-25T14:12:37.1035670Z [1m[92m   Compiling[0m accesskit_winit v0.34.2
+2026-12-25T14:12:37.2868320Z [1m[92m   Compiling[0m vieww-render-planner v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-planner)
+2026-12-25T14:12:40.5877410Z [1m[92m   Compiling[0m vieww-interaction v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-interaction)
+2026-12-25T14:12:41.0003790Z [1m[92m   Compiling[0m serde v1.0.229
+2026-12-25T14:12:41.6481850Z [1m[92m   Compiling[0m anyhow v1.0.105
+2026-12-25T14:12:42.3716160Z [1m[92m   Compiling[0m three-core v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-core)
+2026-12-25T14:12:42.7964510Z [1m[92m   Compiling[0m fnv v1.0.7
+2026-12-25T14:12:42.9032730Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-25T14:12:43.3838740Z [1m[92m   Compiling[0m cfb v0.7.3
+2026-12-25T14:12:43.6378670Z [1m[92m   Compiling[0m vieww-platform-winit v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+2026-12-25T14:12:45.2306470Z [1m[92m   Compiling[0m safe_arch v0.9.3
+2026-12-25T14:12:45.3331010Z [1m[92m   Compiling[0m git-version-macro v0.3.9
+2026-12-25T14:12:47.1029430Z [1m[92m   Compiling[0m serde_derive v1.0.229
+2026-12-25T14:12:48.6492430Z [1m[92m   Compiling[0m default-boxed-derive v0.2.0
+2026-12-25T14:12:50.3684860Z [1m[92m   Compiling[0m bumpalo v3.20.4
+2026-12-25T14:12:50.6974650Z [1m[92m   Compiling[0m itoa v1.0.19
+2026-12-25T14:12:50.9491170Z [1m[92m   Compiling[0m same-file v1.0.6
+2026-12-25T14:12:51.1726460Z [1m[92m   Compiling[0m walkdir v2.5.0
+2026-12-25T14:12:53.7231990Z [1m[92m   Compiling[0m zopfli v0.8.4
+2026-12-25T14:12:54.3685120Z [1m[92m   Compiling[0m default-boxed v0.2.0
+2026-12-25T14:12:54.5186620Z [1m[92m   Compiling[0m git-version v0.3.9
+2026-12-25T14:12:54.6256200Z [1m[92m   Compiling[0m wide v0.8.3
+2026-12-25T14:12:55.3036860Z [1m[92m   Compiling[0m libdeflater v1.27.1
+2026-12-25T14:12:55.4740780Z [1m[92m   Compiling[0m infer v0.16.0
+2026-12-25T14:12:56.8766260Z [1m[92m   Compiling[0m aho-corasick v1.1.5
+2026-12-25T14:12:57.4285620Z [1m[92m   Compiling[0m vieww-ui-kit v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit)
+2026-12-25T14:12:58.2414900Z [1m[92m   Compiling[0m rgb v0.8.53
+2026-12-25T14:12:58.5439570Z [1m[92m   Compiling[0m regex-syntax v0.8.12
+2026-12-25T14:13:00.0223600Z [1m[92m   Compiling[0m regex-automata v0.4.19
+2026-12-25T14:13:00.4710310Z [1m[92m   Compiling[0m vavlt-core v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/vavlt/crates/core)
+2026-12-25T14:13:01.3768950Z [1m[92m   Compiling[0m oxipng v10.2.1
+2026-12-25T14:13:02.8019320Z [1m[92m   Compiling[0m lepton_jpeg v0.5.8
+2026-12-25T14:13:06.0433260Z [1m[92m   Compiling[0m vieww-dataviz v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-dataviz)
+2026-12-25T14:13:08.0970930Z [1m[92m   Compiling[0m utf8parse v0.2.2
+2026-12-25T14:13:08.1938530Z [1m[92m   Compiling[0m anstyle-parse v1.0.1
+2026-12-25T14:13:08.3711490Z [1m[92m   Compiling[0m vavlt-codecs v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/vavlt/crates/codecs)
+2026-12-25T14:13:09.0929920Z [1m[92m   Compiling[0m regex v1.13.2
+2026-12-25T14:13:09.7060380Z [1m[92m   Compiling[0m matrixmultiply v0.3.11
+2026-12-25T14:13:10.0048950Z [1m[92m   Compiling[0m anstyle-query v1.1.6
+2026-12-25T14:13:10.0975390Z [1m[92m   Compiling[0m jpeg-encoder v0.6.1
+2026-12-25T14:13:10.4852760Z [1m[92m   Compiling[0m is_terminal_polyfill v1.70.2
+2026-12-25T14:13:10.5064450Z [1m[92m   Compiling[0m anstyle v1.0.15
+2026-12-25T14:13:10.5584990Z [1m[92m   Compiling[0m colorchoice v1.0.6
+2026-12-25T14:13:10.6436240Z [1m[92m   Compiling[0m jiff-core v1.1.1
+2026-12-25T14:13:10.6949050Z [1m[92m   Compiling[0m anstream v1.0.1
+2026-12-25T14:13:11.0242930Z [1m[92m   Compiling[0m three-format v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-format)
+2026-12-25T14:13:12.3797480Z [1m[92m   Compiling[0m jiff v1.1.1
+2026-12-25T14:13:14.6715280Z [1m[92m   Compiling[0m env_filter v2.1.0
+2026-12-25T14:13:15.1164400Z [1m[92m   Compiling[0m vavlt-engine v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/vavlt/crates/engine)
+2026-12-25T14:13:16.1991400Z [1m[92m   Compiling[0m three-recon v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-recon)
+2026-12-25T14:13:17.3298090Z [1m[92m   Compiling[0m snapsearch v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/snapsearch)
+2026-12-25T14:13:18.2882180Z [1m[92m   Compiling[0m rawpointer v0.2.1
+2026-12-25T14:13:19.4265620Z [1m[92m   Compiling[0m three-capture v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-capture)
+2026-12-25T14:13:19.4470870Z [1m[92m   Compiling[0m vavlt-app v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/vavlt/crates/app)
+2026-12-25T14:13:19.8666220Z [1m[92m   Compiling[0m env_logger v0.11.13
+2026-12-25T14:13:20.6862840Z [1m[92m   Compiling[0m three-social v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-social)
+2026-12-25T14:13:24.2236890Z [1m[92m   Compiling[0m three-sim v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-sim)
+2026-12-25T14:13:25.0168310Z [1m[92m   Compiling[0m three-viewer v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-viewer)
+2026-12-25T14:13:25.2397630Z [1m[92m   Compiling[0m vieww-3d v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-3d)
+2026-12-25T14:13:26.0435150Z [1m[92m   Compiling[0m three-app v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/three/crates/three-app)
+2026-12-25T14:13:28.2124140Z [1m[33mwarning[0m: snapsearch@0.1.0: bundled TinyCLIP ViT-40M/32: 302 tensors, 160 MB
+2026-12-25T14:13:31.4692510Z [1m[92m   Compiling[0m soma v0.3.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/soma)
+2026-12-25T14:13:34.3043430Z [1m[92m   Compiling[0m vavlt-ios v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/vavlt/crates/ios)
+2026-12-25T14:13:37.8262410Z [1m[92m   Compiling[0m upxcale v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/upxcale)
+2026-12-25T14:13:42.4932200Z [1m[92m   Compiling[0m twin v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/twin)
+2026-12-25T14:13:49.5687440Z [1m[92m   Compiling[0m bundle v0.1.0 (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle)
+2026-12-25T14:15:59.2916250Z [1m[91merror[0m[1m: linking with `cc` failed: exit status: 1[0m
+2026-12-25T14:15:59.2924170Z   [1m[94m|[0m
+2026-12-25T14:15:59.2947770Z   [1m[94m= [0m[1mnote[0m:  "cc" "<1 object files omitted>" "/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/***liblibdeflate_sys-6bec0ca020fbc19f,libzstd_sys-6e33ad64b1f78438***.rlib" "<sysroot>/lib/rustlib/aarch64-apple-ios/lib/libcompiler_builtins-*.rlib" "-framework" "ARKit" "-framework" "CoreVideo" "-framework" "AVFAudio" "-framework" "MediaPlayer" "-framework" "PhotosUI" "-framework" "Photos" "-framework" "CoreMotion" "-framework" "QuartzCore" "-framework" "Foundation" "-framework" "CoreGraphics" "-framework" "CoreFoundation" "-lobjc" "-framework" "Foundation" "-framework" "Foundation" "-framework" "CoreGraphics" "-framework" "Metal" "-lSystem" "-lSystem" "-framework" "CoreGraphics" "-lobjc" "-framework" "UIKit" "-framework" "Foundation" "-lc" "-lSystem" "-framework" "Foundation" "-lobjc" "-framework" "CoreFoundation" "-framework" "CoreFoundation" "-liconv" "-framework" "AudioToolbox" "-framework" "CoreMIDI" "-framework" "CoreFoundation" "-lSystem" "-lc" "-lm" "-target" "arm64-apple-ios10.0.0" "-L" "/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/build/zstd-sys-5c5a5d439f8996e9/out" "-L" "/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/build/libdeflate-sys-5f3f79bd0f02fa59/out/lib" "-o" "/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/bundle-2b3e0f1b1e76badb" "-Wl,-dead_strip" "-nodefaultlibs"
+2026-12-25T14:15:59.2967610Z   [1m[94m= [0m[1mnote[0m: some arguments are omitted. use `--verbose` to show all linker arguments
+2026-12-25T14:15:59.2969030Z   [1m[94m= [0m[1mnote[0m: ld: warning: ignoring duplicate libraries: '-lSystem', '-lc', '-lobjc'
+2026-12-25T14:15:59.2970630Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[2](cb5e8c75962d7836-cpu_features.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.2976360Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[4](409ab19b05e0b730-adler32.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.2981190Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[5](409ab19b05e0b730-crc32.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.2986790Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[6](409ab19b05e0b730-deflate_compress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.2992190Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[7](409ab19b05e0b730-deflate_decompress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.2997800Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[10](409ab19b05e0b730-utils.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3005730Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[11](409ab19b05e0b730-zlib_compress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3009130Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/liblibdeflate_sys-6bec0ca020fbc19f.rlib[12](409ab19b05e0b730-zlib_decompress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3017920Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[3](4f97f2375d6aa471-entropy_common.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3021570Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[4](4f97f2375d6aa471-error_private.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3023720Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[5](4f97f2375d6aa471-fse_decompress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3025750Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[8](4f97f2375d6aa471-zstd_common.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3028050Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[9](7c9960efb53c0b35-fse_compress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3030520Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[10](7c9960efb53c0b35-hist.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3032590Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[11](7c9960efb53c0b35-huf_compress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3035220Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[12](7c9960efb53c0b35-zstd_compress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3037550Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[13](7c9960efb53c0b35-zstd_compress_literals.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3039780Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[14](7c9960efb53c0b35-zstd_compress_sequences.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3042980Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[15](7c9960efb53c0b35-zstd_compress_superblock.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3045390Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[16](7c9960efb53c0b35-zstd_double_fast.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3047510Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[17](7c9960efb53c0b35-zstd_fast.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3049730Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[18](7c9960efb53c0b35-zstd_lazy.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3051700Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[19](7c9960efb53c0b35-zstd_ldm.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3054380Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[20](7c9960efb53c0b35-zstd_opt.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3056480Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[21](7c9960efb53c0b35-zstd_preSplit.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3059500Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[23](865a32d3ef5dbaad-huf_decompress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3063900Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[24](865a32d3ef5dbaad-zstd_ddict.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3069210Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[25](865a32d3ef5dbaad-zstd_decompress.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3074540Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[26](865a32d3ef5dbaad-zstd_decompress_block.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3079310Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[31](249ab7f209ebe57d-zstd_v01.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3084640Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[32](249ab7f209ebe57d-zstd_v02.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3089800Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[33](249ab7f209ebe57d-zstd_v03.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3094590Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[34](249ab7f209ebe57d-zstd_v04.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3099760Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[35](249ab7f209ebe57d-zstd_v05.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3104640Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[36](249ab7f209ebe57d-zstd_v06.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3107940Z           ld: warning: object file (/Users/runner/work/vieww_prod/vieww_prod/apps/bundle/target/aarch64-apple-ios/dist/deps/rustcg4FPzQ/libzstd_sys-6e33ad64b1f78438.rlib[37](249ab7f209ebe57d-zstd_v07.o)) was built for newer 'iOS' version (26.5) than being linked (10.0)
+2026-12-25T14:15:59.3113890Z           Undefined symbols for architecture arm64:
+2026-12-25T14:15:59.3115490Z             "___chkstk_darwin", referenced from:
+2026-12-25T14:15:59.3117550Z                 _ZSTD_decompressBlock in libzstd_sys-6e33ad64b1f78438.rlib[31](249ab7f209ebe57d-zstd_v01.o)
+2026-12-25T14:15:59.3120160Z                 _ZSTDv01_decompress in libzstd_sys-6e33ad64b1f78438.rlib[31](249ab7f209ebe57d-zstd_v01.o)
+2026-12-25T14:15:59.3122230Z                 _ZSTDv02_decompress in libzstd_sys-6e33ad64b1f78438.rlib[32](249ab7f209ebe57d-zstd_v02.o)
+2026-12-25T14:15:59.3124690Z                 _HUF_decompress4X2 in libzstd_sys-6e33ad64b1f78438.rlib[32](249ab7f209ebe57d-zstd_v02.o)
+2026-12-25T14:15:59.3127150Z                 _HUF_decompress4X4 in libzstd_sys-6e33ad64b1f78438.rlib[32](249ab7f209ebe57d-zstd_v02.o)
+2026-12-25T14:15:59.3130300Z                 _HUF_readStats in libzstd_sys-6e33ad64b1f78438.rlib[32](249ab7f209ebe57d-zstd_v02.o)
+2026-12-25T14:15:59.3133630Z                 _ZSTDv03_decompress in libzstd_sys-6e33ad64b1f78438.rlib[33](249ab7f209ebe57d-zstd_v03.o)
+2026-12-25T14:15:59.3135370Z                 ...
+2026-12-25T14:15:59.3136640Z           ld: symbol(s) not found for architecture arm64
+2026-12-25T14:15:59.3137630Z           clang: error: linker command failed with exit code 1 (use -v to see invocation)
+2026-12-25T14:15:59.3138700Z           
+2026-12-25T14:15:59.3138970Z 
+2026-12-25T14:15:59.4030250Z [1m[91merror[0m: could not compile `bundle` (bin "bundle") due to 1 previous error
+2026-12-25T14:15:59.8147150Z ##[endgroup]
+2026-12-25T14:15:59.9015570Z ##[error]Build iOS binary failed (exit 101)
+2026-12-25T14:15:59.9143360Z ##[group]Cleanup iOS build memory
+2026-12-25T14:15:59.9153330Z Cleaning iOS/Rust build data for bundle...
+2026-12-25T14:16:00.8361480Z Remaining workspace:
+2026-12-25T14:16:00.8777900Z 1.0G	.
+2026-12-25T14:16:00.8779910Z Cleanup complete.
+2026-12-25T14:16:00.8847290Z ##[endgroup]
+2026-12-25T14:16:00.9075770Z ##[error]Process completed with exit code 1.
+2026-12-25T14:16:00.9539870Z Post job cleanup.
+2026-12-25T14:16:02.1134970Z [command]/opt/homebrew/bin/git version
+2026-12-25T14:16:02.1515350Z git version 2.56.1
+2026-12-25T14:16:02.1544780Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/99a91a0d-8a27-4bd9-a1e4-9aed0456083a/.gitconfig'
+2026-12-25T14:16:02.1556930Z Temporarily overriding HOME='/Users/runner/work/_temp/99a91a0d-8a27-4bd9-a1e4-9aed0456083a' before making global git config changes
+2026-12-25T14:16:02.1561750Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T14:16:02.1562830Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/vieww_prod/vieww_prod
+2026-12-25T14:16:02.1820810Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T14:16:02.2127340Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T14:16:02.5551190Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T14:16:02.5849560Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T14:16:02.7704500Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T14:16:02.7948410Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T14:16:03.0599000Z Cleaning up orphan processes
+2026-12-25T14:16:09.8509540Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
