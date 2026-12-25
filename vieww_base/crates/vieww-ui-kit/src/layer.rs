@@ -104,7 +104,11 @@ pub enum Edge {
 /// ```
 ///
 /// `extent` may change while it is open (a divider being dragged): the pane
-/// follows at once, with no spring between the hand and the edge.
+/// follows at once, with no spring between the hand and the edge. It may
+/// also change while the pane is shutting — a pane dragged small and then
+/// put away is restored to its old size so that opening it is not a second
+/// job — and then the edge stays where it is and goes on shutting from
+/// there, rather than jumping out to the new size first.
 #[derive(Clone)]
 pub struct Reveal {
     open: bool,
@@ -173,7 +177,9 @@ impl Widget for Reveal {
     }
 
     fn create_state(&self) -> Option<Box<dyn ElementState>> {
-        Some(Box::new(RevealState::new(self.open)))
+        let mut state = RevealState::new(self.open);
+        state.extent = self.extent;
+        Some(Box::new(state))
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
@@ -240,6 +246,9 @@ widget_node_from!(Reveal);
 pub struct RevealState {
     at: UnitSpring,
     jump: bool,
+    /// The open size last given, to keep the edge still when it changes
+    /// while the pane is shutting.
+    extent: f32,
 }
 
 impl RevealState {
@@ -247,6 +256,7 @@ impl RevealState {
         Self {
             at: UnitSpring::new(if open { 1.0 } else { 0.0 }, Feel::Flowy),
             jump: false,
+            extent: 0.0,
         }
     }
 
@@ -271,6 +281,8 @@ impl ElementState for RevealState {
             return;
         };
         let target = if widget.open { 1.0 } else { 0.0 };
+        let before = self.extent;
+        self.extent = widget.extent;
         if (target - self.at.target()).abs() > f32::EPSILON {
             // Opening overshoots a little and settles; closing has nothing
             // to settle against, so it does not.
@@ -280,6 +292,15 @@ impl ElementState for RevealState {
                 Feel::Snappy
             });
             self.at.retarget(target);
+        }
+        if !widget.open && before > 0.0 && widget.extent > 0.0 {
+            let scale = before / widget.extent;
+            if (scale - 1.0).abs() > 1e-4 {
+                // Shutting, and the open size changed under it: the edge is
+                // `at * extent` from the wall, and stays there.
+                let (at, speed) = (self.at.value(), self.at.velocity());
+                self.at.throw(at * scale, speed * scale, 0.0, Feel::Snappy);
+            }
         }
     }
 
@@ -934,6 +955,36 @@ mod tests {
         state.jump = true;
         state.widget_updated(&WidgetNode::from(Reveal::new(true, 240.0, pane())));
         state.tick(ms(16));
+        assert!((state.value() - 1.0).abs() < 1e-6);
+        assert!(!state.is_animating());
+    }
+
+    #[test]
+    fn a_reveal_given_a_new_size_while_it_shuts_keeps_its_edge_where_it_is() {
+        // A pane dragged down to 300, then put away and restored to 520.
+        let mut state = RevealState::new(true);
+        state.extent = 300.0;
+        state.widget_updated(&WidgetNode::from(Reveal::new(false, 520.0, pane())));
+        assert!(
+            (state.value() * 520.0 - 300.0).abs() < 0.5,
+            "the edge is still 300 from the wall: {}",
+            state.value() * 520.0
+        );
+        let mut last = state.value();
+        let mut t = 0;
+        state.tick(ms(0));
+        while state.is_animating() && t < 4000 {
+            t += 16;
+            state.tick(ms(t));
+            assert!(state.value() <= last + 1e-4, "and only shuts from there");
+            last = state.value();
+        }
+        assert!(state.value().abs() < 1e-3);
+
+        // Open, a new size is the hand's: no spring in between.
+        let mut state = RevealState::new(true);
+        state.extent = 300.0;
+        state.widget_updated(&WidgetNode::from(Reveal::new(true, 520.0, pane())));
         assert!((state.value() - 1.0).abs() < 1e-6);
         assert!(!state.is_animating());
     }

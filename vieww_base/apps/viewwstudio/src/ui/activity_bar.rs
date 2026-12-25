@@ -17,6 +17,15 @@ use crate::ui::chrome::label_bold;
 
 pub const WIDTH: f32 = 48.0;
 
+/// How tall one view's button is: the icon and its padding.
+const CELL: f32 = 40.0;
+
+/// What the window spends above and below this column: its margins, the
+/// title bar and the status bar with their gaps, and the card's own frame
+/// and padding. Rounded up; where the column is within a few points of
+/// fitting it is drawn packed rather than spread, which is the same picture.
+const CHROME_ABOVE_AND_BELOW: f32 = 110.0;
+
 #[derive(Debug)]
 pub struct ActivityBar {
     pub studio: Studio,
@@ -134,15 +143,24 @@ impl Widget for ActivityBar {
                                         // folds the pane away. The folding press moves the
                                         // width and not the view — the icon stays lit, so the
                                         // pane's absence reads as "collapsed", not "switched".
-                                        let pane_open = studio_for_click.sidebar_width.peek() > 0.0;
+                                        //
+                                        // "Open" is what is drawn: in a narrow window the
+                                        // sidebar can be asked for and put away by the fit
+                                        // (`ui::fit`), and a press here brings it out by
+                                        // making it the pane that keeps its place.
+                                        let pane_open =
+                                            studio_for_click.fitted_panes().sidebar > 0.0;
                                         if selected && pane_open {
                                             studio_for_click.sidebar_width.set(0.0);
                                         } else {
                                             signal.set(view);
                                             if !pane_open {
-                                                studio_for_click
-                                                    .sidebar_width
-                                                    .set(crate::state::OPEN_SIDEBAR);
+                                                if studio_for_click.sidebar_width.peek() <= 0.0 {
+                                                    studio_for_click
+                                                        .sidebar_width
+                                                        .set(crate::state::OPEN_SIDEBAR);
+                                                }
+                                                studio_for_click.fit_prefers_sidebar.set(true);
                                             }
                                         }
                                         if matches!(view, View::Problems) {
@@ -158,18 +176,44 @@ impl Widget for ActivityBar {
                 .into()
         };
 
-        let column = Flex::column()
+        let top: Vec<WidgetNode> = top.iter().copied().map(&button).collect();
+        let bottom: Vec<WidgetNode> = bottom.iter().copied().map(&button).collect();
+        let spread = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .children(
                 top.iter()
-                    .copied()
-                    .map(button)
+                    .cloned()
                     .chain(std::iter::once(
                         Flexible::expanded(1).child(SizedBox::shrink()).into(),
                     ))
-                    .chain(bottom.iter().copied().map(button))
+                    .chain(bottom.iter().cloned())
                     .collect::<Vec<_>>(),
             );
+        // **In a window too short for every icon, the column is drawn
+        // smaller rather than cut.** Thirteen views at forty points are 520,
+        // and a window 600 tall leaves 498: the last icon ran under the
+        // card's clip, which for a column of unlabelled switches means a
+        // view nobody can reach. A rail is the case `Fitted` is for — a fixed
+        // layout that has to be seen whole — and at the smallest window the
+        // icons lose a few percent of their size, not their place.
+        let packed = Flex::column()
+            .main_axis_size(MainAxisSize::Min)
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .children(top.into_iter().chain(bottom).collect::<Vec<_>>());
+        // Decided from the window's height, which is known before layout,
+        // rather than from the column's own constraints, which are not: a
+        // `LayoutBuilder` here drew the spread column for one frame in a
+        // short window before it heard how short.
+        #[expect(clippy::cast_precision_loss, reason = "a dozen views")]
+        let natural = View::ALL.len() as f32 * CELL;
+        let fits = self.studio.window_size.get().height >= natural + CHROME_ABOVE_AND_BELOW;
+        let column: WidgetNode = if fits {
+            spread.into()
+        } else {
+            vieww_widget::Align::new(vieww_foundation::Alignment::TOP_CENTER)
+                .child(Fitted::new().child(packed))
+                .into()
+        };
 
         // No trailing hairline: the card shell gives every region its own
         // border, and a hairline inside one is a second line a pixel away from

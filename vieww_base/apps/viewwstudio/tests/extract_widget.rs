@@ -220,6 +220,7 @@ fn mounted(studio: &Studio) -> FrameDriver {
         .set(Some(Preview::from_widget(home::screen())));
     driver.set_root(PreviewPane {
         studio: studio.clone(),
+        width: None,
     });
     driver.draw_frame();
     driver
@@ -590,6 +591,7 @@ fn an_impure_subtree_is_refused_and_nothing_is_written() {
         .set(Some(Preview::from_widget(counter::screen())));
     driver.set_root(PreviewPane {
         studio: studio.clone(),
+        width: None,
     });
     driver.draw_frame();
     pick_row(&studio, &mut driver, "RenderColumn");

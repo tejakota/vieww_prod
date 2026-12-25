@@ -63,12 +63,20 @@ const BAR: f32 = 35.0;
 /// needed ~500 points and pushed Render off its edge.
 pub const COMPACT_BAR_BELOW: f32 = 520.0;
 
+/// Below this pane width the tab strip is drawn tighter and without its
+/// Hide link. See [`PreviewPane::tabs`].
+pub const COMPACT_TABS_BELOW: f32 = 380.0;
+
 /// The same, on Web, where the bar also carries "Open in browser".
 pub const COMPACT_BAR_BELOW_WEB: f32 = 630.0;
 
 #[derive(Debug)]
 pub struct PreviewPane {
     pub studio: Studio,
+    /// The width to draw at, from the shell: what the window can spare,
+    /// which is not always what was asked for (`ui::fit`). `None` on its
+    /// own (a test, a screenshot of the pane) draws at the stored width.
+    pub width: Option<f32>,
 }
 
 impl Widget for PreviewPane {
@@ -83,7 +91,12 @@ impl Widget for PreviewPane {
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let chrome = StudioTheme::of(ctx);
         let theme = ThemeData::of(ctx);
-        let width = self.studio.preview_width.get();
+        // As drawn: narrower than asked where the window cannot spare it
+        // (`ui::fit`). From the shell, so the pane and the reveal it sits
+        // in are sized by the same build.
+        let width = self
+            .width
+            .unwrap_or_else(|| self.studio.preview_width.get());
 
         let tab = self.studio.right_tab.get();
         let index = crate::state::RightTab::ALL
@@ -114,7 +127,7 @@ impl Widget for PreviewPane {
                 Flex::column()
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
                     .children(children![
-                        self.tabs(&chrome, theme.colors),
+                        self.tabs(&chrome, theme.colors, width),
                         hairline(chrome.line),
                         Flexible::expanded(1).child(track),
                     ]),
@@ -136,7 +149,9 @@ impl PreviewPane {
     ) -> WidgetNode {
         let chrome = *chrome;
         let theme = *theme;
-        let width = self.studio.preview_width.get();
+        let width = self
+            .width
+            .unwrap_or_else(|| self.studio.preview_width.get());
         let platform = self.studio.platform.get();
         let state = self.studio.preview.get();
         let mut column: Vec<WidgetNode> = Vec::new();
@@ -516,8 +531,16 @@ impl PreviewPane {
             .into()
     }
 
-    fn tabs(&self, chrome: &StudioTheme, colors: ColorScheme) -> WidgetNode {
+    fn tabs(&self, chrome: &StudioTheme, colors: ColorScheme, width: f32) -> WidgetNode {
         let active = self.studio.right_tab.get();
+        // **The strip is drawn tighter in a narrow pane.** Four tabs and the
+        // Hide link are 365 points; the pane's smallest width is 300, so
+        // dragged all the way in (or fitted there by a small window) the
+        // last tab and the link ran under the card's clip. Under
+        // [`COMPACT_TABS_BELOW`] the tabs lose some of their side padding
+        // and the link is left to the title bar's own toggle.
+        let compact = width < COMPACT_TABS_BELOW;
+        let pad = if compact { 6.0 } else { 11.0 };
         let tabs = crate::state::RightTab::ALL
             .into_iter()
             .map(|tab| {
@@ -536,7 +559,7 @@ impl PreviewPane {
                                 crate::ui::chrome::hovered(chrome.chrome_1, &chrome, sense)
                             })
                             .radius(5.0)
-                            .padding(EdgeInsets::symmetric(11.0, 0.0))
+                            .padding(EdgeInsets::symmetric(pad, 0.0))
                             .height(30.0)
                             .alignment(Alignment::CENTER)
                             .child(label(
@@ -566,23 +589,25 @@ impl PreviewPane {
                     .children({
                         let mut row = tabs;
                         row.push(gap());
-                        // Shutting the pane from inside it. The command is in
-                        // the View menu too; this is the affordance somebody
-                        // reaches for while looking at the thing they want gone.
-                        row.push(
-                            clickable(
-                                move || {
-                                    Container::new()
-                                        .padding(EdgeInsets::symmetric(9.0, 0.0))
-                                        .height(30.0)
-                                        .alignment(Alignment::CENTER)
-                                        .child(label("Hide", 11.0, colors.outline))
-                                        .into()
-                                },
-                                move || studio.run(crate::command::Command::ToggleRightPane),
-                            )
-                            .into(),
-                        );
+                        if !compact {
+                            // Shutting the pane from inside it. The command is in
+                            // the View menu too; this is the affordance somebody
+                            // reaches for while looking at the thing they want gone.
+                            row.push(
+                                clickable(
+                                    move || {
+                                        Container::new()
+                                            .padding(EdgeInsets::symmetric(9.0, 0.0))
+                                            .height(30.0)
+                                            .alignment(Alignment::CENTER)
+                                            .child(label("Hide", 11.0, colors.outline))
+                                            .into()
+                                    },
+                                    move || studio.run(crate::command::Command::ToggleRightPane),
+                                )
+                                .into(),
+                            );
+                        }
                         row
                     }),
             )

@@ -41,6 +41,87 @@ impl Studio {
         self.menu_open.set(menu);
     }
 
+    /// The panes as they are drawn in a window this wide: what was asked
+    /// for where it fits, narrowed or put away where it does not
+    /// (`ui::fit`). Reads the signals it depends on, so a widget that calls
+    /// it rebuilds when the window, a width or a toggle changes.
+    #[must_use]
+    pub fn fitted_panes(&self) -> crate::ui::fit::Panes {
+        crate::ui::fit::panes(
+            self.window_size.get().width,
+            self.activity_bar_open.get(),
+            self.sidebar_width.get(),
+            self.right_open.get().then(|| self.preview_width.get()),
+            self.fit_prefers_sidebar.get(),
+        )
+    }
+
+    /// The right pane's width as drawn (its asked width while it is shut).
+    #[must_use]
+    pub fn drawn_preview_width(&self) -> f32 {
+        self.fitted_panes()
+            .right
+            .unwrap_or_else(|| self.preview_width.get())
+    }
+
+    /// Whether the pointer is over the right pane (the preview and its
+    /// tabs). `false` when there is no pointer to ask.
+    #[must_use]
+    pub fn pointer_over_right_pane(&self) -> bool {
+        if !self.right_open.peek() {
+            return false;
+        }
+        let Some(at) = self
+            .pointer
+            .borrow()
+            .as_ref()
+            .and_then(vieww_widget::PointerSense::position)
+        else {
+            return false;
+        };
+        match self.fitted_panes().right {
+            Some(width) => at.dx >= self.window_size.peek().width - width - 16.0,
+            None => false,
+        }
+    }
+
+    /// A two-finger pinch on the trackpad (or Control and the wheel): over
+    /// the right pane it zooms the previewed device, anywhere else it sizes
+    /// the code. `delta` is how far the fingers spread since the last
+    /// report, as a fraction; `ended` when they lifted. `true` when anything
+    /// changed.
+    ///
+    /// The size follows the fingers in half-point steps (a hundredth for the
+    /// preview's zoom): finer than the eye separates, and coarse enough that
+    /// a pinch re-lays the code out a few dozen times rather than at every
+    /// report — and writes the settings file as many.
+    pub fn pinch(&self, delta: f32, ended: bool) -> bool {
+        let over_preview = self.pointer_over_right_pane();
+        let now = if over_preview {
+            self.preview_zoom.peek().unwrap_or(1.0)
+        } else {
+            self.font_size.peek()
+        };
+        let (factor, from) = self.pinching.get().unwrap_or((1.0, now));
+        let factor = (factor * (1.0 + delta.clamp(-0.5, 0.5))).clamp(0.1, 10.0);
+        self.pinching.set((!ended).then_some((factor, from)));
+        let wanted = from * factor;
+        let next = if over_preview {
+            ((wanted * 100.0).round() / 100.0).clamp(0.25, 4.0)
+        } else {
+            ((wanted * 2.0).round() / 2.0).clamp(8.0, 32.0)
+        };
+        if (next - now).abs() < 1e-4 {
+            return false;
+        }
+        if over_preview {
+            self.preview_zoom.set(Some(next));
+        } else {
+            self.font_size.set(next);
+        }
+        true
+    }
+
     /// Two fingers on a page track: what it tells the app. `choose` is
     /// called with the page a swipe settled on; the poke rebuilds whoever
     /// read [`track_poke`](Self::track_poke), which is how the track gets
@@ -761,9 +842,19 @@ impl Studio {
                 // Collapsed to zero rather than removed from the tree, so the
                 // divider keeps the pane's place and one press brings it back
                 // at the open width.
-                let width = self.sidebar_width.peek();
-                self.sidebar_width
-                    .set(if width > 0.0 { 0.0 } else { OPEN_SIDEBAR });
+                //
+                // "Is it showing" is what is *drawn*: in a window too narrow
+                // for both panes the sidebar can be asked for and put away
+                // (`ui::fit`), and the toggle then has to bring it out —
+                // which it does by making it the pane that keeps its place.
+                if self.fitted_panes().sidebar > 0.0 {
+                    self.sidebar_width.set(0.0);
+                } else {
+                    if self.sidebar_width.peek() <= 0.0 {
+                        self.sidebar_width.set(OPEN_SIDEBAR);
+                    }
+                    self.fit_prefers_sidebar.set(true);
+                }
             }
             C::ToggleTheme => self.dark.set(!self.dark.peek()),
             // Handed straight to the focused object rather than carried out
@@ -772,7 +863,16 @@ impl Studio {
             // selected; a second implementation in the studio would be a second
             // answer to "what does ⌘C copy".
             C::Cut | C::Copy | C::Paste => self.clipboard_command(command),
-            C::ToggleRightPane => self.right_open.set(!self.right_open.peek()),
+            C::ToggleRightPane => {
+                // As the sidebar's toggle: what is drawn decides, and asking
+                // for the pane makes it the one that keeps its place.
+                if self.fitted_panes().right.is_some() {
+                    self.right_open.set(false);
+                } else {
+                    self.right_open.set(true);
+                    self.fit_prefers_sidebar.set(false);
+                }
+            }
             C::ToggleActivityBar => {
                 self.activity_bar_open.set(!self.activity_bar_open.peek());
                 self.notify(if self.activity_bar_open.peek() {

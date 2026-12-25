@@ -9,7 +9,7 @@
 //! machine (M3) and the diagnostics list (M5) arrive as further fields here,
 //! not as state hidden inside a widget.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -1705,6 +1705,10 @@ pub struct Studio {
     /// True while the pointer rests on the panel's seam.
     pub panel_seam_hovered: Signal<bool>,
     pub sidebar_dragging: Signal<bool>,
+    /// A seam being dragged has been pushed far enough past its pane's
+    /// smallest size that letting go shuts the pane (`ui::divider`). One for
+    /// all three seams: one pointer drags one seam at a time.
+    pub seam_armed: Signal<bool>,
     /// True while the pointer rests on the sidebar seam, so its grip can show
     /// before anything is dragged. See `ui::divider`.
     pub sidebar_seam_hovered: Signal<bool>,
@@ -2440,6 +2444,30 @@ pub struct Studio {
     /// The widgets that own a swiped track read it, so they rebuild and
     /// build that page; nothing else does.
     pub track_poke: Signal<u64>,
+    /// Which pane keeps its place when the window is too narrow for both:
+    /// the sidebar when it was the last one asked for, the preview otherwise
+    /// (and to begin with). See `ui::fit`.
+    pub fit_prefers_sidebar: Signal<bool>,
+    /// What decides how much of the chrome's motion and effects is drawn
+    /// (`vieww_platform_winit::governor`). The window installs the one that
+    /// watches its frames ([`with_quality`](Self::with_quality)); headless
+    /// it is one nothing feeds, at full quality.
+    pub quality: vieww_platform_winit::QualityGovernor,
+    /// Who decides: the governor, or a level a person pinned in Settings.
+    pub motion: Signal<vieww_platform_winit::QualityChoice>,
+    /// What is on and why, as the sentence Settings shows under the choice.
+    pub motion_now: Signal<String>,
+    /// The choice as the settings file has it, kept so a run with a level
+    /// pinned for a measurement (`VIEWW_QUALITY`) does not overwrite it.
+    pub saved_motion: Rc<RefCell<String>>,
+    /// Where the pointer is, from the window's own sense of it
+    /// (`vieww_widget::pointer_sense`). `None` headless. What tells a
+    /// trackpad pinch which pane it is over ([`Studio::pinch`]).
+    pub pointer: Rc<RefCell<Option<vieww_widget::PointerSense>>>,
+    /// A pinch in progress: what it has multiplied the size by so far, and
+    /// the size it started from. Kept apart from the size itself so the size
+    /// moves in steps a settings file can keep up with.
+    pub pinching: Rc<Cell<Option<(f32, f32)>>>,
     /// Whether the previewed screen is themed dark.
     ///
     /// `ThemeData::adaptive(platform, dark)`'s `dark` argument used to be
@@ -3000,6 +3028,15 @@ impl Studio {
             preview_reduce_motion: runtime.signal(false),
             chrome_motion: runtime.signal(false),
             track_poke: runtime.signal(0),
+            fit_prefers_sidebar: runtime.signal(false),
+            quality: vieww_platform_winit::QualityGovernor::over(
+                vieww_foundation::QualityProfile::HIGH,
+            ),
+            motion: runtime.signal(vieww_platform_winit::QualityChoice::Automatic),
+            motion_now: runtime.signal(String::new()),
+            saved_motion: Rc::new(RefCell::new("auto".to_owned())),
+            pointer: Rc::default(),
+            pinching: Rc::default(),
             // Light by default: the previewed screen is its own world, and a
             // designer iterating on it asks for dark explicitly rather than
             // inheriting the studio's chrome. This stays independent of the
@@ -3045,6 +3082,7 @@ impl Studio {
             panel_dragging: runtime.signal(false),
             panel_seam_hovered: runtime.signal(false),
             sidebar_dragging: runtime.signal(false),
+            seam_armed: runtime.signal(false),
             sidebar_seam_hovered: runtime.signal(false),
             preview_dragging: runtime.signal(false),
             preview_seam_hovered: runtime.signal(false),
@@ -3228,6 +3266,40 @@ impl Studio {
     pub fn with_workspace_bundle(mut self, bundle: Rc<crate::assets::WorkspaceBundle>) -> Self {
         self.workspace_bundle = Some(bundle);
         self
+    }
+
+    /// Give the studio the governor that watches its window's frames, so
+    /// Settings can show what it is doing and let a person pin a level.
+    ///
+    /// A level pinned for a measurement (`VIEWW_QUALITY`) is kept as it is;
+    /// otherwise the governor takes whatever choice the studio already has
+    /// (the saved setting, when this is called after it is applied).
+    #[must_use]
+    pub fn with_quality(mut self, quality: vieww_platform_winit::QualityGovernor) -> Self {
+        use vieww_platform_winit::QualityChoice;
+        if quality.choice() == QualityChoice::Automatic {
+            quality.choose(self.motion.peek());
+        }
+        self.motion.set(quality.choice());
+        self.motion_now.set(quality.sentence());
+        self.quality = quality;
+        self
+    }
+
+    /// Pin a level of motion and effects, or hand the decision back.
+    pub fn set_motion(&self, choice: vieww_platform_winit::QualityChoice) {
+        self.quality.choose(choice);
+        self.motion.set(choice);
+        self.refresh_motion();
+    }
+
+    /// Bring [`motion_now`](Self::motion_now) up to date. Cheap, and writes
+    /// only when the sentence changed, so it can be called every frame.
+    pub fn refresh_motion(&self) {
+        let sentence = self.quality.sentence();
+        if *self.motion_now.peek() != sentence {
+            self.motion_now.set(sentence);
+        }
     }
 
     /// Give the studio a way to ask for a frame from a worker thread.

@@ -64,6 +64,12 @@ impl Studio {
             large_ui: self.large_ui.get(),
             high_contrast: self.high_contrast.get(),
             accent: self.accent.get(),
+            motion: if std::env::var_os("VIEWW_QUALITY").is_some() {
+                // The saved choice, not the measurement's pin.
+                self.saved_motion.borrow().clone()
+            } else {
+                self.motion.get().name().to_owned()
+            },
             language: crate::i18n::language().code().to_owned(),
             lint: self.lint_enabled.get(),
             theme: self.theme_name.get(),
@@ -120,6 +126,15 @@ impl Studio {
         self.large_ui.set(settings.large_ui);
         self.high_contrast.set(settings.high_contrast);
         self.accent.set(settings.accent.clone());
+        // A level pinned for a measurement (`VIEWW_QUALITY`) outranks the
+        // saved choice for that run, and is not written back over it.
+        self.saved_motion.borrow_mut().clone_from(&settings.motion);
+        if std::env::var_os("VIEWW_QUALITY").is_none() {
+            self.set_motion(
+                vieww_platform_winit::QualityChoice::from_name(&settings.motion)
+                    .unwrap_or_default(),
+            );
+        }
         crate::i18n::set_language(crate::i18n::effective(&settings.language));
         self.lint_enabled.set(settings.lint);
         self.theme_name.set(settings.theme.clone());

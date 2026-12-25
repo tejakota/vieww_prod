@@ -31,11 +31,31 @@
 //!    under the pointer — the same thing every editor with a sash does, and the
 //!    reason none of them need to explain it.
 //!
-//! The grip is drawn only while the pointer is over the seam or a drag is in
+//! The grip is drawn only while the pointer is near the seam or a drag is in
 //! flight, so a still screenshot of the studio is unchanged and the shell's
 //! rhythm at rest is exactly what it was.
+//!
+//! # It notices the pointer coming, and it can be thrown
+//!
+//! Two things a hand expects of a seam that this one did not do:
+//!
+//! * **The grip was a six-point target you had to already be on.** It lit
+//!   only once the pointer was exactly over the gutter, which is the moment
+//!   it stops being useful as a guide. It now rises as the pointer comes
+//!   within [`REACH`] (`vieww_ui_kit::near`), and sits level with the
+//!   pointer rather than at the middle of a nine-hundred-point seam, so the
+//!   handle is where the hand is going.
+//! * **A pane could be made small but not put away.** Dragging a seam into
+//!   its wall stopped at the pane's smallest size and stayed there. Pushed
+//!   [`PUSH_SHUT`] points further — the seam turns to say so — or thrown at
+//!   the wall faster than [`FLICK`], letting go shuts the pane, at the size
+//!   it had before the drag so that opening it again is not a second job.
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use vieww_foundation::{Axis, Cursor};
+use vieww_ui_kit::near::Near;
 use vieww_widget::prelude::*;
 use vieww_widget::{widget_node_from, Container, CursorArea};
 
@@ -98,6 +118,150 @@ pub const GRAB: f32 = 12.0;
 /// borders. A bar centred in the gutter reads as a handle, which is what it is.
 const GRIP: f32 = 28.0;
 
+/// How far from the seam the grip starts to show, in points.
+pub const REACH: f32 = 26.0;
+
+/// How far past a pane's smallest size the pointer has to push for letting
+/// go to shut the pane.
+pub const PUSH_SHUT: f32 = 56.0;
+
+/// A seam that has reached its pane's smallest size and is let go still
+/// moving toward the wall faster than this, in points a second, shuts the
+/// pane: thrown into the wall, not set down beside it. (A fast resize that
+/// ends anywhere else is only a resize.)
+pub const FLICK: f32 = 1100.0;
+
+thread_local! {
+    /// The one drag in flight (a pointer drags one seam at a time): how far
+    /// the pointer is past the pane's smallest size, and the size the pane
+    /// had when the drag began.
+    static PUSH: Cell<(f32, f32)> = const { Cell::new((0.0, 0.0)) };
+}
+
+/// What to do when a pane is pushed or thrown shut. Given the size the pane
+/// had when the drag began, to restore before closing it.
+#[derive(Clone)]
+pub struct Collapse(Rc<dyn Fn(f32)>);
+
+impl Collapse {
+    pub fn new(shut: impl Fn(f32) + 'static) -> Self {
+        Self(Rc::new(shut))
+    }
+}
+
+impl std::fmt::Debug for Collapse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Collapse")
+    }
+}
+
+/// One step of a drag: `delta` grows the pane when positive. Returns the
+/// pane's new size and whether letting go now would shut it.
+fn drag_step(size: f32, delta: f32, min: f32, max: f32) -> (f32, bool) {
+    let (mut past, began) = PUSH.get();
+    let mut delta = delta;
+    if past > 0.0 {
+        // The pointer is beyond the pane's smallest size: it comes back to
+        // the edge before the edge moves again, so the two meet where they
+        // parted.
+        if delta > 0.0 {
+            let back = delta.min(past);
+            past -= back;
+            delta -= back;
+        } else {
+            past -= delta;
+            delta = 0.0;
+        }
+    }
+    let wanted = size + delta;
+    if wanted < min {
+        past += min - wanted;
+    }
+    PUSH.set((past, began));
+    (wanted.clamp(min, max), past > PUSH_SHUT)
+}
+
+/// The grip: a short bar level with the pointer as it nears, the whole seam
+/// in the accent colour while it is dragged, and in the text colour once
+/// letting go would shut the pane.
+fn grip(axis: Axis, theme: &ThemeData, dragging: bool, armed: bool, hovered: bool) -> WidgetNode {
+    let colors = theme.colors;
+    if dragging {
+        // The seam being dragged is the one thing on screen that is moving;
+        // it says so in the accent colour — or, pushed far enough that
+        // letting go shuts the pane, in the colour of the text.
+        let color = if armed {
+            colors.on_surface
+        } else {
+            colors.primary
+        };
+        let bar = Container::new().color(color).radius(WIDTH / 2.0);
+        let bar = match axis {
+            Axis::Horizontal => bar.width(WIDTH - 2.0).height(f32::INFINITY),
+            Axis::Vertical => bar.height(WIDTH - 2.0).width(f32::INFINITY),
+        };
+        let seam = Container::new()
+            .alignment(vieww_foundation::Alignment::CENTER)
+            .child(bar);
+        return match axis {
+            Axis::Horizontal => seam.width(WIDTH).into(),
+            Axis::Vertical => seam.height(WIDTH).into(),
+        };
+    }
+    let outline = colors.outline;
+    Near::new(REACH, move |near| {
+        // Under the pointer it is fully there, as before; on the way it
+        // rises with the distance left.
+        let lit = if hovered { 1.0 } else { near.nearness };
+        let seam = Container::new();
+        let seam = match axis {
+            Axis::Horizontal => seam.width(WIDTH),
+            Axis::Vertical => seam.height(WIDTH),
+        };
+        let Some(at) = near.at.filter(|_| lit > 0.0) else {
+            // Transparent, not `chrome.line`: at rest the window ground
+            // behind the gutter is already the separator, and a line drawn
+            // on top of it is a second one.
+            return seam.into();
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a fraction of a u8 is a u8"
+        )]
+        let alpha = (f32::from(outline.a) * lit.clamp(0.0, 1.0)).round() as u8;
+        // `outline` is the theme's quietest line, so this reads as part of
+        // the chrome rather than as a control that has appeared out of
+        // nowhere.
+        let bar = Container::new()
+            .color(outline.with_alpha(alpha))
+            .radius(WIDTH / 2.0);
+        // Level with the pointer: the handle is where the hand is going.
+        let placed = match axis {
+            Axis::Horizontal => Positioned::new()
+                .left(1.0)
+                .top(at.dy - GRIP / 2.0)
+                .width(WIDTH - 2.0)
+                .height(GRIP),
+            Axis::Vertical => Positioned::new()
+                .top(1.0)
+                .left(at.dx - GRIP / 2.0)
+                .height(WIDTH - 2.0)
+                .width(GRIP),
+        }
+        .child(bar);
+        seam.child(
+            vieww_widget::Clip::rect().child(
+                Stack::new()
+                    .fit(StackFit::Expand)
+                    .children(children![placed]),
+            ),
+        )
+        .into()
+    })
+    .into()
+}
+
 /// Which way the pane grows when the divider moves right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Grows {
@@ -126,6 +290,13 @@ pub struct VerticalDivider {
     /// during a drag the pointer is usually somewhere else entirely, and the
     /// grip has to stay lit.
     pub hovered: vieww_element::Signal<bool>,
+    /// True while a drag has pushed far enough past the pane's smallest size
+    /// that letting go will shut it. One signal for every seam, since one
+    /// pointer drags one seam at a time.
+    pub armed: vieww_element::Signal<bool>,
+    /// Shut the pane: it was pushed [`PUSH_SHUT`] past its smallest size, or
+    /// thrown at its wall. `None` for a seam whose pane cannot be put away.
+    pub on_collapse: Option<Collapse>,
 }
 
 impl Widget for VerticalDivider {
@@ -145,12 +316,16 @@ impl Widget for VerticalDivider {
 
         let (start, end) = (active.clone(), active.clone());
         let (enter, leave) = (self.hovered.clone(), self.hovered.clone());
+        let (begun, arming, disarm) = (width.clone(), self.armed.clone(), self.armed.clone());
+        let thrown_width = width.clone();
+        let on_collapse = self.on_collapse.clone();
+        let collapses = on_collapse.is_some();
 
         // Lit while the pointer is on the seam *or* a drag is in flight. The
         // drag half matters because the pointer is off the seam for all but the
         // first few pixels of a resize.
         let dragging = self.active.get();
-        let lit = dragging || self.hovered.get();
+        let armed = dragging && self.armed.get();
 
         let seam = GestureDetector::new()
             // See `GRAB`: the theme's 48-point minimum would put this
@@ -164,54 +339,57 @@ impl Widget for VerticalDivider {
                     leave.set(false);
                 }
             })
-            .on_drag_start(move |_| start.set(true))
-            .on_drag_end(move |_| end.set(false))
+            .on_drag_start(move |_| {
+                PUSH.set((0.0, begun.peek()));
+                start.set(true);
+            })
+            .on_drag_end(move |details| {
+                end.set(false);
+                let toward_wall = match grows {
+                    Grows::Leading => -details.velocity.dx,
+                    Grows::Trailing => details.velocity.dx,
+                };
+                let (past, began) = PUSH.replace((0.0, 0.0));
+                if disarm.peek() {
+                    disarm.set(false);
+                }
+                if let Some(collapse) = &on_collapse {
+                    let thrown = toward_wall > FLICK && thrown_width.peek() <= min + 1.0;
+                    if past > PUSH_SHUT || thrown {
+                        (collapse.0)(began);
+                    }
+                }
+            })
             .on_drag_update(move |details| {
                 let delta = match grows {
                     Grows::Leading => details.delta.dx,
                     Grows::Trailing => -details.delta.dx,
                 };
+                let size = width.peek();
+                if size <= 0.0 && delta <= 0.0 {
+                    // Shut, and pushed further shut: nothing to do.
+                    return;
+                }
                 // Clamped here rather than in the layout: a pane that stops at
-                // its minimum should stop *tracking the finger* there, or the
-                // finger and the edge separate and never meet again.
-                let next = (width.peek() + delta).clamp(min, max);
-                if (next - width.peek()).abs() > f32::EPSILON {
+                // its minimum stops *tracking the finger* there, and the
+                // distance the finger goes on is kept (`drag_step`) so the
+                // two meet again where they parted.
+                let (next, shut) = drag_step(size.max(min), delta, min, max);
+                if (next - size).abs() > f32::EPSILON {
                     width.set(next);
                 }
+                let shut = shut && collapses;
+                if arming.peek() != shut {
+                    arming.set(shut);
+                }
             })
-            .child(
-                Container::new()
-                    .width(WIDTH)
-                    .alignment(vieww_foundation::Alignment::CENTER)
-                    .child(
-                        Container::new()
-                            .color(if dragging {
-                                // The seam being dragged is the one thing on
-                                // screen that is moving; it says so in the
-                                // accent colour.
-                                theme.colors.primary
-                            } else if lit {
-                                // Under the pointer but not yet grabbed: a
-                                // grip, not an announcement. `outline` is the
-                                // theme's quietest line, so this reads as part
-                                // of the chrome rather than as a control that
-                                // has appeared out of nowhere.
-                                theme.colors.outline
-                            } else {
-                                // Transparent, not `chrome.line`: at rest the
-                                // window ground behind the gutter is already
-                                // the separator, and a line drawn on top of it
-                                // is a second one.
-                                vieww_foundation::Color::TRANSPARENT
-                            })
-                            .radius(WIDTH / 2.0)
-                            .width(WIDTH - 2.0)
-                            // Full height while dragging — the moving seam is
-                            // worth following with the eye down the whole
-                            // window — and a short grip while merely hovered.
-                            .height(if dragging { f32::INFINITY } else { GRIP }),
-                    ),
-            );
+            .child(grip(
+                Axis::Horizontal,
+                &theme,
+                dragging,
+                armed,
+                self.hovered.get(),
+            ));
 
         // The pointer shape, which is what tells somebody the seam is draggable
         // *before* they try it. See the module note: nothing in the workspace
@@ -252,6 +430,10 @@ pub struct HorizontalDivider {
     pub max: f32,
     pub active: vieww_element::Signal<bool>,
     pub hovered: vieww_element::Signal<bool>,
+    /// As [`VerticalDivider::armed`].
+    pub armed: vieww_element::Signal<bool>,
+    /// As [`VerticalDivider::on_collapse`].
+    pub on_collapse: Option<Collapse>,
 }
 
 impl Widget for HorizontalDivider {
@@ -270,9 +452,13 @@ impl Widget for HorizontalDivider {
 
         let (start, end) = (self.active.clone(), self.active.clone());
         let (enter, leave) = (self.hovered.clone(), self.hovered.clone());
+        let (begun, arming, disarm) = (height.clone(), self.armed.clone(), self.armed.clone());
+        let thrown_height = height.clone();
+        let on_collapse = self.on_collapse.clone();
+        let collapses = on_collapse.is_some();
 
         let dragging = self.active.get();
-        let lit = dragging || self.hovered.get();
+        let armed = dragging && self.armed.get();
 
         let seam = GestureDetector::new()
             .touch_target(GRAB)
@@ -284,33 +470,43 @@ impl Widget for HorizontalDivider {
                     leave.set(false);
                 }
             })
-            .on_drag_start(move |_| start.set(true))
-            .on_drag_end(move |_| end.set(false))
-            .on_drag_update(move |details| {
-                // Up is negative, and up makes the panel taller.
-                let next = (height.peek() - details.delta.dy).clamp(min, max);
-                if (next - height.peek()).abs() > f32::EPSILON {
-                    height.set(next);
+            .on_drag_start(move |_| {
+                PUSH.set((0.0, begun.peek()));
+                start.set(true);
+            })
+            .on_drag_end(move |details| {
+                end.set(false);
+                let (past, began) = PUSH.replace((0.0, 0.0));
+                if disarm.peek() {
+                    disarm.set(false);
+                }
+                if let Some(collapse) = &on_collapse {
+                    // The panel's wall is the bottom of the window: down.
+                    let thrown = details.velocity.dy > FLICK && thrown_height.peek() <= min + 1.0;
+                    if past > PUSH_SHUT || thrown {
+                        (collapse.0)(began);
+                    }
                 }
             })
-            .child(
-                Container::new()
-                    .height(WIDTH)
-                    .alignment(vieww_foundation::Alignment::CENTER)
-                    .child(
-                        Container::new()
-                            .color(if dragging {
-                                theme.colors.primary
-                            } else if lit {
-                                theme.colors.outline
-                            } else {
-                                vieww_foundation::Color::TRANSPARENT
-                            })
-                            .radius(WIDTH / 2.0)
-                            .height(WIDTH - 2.0)
-                            .width(if dragging { f32::INFINITY } else { GRIP }),
-                    ),
-            );
+            .on_drag_update(move |details| {
+                // Up is negative, and up makes the panel taller.
+                let size = height.peek();
+                let (next, shut) = drag_step(size, -details.delta.dy, min, max);
+                if (next - size).abs() > f32::EPSILON {
+                    height.set(next);
+                }
+                let shut = shut && collapses;
+                if arming.peek() != shut {
+                    arming.set(shut);
+                }
+            })
+            .child(grip(
+                Axis::Vertical,
+                &theme,
+                dragging,
+                armed,
+                self.hovered.get(),
+            ));
 
         CursorArea::new(Cursor::ResizeRow).child(seam).into()
     }

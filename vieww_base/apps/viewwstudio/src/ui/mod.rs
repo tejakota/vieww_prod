@@ -14,6 +14,7 @@ pub mod dialog;
 pub mod divider;
 pub mod editor;
 pub mod find_bar;
+pub mod fit;
 pub mod floating;
 pub mod icons;
 pub mod icons_filled;
@@ -363,7 +364,18 @@ impl Widget for Workspace {
         // `Command::ToggleSidebar`), and used to do it in one frame. It
         // slides now: the reveal holds the pane at the width it last had
         // while it shuts, and the divider beside it stays where it is.
-        let stored = self.studio.sidebar_width.get();
+        //
+        // **As drawn, not as asked** (`ui::fit`): in a window too narrow for
+        // the panes and the editor's smallest width the sidebar narrows, and
+        // then is put away, without its stored width changing — so it comes
+        // back as it was when the window widens.
+        let fitted = self.studio.fitted_panes();
+        let (widest_sidebar, _) = fit::widest(
+            self.studio.window_size.get().width,
+            self.studio.activity_bar_open.get(),
+            fitted,
+        );
+        let stored = fitted.sidebar;
         let width = SIDEBAR_WAS.with(|was| {
             if stored > 0.0 {
                 was.set(stored);
@@ -391,9 +403,18 @@ impl Widget for Workspace {
                 width: self.studio.sidebar_width.clone(),
                 grows: divider::Grows::Leading,
                 min: MIN_SIDEBAR,
-                max: MAX_SIDEBAR,
+                // No wider than the editor can spare: the edge stops where
+                // the hand would otherwise pull it out from under itself.
+                max: MAX_SIDEBAR.min(widest_sidebar),
                 active: self.studio.sidebar_dragging.clone(),
                 hovered: self.studio.sidebar_seam_hovered.clone(),
+                armed: self.studio.seam_armed.clone(),
+                // Pushed past its smallest size, or thrown at the wall: the
+                // sidebar shuts, the way `Command::ToggleSidebar` shuts it.
+                on_collapse: Some({
+                    let studio = self.studio.clone();
+                    divider::Collapse::new(move |_began| studio.sidebar_width.set(0.0))
+                }),
             }
             .into(),
         );
@@ -448,6 +469,20 @@ impl Widget for MainColumn {
         // **It slides in from the right wall** (`layer::Reveal`), the divider
         // and the card as one piece. Still absent when shut: the reveal
         // leaves a closed pane out of the tree.
+        //
+        // Drawn as the window allows (`ui::fit`): narrower than asked, or
+        // put away, where the editor would otherwise go under its smallest.
+        let fitted = self.studio.fitted_panes();
+        let (_, widest_right) = fit::widest(
+            self.studio.window_size.get().width,
+            self.studio.activity_bar_open.get(),
+            fitted,
+        );
+        // Shut, it is drawn (while it slides away) at the width it was
+        // asked to have.
+        let right_width = fitted
+            .right
+            .unwrap_or_else(|| self.studio.preview_width.get());
         {
             let pane: Vec<WidgetNode> = vec![
                 divider::VerticalDivider {
@@ -469,9 +504,27 @@ impl Widget for MainColumn {
                     // sliver. The floor keeps the bound above `MIN_PANE` on a
                     // window too small for the ratio to clear it, because a max
                     // below the min is a divider that cannot move at all.
-                    max: (self.studio.window_size.get().width * 0.7).max(MIN_PANE * 2.0),
+                    //
+                    // And no wider than the editor can spare (`ui::fit`).
+                    max: (self.studio.window_size.get().width * 0.7)
+                        .max(MIN_PANE * 2.0)
+                        .min(widest_right),
                     active: self.studio.preview_dragging.clone(),
                     hovered: self.studio.preview_seam_hovered.clone(),
+                    armed: self.studio.seam_armed.clone(),
+                    // The pane shuts at the width it had before the drag, so
+                    // opening it again is not a second job. (The reveal
+                    // keeps the edge where it is while the width goes back:
+                    // `Reveal`'s extent may change while it shuts.)
+                    on_collapse: Some({
+                        let studio = self.studio.clone();
+                        divider::Collapse::new(move |began: f32| {
+                            if began >= MIN_PANE {
+                                studio.preview_width.set(began);
+                            }
+                            studio.right_open.set(false);
+                        })
+                    }),
                 }
                 .into(),
                 card(
@@ -479,14 +532,15 @@ impl Widget for MainColumn {
                     chrome.chrome_1,
                     preview::PreviewPane {
                         studio: self.studio.clone(),
+                        width: Some(right_width),
                     },
                 )
                 .into(),
             ];
             row.push(
                 Reveal::new(
-                    self.studio.right_open.get(),
-                    divider::WIDTH + self.studio.preview_width.get() + CARD_FRAME,
+                    fitted.right.is_some(),
+                    divider::WIDTH + right_width + CARD_FRAME,
                     Flex::row()
                         .cross_axis_alignment(CrossAxisAlignment::Stretch)
                         .children(pane),
@@ -520,6 +574,17 @@ impl Widget for MainColumn {
                     max: crate::state::max_panel(self.studio.window_size.get().height),
                     active: self.studio.panel_dragging.clone(),
                     hovered: self.studio.panel_seam_hovered.clone(),
+                    armed: self.studio.seam_armed.clone(),
+                    // As the right pane: shut at the height it had.
+                    on_collapse: Some({
+                        let studio = self.studio.clone();
+                        divider::Collapse::new(move |began: f32| {
+                            if began >= crate::state::MIN_PANEL {
+                                studio.panel_height.set(began);
+                            }
+                            studio.panel_open.set(false);
+                        })
+                    }),
                 }
                 .into(),
             );

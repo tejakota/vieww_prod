@@ -716,3 +716,329 @@ fn the_panel_and_the_right_pane_take_two_fingers_too() {
     }
     assert_eq!(studio.right_tab.get(), RightTab::ALL[was + 1]);
 }
+
+// ─── Seams: a grip that sees the pointer coming, and panes put away ──────
+
+/// Press on `from`, move by `by` over `ms` milliseconds in sixteen steps,
+/// and let go. The first frames are the gesture arena's own (a press is not
+/// a drag until its timeout has passed).
+fn drag_over(driver: &mut FrameDriver, t: &mut u64, from: Offset, by: Offset, ms: u64) {
+    use vieww_foundation::{PointerEvent, PointerId};
+    driver.handle_pointer(&PointerEvent::down(
+        PointerId(1),
+        from,
+        Duration::from_millis(*t),
+    ));
+    driver.draw_frame_at(Duration::from_millis(*t));
+    *t += 110;
+    driver.draw_frame_at(Duration::from_millis(*t));
+    let mut previous = from;
+    for step in 1..=16_u64 {
+        let k = step as f32 / 16.0;
+        let to = Offset::new(from.dx + by.dx * k, from.dy + by.dy * k);
+        *t += (ms / 16).max(1);
+        driver.handle_pointer(&PointerEvent::moved(
+            PointerId(1),
+            previous,
+            to,
+            Duration::from_millis(*t),
+        ));
+        driver.draw_frame_at(Duration::from_millis(*t));
+        previous = to;
+    }
+    *t += 4;
+    driver.handle_pointer(&PointerEvent::up(
+        PointerId(1),
+        previous,
+        Duration::from_millis(*t),
+    ));
+    driver.draw_frame_at(Duration::from_millis(*t));
+}
+
+#[test]
+fn a_seam_dragged_to_its_smallest_stays_and_pushed_well_past_shuts_the_pane() {
+    use viewwstudio::state::{MIN_PANE, MIN_SIDEBAR};
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let seam = seams(&driver, MIDDLE)[0] + 2.0;
+    let open = studio.sidebar_width.get();
+
+    // To its smallest and thirty points further, slowly: a resize.
+    let by = -(open - MIN_SIDEBAR) - 30.0;
+    drag_over(
+        &mut driver,
+        &mut t,
+        Offset::new(seam, MIDDLE),
+        Offset::new(by, 0.0),
+        900,
+    );
+    assert_eq!(
+        studio.sidebar_width.get(),
+        MIN_SIDEBAR,
+        "it stops at its smallest size and stays open"
+    );
+    assert!(!studio.seam_armed.get(), "and nothing is left armed");
+    rest(&mut driver, &mut t);
+
+    // From there, a hundred points into the wall: put away.
+    let seam = seams(&driver, MIDDLE)[0] + 2.0;
+    drag_over(
+        &mut driver,
+        &mut t,
+        Offset::new(seam, MIDDLE),
+        Offset::new(-100.0, 0.0),
+        900,
+    );
+    assert_eq!(studio.sidebar_width.get(), 0.0, "pushed well past: shut");
+    rest(&mut driver, &mut t);
+
+    // The right pane the same way, and it keeps the width it had.
+    let seam = seams(&driver, MIDDLE)
+        .last()
+        .copied()
+        .expect("the right pane's seam")
+        + 2.0;
+    let width = studio.preview_width.get();
+    let by = (width - MIN_PANE) + 120.0;
+    drag_over(
+        &mut driver,
+        &mut t,
+        Offset::new(seam, MIDDLE),
+        Offset::new(by, 0.0),
+        900,
+    );
+    assert!(!studio.right_open.get(), "pushed into the right wall: shut");
+    assert_eq!(
+        studio.preview_width.get(),
+        width,
+        "at the width it had before the drag, for when it is opened again"
+    );
+    // It slides shut from where the hand left it, without jumping back out.
+    let shutting = watch(&mut driver, &mut t);
+    let moved: Vec<f32> = shutting.iter().flatten().copied().collect();
+    assert!(
+        moved.windows(2).all(|w| w[1] >= w[0] - 0.5),
+        "the seam only moves toward the wall: {moved:?}"
+    );
+}
+
+#[test]
+fn a_seam_says_when_letting_go_would_shut_the_pane_and_coming_back_unsays_it() {
+    use vieww_foundation::{PointerEvent, PointerId};
+    use viewwstudio::state::MIN_SIDEBAR;
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let seam = seams(&driver, MIDDLE)[0] + 2.0;
+    let open = studio.sidebar_width.get();
+    let from = Offset::new(seam, MIDDLE);
+    let at = |dx: f32| Offset::new(seam + dx, MIDDLE);
+    let step = |driver: &mut FrameDriver, t: &mut u64, a: Offset, b: Offset| {
+        *t += 30;
+        driver.handle_pointer(&PointerEvent::moved(
+            PointerId(1),
+            a,
+            b,
+            Duration::from_millis(*t),
+        ));
+        driver.draw_frame_at(Duration::from_millis(*t));
+    };
+
+    driver.handle_pointer(&PointerEvent::down(
+        PointerId(1),
+        from,
+        Duration::from_millis(t),
+    ));
+    driver.draw_frame_at(Duration::from_millis(t));
+    t += 110;
+    driver.draw_frame_at(Duration::from_millis(t));
+
+    let to_min = -(open - MIN_SIDEBAR);
+    // A drag begins a few points after the press (the arena's slop), and
+    // those points are not the pane's: spend them on a small first move and
+    // measure what was lost rather than assume it.
+    step(&mut driver, &mut t, from, at(-12.0));
+    step(&mut driver, &mut t, at(-12.0), at(-24.0));
+    step(&mut driver, &mut t, at(-24.0), at(to_min / 2.0));
+    let slop = studio.sidebar_width.get() - (open + to_min / 2.0);
+    assert!((0.0..=24.0).contains(&slop), "slop {slop}");
+
+    step(&mut driver, &mut t, at(to_min / 2.0), at(to_min - 40.0));
+    assert_eq!(studio.sidebar_width.get(), MIN_SIDEBAR);
+    assert!(!studio.seam_armed.get(), "a little past is not enough");
+
+    step(&mut driver, &mut t, at(to_min - 40.0), at(to_min - 130.0));
+    assert!(studio.seam_armed.get(), "well past: letting go shuts it");
+    assert_eq!(
+        studio.sidebar_width.get(),
+        MIN_SIDEBAR,
+        "still open meanwhile"
+    );
+
+    // Back toward the pane: the edge waits for the pointer to return to it.
+    step(&mut driver, &mut t, at(to_min - 130.0), at(to_min - 30.0));
+    assert!(!studio.seam_armed.get(), "come back: it will stay open");
+    assert_eq!(studio.sidebar_width.get(), MIN_SIDEBAR);
+    step(&mut driver, &mut t, at(to_min - 30.0), at(to_min + 60.0));
+    assert!(
+        (studio.sidebar_width.get() - (MIN_SIDEBAR + 60.0 + slop)).abs() < 0.5,
+        "and the edge is under the pointer again: {} (slop {slop})",
+        studio.sidebar_width.get()
+    );
+
+    t += 300;
+    driver.handle_pointer(&PointerEvent::up(
+        PointerId(1),
+        at(to_min + 60.0),
+        Duration::from_millis(t),
+    ));
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(studio.sidebar_width.get() > 0.0, "let go there: open");
+}
+
+#[test]
+fn a_seam_thrown_into_its_wall_shuts_and_a_fast_resize_elsewhere_does_not() {
+    use viewwstudio::state::MIN_SIDEBAR;
+    // Fast, but it ends in the middle of its range: a resize.
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let seam = seams(&driver, MIDDLE)[0] + 2.0;
+    drag_over(
+        &mut driver,
+        &mut t,
+        Offset::new(seam, MIDDLE),
+        Offset::new(-30.0, 0.0),
+        16,
+    );
+    assert!(
+        studio.sidebar_width.get() > MIN_SIDEBAR,
+        "a quick nudge narrower is only narrower: {}",
+        studio.sidebar_width.get()
+    );
+
+    // Fast, and it reaches the smallest size still moving: thrown.
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let seam = seams(&driver, MIDDLE)[0] + 2.0;
+    let to_min = studio.sidebar_width.get() - MIN_SIDEBAR;
+    drag_over(
+        &mut driver,
+        &mut t,
+        Offset::new(seam, MIDDLE),
+        // Past the arena's slop and thirty points more: it arrives at its
+        // smallest size still moving, but is not pushed far past it.
+        Offset::new(-(to_min + 44.0), 0.0),
+        32,
+    );
+    assert_eq!(
+        studio.sidebar_width.get(),
+        0.0,
+        "thrown into the wall: shut"
+    );
+}
+
+#[test]
+fn the_grip_rises_as_the_pointer_nears_a_seam_and_sits_level_with_it() {
+    let (mut driver, _studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    let seam = seams(&driver, MIDDLE)[0] + 3.0;
+    // The grip is the only `Positioned` under the seam's `Near`: count the
+    // bars drawn beside the first seam by looking for its clip.
+    let grips = |driver: &mut FrameDriver| {
+        let tree = driver.elements().debug_tree();
+        let mut inside = false;
+        let mut count = 0;
+        for line in tree.lines() {
+            if line.contains("VerticalDivider") {
+                inside = true;
+            } else if inside && line.contains("Positioned") {
+                count += 1;
+            } else if inside && line.contains("Flexible") {
+                inside = false;
+            }
+        }
+        count
+    };
+    assert_eq!(grips(&mut driver), 0, "at rest the gutter is only ground");
+
+    // Fifteen points to the side: on its way, the grip is there already.
+    assert!(driver.handle_hover(Some(Offset::new(seam + 15.0, 300.0))));
+    frame(&mut driver, &mut t);
+    assert_eq!(grips(&mut driver), 1, "it shows before the pointer arrives");
+
+    // Far away again: it fades and goes.
+    driver.handle_hover(Some(Offset::new(seam + 200.0, 300.0)));
+    rest(&mut driver, &mut t);
+    frame(&mut driver, &mut t);
+    assert_eq!(grips(&mut driver), 0);
+    assert!(!driver.is_animating());
+}
+
+// ─── A pinch ─────────────────────────────────────────────────────────────
+
+#[test]
+fn a_pinch_sizes_the_code_and_over_the_preview_zooms_the_device() {
+    let (mut driver, studio) = shell(true);
+    let mut t = 0;
+    watch(&mut driver, &mut t);
+    *studio.pointer.borrow_mut() = Some(driver.pointer_sense().clone());
+
+    // Over the editor: the code grows with the fingers, in half points.
+    driver.handle_hover(Some(Offset::new(600.0, 300.0)));
+    let was = studio.font_size.get();
+    let mut sizes = vec![was];
+    for _ in 0..10 {
+        if studio.pinch(0.02, false) {
+            sizes.push(studio.font_size.get());
+        }
+    }
+    studio.pinch(0.0, true);
+    let now = studio.font_size.get();
+    assert!(
+        (now - was * 1.02_f32.powi(10)).abs() <= 0.5,
+        "ten spreads of 2% grow {was} to about {}: {now}",
+        was * 1.02_f32.powi(10)
+    );
+    assert!(
+        sizes.windows(2).all(|w| w[1] > w[0]),
+        "only larger: {sizes:?}"
+    );
+    assert!(
+        sizes
+            .iter()
+            .all(|s| (s * 2.0 - (s * 2.0).round()).abs() < 1e-4),
+        "in half points: {sizes:?}"
+    );
+    assert!(
+        studio.preview_zoom.get().is_none(),
+        "the preview is left alone"
+    );
+
+    // It stops at the largest and the smallest size the settings allow.
+    for _ in 0..200 {
+        studio.pinch(0.05, false);
+    }
+    studio.pinch(0.0, true);
+    assert_eq!(studio.font_size.get(), 32.0);
+    for _ in 0..200 {
+        studio.pinch(-0.05, false);
+    }
+    studio.pinch(0.0, true);
+    assert_eq!(studio.font_size.get(), 8.0);
+
+    // Over the right pane: the device, and the code is left alone.
+    let pane = seams(&driver, MIDDLE)[1];
+    driver.handle_hover(Some(Offset::new(pane + 120.0, 300.0)));
+    let code = studio.font_size.get();
+    for _ in 0..10 {
+        studio.pinch(0.03, false);
+    }
+    studio.pinch(0.0, true);
+    let zoom = studio.preview_zoom.get().expect("the preview is zoomed");
+    assert!((zoom - 1.03_f32.powi(10)).abs() < 0.02, "{zoom}");
+    assert_eq!(studio.font_size.get(), code);
+}
