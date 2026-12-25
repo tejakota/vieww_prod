@@ -1428,7 +1428,9 @@ fn flow(chips: Vec<(usize, WidgetNode)>, gap: f32) -> WidgetNode {
         let mut lines: Vec<Vec<WidgetNode>> = vec![Vec::new()];
         let mut used = 0.0f32;
         for (chars, chip) in &chips {
-            let width = *chars as f32 * MICRO * 0.78 + 30.0;
+            // Estimated at the largest text the layout is tested for (1.3x):
+            // a line planned at 1.0x overflowed a 320 pt phone at large text.
+            let width = *chars as f32 * MICRO * 0.78 * 1.35 + 30.0;
             if used + width > c.max_width && lines.last().is_some_and(|l| !l.is_empty()) {
                 lines.push(Vec::new());
                 used = 0.0;

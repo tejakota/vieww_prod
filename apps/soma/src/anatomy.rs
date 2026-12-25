@@ -375,6 +375,9 @@ const MAX_DIST: f32 = 6.0;
 const MIN_FRAME: f32 = 0.55;
 /// Pitch limit, radians (about 63 degrees up or down).
 const MAX_PITCH: f32 = 1.1;
+/// How far under eye level the camera may go: enough to look up at the
+/// figure, never beneath the floor it stands on (the soles are not a view).
+const MIN_PITCH: f32 = -0.35;
 
 impl Rig {
     /// Build the scene and the rig together. The signals are created by the
@@ -486,7 +489,7 @@ impl Rig {
     pub fn orbit(&mut self, dx: f32, dy: f32) {
         self.take_camera();
         let yaw = self.yaw.value() - dx * 0.008;
-        let pitch = (self.pitch.value() + dy * 0.006).clamp(-MAX_PITCH, MAX_PITCH);
+        let pitch = (self.pitch.value() + dy * 0.006).clamp(MIN_PITCH, MAX_PITCH);
         self.yaw.jump(yaw);
         self.pitch.jump(pitch);
     }
@@ -618,7 +621,7 @@ impl Rig {
             self.target_z.value(),
         );
         let yaw = self.yaw.value() + sway + self.lean.0 * LEAN_YAW;
-        let pitch = (self.pitch.value() - self.lean.1 * LEAN_PITCH).clamp(-MAX_PITCH, MAX_PITCH);
+        let pitch = (self.pitch.value() - self.lean.1 * LEAN_PITCH).clamp(MIN_PITCH, MAX_PITCH);
         let (sy, cy) = yaw.sin_cos();
         let (sp, cp) = pitch.sin_cos();
         let eye = target + Vec3::new(sy * cp, sp, cy * cp) * dist;
