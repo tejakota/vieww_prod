@@ -1,15 +1,15 @@
-# 3 · Build — FAILURE
+# 3 · Build — SUCCESS
 
-- branch: `claude/fluid-mobile-ux`  sha: `99265bf42bc313cecf4178a6d7da4708028099d7`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/51795930305
+- branch: `claude/fluid-mobile-ux`  sha: `104b5f79b34486b38e3433af7b62eefea3d3a985`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51799132081
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
 | phase-1 / bundle · android | PASS |  |
-| phase-1 / bundle · ios | FAIL | bundle · ios |
-| phase-1 / approve | skipped |  |
+| phase-1 / bundle · ios | PASS |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-1 / approve | skipped |  |
 | results / publish | running |  |
 | phase-2 | skipped |  |
 | phase-3 | skipped |  |
@@ -56,7 +56,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / bundle · ios — FAIL
+### phase-1 / bundle · ios — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -74,21 +74,21 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- FAIL: bundle · ios
+- PASS: bundle · ios
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
+- PASS: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
-- skipped: Run actions/upload-artifact@v4
-- skipped: Post Python for the runner (GitHub's machines)
+- PASS: Post Python for the runner (GitHub's machines)
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / approve — skipped
-
 ### phase-1 / matrix.title — skipped
+
+### phase-1 / approve — skipped
 
 ### results / publish — running
 - PASS: Set up job
@@ -101,4 +101,4 @@
 
 ### phase-3 — skipped
 
-- artifacts: bundle-android-apk 
+- artifacts: bundle-ios-ipa bundle-android-apk 
