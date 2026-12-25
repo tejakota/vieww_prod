@@ -91,6 +91,7 @@ tree-sitter-yaml = "0.7"
 tree-sitter-md = "0.5"
 
 [dev-dependencies]
+vieww-gpu.workspace = true
 vieww-test-harness.workspace = true
 # ST-18: the studio's own a11y gate. The audit walks the semantics tree of
 # the *studio's* chrome — the flagship application proving the framework's

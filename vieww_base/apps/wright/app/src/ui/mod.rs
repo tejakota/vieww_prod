@@ -1193,6 +1193,9 @@ fn window(project: Option<PathBuf>) -> i32 {
         // The smallest window every screen and sheet is checked at
         // (`ui::tests::everything_fits_from_the_smallest_window_up`).
         .min_size(MIN_WINDOW)
+        // Drawn by the processor or the GPU, whichever this machine is faster
+        // with: measured over the first two launches and kept.
+        .auto_rasterizer()
         .govern_quality(&quality);
     let app = match shell::window_icon() {
         Some(icon) => app.icon(icon),

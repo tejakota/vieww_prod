@@ -248,7 +248,14 @@ impl Widget for Track {
         // neighbour arrives one build after the swipe starts).
         let beside = other.and_then(|(index, side)| Some((index, side, self.page(index)?)));
 
+        // Whole pixels, or every glyph of a moving page is drawn afresh.
+        let one_pixel = 1.0
+            / ctx
+                .inherit_or(vieww_foundation::ViewMetrics::default())
+                .device_pixel_ratio
+                .max(f32::EPSILON);
         let pages = Clip::rect().child(LayoutBuilder::new(move |constraints: Constraints| {
+            let place = |dx: f32| (dx / one_pixel).round() * one_pixel;
             let w = constraints.max_width;
             if w.is_finite() {
                 width.set(w);
@@ -263,7 +270,7 @@ impl Widget for Track {
                     .children(children![keyed(
                         key,
                         home,
-                        at * w,
+                        place(at * w),
                         w,
                         fade_to,
                         home_page.clone()
@@ -272,8 +279,8 @@ impl Widget for Track {
             };
             // Lower index first, so the two keep their order in the stack
             // (and their elements) whichever of them is home.
-            let here = keyed(key, home, at * w, w, fade_to, home_page.clone());
-            let there = keyed(key, index, (at + side) * w, w, fade_to, page);
+            let here = keyed(key, home, place(at * w), w, fade_to, home_page.clone());
+            let there = keyed(key, index, place((at + side) * w), w, fade_to, page);
             let (first, second) = if index < home {
                 (there, here)
             } else {

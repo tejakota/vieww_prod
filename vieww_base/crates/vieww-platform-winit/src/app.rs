@@ -2755,6 +2755,10 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             .then(|| self.calibration(width, height))
             .flatten();
         let launch = calibration.as_ref().map(Calibration::launch);
+        if let (Some(calibration), Some(launch)) = (&calibration, launch) {
+            // Before anything of the GPU's is touched.
+            calibration.attempt(launch);
+        }
         let planned = match (launch, self.auto_planned) {
             (Some(launch), _) => launch.rasterizer() == Rasterizer::Gpu,
             (None, Some(planned)) => planned,

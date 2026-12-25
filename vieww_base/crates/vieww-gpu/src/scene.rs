@@ -871,53 +871,90 @@ fn plan_with(
                 // nor counts against `MAX_TARGET_DEPTH`.
                 let top = stack.last().expect("root frame");
                 let local_surface = top.rect.to_rect().intersect(surface);
-                match p.plan_shadow(*rect, *radius, shadow, *transform, clip, local_surface) {
-                    ShadowPlan::Nothing => {}
-                    ShadowPlan::Gap => out.plan.note(Unsupported::Shadow),
-                    ShadowPlan::Step(step, touched) => {
-                        // **A shadow is geometry, not a pass.** Its step is
-                        // `color x coverage`, source-over, the coverage a
-                        // mask-atlas region addressed `device - offset =
-                        // texel` - exactly what a masked solid primitive is in
-                        // the scene pipeline (`emit_covered`'s fills use the
-                        // same mask slot, the same convention). As a step it
-                        // sealed the open geometry run and issued a post draw
-                        // of its own: a card list paid one sealed run plus one
-                        // shadow draw per card. As a quad it joins the run.
-                        // A clipped shadow used to stay a pass - two masks
-                        // where a vertex carries one - until `plan_shadow`
-                        // learned to fold the clip into the coverage.
-                        // `VIEWW_GPU_SHADOW_PASS=1` keeps every shadow a
-                        // pass, for an A/B on one device.
-                        match &step {
-                            Step::Shadow {
+                let cells = if clip.shapes().is_empty() {
+                    vec![None]
+                } else {
+                    clip_region(clip, PixelRect::round_out(local_surface), local_surface)
+                        .map(|region| {
+                            let inked = PixelRect::round_out(
+                                transform.apply_rect(shadow.bounds(*rect)).inflate(1.0),
+                            )
+                            .intersect(region);
+                            clip_cells(clip, region, inked)
+                        })
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(Some)
+                        .collect()
+                };
+                let pieces =
+                    match p.shadow_pieces(*rect, *radius, shadow, *transform, local_surface) {
+                        Some(pieces) => pieces,
+                        None => {
+                            out.plan.note(Unsupported::Shadow);
+                            continue;
+                        }
+                    };
+                for (piece, cell) in pieces
+                    .iter()
+                    .flat_map(|piece| cells.iter().map(move |cell| (*piece, *cell)))
+                {
+                    let (patch, scissor, coverage, color) =
+                        match p.plan_shadow(piece, shadow, clip, cell, local_surface) {
+                            ShadowPlan::Nothing => continue,
+                            ShadowPlan::Gap => {
+                                out.plan.note(Unsupported::Shadow);
+                                continue;
+                            }
+                            ShadowPlan::Draw {
                                 patch,
                                 scissor,
                                 coverage,
-                                ..
-                            } if !shadow_as_pass() => {
-                                #[expect(clippy::cast_precision_loss, reason = "device pixels")]
-                                let (x0, y0, x1, y1) = (
-                                    patch.x0 as f32,
-                                    patch.y0 as f32,
-                                    patch.x1 as f32,
-                                    patch.y1 as f32,
-                                );
-                                let mask = [coverage.offset[0], coverage.offset[1], 1.0, 0.0];
-                                out.push_mesh(
-                                    DrawConstants::solid(decoded_rgba(shadow.color), mask),
-                                    [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
-                                        .into_iter()
-                                        .map(|p| (p, [0.0; 2])),
-                                    &[0, 1, 2, 0, 2, 3],
-                                    scissor.to_rect(),
-                                );
-                            }
-                            _ => out.step(step),
+                                color,
+                            } => (patch, scissor, coverage, color),
+                        };
+                    // **A shadow is geometry, not a pass.** It is
+                    // `color x coverage`, source-over, the coverage a
+                    // mask-atlas region addressed `device - offset = texel` -
+                    // exactly what a masked solid primitive is in the scene
+                    // pipeline (`emit_covered`'s fills use the same mask slot,
+                    // the same convention). As a step it sealed the open
+                    // geometry run and issued a post draw of its own: a card
+                    // list paid one sealed run plus one shadow draw per card.
+                    // As a quad it joins the run. A clipped shadow used to
+                    // stay a pass - two masks where a vertex carries one -
+                    // until `plan_shadow` learned to fold the clip into the
+                    // coverage. `VIEWW_GPU_SHADOW_PASS=1` keeps every shadow
+                    // with a mask a pass, for an A/B on one device.
+                    match coverage {
+                        Some(coverage) if shadow_as_pass() => out.step(Step::Shadow {
+                            patch,
+                            scissor,
+                            coverage,
+                            color,
+                        }),
+                        _ => {
+                            #[expect(clippy::cast_precision_loss, reason = "device pixels")]
+                            let (x0, y0, x1, y1) = (
+                                patch.x0 as f32,
+                                patch.y0 as f32,
+                                patch.x1 as f32,
+                                patch.y1 as f32,
+                            );
+                            let mask =
+                                coverage.map_or([0.0; 4], |m| [m.offset[0], m.offset[1], 1.0, 0.0]);
+                            out.push_mesh(
+                                DrawConstants::solid(decoded_rgba(shadow.color), mask),
+                                [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+                                    .into_iter()
+                                    .map(|p| (p, [0.0; 2])),
+                                &[0, 1, 2, 0, 2, 3],
+                                scissor.to_rect(),
+                            );
                         }
-                        let top = stack.last_mut().expect("root frame");
-                        top.ink = top.ink.union(touched);
                     }
+                    let top = stack.last_mut().expect("root frame");
+                    top.ink = top.ink.union(scissor);
                 }
             }
             primitive => {
@@ -925,23 +962,42 @@ fn plan_with(
                 let Some(target) = clip_region(primitive.clip(), top.rect, surface) else {
                     continue;
                 };
-                let mask = if primitive.clip().shapes().is_empty() {
-                    [0.0; 4]
+                let cells = if primitive.clip().shapes().is_empty() {
+                    vec![ClipCell::plain(target)]
                 } else {
-                    let Some(p) = planner.as_mut() else {
-                        out.plan.note(Unsupported::ShapedClip);
-                        continue;
-                    };
-                    match p.clip_mask(primitive.clip(), target) {
-                        Some(m) => [m.offset[0], m.offset[1], 1.0, 0.0],
-                        None => {
-                            out.plan.note(Unsupported::ShapedClip);
-                            continue;
-                        }
-                    }
+                    clip_cells(primitive.clip(), target, reach_of(primitive, target))
+                };
+                let cells = match ring_bands(primitive) {
+                    Some(bands) => bands
+                        .into_iter()
+                        .flat_map(|band| {
+                            cells.iter().filter_map(move |cell| {
+                                let rect = cell.rect.intersect(band);
+                                (!rect.is_empty()).then_some(ClipCell { rect, ..*cell })
+                            })
+                        })
+                        .collect(),
+                    None => cells,
                 };
                 let before = out.plan.vertices.len();
-                plan_primitive(&mut out, planner.as_deref_mut(), primitive, target, mask);
+                for cell in cells {
+                    let mask = if cell.masked {
+                        let Some(p) = planner.as_mut() else {
+                            out.plan.note(Unsupported::ShapedClip);
+                            continue;
+                        };
+                        match p.clip_mask(primitive.clip(), cell.rect) {
+                            Some(m) => [m.offset[0], m.offset[1], 1.0, 0.0],
+                            None => {
+                                out.plan.note(Unsupported::ShapedClip);
+                                continue;
+                            }
+                        }
+                    } else {
+                        [0.0; 4]
+                    };
+                    plan_primitive(&mut out, planner.as_deref_mut(), primitive, cell.rect, mask);
+                }
                 // Ink: the device bounds of what was emitted, confined to the
                 // scissor — `NativeRenderer` marks the bounding box of the
                 // coverage it composites.
@@ -1015,10 +1071,285 @@ fn clip_region(clip: &Clip, layer: PixelRect, surface: Rect) -> Option<PixelRect
     (!region.is_empty()).then_some(region)
 }
 
+/// One piece of a clipped draw: the pixels it owns, and whether the clip's
+/// antialiased edge runs through them. A draw's cells never overlap, so
+/// drawing it once per cell, each under its own scissor, draws it once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ClipCell {
+    rect: PixelRect,
+    masked: bool,
+}
+
+impl ClipCell {
+    const fn plain(rect: PixelRect) -> Self {
+        Self {
+            rect,
+            masked: false,
+        }
+    }
+}
+
+/// The device pixels `command` can ink, generously, inside `target`.
+fn reach_of(command: &Command, target: PixelRect) -> PixelRect {
+    // A glyph's ink may overhang its run's box (an italic, an accent, a wide
+    // emoji), so a run is given its own size all round; everything else, the
+    // pixel an antialiased edge needs.
+    let around = match command {
+        Command::DrawGlyphs { run, transform, .. } => {
+            let scale = [transform.a, transform.b, transform.c, transform.d]
+                .into_iter()
+                .fold(1.0_f32, |most, v| most.max(v.abs()));
+            // `bounds` is clamped to the clip, so it is read unclamped here.
+            let local = run.bounds().inflate(run.size);
+            return PixelRect::round_out(transform.apply_rect(local).inflate(scale))
+                .intersect(target);
+        }
+        Command::FillRect { .. }
+        | Command::FillPath { .. }
+        | Command::StrokePath { .. }
+        | Command::DrawImage { .. } => 1.0,
+        _ => return target,
+    };
+    PixelRect::round_out(command.bounds().inflate(around)).intersect(target)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Plan with one whole mask per clip, shadow and border, as before they
+    /// were cut: what a test compares the cut plan's picture with.
+    static WHOLE_MASKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn whole_masks() -> bool {
+    #[cfg(test)]
+    return WHOLE_MASKS.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    false
+}
+
+/// Cut `target` into the cells a draw touching `inked` needs under `clip`.
+///
+/// # Why
+///
+/// A shaped clip used to be one mask the size of the whole clipped region,
+/// and it is keyed by where the region is. A card at rest pays for that once.
+/// A pane sliding is a new mask for every card in it, every frame: on the
+/// studio's shell each frame of a slide rasterised twelve megapixels of masks
+/// (250-340 ms), overflowed the 4096-square atlas, and was then drawn by the
+/// CPU after all.
+///
+/// A rounded rectangle's coverage is exactly one everywhere but its corners
+/// and the pixel its edge runs through. So the region is cut in nine at the
+/// corners' inner edges; a cell every shape covers whole needs only a scissor,
+/// and a mask is made for the others alone. Each pixel is still drawn exactly
+/// once, with the coverage it had: the picture is the same to the byte.
+///
+/// A clip with any other shape keeps its one mask.
+fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell> {
+    let whole = vec![ClipCell {
+        rect: target,
+        masked: true,
+    }];
+    if whole_masks() {
+        return whole;
+    }
+    if inked.is_empty() {
+        return Vec::new();
+    }
+    let mut shapes = Vec::with_capacity(clip.shapes().len());
+    for path in clip.shapes() {
+        match as_rounded_rect(path) {
+            Some(shape) => shapes.push(shape),
+            None => return whole,
+        }
+    }
+    let covered = |r: PixelRect| {
+        shapes
+            .iter()
+            .all(|(rect, radius)| covers(*rect, *radius, r))
+    };
+    // The common case by far: text, an icon, a row, nowhere near an edge. It
+    // is drawn under the clip's own rectangle, so it still batches with its
+    // neighbours.
+    if covered(inked) {
+        return vec![ClipCell::plain(target)];
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "device pixels")]
+    let cuts = |low: fn(&(Rect, f32)) -> f32, high: fn(&(Rect, f32)) -> f32, from: i32, to: i32| {
+        let a = shapes.iter().map(low).fold(f32::MIN, f32::max).ceil() as i32;
+        let b = shapes.iter().map(high).fold(f32::MAX, f32::min).floor() as i32;
+        let a = a.clamp(from, to);
+        [from, a, b.clamp(a, to), to]
+    };
+    let xs = cuts(
+        |s| s.0.left + s.1,
+        |s| s.0.right - s.1,
+        target.x0,
+        target.x1,
+    );
+    let ys = cuts(
+        |s| s.0.top + s.1,
+        |s| s.0.bottom - s.1,
+        target.y0,
+        target.y1,
+    );
+    let mut cells: Vec<ClipCell> = Vec::with_capacity(7);
+    for y in ys.windows(2) {
+        for x in xs.windows(2) {
+            let rect = PixelRect {
+                x0: x[0],
+                y0: y[0],
+                x1: x[1],
+                y1: y[1],
+            };
+            if rect.is_empty() || rect.intersect(inked).is_empty() {
+                continue;
+            }
+            let masked = !covered(rect);
+            // Two plain cells side by side are one.
+            if let Some(last) = cells.last_mut() {
+                if !masked
+                    && !last.masked
+                    && last.rect.x1 == rect.x0
+                    && (last.rect.y0, last.rect.y1) == (rect.y0, rect.y1)
+                {
+                    last.rect.x1 = rect.x1;
+                    continue;
+                }
+            }
+            cells.push(ClipCell { rect, masked });
+        }
+    }
+    cells
+}
+
+/// The four bands that hold all the ink of a large rounded rectangle's
+/// outline — a card's border — or `None` for anything else.
+///
+/// The outline is antialiased by a coverage mask over its box, and the box of
+/// a card's border is the card: six hundred thousand pixels of mask, new for
+/// every frame the card changes size, to hold a line one pixel wide. Drawn as
+/// a top, a bottom, a left and a right that do not overlap, the masks are the
+/// line's own neighbourhood and every pixel is the one it was.
+fn ring_bands(command: &Command) -> Option<[PixelRect; 4]> {
+    /// Below this on a side the one mask is small enough.
+    const LARGE: f32 = 96.0;
+    if whole_masks() {
+        return None;
+    }
+    // How far the ink reaches inside and outside the outline's own rectangle.
+    let (rect, radius, inside, outside, transform) = match command {
+        Command::StrokePath {
+            path,
+            stroke,
+            transform,
+            ..
+        } => {
+            if !stroke
+                .style
+                .dash
+                .as_ref()
+                .is_none_or(|dash| dash.is_solid())
+            {
+                return None;
+            }
+            let (rect, radius) = as_rounded_rect(path)?;
+            let half = stroke.reach().max(stroke.width * 0.5);
+            (rect, radius, half, half, transform)
+        }
+        Command::FillPath {
+            path, transform, ..
+        } => {
+            let (rect, radius, width) = as_rounded_ring(path)?;
+            (rect, radius, width, 0.0, transform)
+        }
+        _ => return None,
+    };
+    if !is_axis_aligned_uniform(*transform) {
+        return None;
+    }
+    let scale = transform.a.abs();
+    let device = device_rect(rect, *transform);
+    if device.width() < LARGE || device.height() < LARGE {
+        return None;
+    }
+    let outer = PixelRect::round_out(device.inflate(outside * scale + 1.0));
+    #[expect(clippy::cast_possible_truncation, reason = "device pixels")]
+    let depth = ((radius.max(0.0) + inside + outside) * scale + 3.0).ceil() as i32;
+    if outer.x1 - outer.x0 <= 2 * depth || outer.y1 - outer.y0 <= 2 * depth {
+        return None;
+    }
+    let (top, bottom) = (outer.y0 + depth, outer.y1 - depth);
+    Some([
+        PixelRect { y1: top, ..outer },
+        PixelRect {
+            y0: bottom,
+            ..outer
+        },
+        PixelRect {
+            x1: outer.x0 + depth,
+            y0: top,
+            y1: bottom,
+            ..outer
+        },
+        PixelRect {
+            x0: outer.x1 - depth,
+            y0: top,
+            y1: bottom,
+            ..outer
+        },
+    ])
+}
+
+/// Whether every pixel of `r` lies wholly inside the rounded rectangle.
+fn covers(rect: Rect, radius: f32, r: PixelRect) -> bool {
+    let r = r.to_rect();
+    if r.left < rect.left || r.right > rect.right || r.top < rect.top || r.bottom > rect.bottom {
+        return false;
+    }
+    // Clear of all four corner squares: inside the full-width band or the
+    // full-height one.
+    (r.top >= rect.top + radius && r.bottom <= rect.bottom - radius)
+        || (r.left >= rect.left + radius && r.right <= rect.right - radius)
+}
+
 enum ShadowPlan {
     Nothing,
     Gap,
-    Step(Step, PixelRect),
+    Draw {
+        patch: PixelRect,
+        scissor: PixelRect,
+        /// `None` is full coverage: the solid middle of a sliced shadow.
+        coverage: Option<MaskRef>,
+        /// Premultiplied.
+        color: [f32; 4],
+    },
+}
+
+/// A rectangle of a shadow and its coverage in the mask atlas, or `None`
+/// where it is solid. See [`Planner::shadow_pieces`].
+#[derive(Debug, Clone, Copy)]
+struct ShadowPiece {
+    area: PixelRect,
+    coverage: Option<MaskKey>,
+}
+
+impl ShadowPiece {
+    /// The slot's device position is the canonical one; the placement's
+    /// whole-pixel shift puts it where this shadow is.
+    #[expect(clippy::cast_possible_wrap, reason = "mask extents fit a frame")]
+    fn of(key: MaskKey, slot: MaskSlot, (sx, sy): (i32, i32)) -> Self {
+        let (x0, y0) = (slot.device_x + sx, slot.device_y + sy);
+        Self {
+            area: PixelRect {
+                x0,
+                y0,
+                x1: x0 + slot.width as i32,
+                y1: y0 + slot.height as i32,
+            },
+            coverage: Some(key),
+        }
+    }
 }
 
 fn hash_path(path: &Path, state: &mut impl Hasher) {
@@ -1256,33 +1587,47 @@ impl Planner {
             .map(MaskRef::from)
     }
 
-    fn plan_shadow(
+    /// A shadow's coverage as pieces that together are the whole of it, each
+    /// in the mask atlas (or solid). `Some(empty)` when it draws nothing,
+    /// `None` when the atlas has no room.
+    ///
+    /// # Why pieces
+    ///
+    /// A card that changes size has a new shadow every frame, and blurring a
+    /// 1100 by 620 one takes longer than the frame has (and three of them
+    /// overflow the atlas). But a blurred rounded box is the same all along
+    /// each edge and solid in the middle. So a large one is blurred **small**,
+    /// with the same corners, edges and sub-pixel phases and whole pixels
+    /// taken out of its middle, and those pixels are put back by repeating the
+    /// middle row and column. Four border strips and a solid centre.
+    ///
+    /// The small shadow is checked to be flat where it is stretched; one that
+    /// is not is blurred whole, as is an inset or a rotated one.
+    fn shadow_pieces(
         &mut self,
         rect: Rect,
         radius: f32,
         shadow: &vieww_foundation::Shadow,
         transform: Transform,
-        clip: &Clip,
         local_surface: Rect,
-    ) -> ShadowPlan {
+    ) -> Option<Vec<ShadowPiece>> {
+        if let Some(pieces) = self.sliced_shadow(rect, radius, shadow, transform, local_surface) {
+            return pieces;
+        }
         let placement = self
             .seam
             .shadow_placement(rect, radius, shadow, transform, local_surface);
         // Keyed by what the coverage depends on — the shape, the blur, the
         // sub-pixel phase — and not where it is: the same card one scroll
         // step on, or the next card down, is a hit.
-        let coverage_key = {
-            let mut h = std::hash::DefaultHasher::new();
-            ("shadow-coverage", placement.key).hash(&mut h);
-            MaskKey(h.finish())
-        };
-        let slot = match self.masks.get(coverage_key) {
+        let key = MaskKey::of(&("shadow-coverage", placement.key));
+        let slot = match self.masks.get(key) {
             Some(slot) => slot,
             None => {
                 let Some(coverage) = self.seam.shadow_coverage(&placement, radius, shadow) else {
-                    return ShadowPlan::Nothing;
+                    return Some(Vec::new());
                 };
-                match self.masks.get_or_insert(coverage_key, || {
+                self.masks.get_or_insert(key, || {
                     Some((
                         coverage.x,
                         coverage.y,
@@ -1290,23 +1635,156 @@ impl Planner {
                         coverage.height,
                         coverage.alpha,
                     ))
-                }) {
-                    Some(slot) => slot,
-                    None => return ShadowPlan::Gap,
-                }
+                })?
             }
         };
-        // The slot's device position is the canonical one; the placement's
-        // whole-pixel shift puts it where this shadow is.
-        let (sx, sy) = placement.shift;
-        let x0 = slot.device_x + sx;
-        let y0 = slot.device_y + sy;
-        #[expect(clippy::cast_possible_wrap, reason = "mask extents fit a frame")]
-        let patch = PixelRect {
-            x0,
-            y0,
-            x1: x0 + slot.width as i32,
-            y1: y0 + slot.height as i32,
+        Some(vec![ShadowPiece::of(key, slot, placement.shift)])
+    }
+
+    /// See [`Self::shadow_pieces`]. The outer `None` is "not one that can be
+    /// sliced"; the inner answer is that function's own.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_precision_loss,
+        clippy::cast_sign_loss,
+        reason = "device pixels, checked finite and positive"
+    )]
+    fn sliced_shadow(
+        &mut self,
+        rect: Rect,
+        radius: f32,
+        shadow: &vieww_foundation::Shadow,
+        transform: Transform,
+        local_surface: Rect,
+    ) -> Option<Option<Vec<ShadowPiece>>> {
+        /// Fewer pixels than this out of the middle save nothing.
+        const WORTH_IT: i32 = 48;
+        let scale = transform.a;
+        if whole_masks()
+            || shadow.is_inset
+            || !is_axis_aligned_uniform(transform)
+            || scale <= 0.0
+            || transform.d <= 0.0
+        {
+            return None;
+        }
+        // From the caster's edge to where the shadow is flat: the blur's
+        // reach (three boxes, about 1.4 of the blur), the corner and the
+        // spread, with room to spare. Checked below, not trusted.
+        let edge = (2.0 * shadow.blur + radius + 2.0 * shadow.spread.abs()) * scale + 4.0;
+        let spare = |extent: f32| {
+            let spare = extent * scale - (2.0 * edge + 3.0);
+            if spare.is_finite() && spare >= WORTH_IT as f32 && spare < 1.0e6 {
+                spare.floor() as i32
+            } else {
+                0
+            }
+        };
+        let (kx, ky) = (spare(rect.width()), spare(rect.height()));
+        if kx == 0 || ky == 0 {
+            return None;
+        }
+        let small = Rect::new(
+            rect.left,
+            rect.top,
+            rect.right - kx as f32 / scale,
+            rect.bottom - ky as f32 / scale,
+        );
+        let placement = self
+            .seam
+            .shadow_placement(small, radius, shadow, transform, local_surface);
+        let key = |part: u8| MaskKey::of(&("shadow-slice", placement.key, kx, ky, part));
+        // Top, bottom, left, right.
+        let keys = [0, 1, 2, 3].map(key);
+        let mut slots = keys.map(|key| self.masks.get(key));
+        if slots.iter().any(Option::is_none) {
+            let Some(c) = self.seam.shadow_coverage(&placement, radius, shadow) else {
+                return Some(Some(Vec::new()));
+            };
+            let (w, h) = (c.width as usize, c.height as usize);
+            let (cx, cy) = (w / 2, h / 2);
+            if cx < 2 || cy < 2 || w - cx < 3 || h - cy < 3 {
+                return None;
+            }
+            let at = |x: usize, y: usize| c.alpha[y * w + x];
+            let flat = (0..h).all(|y| at(cx - 1, y) == at(cx, y) && at(cx, y) == at(cx + 1, y))
+                && (0..w).all(|x| at(x, cy - 1) == at(x, cy) && at(x, cy) == at(x, cy + 1))
+                && at(cx, cy) == 255;
+            if !flat {
+                return None;
+            }
+            let (kw, kh) = (kx as usize, ky as usize);
+            let from = |i: usize, middle: usize, k: usize| {
+                if i < middle {
+                    i
+                } else {
+                    i.saturating_sub(k).max(middle)
+                }
+            };
+            let part = |x0: usize, y0: usize, width: usize, height: usize| {
+                let mut bytes = Vec::with_capacity(width * height);
+                for y in y0..y0 + height {
+                    let sy = from(y, cy, kh);
+                    bytes.extend((x0..x0 + width).map(|x| at(from(x, cx, kw), sy)));
+                }
+                Some((
+                    c.x + x0 as i32,
+                    c.y + y0 as i32,
+                    width as u32,
+                    height as u32,
+                    bytes,
+                ))
+            };
+            let areas = [
+                (0, 0, w + kw, cy),
+                (0, cy + kh, w + kw, h - cy),
+                (0, cy, cx, kh),
+                (cx + kw, cy, w - cx, kh),
+            ];
+            for ((slot, key), (x, y, width, height)) in slots.iter_mut().zip(keys).zip(areas) {
+                *slot = self.masks.get_or_insert(key, || part(x, y, width, height));
+                if slot.is_none() {
+                    return Some(None);
+                }
+            }
+        }
+        let mut pieces: Vec<ShadowPiece> = keys
+            .into_iter()
+            .zip(slots.into_iter().flatten())
+            .map(|(key, slot)| ShadowPiece::of(key, slot, placement.shift))
+            .collect();
+        let (left, right) = (pieces[2].area, pieces[3].area);
+        pieces.push(ShadowPiece {
+            area: PixelRect {
+                x0: left.x1,
+                y0: left.y0,
+                x1: right.x0,
+                y1: left.y1,
+            },
+            coverage: None,
+        });
+        Some(Some(pieces))
+    }
+
+    /// One piece of a shadow, under one cell of its clip.
+    fn plan_shadow(
+        &mut self,
+        piece: ShadowPiece,
+        shadow: &vieww_foundation::Shadow,
+        clip: &Clip,
+        cell: Option<ClipCell>,
+        local_surface: Rect,
+    ) -> ShadowPlan {
+        let patch = piece.area;
+        // Read again for every piece: an insert since may have grown the
+        // atlas, which moves nothing, and a fold below inserts.
+        let slot = match piece.coverage {
+            None => None,
+            Some(key) => match self.masks.get(key) {
+                Some(slot) => Some(slot),
+                None => return ShadowPlan::Gap,
+            },
         };
         // `NativeRenderer` composites the patch through the clip's *mask* only:
         // a rectangle-only clip does not cut a shadow (the patch is confined to
@@ -1316,21 +1794,25 @@ impl Planner {
         // The coverage is the shadow's whole extent, which can reach past
         // the surface by the blur's reach (the CPU renderer cuts it where it
         // draws it, as this does).
-        let (scissor, coverage, patch) = if clip.shapes().is_empty() {
-            let visible = patch.intersect(PixelRect::round_out(local_surface));
+        let masked = cell.is_some_and(|cell| cell.masked);
+        let (scissor, coverage, patch) = if !masked {
+            let within = PixelRect::round_out(local_surface);
+            let visible = patch.intersect(cell.map_or(within, |cell| cell.rect.intersect(within)));
             if visible.is_empty() {
                 return ShadowPlan::Nothing;
             }
             #[expect(clippy::cast_precision_loss, reason = "texel coordinates < 2^24")]
-            let plain = MaskRef {
+            let plain = slot.map(|slot| MaskRef {
                 offset: [
-                    (x0 - slot.atlas_x as i32) as f32,
-                    (y0 - slot.atlas_y as i32) as f32,
+                    (patch.x0 - slot.atlas_x as i32) as f32,
+                    (patch.y0 - slot.atlas_y as i32) as f32,
                 ],
-            };
+            });
             (visible, plain, patch)
         } else {
-            let Some(region) = clip_region(clip, patch, local_surface) else {
+            let region = clip_region(clip, patch, local_surface)
+                .map(|region| cell.map_or(region, |cell| cell.rect.intersect(region)));
+            let Some(region) = region.filter(|region| !region.is_empty()) else {
                 return ShadowPlan::Nothing;
             };
             // **The clip, folded into the coverage** — `shape_mask`'s
@@ -1344,7 +1826,7 @@ impl Planner {
             // parity contract's 2/255.
             let key = {
                 let mut h = std::hash::DefaultHasher::new();
-                ("shadow-clipped", placement.key, x0, y0).hash(&mut h);
+                ("shadow-clipped", piece.coverage, patch.x0, patch.y0).hash(&mut h);
                 ClipMaskKey(clip, region).hash(&mut h);
                 MaskKey(h.finish())
             };
@@ -1359,17 +1841,23 @@ impl Planner {
                     // re-read so the multiply below addresses the texels
                     // the coverage occupies *now*. Device positions survive
                     // a move, atlas positions do not.
-                    let Some(coverage) = self.masks.get(coverage_key) else {
-                        return ShadowPlan::Gap;
+                    let coverage = match piece.coverage {
+                        None => None,
+                        Some(key) => match self.masks.get(key) {
+                            Some(slot) => Some(slot),
+                            None => return ShadowPlan::Gap,
+                        },
                     };
                     let mut bytes = Vec::with_capacity((region.width() * region.height()) as usize);
                     {
                         let side = self.masks.side() as usize;
                         let texels = self.masks.texels();
-                        let coverage_at = [
-                            (x0 - coverage.atlas_x as i32) as f32,
-                            (y0 - coverage.atlas_y as i32) as f32,
-                        ];
+                        let coverage_at = coverage.map(|coverage| {
+                            [
+                                (patch.x0 - coverage.atlas_x as i32) as f32,
+                                (patch.y0 - coverage.atlas_y as i32) as f32,
+                            ]
+                        });
                         let read = |offset: [f32; 2], x: i32, y: i32| {
                             #[expect(clippy::cast_possible_truncation, reason = "integral offsets")]
                             let (ox, oy) = (offset[0] as i32, offset[1] as i32);
@@ -1380,7 +1868,8 @@ impl Planner {
                         };
                         for y in region.y0..region.y1 {
                             for x in region.x0..region.x1 {
-                                let product = u16::from(read(coverage_at, x, y))
+                                let product = coverage_at
+                                    .map_or(255, |at| u16::from(read(at, x, y)))
                                     * u16::from(read(clip_ref.offset, x, y));
                                 #[expect(clippy::cast_possible_truncation, reason = "<= 255")]
                                 let byte = ((product + 127) / 255) as u8;
@@ -1403,7 +1892,7 @@ impl Planner {
                 x1: combined.device_x + combined.width as i32,
                 y1: combined.device_y + combined.height as i32,
             };
-            (rect, MaskRef::from(combined), rect)
+            (rect, Some(MaskRef::from(combined)), rect)
         };
         let tint = shadow.color;
         let a = f32::from(tint.a) / 255.0;
@@ -1413,15 +1902,12 @@ impl Planner {
             f32::from(tint.b) / 255.0 * a,
             a,
         ];
-        ShadowPlan::Step(
-            Step::Shadow {
-                patch,
-                scissor,
-                coverage,
-                color,
-            },
+        ShadowPlan::Draw {
+            patch,
             scissor,
-        )
+            coverage,
+            color,
+        }
     }
 }
 
@@ -1869,11 +2355,48 @@ fn as_rounded_rect(path: &Path) -> Option<(Rect, f32)> {
         return None;
     };
     let radius = (start.dx - bounds.left).max(0.0);
-    let candidate = Path::rounded_rect(bounds, radius);
+    same_geometry(path, &Path::rounded_rect(bounds, radius)).then_some((bounds, radius))
+}
+
+/// Recognise a path built by
+/// [`Path::rounded_ring`](vieww_foundation::Path::rounded_ring) — every card's
+/// border — and recover the `(rect, radius, width)` it was built from. By
+/// reconstruction, as [`as_rounded_rect`] is.
+fn as_rounded_ring(path: &Path) -> Option<(Rect, f32, f32)> {
+    let PathVerb::MoveTo(outer) = *path.verbs().first()? else {
+        return None;
+    };
+    let hole = 1 + path
+        .verbs()
+        .iter()
+        .skip(1)
+        .position(|verb| matches!(verb, PathVerb::MoveTo(_)))?;
+    // The hole's top edge: the highest point of its outline.
+    let inner_top = path.verbs()[hole..]
+        .iter()
+        .filter_map(|verb| match verb {
+            PathVerb::MoveTo(at) | PathVerb::LineTo(at) | PathVerb::CubicTo(_, _, at) => {
+                Some(at.dy)
+            }
+            PathVerb::Close => None,
+        })
+        .fold(f32::MAX, f32::min);
+    let bounds = path.bounds();
+    if bounds.is_empty() {
+        return None;
+    }
+    let radius = (outer.dx - bounds.left).max(0.0);
+    let width = inner_top - bounds.top;
+    (width > 0.0 && same_geometry(path, &Path::rounded_ring(bounds, radius, width)))
+        .then_some((bounds, radius, width))
+}
+
+/// Whether two paths are the same verbs at the same points, to a thousandth.
+fn same_geometry(path: &Path, candidate: &Path) -> bool {
     let verbs = path.verbs();
     let expected = candidate.verbs();
     if verbs.len() != expected.len() {
-        return None;
+        return false;
     }
     const EPS: f32 = 1e-3;
     let near = |a: Offset, b: Offset| (a.dx - b.dx).abs() < EPS && (a.dy - b.dy).abs() < EPS;
@@ -1882,19 +2405,19 @@ fn as_rounded_rect(path: &Path) -> Option<(Rect, f32)> {
             (PathVerb::MoveTo(a), PathVerb::MoveTo(b))
             | (PathVerb::LineTo(a), PathVerb::LineTo(b)) => {
                 if !near(*a, *b) {
-                    return None;
+                    return false;
                 }
             }
             (PathVerb::CubicTo(a1, a2, a3), PathVerb::CubicTo(b1, b2, b3)) => {
                 if !near(*a1, *b1) || !near(*a2, *b2) || !near(*a3, *b3) {
-                    return None;
+                    return false;
                 }
             }
             (PathVerb::Close, PathVerb::Close) => {}
-            _ => return None,
+            _ => return false,
         }
     }
-    Some((bounds, radius))
+    true
 }
 
 /// The signed distance from `p` to a rounded rectangle, in the same units as
@@ -3222,23 +3745,105 @@ mod tests {
         // The combined masks are their own atlas entries, distinct from the
         // clip's own and from the plain coverages (which the folded path
         // never needs).
-        assert!(
-            planner.mask_atlas().len() >= 4,
-            "one combined mask per card: {}",
-            planner.mask_atlas().len()
+        // None at all where the clip's corners are nowhere near: the four cards
+        // are one coverage at four places.
+        assert_eq!(
+            planner.mask_atlas().len(),
+            1,
+            "the cards share their shadow"
         );
     }
 
-    /// The fold, against the oracle with no GPU: the quad the planner emits
-    /// for a clipped shadow — straight colour × the combined mask,
-    /// source-over — is within the parity contract's 2/255 of
-    /// `NativeRenderer`'s own frame, pixel for pixel. The mask bytes
-    /// (coverage × clip, rounded to the nearest 1/255), the fetch offset
-    /// and the scissor all have to be right at once for this to pass; the
-    /// hardware suites then only re-witness it through a real pipeline.
+    /// The plan drawn with no GPU: every quad of every run, in order, its
+    /// solid colour times its analytic shape and its mask, source-over, within
+    /// its run's scissor — the scene shader's arithmetic for the materials a
+    /// panel is made of. A plan with any other material is refused.
+    fn replay(planner: &Planner, plan: &ScenePlan, w: u32, h: u32, base: Color) -> Vec<[f32; 4]> {
+        let side = planner.mask_atlas().side() as i32;
+        let texels = planner.mask_atlas().texels();
+        let b = |v: u8| f32::from(v) / 255.0;
+        let mut frame = vec![[b(base.r), b(base.g), b(base.b), 1.0]; (w * h) as usize];
+        for run in &plan.runs {
+            let s = run
+                .scissor
+                .unwrap_or(Rect::new(0.0, 0.0, w as f32, h as f32));
+            let first = run.first_index as usize;
+            for quad in plan.indices[first..first + run.index_count as usize].chunks(6) {
+                let at = |i: usize| plan.vertices[quad[i] as usize];
+                let (from, to) = (at(0).position, at(2).position);
+                assert_eq!(at(0).draw, at(2).draw, "every mesh here is a quad");
+                let c = plan.constants[at(0).draw as usize];
+                let shaped = c.uv_kind[2] == material::SHAPE_SOLID;
+                assert!(shaped || c.uv_kind[2] == material::SOLID, "{c:?}");
+                for y in 0..h as i32 {
+                    for x in 0..w as i32 {
+                        let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                        let within =
+                            |l: f32, t: f32, r: f32, b: f32| px >= l && px < r && py >= t && py < b;
+                        if !within(from[0], from[1], to[0], to[1])
+                            || !within(s.left, s.top, s.right, s.bottom)
+                        {
+                            continue;
+                        }
+                        let mut a = c.color[3];
+                        if shaped {
+                            let rect = Rect::new(c.shape[0], c.shape[1], c.shape[2], c.shape[3]);
+                            let d = shape_distance(Offset::new(px, py), rect, c.uv_kind[0]);
+                            a *= (0.5 - d).clamp(0.0, 1.0);
+                        }
+                        if c.mask[2] > 0.5 {
+                            let (tx, ty) = (x - c.mask[0] as i32, y - c.mask[1] as i32);
+                            assert!(
+                                tx >= 0 && ty >= 0 && tx < side && ty < side,
+                                "a pixel read off the atlas"
+                            );
+                            a *= b(texels[(ty * side + tx) as usize]);
+                        }
+                        let d = &mut frame[(y * w as i32 + x) as usize];
+                        for (d, color) in d.iter_mut().zip(c.color).take(3) {
+                            *d = color * a + *d * (1.0 - a);
+                        }
+                    }
+                }
+            }
+        }
+        frame
+    }
+
+    /// The largest difference, in 255ths, between the plan replayed and the
+    /// CPU renderer's own picture of the scene; and the planner, to look at.
+    fn against_the_oracle(scene: &Scene, w: u32, h: u32) -> (i32, Planner) {
+        let base = Color::rgba(236, 238, 242, 255);
+        let want = vieww_paint::native::NativeRenderer::new()
+            .render_to_pixels(scene, w, h, base)
+            .expect("the oracle renders")
+            .0;
+        let mut planner = Planner::new();
+        let plan = planner.plan(scene, w as f32, h as f32);
+        assert!(plan.is_complete(), "{:?}", plan.unsupported);
+        assert!(
+            plan.steps.iter().all(|s| matches!(s, Step::Draw { .. })),
+            "all of it is geometry: {:?}",
+            plan.steps
+        );
+        let got = replay(&planner, &plan, w, h, base);
+        let mut worst = 0;
+        for (i, pixel) in got.iter().enumerate() {
+            for (c, value) in pixel.iter().enumerate().take(3) {
+                let value = (value * 255.0).round() as i32;
+                worst = worst.max((value - i32::from(want.data()[i * 4 + c])).abs());
+            }
+        }
+        (worst, planner)
+    }
+
+    /// The fold, against the oracle with no GPU: a clipped shadow — straight
+    /// colour × the combined mask, source-over — is within the parity
+    /// contract's 2/255 of `NativeRenderer`'s own frame, pixel for pixel. The
+    /// mask bytes, the fetch offsets, the cells and the scissors all have to
+    /// be right at once; the hardware suites only re-witness it.
     #[test]
     fn a_clipped_shadow_quad_replays_within_the_parity_contract() {
-        let tint = Color::rgba(10, 20, 40, 140);
         let mut clip = Clip::NONE;
         clip.add_path(Path::rounded_rect(
             Rect::new(16.0, 16.0, 184.0, 144.0),
@@ -3248,78 +3853,98 @@ mod tests {
         scene.push_command(Command::DrawShadow {
             rect: Rect::new(40.0, 30.0, 150.0, 110.0),
             radius: 10.0,
-            shadow: Shadow::new(tint, Offset::new(0.0, 6.0), 16.0),
+            shadow: Shadow::new(Color::rgba(10, 20, 40, 140), Offset::new(0.0, 6.0), 16.0),
             transform: Transform::IDENTITY,
             clip,
             covered: false,
         });
-        let (w, h) = (200u32, 160u32);
-        let base = Color::rgba(236, 238, 242, 255);
-        let want = vieww_paint::native::NativeRenderer::new()
-            .render_to_pixels(&scene, w, h, base)
-            .expect("the oracle renders")
-            .0;
-        #[expect(clippy::cast_precision_loss, reason = "small frame")]
-        let (fw, fh) = (w as f32, h as f32);
-        let mut planner = Planner::new();
-        let plan = planner.plan(&scene, fw, fh);
-        assert!(plan.is_complete(), "{:?}", plan.unsupported);
-        assert!(
-            plan.steps.iter().all(|s| matches!(s, Step::Draw { .. })),
-            "the shadow is geometry: {:?}",
-            plan.steps
-        );
-        let run = &plan.runs[0];
-        let scissor = run.scissor.unwrap_or_else(|| Rect::new(0.0, 0.0, fw, fh));
-        let vertex = plan.vertices.last().expect("the shadow quad");
-        let constants = plan.draw_constants(vertex);
-        assert!(constants.mask[2] > 0.5, "masked: {:?}", constants.mask);
-        #[expect(clippy::cast_possible_truncation, reason = "integral offsets")]
-        let (off_x, off_y) = (constants.mask[0] as i32, constants.mask[1] as i32);
-        let color = decoded_rgba(tint);
-        let side = planner.mask_atlas().side() as usize;
-        let texels = planner.mask_atlas().texels();
-        let (sx0, sy0) = (scissor.left.floor() as i32, scissor.top.floor() as i32);
-        let (sx1, sy1) = (scissor.right.ceil() as i32, scissor.bottom.ceil() as i32);
-        let mut worst = 0u8;
-        for y in 0..h as i32 {
-            for x in 0..w as i32 {
-                let i = (y as usize * w as usize + x as usize) * 4;
-                // The base, premultiplied (a flat opaque colour).
-                let mut d = [
-                    f32::from(base.r) / 255.0,
-                    f32::from(base.g) / 255.0,
-                    f32::from(base.b) / 255.0,
-                    1.0,
-                ];
-                let inside = x >= sx0 && x < sx1 && y >= sy0 && y < sy1;
-                if inside {
-                    let m = f32::from(texels[((y - off_y) as usize) * side + (x - off_x) as usize])
-                        / 255.0;
-                    let a = color[3] * m;
-                    let src = [color[0] * a, color[1] * a, color[2] * a, a];
-                    for c in 0..4 {
-                        d[c] = src[c] + d[c] * (1.0 - a);
-                    }
-                }
-                // Straightened, as the oracle writes it.
-                for c in 0..3 {
-                    let value = if d[3] <= f32::EPSILON {
-                        0.0
-                    } else {
-                        d[c] / d[3]
-                    };
-                    let channel = (value * 255.0).round();
-                    let got = want.data()[i + c];
-                    let diff = (channel as i32 - i32::from(got)).unsigned_abs() as u8;
-                    worst = worst.max(diff);
-                }
-            }
+        let (worst, _) = against_the_oracle(&scene, 200, 160);
+        assert!(worst <= 2, "off by {worst}/255");
+    }
+
+    /// A large card as a pane sliding draws it — at a fractional place, its
+    /// shadow in strips, its border in bands, its content under its own
+    /// rounded clip and the pane's — is the CPU's picture, and its masks are
+    /// its edges rather than its area.
+    #[test]
+    fn a_large_sliding_card_is_the_same_picture_from_a_fraction_of_the_masks() {
+        for (shift, shadow) in [
+            (
+                0.0,
+                Shadow::new(Color::rgba(0, 0, 0, 90), Offset::new(0.0, 3.0), 8.4),
+            ),
+            (
+                0.36,
+                Shadow::new(Color::rgba(0, 0, 0, 90), Offset::new(0.0, 3.0), 8.4),
+            ),
+            (
+                0.71,
+                Shadow::new(Color::rgba(9, 9, 60, 120), Offset::new(-5.0, 9.0), 30.0).spread(4.0),
+            ),
+        ] {
+            let card = Rect::new(40.0 + shift, 30.0, 560.0 + shift, 420.0);
+            let path = Path::rounded_rect(card, 9.0);
+            let mut pane = Clip::NONE;
+            pane.add_path(Path::rounded_rect(Rect::new(4.0, 4.0, 540.5, 446.0), 14.0));
+            let mut inside = pane.clone();
+            inside.add_path(path.clone());
+            let mut scene = Scene::default();
+            scene.push_command(Command::DrawShadow {
+                rect: card,
+                radius: 9.0,
+                shadow,
+                transform: Transform::IDENTITY,
+                clip: pane.clone(),
+                covered: false,
+            });
+            let fill = |rect: Rect, color: Color, clip: &Clip| Command::FillRect {
+                rect,
+                paint: Paint::from(color),
+                transform: Transform::IDENTITY,
+                clip: clip.clone(),
+            };
+            // The body, a header flush with the rounded corners, and a row
+            // nowhere near them.
+            scene.push_command(fill(card, Color::rgba(250, 250, 252, 255), &inside));
+            let header = Rect::new(card.left, card.top, card.right, card.top + 36.0);
+            scene.push_command(fill(header, Color::rgba(60, 90, 160, 255), &inside));
+            let row = Rect::new(90.0, 200.0, 400.0, 230.0);
+            scene.push_command(fill(row, Color::rgba(20, 20, 20, 255), &inside));
+            scene.push_command(Command::FillPath {
+                path: Path::rounded_ring(card, 9.0, 1.0),
+                paint: Paint::from(Color::rgba(90, 90, 90, 255)),
+                transform: Transform::IDENTITY,
+                clip: pane.clone(),
+            });
+            let picture = |whole: bool| {
+                WHOLE_MASKS.with(|flag| flag.set(whole));
+                let mut planner = Planner::new();
+                let plan = planner.plan(&scene, 600.0, 450.0);
+                WHOLE_MASKS.with(|flag| flag.set(false));
+                assert!(plan.is_complete(), "{:?}", plan.unsupported);
+                (replay(&planner, &plan, 600, 450, Color::WHITE), planner)
+            };
+            let (was, before) = picture(true);
+            let (is, planner) = picture(false);
+            let worst = was
+                .iter()
+                .flatten()
+                .zip(is.iter().flatten())
+                .map(|(a, b)| (a - b).abs() * 255.0)
+                .fold(0.0, f32::max);
+            assert!(
+                worst <= 1.0,
+                "shifted {shift}: cutting moved a pixel by {worst}/255"
+            );
+            let (whole, cut) = (
+                before.mask_atlas().used_texels(),
+                planner.mask_atlas().used_texels(),
+            );
+            assert!(
+                cut * 4 < whole,
+                "shifted {shift}: {cut} texels of mask, {whole} before"
+            );
         }
-        assert!(
-            worst <= 2,
-            "the folded shadow must replay within the parity contract: worst {worst}/255"
-        );
     }
 
     #[test]

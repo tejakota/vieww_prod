@@ -1409,8 +1409,8 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
     }
     // Its own deadline: the script below takes about eleven seconds.
     std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_secs(45));
-        eprintln!("wait_loop: real_input did not finish within 45s; aborting");
+        std::thread::sleep(Duration::from_secs(75));
+        eprintln!("wait_loop: real_input did not finish within 75s; aborting");
         std::process::abort();
     });
 
@@ -1423,30 +1423,38 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
         .size(vieww_foundation::Size::new(1100.0, 720.0));
     let waker = app.waker();
 
+    // 1 once the window has been told where the pointer is.
+    let arrived = Arc::new(AtomicU32::new(0));
     // 0 running, 1 finished, 2 could not send.
     let done = Arc::new(AtomicU32::new(0));
     let output = Arc::new(std::sync::Mutex::new(String::new()));
     std::thread::spawn({
         let (done, output) = (Arc::clone(&done), Arc::clone(&output));
+        let arrived = Arc::clone(&arrived);
         move || {
             // Let the window map first.
             std::thread::sleep(Duration::from_millis(1500));
+            // Bring the pointer over the window, and go on only once the
+            // window says it is there: how long the shell takes to leave its
+            // overview is the machine's business, and everything sent before
+            // that goes to the shell.
+            for attempt in 1..=8 {
+                let _ = std::process::Command::new("python3")
+                    .arg(script)
+                    .args(["key:0xff1b", "sleep:900", "far", "move:-839,-499"])
+                    .output();
+                waker.wake();
+                std::thread::sleep(Duration::from_millis(600));
+                if arrived.load(Ordering::SeqCst) == 1 {
+                    eprintln!("wait_loop: the pointer is over the window (attempt {attempt})");
+                    break;
+                }
+            }
             let ran = std::process::Command::new("python3")
                 .arg(script)
                 .args([
-                    // The shell starts in its overview: leave it.
-                    "key:0xff1b",
-                    "sleep:900",
-                    // Onto the window. From the far corner, because the
-                    // near one is GNOME's hot corner: a pointer pinned there
-                    // opens the overview again, the window loses the
-                    // pointer, and every event after it goes to the shell
-                    // (which is what the first run of this did). The window
-                    // is 1100 by 720 on a 1440 by 900 monitor, so the point
-                    // 600, 400 is inside it wherever the shell put it.
-                    "far",
-                    "move:-839,-499",
-                    "sleep:400",
+                    "move:2,2",
+                    "sleep:500",
                     // Three notches of a mouse wheel, apart.
                     "wheel:v,1",
                     "sleep:700",
@@ -1492,6 +1500,14 @@ fn a_real_wheel_is_eased_and_lifted_fingers_glide() {
     let samples: Rc<RefCell<Vec<(u64, f32)>>> = Rc::default();
 
     let result = app
+        .before_frame({
+            let arrived = Arc::clone(&arrived);
+            move |driver| {
+                if driver.pointer_sense().position().is_some() {
+                    arrived.store(1, Ordering::SeqCst);
+                }
+            }
+        })
         .on_frame({
             let (scroll, samples) = (Rc::clone(&scroll), Rc::clone(&samples));
             let (done, output) = (Arc::clone(&done), Arc::clone(&output));

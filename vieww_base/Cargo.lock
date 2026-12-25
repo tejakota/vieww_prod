@@ -6859,6 +6859,7 @@ dependencies = [
  "vieww-element",
  "vieww-foundation",
  "vieww-gestures",
+ "vieww-gpu",
  "vieww-hardware",
  "vieww-image",
  "vieww-paint",

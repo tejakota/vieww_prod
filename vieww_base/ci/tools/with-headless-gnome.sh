@@ -74,6 +74,12 @@ export VIEWW_HEADLESS_SIZE="$size"
 # its Wayland socket, runs the command and reports the command's status.
 # shellcheck disable=SC2016
 inner='
+# A new profile is greeted: a "welcome" dialog comes up some seconds in, over
+# the window, and takes the pointer and the keyboard from it. This profile has
+# been welcomed.
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.shell welcome-dialog-last-shown-version 9999 2>/dev/null || true
+fi
 gnome-shell --headless --virtual-monitor "$VIEWW_HEADLESS_SIZE" > "$XDG_RUNTIME_DIR/shell.log" 2>&1 &
 shell=$!
 socket=""

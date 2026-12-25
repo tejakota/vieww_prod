@@ -92,14 +92,23 @@ struct Entry {
     last_used: u64,
 }
 
+/// A row of masks of about one height.
+#[derive(Debug, Clone, Copy)]
+struct Shelf {
+    y: u32,
+    height: u32,
+    /// Where the next one goes.
+    pen_x: u32,
+}
+
 /// See the module doc.
 pub struct MaskAtlas {
     side: u32,
     texels: Vec<u8>,
     entries: HashMap<MaskKey, Entry>,
-    pen_x: u32,
-    shelf_y: u32,
-    shelf_height: u32,
+    shelves: Vec<Shelf>,
+    /// The first row no shelf has claimed.
+    frontier: u32,
     used_texels: u64,
     frame: u64,
     version: u64,
@@ -156,9 +165,8 @@ impl MaskAtlas {
             side: Self::INITIAL_SIDE,
             texels: vec![0; (Self::INITIAL_SIDE * Self::INITIAL_SIDE) as usize],
             entries: HashMap::new(),
-            pen_x: 0,
-            shelf_y: 0,
-            shelf_height: 0,
+            shelves: Vec::new(),
+            frontier: 0,
             used_texels: 0,
             frame: 1,
             version: 0,
@@ -216,6 +224,12 @@ impl MaskAtlas {
     pub fn len(&self) -> usize {
         self.entries.len()
     }
+    /// Texels packed since the last compaction, dead masks included.
+    #[must_use]
+    pub const fn used_texels(&self) -> u64 {
+        self.used_texels
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
@@ -251,7 +265,7 @@ impl MaskAtlas {
         // longer halves how often one happens. `anim_paths`, 120 frames: one
         // rotating panel went from 39 full uploads to 20 and 1.62 MB a frame
         // to 1.02 MB on average; three moving shapes 30 -> 21, 2.50 -> 1.91 MB.
-        let frontier = self.shelf_y + self.shelf_height;
+        let frontier = self.frontier;
         if frontier * 4 <= self.side * 3 {
             return;
         }
@@ -261,10 +275,18 @@ impl MaskAtlas {
             .filter(|e| e.last_used + KEEP_FRAMES > previous)
             .map(|e| u64::from(e.width) * u64::from(e.height))
             .sum();
-        if live * 2 > self.used_texels {
+        // At the largest size there is no growing out of it: the next mask
+        // that does not fit is a frame the GPU cannot draw at all, which
+        // costs far more than an upload. There, a quarter dead is enough.
+        let mostly_live = if self.side >= Self::MAX_SIDE {
+            live * 4 > self.used_texels * 3
+        } else {
+            live * 2 > self.used_texels
+        };
+        if mostly_live {
             return;
         }
-        let keep: Vec<(MaskKey, Entry, Vec<u8>)> = self
+        let mut keep: Vec<(MaskKey, Entry, Vec<u8>)> = self
             .entries
             .iter()
             .filter(|(_, e)| e.last_used + KEEP_FRAMES > previous)
@@ -276,6 +298,10 @@ impl MaskAtlas {
         }
         self.reset(self.side);
         self.dirty_full = true;
+        // Tallest first, so a shelf holds masks of one height: in the order
+        // they came, one tall mask makes a shelf the short ones beside it
+        // waste. The key only breaks ties, to keep the packing repeatable.
+        keep.sort_by_key(|(key, e, _)| (std::cmp::Reverse((e.height, e.width)), key.0));
         for (key, entry, bytes) in keep {
             if let Some(placed) = self.place(entry.width, entry.height, &bytes) {
                 self.entries.insert(
@@ -354,9 +380,8 @@ impl MaskAtlas {
         self.side = side;
         self.texels = vec![0; (side * side) as usize];
         self.entries.clear();
-        self.pen_x = 0;
-        self.shelf_y = 0;
-        self.shelf_height = 0;
+        self.shelves.clear();
+        self.frontier = 0;
         self.used_texels = 0;
     }
 
@@ -406,9 +431,7 @@ impl MaskAtlas {
     fn place_at(&mut self, x: u32, y: u32, width: u32, height: u32, alpha: &[u8]) -> Entry {
         self.blit(x, y, width, height, alpha);
         // Continue new allocations on a fresh shelf below everything placed.
-        self.shelf_y = self.shelf_y.max(y + height + Self::PAD);
-        self.pen_x = 0;
-        self.shelf_height = 0;
+        self.frontier = self.frontier.max(y + height + Self::PAD);
         self.used_texels += u64::from(width) * u64::from(height);
         Entry {
             x,
@@ -425,17 +448,37 @@ impl MaskAtlas {
         if width + Self::PAD > self.side || height + Self::PAD > self.side {
             return None;
         }
-        if self.pen_x + width + Self::PAD > self.side {
-            self.shelf_y += self.shelf_height + Self::PAD;
-            self.pen_x = 0;
-            self.shelf_height = 0;
-        }
-        if self.shelf_y + height + Self::PAD > self.side {
-            return None;
-        }
-        let (x, y) = (self.pen_x, self.shelf_y);
-        self.pen_x += width + Self::PAD;
-        self.shelf_height = self.shelf_height.max(height);
+        // **The shelf that wastes least, not the last one.** One open shelf
+        // meant an 800-tall edge mask beside an 8-tall one made a shelf 800
+        // tall for both: the studio's panes sliding filled 4096² with a
+        // sixth of it used. A shelf takes a mask at least half its height, so
+        // no shelf is more than half air.
+        let best = self
+            .shelves
+            .iter_mut()
+            .filter(|shelf| {
+                shelf.height >= height
+                    && shelf.height <= height * 2
+                    && shelf.pen_x + width + Self::PAD <= self.side
+            })
+            .min_by_key(|shelf| shelf.height);
+        let (x, y) = if let Some(shelf) = best {
+            let at = (shelf.pen_x, shelf.y);
+            shelf.pen_x += width + Self::PAD;
+            at
+        } else {
+            let y = self.frontier;
+            if y + height + Self::PAD > self.side {
+                return None;
+            }
+            self.frontier = y + height + Self::PAD;
+            self.shelves.push(Shelf {
+                y,
+                height,
+                pen_x: width + Self::PAD,
+            });
+            (0, y)
+        };
         self.blit(x, y, width, height, alpha);
         self.used_texels += u64::from(width) * u64::from(height);
         Some(Entry {

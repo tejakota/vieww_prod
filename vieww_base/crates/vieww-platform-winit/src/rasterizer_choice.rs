@@ -116,8 +116,26 @@ pub(crate) enum Launch {
     MeasureCpu,
     /// Measure the GPU path, against the CPU median an earlier launch
     /// measured — and whether that CPU path settled ([`after_cpu`]).
-    MeasureGpu { cpu: Duration, cpu_settled: bool },
+    ///
+    /// `tries` is how many launches before this one set out to and never
+    /// answered. See [`MAX_TRIES`].
+    MeasureGpu {
+        cpu: Duration,
+        cpu_settled: bool,
+        tries: u32,
+    },
 }
+
+/// Launches that may set out to measure the GPU and end without an answer
+/// before the CPU is the answer.
+///
+/// A driver that cannot be opened says so and is settled at once. One that
+/// takes the process down says nothing: the file would still read "measure
+/// the GPU next launch", and the application would crash every time it was
+/// started, for good. So each attempt is written down before it is made. More
+/// than one is allowed because closing a window before sixty frames have been
+/// drawn leaves the same trace, and is not the driver's fault.
+const MAX_TRIES: u32 = 3;
 
 impl Launch {
     /// The rasterizer this launch draws with.
@@ -255,7 +273,33 @@ impl Calibration {
         std::fs::read_to_string(&self.file)
             .ok()
             .and_then(|text| parse(&text, &self.key))
-            .map_or(Launch::MeasureCpu, |record| record.launch)
+            .map_or(Launch::MeasureCpu, |record| match record.launch {
+                Launch::MeasureGpu { tries, .. } if tries >= MAX_TRIES => {
+                    Launch::Use(Rasterizer::Cpu)
+                }
+                launch => launch,
+            })
+    }
+
+    /// Write down that this launch is about to try the GPU, before it does.
+    /// See [`MAX_TRIES`].
+    pub(crate) fn attempt(&self, launch: Launch) {
+        if let Launch::MeasureGpu {
+            cpu,
+            cpu_settled,
+            tries,
+        } = launch
+        {
+            self.store(Record {
+                launch: Launch::MeasureGpu {
+                    cpu,
+                    cpu_settled,
+                    tries: tries + 1,
+                },
+                cpu: Some(cpu),
+                gpu: None,
+            });
+        }
     }
 
     /// Record a settled answer without a measurement — the GPU could not be
@@ -332,11 +376,14 @@ impl Measuring {
                 launch: Launch::MeasureGpu {
                     cpu: median,
                     cpu_settled: after_cpu(median, over_share, budget),
+                    tries: 0,
                 },
                 cpu: Some(median),
                 gpu: None,
             },
-            Launch::MeasureGpu { cpu, cpu_settled } => {
+            Launch::MeasureGpu {
+                cpu, cpu_settled, ..
+            } => {
                 #[expect(clippy::cast_precision_loss, reason = "forty samples")]
                 let share = self.gpu_drawn as f64 / self.samples.len() as f64;
                 Record {
@@ -366,15 +413,35 @@ impl Measuring {
 /// The calibration file's key: anything that, when it changes, makes an old
 /// measurement worth nothing.
 fn key(width: u32, height: u32) -> String {
+    let desktop = crate::device_tier::device_class() == vieww_foundation::DeviceClass::Desktop;
+    let size = size_key(width, height, desktop);
     let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
     format!(
-        "{} {} {}/{} {} {width}x{height}",
+        "{} {} {}/{} {} {size}",
         env!("CARGO_PKG_VERSION"),
         option_env!("VIEWW_BUILD_ID").unwrap_or("-"),
         std::env::consts::OS,
         std::env::consts::ARCH,
         kernel.trim(),
     )
+}
+
+/// The surface's part of the key.
+///
+/// A phone's surface is its screen, so a different size is a different screen.
+/// A desktop window is whatever size it was left at, and one dragged ten
+/// points wider is not a new device: keyed exactly, an application that
+/// remembers its window would be measuring for ever. There the size counts by
+/// its doublings of area, which is what the two rasterizers' costs turn on.
+fn size_key(width: u32, height: u32, desktop: bool) -> String {
+    if desktop {
+        let area = (f64::from(width) * f64::from(height)).max(1.0);
+        #[expect(clippy::cast_possible_truncation, reason = "at most 64")]
+        let doublings = area.log2().round() as i32;
+        format!("area2^{doublings}")
+    } else {
+        format!("{width}x{height}")
+    }
 }
 
 fn ms(duration: Duration) -> f64 {
@@ -393,6 +460,9 @@ fn render(key: &str, record: Record) -> String {
     } = record.launch
     {
         text.push_str("cpu_settled=1\n");
+    }
+    if let Launch::MeasureGpu { tries, .. } = record.launch {
+        text.push_str(&format!("tries={tries}\n"));
     }
     if let Some(cpu) = cpu {
         text.push_str(&format!("cpu_ms={:.3}\n", ms(cpu)));
@@ -431,6 +501,10 @@ fn parse(text: &str, key: &str) -> Option<Record> {
         "measure-gpu" => Launch::MeasureGpu {
             cpu: cpu?,
             cpu_settled: fields.get("cpu_settled") == Some(&"1"),
+            tries: fields
+                .get("tries")
+                .and_then(|tries| tries.parse().ok())
+                .unwrap_or(0),
         },
         _ => return None,
     };
@@ -676,6 +750,7 @@ mod tests {
             launch: Launch::MeasureGpu {
                 cpu: ms(3.94),
                 cpu_settled: true,
+                tries: 0,
             },
             cpu: Some(ms(3.94)),
             gpu: None,
@@ -696,6 +771,7 @@ mod tests {
             launch: Launch::MeasureGpu {
                 cpu: ms(13.9),
                 cpu_settled: false,
+                tries: 0,
             },
             cpu: Some(ms(13.9)),
             gpu: None,
@@ -703,7 +779,7 @@ mod tests {
         let text = render("k1", record);
         let back = parse(&text, "k1").expect("parses");
         assert!(
-            matches!(back.launch, Launch::MeasureGpu { cpu, cpu_settled: false } if (cpu.as_secs_f64() - 0.0139).abs() < 1e-6)
+            matches!(back.launch, Launch::MeasureGpu { cpu, cpu_settled: false, tries: 0 } if (cpu.as_secs_f64() - 0.0139).abs() < 1e-6)
         );
         assert_eq!(parse(&text, "k2"), None);
         assert_eq!(parse("garbage", "k1"), None);
@@ -747,5 +823,38 @@ mod tests {
             Launch::MeasureCpu
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A driver that takes the process down leaves nothing behind but the
+    /// attempt. Three of those and the CPU is the answer.
+    #[test]
+    fn a_gpu_that_never_lives_to_answer_is_given_up_on() {
+        let dir = std::env::temp_dir().join(format!("vieww-raster-tries-{}", std::process::id()));
+        let file = dir.join("rasterizer-test.txt");
+        let calibration = Calibration::new(file, 1080, 2340);
+        calibration.store(Record {
+            launch: Launch::MeasureGpu {
+                cpu: ms(30.0),
+                cpu_settled: false,
+                tries: 0,
+            },
+            cpu: Some(ms(30.0)),
+            gpu: None,
+        });
+        for _ in 0..MAX_TRIES {
+            let launch = calibration.launch();
+            assert_eq!(launch.rasterizer(), Rasterizer::Gpu, "still trying");
+            calibration.attempt(launch);
+            // ... and the process dies here.
+        }
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_desktop_window_dragged_wider_is_not_a_new_device() {
+        assert_eq!(size_key(1440, 900, true), size_key(1520, 940, true));
+        assert_ne!(size_key(1440, 900, true), size_key(2880, 1800, true));
+        assert_ne!(size_key(1080, 2340, false), size_key(1080, 2400, false));
     }
 }

@@ -99,6 +99,10 @@ fn main() {
         // smaller, so nothing is ever laid out into room it does not have.
         .min_size(viewwstudio::ui::fit::MIN_WINDOW)
         .govern_quality(&quality)
+        // Drawn by the processor or the GPU, whichever this machine is faster
+        // with: the first launch measures one, the second the other, and the
+        // answer is kept (`vieww_platform_winit::rasterizer_choice`).
+        .auto_rasterizer()
         .background(viewwstudio::StudioTheme::dark().chrome_0)
         // **The guard that did not exist.** Before this, clicking the window's
         // close button on a modified buffer lost it: no dialog, no autosave, no

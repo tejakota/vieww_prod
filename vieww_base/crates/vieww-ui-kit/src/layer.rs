@@ -37,7 +37,7 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
-use vieww_foundation::{Alignment, Axis, Color, Key, Offset, QualityProfile};
+use vieww_foundation::{Alignment, Axis, Color, Key, Offset, QualityProfile, ViewMetrics};
 use vieww_widget::prelude::*;
 use vieww_widget::{
     widget_node_from, AccessibilityOf, Align, Clip, ElementState, IgnorePointer, Inherited,
@@ -53,6 +53,24 @@ use crate::flow::{Feel, Sprung, Swipe, Toward, UnitSpring};
 pub fn travels(ctx: &BuildContext) -> bool {
     ctx.inherit_or(QualityProfile::HIGH)
         .allows_layer_motion(AccessibilityOf::of(ctx).reduce_motion)
+}
+
+/// `length` to the nearest whole pixel of this screen.
+///
+/// What a pane, sheet or page in flight is placed by. A spring's value is any
+/// fraction, and at a fraction of a pixel nothing on the pane is where it was
+/// last frame: every glyph, icon and rounded corner is drawn afresh, on the
+/// processor and for the GPU alike, and text shimmers as it moves. On whole
+/// pixels a frame of a slide is last frame's picture somewhere else, and the
+/// step is one no eye can see.
+#[must_use]
+pub fn on_pixel(ctx: &BuildContext, length: f32) -> f32 {
+    let ratio = ctx.inherit_or(ViewMetrics::default()).device_pixel_ratio;
+    if ratio > 0.0 && ratio.is_finite() {
+        (length * ratio).round() / ratio
+    } else {
+        length
+    }
 }
 
 /// Whether a fade is worth its offscreen layer here. The gate
@@ -200,7 +218,7 @@ impl Widget for Reveal {
         if !self.open && shown <= 0.001 {
             return SizedBox::shrink().into();
         }
-        let size = (shown * self.extent).max(0.0);
+        let size = on_pixel(ctx, shown * self.extent).max(0.0);
         // The pane at its open size, held against the wall *opposite* the
         // one it comes out of: a sidebar from the left wall keeps its right
         // edge on the moving edge, so it is uncovered rather than squeezed.
@@ -375,8 +393,11 @@ impl Present {
     ) -> WidgetNode {
         let at = self.t.clamp(0.0, 1.0);
         let away = 1.0 - at;
-        let moved =
-            Transformed::translate(Offset::new(from.dx * away, from.dy * away)).child(child);
+        let moved = Transformed::translate(Offset::new(
+            on_pixel(ctx, from.dx * away),
+            on_pixel(ctx, from.dy * away),
+        ))
+        .child(child);
         // Always an `Opacity`, at 1.0 when there is nothing to fade: the tree
         // keeps one shape, so the content keeps its element (and a palette
         // its typed text) from the first frame to the last. A layer at 1.0
