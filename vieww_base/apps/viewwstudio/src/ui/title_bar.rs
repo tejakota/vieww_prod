@@ -124,9 +124,12 @@ impl Widget for TitleBar {
                 SizedBox::width(OMNIBAR),
                 gap(),
                 icon_button(icons::moon(), 15.0, muted, move || dark.set(!dark.peek())),
+                // Twelve points apart: a finger picks between these three.
+                space(12.0),
                 icon_button(icons::panel(), 15.0, muted, move || {
                     panel_open.set(!panel_open.peek());
                 }),
+                space(12.0),
                 // **The preview's own toggle, which did not exist.**
                 //
                 // The bottom panel had two ways back from being closed — this
@@ -290,7 +293,7 @@ impl TitleBar {
                                     crate::ui::chrome::hovered(chrome.chrome_0, &chrome, sense)
                                 })
                                 .radius(4.0)
-                                .padding(EdgeInsets::symmetric(8.0, 3.0))
+                                .padding(EdgeInsets::symmetric(9.0, 3.0))
                                 .child(label(
                                     crate::i18n::t(menu.title()),
                                     12.0,

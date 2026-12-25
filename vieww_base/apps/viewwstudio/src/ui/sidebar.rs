@@ -22,7 +22,7 @@ use crate::ui::icons;
 
 /// Header height, matching the tab strip's so the two line up across the split.
 const HEADER: f32 = 34.0;
-const ROW: f32 = 22.0;
+const ROW: f32 = 24.0;
 /// The most search hits drawn at once. Past this the list is longer than
 /// anyone reads and the caption says how many were left out.
 const MAX_HITS: usize = 200;
@@ -3325,7 +3325,16 @@ fn choice_row(
                         } else {
                             colors.surface_variant
                         })
-                        .padding(EdgeInsets::symmetric(7.0, 3.0))
+                        // Wide enough that a finger can pick one of the row:
+                        // a single digit on its own is seven points.
+                        .padding(EdgeInsets::symmetric(
+                            if format!("{choice}").len() == 1 {
+                                13.0
+                            } else {
+                                8.0
+                            },
+                            5.0,
+                        ))
                         .child(label(
                             // Trimmed rather than `{:.1}`: "13" and "1.3" are
                             // both what somebody wrote, and "13.0" is neither.
@@ -3367,7 +3376,7 @@ fn choice_row(
                     // Wrapped, so a row of choices longer than a narrow
                     // sidebar goes onto a second line instead of under the
                     // card's clip.
-                    Wrap::new().run_spacing(4.0).children(chips),
+                    Wrap::new().run_spacing(8.0).children(chips),
                 ]),
         )
         .into()

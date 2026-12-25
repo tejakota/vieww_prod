@@ -1247,6 +1247,20 @@ impl RenderObject for RenderEditableText {
         }
     }
 
+    fn takes_taps(&self) -> bool {
+        true
+    }
+
+    /// A finger that lands on the box around the text puts the caret in it.
+    ///
+    /// This object is the line of text, fourteen points tall in a field drawn
+    /// thirty tall, so without a reach a finger on the field's own border
+    /// found nothing. 44 rather than the theme's figure: the field sits among
+    /// labels, and the nearest target wins in any case.
+    fn hit_bounds(&self, size: Size) -> vieww_foundation::Rect {
+        super::gesture_detector::expanded_to(size, 44.0)
+    }
+
     fn hit_test_self(&self, _point: Offset, _size: Size) -> bool {
         // Opaque, including the empty space after the last character: tapping
         // past the end of a line is how a caret is put at the end of it.

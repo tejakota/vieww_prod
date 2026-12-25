@@ -200,6 +200,10 @@ impl RenderObject for RenderStack {
         crate::layout_differs_by_eq(self, new)
     }
 
+    fn layers_children(&self) -> bool {
+        true
+    }
+
     fn debug_name(&self) -> &'static str {
         "RenderStack"
     }

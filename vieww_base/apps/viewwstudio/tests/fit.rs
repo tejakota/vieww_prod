@@ -55,7 +55,7 @@ fn rest(driver: &mut FrameDriver, t: &mut u64) {
 /// out again, in order, and what that reports is what is on screen.
 fn overflowing(driver: &mut FrameDriver, t: &mut u64, size: Size) -> usize {
     rest(driver, t);
-    driver.resize(Size::new(size.width, size.height + 1.0));
+    driver.resize(Size::new(size.width + 1.0, size.height + 1.0));
     *t += 16;
     driver.draw_frame_at(Duration::from_millis(*t));
     driver.resize(size);
@@ -65,9 +65,24 @@ fn overflowing(driver: &mut FrameDriver, t: &mut u64, size: Size) -> usize {
     vieww_render::overflow::reported()
 }
 
-/// Walk every view, tab and overlay at `size`, with the panes as they open
-/// or (`smallest`) dragged to their smallest sizes. Returns what overflowed.
+/// Every view, tab and overlay that does not fit at `size`.
 fn misfits(size: Size, smallest: bool) -> Vec<String> {
+    let mut found = Vec::new();
+    every_screen(size, smallest, |driver, t, what| {
+        if overflowing(driver, t, size) > 0 {
+            found.push(what);
+        }
+    });
+    found
+}
+
+/// Walk every view, tab and overlay at `size`, with the panes as they open
+/// or (`smallest`) dragged to their smallest sizes, and `check` each.
+fn every_screen(
+    size: Size,
+    smallest: bool,
+    mut check: impl FnMut(&mut FrameDriver, &mut u64, String),
+) {
     let (mut driver, studio) = shell(size);
     if smallest {
         studio.sidebar_width.set(MIN_SIDEBAR);
@@ -75,13 +90,6 @@ fn misfits(size: Size, smallest: bool) -> Vec<String> {
         studio.panel_height.set(MIN_PANEL);
     }
     let mut t = 0;
-    let mut found = Vec::new();
-    let mut check = |driver: &mut FrameDriver, t: &mut u64, what: String| {
-        if overflowing(driver, t, size) > 0 {
-            found.push(what);
-        }
-    };
-
     check(&mut driver, &mut t, "the shell as it opens".to_owned());
     for view in View::ALL {
         studio.view.set(view);
@@ -139,7 +147,6 @@ fn misfits(size: Size, smallest: bool) -> Vec<String> {
     check(&mut driver, &mut t, "all three shut".to_owned());
     studio.activity_bar_open.set(false);
     check(&mut driver, &mut t, "and the activity bar".to_owned());
-    found
 }
 
 /// Every view, tab and overlay fits the smallest window the studio allows
@@ -246,4 +253,41 @@ fn asking_for_the_pane_that_was_put_away_brings_it_out() {
     studio.run(Command::ToggleRightPane);
     rest(&mut driver, &mut t);
     assert!(!studio.right_open.get());
+}
+
+/// A finger can press everything in the shell, at the smallest window and an
+/// ordinary one: a laptop with a touch screen runs the same studio.
+///
+/// What counts is `TapTarget::suits_a_finger`, measured by pressing.
+#[test]
+fn a_finger_can_press_everything() {
+    let mut small = std::collections::BTreeMap::<String, String>::new();
+    for size in [viewwstudio::ui::fit::MIN_WINDOW, Size::new(1440.0, 900.0)] {
+        every_screen(size, false, |driver, t, what| {
+            rest(driver, t);
+            for target in driver.tap_targets() {
+                // A scroll bar is a mouse's: it takes only what lands on it, so
+                // that it never eats a press meant for the text beside it, and
+                // a finger scrolls by dragging the text itself.
+                let bar = viewwstudio::ui::scrollbar::WIDTH;
+                let scroll_bar = target.says == "(a picture)"
+                    && (target.drawn.width() == bar || target.drawn.height() == bar);
+                if !scroll_bar && !target.suits_a_finger() {
+                    small
+                        .entry(format!("{target:?}"))
+                        .or_insert(format!("{}: {what}", size.width));
+                }
+            }
+        });
+    }
+    assert!(
+        small.is_empty(),
+        "{} targets a finger cannot reliably press:\n{}",
+        small.len(),
+        small
+            .iter()
+            .map(|(target, at)| format!("{at}: {target}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
 }

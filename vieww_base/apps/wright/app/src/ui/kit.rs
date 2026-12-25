@@ -324,6 +324,19 @@ pub fn card(p: &Pal, child: impl Into<WidgetNode>) -> WidgetNode {
         .into()
 }
 
+/// A card that lights a little, in the accent, as the pointer comes to it and
+/// under the pointer while it is on it: what can be opened answers before it
+/// is touched. Exactly `child` where the device has no effects to spare, and
+/// for a finger, which has no approach to read (`vieww::ui_kit::near`).
+pub fn lit(p: &Pal, child: impl Into<WidgetNode>) -> WidgetNode {
+    vieww::ui_kit::near::Spotlight::new(child)
+        .color(p.accent.with_alpha(34))
+        .radius(150.0)
+        .reach(28.0)
+        .corner(corner::CARD)
+        .into()
+}
+
 pub fn tinted(fill: Color, edge: Color, child: impl Into<WidgetNode>) -> WidgetNode {
     Clip::rounded(corner::CARD)
         .child(

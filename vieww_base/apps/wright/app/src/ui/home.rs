@@ -45,15 +45,14 @@ pub fn home(ui: &Ui) -> WidgetNode {
                     // the card, and a one-line subtitle would leave its card
                     // shorter than its neighbours. The floor fits a title
                     // and two lines of subtitle.
-                    Constrained::new(Constraints::new(0.0, f32::INFINITY, STARTER_MIN_H, f32::INFINITY))
+                    lit(&p, Constrained::new(Constraints::new(0.0, f32::INFINITY, STARTER_MIN_H, f32::INFINITY))
                         .child(Container::new()
                         .color(p.surface.lerp(p.surface2, s.hover))
                         .radius(corner::CARD)
                         .border(Border::new(if s.hover > 0.0 { p.line_strong } else { p.line }, 1.0))
                         .padding(EdgeInsets::all(space::L))
                         .child(column(space::XS, vec![b(title.clone(), size::BODY, p.ink), t(sub.clone(), size::SMALL, p.muted)]))
-                        )
-                        .into()
+                        ))
                 })
                 .on_tap(move || prompt.set(TextEditingValue::new(text.clone()))))
             })
@@ -70,7 +69,7 @@ pub fn home(ui: &Ui) -> WidgetNode {
                 let go = ui.clone();
                 let color = tone_color(&p, tone);
                 Pressable::sensed(move |st: Sense| {
-                    Container::new()
+                    lit(&p, Container::new()
                         .width(330.0)
                         .color(p.surface)
                         .radius(corner::CARD)
@@ -80,8 +79,7 @@ pub fn home(ui: &Ui) -> WidgetNode {
                             line(title.clone(), size::LEAD, p.ink),
                             line(status.clone(), size::SMALL, color),
                             meter_bar(p.surface2, color, share, 4.0),
-                        ]))
-                        .into()
+                        ])))
                 })
                 .on_tap(move || go.go(i + 1))
                 .into()
@@ -200,7 +198,7 @@ fn speak_hero(ui: &Ui) -> WidgetNode {
             let u3 = u.clone();
             let c3 = c.clone();
             Pressable::sensed(move |s: Sense| {
-            Container::new()
+            lit(&p, Container::new()
                 .width(520.0)
                 // Tinted, not outlined like the composer under it: speaking
                 // is the way in this page leads with, so it should not read
@@ -215,8 +213,7 @@ fn speak_hero(ui: &Ui) -> WidgetNode {
                         b("Speak instead of typing.".to_string(), size::LEAD, p.ink),
                         t("Tap, say what should exist, tap again — the transcript starts the interview. Nothing leaves this machine.", size::SMALL, p.muted),
                     ])),
-                ]))
-                .into()
+                ])))
         })
         .on_tap(move || u3.start_voice(&c3))
         .into()

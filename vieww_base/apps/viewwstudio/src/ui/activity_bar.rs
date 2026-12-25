@@ -218,11 +218,18 @@ impl Widget for ActivityBar {
         // No trailing hairline: the card shell gives every region its own
         // border, and a hairline inside one is a second line a pixel away from
         // the first.
-        Container::new()
+        let bar = Container::new()
             .color(chrome.chrome_0)
             .width(WIDTH)
             .padding(EdgeInsets::symmetric(0.0, 6.0))
-            .child(column)
+            .child(column);
+        // The rail notices the pointer coming: a soft light rises on it from
+        // a little way off and follows. Exactly the bar where the device has
+        // no effects to spare (`vieww_ui_kit::near`).
+        vieww_ui_kit::near::Spotlight::new(bar)
+            .color(chrome.accent.with_alpha(30))
+            .radius(72.0)
+            .reach(22.0)
             .into()
     }
 }

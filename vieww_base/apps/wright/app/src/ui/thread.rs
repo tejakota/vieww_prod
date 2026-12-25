@@ -1190,20 +1190,18 @@ fn approval(
                     .padding(EdgeInsets::all(space::M))
                     .child(para(reason.to_string(), size::BODY, p.ink))
                     .into(),
-                row(
-                    space::M,
+                spread(
                     vec![
                         hold_to_allow(p, &y, run, n),
                         button(p, "Don't allow", Look::Secondary, true, move || {
                             no.answer_approval(run, n, false)
                         }),
-                        gap(),
-                        t(
-                            "or drag this card: right allows, left refuses",
-                            size::SMALL,
-                            p.muted,
-                        ),
                     ],
+                    vec![t(
+                        "or drag this card: right allows, left refuses",
+                        size::SMALL,
+                        p.muted,
+                    )],
                 ),
             ],
         ),

@@ -186,7 +186,11 @@ impl PointerRouter {
 
     /// Hit test, and build the contest for what was found.
     fn open_route(&mut self, tree: &RenderTree, event: &PointerEvent) {
-        let hits = tree.hit_test(event.position);
+        let hits = if event.kind == vieww_foundation::PointerDeviceKind::Mouse {
+            tree.hit_test(event.position)
+        } else {
+            tree.hit_test_reaching(event.position)
+        };
         let mut contestants = Vec::new();
 
         // `bubble` runs from the target outwards, which is also the order members

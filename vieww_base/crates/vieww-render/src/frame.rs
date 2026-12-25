@@ -1263,6 +1263,23 @@ impl FrameDriver {
         self.owner.hit_test(point)
     }
 
+    /// What a press at `point` by this kind of pointer reaches: exactly what
+    /// is under a mouse, and for a finger or a pen the nearest target within
+    /// reach when it landed beside one
+    /// ([`RenderTree::hit_test_reaching`](crate::RenderTree::hit_test_reaching)).
+    #[must_use]
+    pub fn hit_test_for(
+        &self,
+        point: Offset,
+        kind: vieww_foundation::PointerDeviceKind,
+    ) -> HitTestResult {
+        if kind == vieww_foundation::PointerDeviceKind::Mouse {
+            self.owner.hit_test(point)
+        } else {
+            self.owner.tree().hit_test_reaching(point)
+        }
+    }
+
     /// Feed one pointer event in, and deliver whatever gestures come out.
     ///
     /// Returns what was dispatched, so a caller can see the disambiguation rather
@@ -1286,7 +1303,7 @@ impl FrameDriver {
         // Only a press. A move or a release changing focus would take the
         // keyboard away mid-drag.
         if event.phase == PointerPhase::Down {
-            let hits = self.owner.hit_test(event.position);
+            let hits = self.hit_test_for(event.position, event.kind);
             // Scope-aware: with a modal open, a press outside its subtree moves
             // no focus at all. See `FocusManager::reachable_focusable_in`.
             let target = self.focus.reachable_focusable_in(self.owner.tree(), &hits);

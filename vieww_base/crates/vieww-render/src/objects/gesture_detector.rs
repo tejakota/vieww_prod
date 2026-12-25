@@ -98,7 +98,7 @@ impl Clone for RenderGestureDetector {
 /// Never shrinks: an object already larger than the minimum on an axis keeps
 /// its own extent on that axis, so a tall thin control gains width and not
 /// height.
-fn expanded_to(size: Size, minimum: f32) -> Rect {
+pub(super) fn expanded_to(size: Size, minimum: f32) -> Rect {
     // `is_finite` first, and it is doing real work: `NAN` fails every
     // comparison, so a bare `minimum <= 0.0` would let it through and the
     // arithmetic below would produce a rect that contains nothing — a control
@@ -206,6 +206,10 @@ impl RenderObject for RenderGestureDetector {
         // Opaque: everything inside these bounds is a target, drawn or not.
         // "These bounds" is `hit_bounds` below, which may be wider than the box.
         true
+    }
+
+    fn takes_taps(&self) -> bool {
+        self.handlers.wants_tap()
     }
 
     fn hit_bounds(&self, size: Size) -> Rect {
@@ -463,6 +467,16 @@ impl RenderObject for RenderGestureDetector {
 
     fn debug_name(&self) -> &'static str {
         "RenderGestureDetector"
+    }
+
+    /// Which gestures it listens for, and how far from its box it may be
+    /// reached — what tells a tap target from a surface that only drags, for
+    /// an inspector and for a test that audits every target on a screen.
+    fn describe(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("gestures", self.handlers.names().join(", ")),
+            ("reach", format!("{}", self.min_touch_target)),
+        ]
     }
 }
 

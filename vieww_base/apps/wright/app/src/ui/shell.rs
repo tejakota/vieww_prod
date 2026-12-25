@@ -18,7 +18,7 @@ use super::logo::{self, Mark};
 use super::session::Tone;
 use super::theme::{Mode, Pal};
 use super::thread::tone_color;
-use super::{engine, home, settings, EngineView, Ui};
+use super::{engine, home, settings, EngineView, Toast, Ui};
 
 /// How far apart the pages sit in the overview (at full size).
 const OVERVIEW_GAP: f32 = 120.0;
@@ -143,6 +143,17 @@ fn app(ui: &Ui) -> WidgetNode {
 
 // ── top bar ──────────────────────────────────────────────────────
 
+/// The window width from which the top bar's toggles have room for their names
+/// (and "12 live") beside the dots.
+const NAMED_TOGGLES: f32 = 900.0;
+
+/// How wide each session dot's place in the bar is: 24 points, the least a
+/// finger can pick one of a row by, giving way only when there are more
+/// sessions than the bar has room for.
+fn dot_cell(room: f32, dots: usize) -> f32 {
+    (room / dots.max(1) as f32).clamp(13.0, 24.0)
+}
+
 /// The bar under the window's title bar: the page title, the session dots,
 /// the view toggles. The dots own the bar's exact middle — the title and the
 /// toggles sit on symmetric flanks either side of them, so the pager reads
@@ -162,6 +173,12 @@ pub(crate) fn top_bar(ui: &Ui) -> WidgetNode {
             n if n <= sessions.len() => sessions[n - 1].title(),
             _ => "New session".to_string(),
         };
+        // Narrow, the two named toggles are their icons (still named to a
+        // screen reader), which is what leaves the dots a finger's width.
+        let width = ui.size.get().width;
+        let named = width >= NAMED_TOGGLES;
+        let flank = if named { 360.0 } else { 170.0 };
+        let cell = dot_cell(width - 2.0 * (space::L + flank), sessions.len() + 2);
         let dots: Vec<WidgetNode> = (0..sessions.len() + 2)
             .map(|i| {
                 let go = ui.clone();
@@ -197,7 +214,7 @@ pub(crate) fn top_bar(ui: &Ui) -> WidgetNode {
                     .label(label)
                     .child(tap(
                         Container::new()
-                            .padding(EdgeInsets::symmetric(3.0, 8.0))
+                            .padding(EdgeInsets::symmetric((cell - 7.0) / 2.0, 10.0))
                             .child(dot),
                         move || {
                             go.set_overview(false);
@@ -211,6 +228,15 @@ pub(crate) fn top_bar(ui: &Ui) -> WidgetNode {
         let engine_on = ui.engine.get() != EngineView::Hidden;
         let overview_on = ui.overview.get();
         let (a, b2, c, d) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
+        let toggle =
+            move |glyph: Glyph, name: &str, badge: Option<String>, on: bool, act: Rc<dyn Fn()>| {
+                if named {
+                    tool_button(&p, glyph, name, badge, on, move || act())
+                } else {
+                    let name = badge.map_or_else(|| name.to_owned(), |b| format!("{name}, {b}"));
+                    icon_button(&p, glyph, &name, on, move || act())
+                }
+            };
         Container::new()
             .padding(EdgeInsets::symmetric(space::L, 10.0))
             .child(row(
@@ -231,31 +257,21 @@ pub(crate) fn top_bar(ui: &Ui) -> WidgetNode {
                             .spacing(12.0)
                             .main_axis_alignment(MainAxisAlignment::End)
                             .children(vec![
-                                tool_button(
-                                    &p,
-                                    Glyph::Sessions,
-                                    "All sessions",
-                                    None,
-                                    overview_on,
-                                    move || a.set_overview(!a.overview.get()),
-                                ),
-                                tool_button(
-                                    &p,
+                                toggle(Glyph::Sessions, "All sessions", None, overview_on, {
+                                    Rc::new(move || a.set_overview(!a.overview.get()))
+                                }),
+                                toggle(
                                     Glyph::Engine,
                                     "Engine",
-                                    if live > 0 {
-                                        Some(format!("{live} live"))
-                                    } else {
-                                        None
-                                    },
+                                    (live > 0).then(|| format!("{live} live")),
                                     engine_on,
-                                    move || {
+                                    Rc::new(move || {
                                         b2.set_engine(if b2.engine.get() == EngineView::Hidden {
                                             EngineView::Open
                                         } else {
                                             EngineView::Hidden
                                         })
-                                    },
+                                    }),
                                 ),
                                 icon_button(&p, Glyph::Gear, "Settings", false, move || {
                                     c.open_settings()
@@ -349,22 +365,26 @@ fn status_bar(ui: &Ui) -> WidgetNode {
         };
         let mode = ui.mode.get();
         let (flip, gear) = (ui.clone(), ui.clone());
-        let mut items = vec![
-            Container::new()
-                .color(p.accent)
-                .padding(EdgeInsets::symmetric(space::M, 0.0))
-                .child(Center::new().child(row(
-                    space::XS,
-                    vec![
-                        Mark::solid(p.on_accent).widget(13.0),
-                        b("wright", size::SMALL, p.on_accent),
-                    ],
-                )))
-                .into(),
-            line(where_, size::SMALL, p.ink),
-            dot,
-            line(status, size::SMALL, p.muted),
-        ];
+        let mut items = vec![Container::new()
+            .color(p.accent)
+            .padding(EdgeInsets::symmetric(space::M, 0.0))
+            .child(Center::new().child(row(
+                space::XS,
+                vec![
+                    Mark::solid(p.on_accent).widget(13.0),
+                    b("wright", size::SMALL, p.on_accent),
+                ],
+            )))
+            .into()];
+        // Narrow, the bar keeps what nothing else says: the status and the
+        // money. Where you are is the top bar's title, and the look and
+        // Settings are their pictures.
+        let named = ui.size.get().width >= NAMED_TOGGLES;
+        if named {
+            items.push(line(where_, size::SMALL, p.ink));
+        }
+        items.push(dot);
+        items.push(line(status, size::SMALL, p.muted));
         if let Some(micro) = spent {
             items.push(t(
                 format!("${:.4} today", micro as f64 / 1e6),
@@ -381,10 +401,11 @@ fn status_bar(ui: &Ui) -> WidgetNode {
                 &p,
                 Glyph::Theme,
                 if mode == Mode::Dark { "Dark" } else { "Light" },
+                named,
                 false,
                 move || flip.set_look(flip.mode.get().flip(), flip.accent.get()),
             ),
-            status_button(&p, Glyph::Gear, "Settings", false, move || {
+            status_button(&p, Glyph::Gear, "Settings", named, false, move || {
                 gear.open_settings()
             }),
         ];
@@ -401,6 +422,7 @@ fn status_bar(ui: &Ui) -> WidgetNode {
                 &p,
                 Glyph::Stop,
                 "Stop everything",
+                true,
                 true,
                 move || stop.stop_everything("stopped from the window"),
             ));
@@ -435,12 +457,14 @@ fn status_button(
     p: &Pal,
     glyph: Glyph,
     label: &str,
+    named: bool,
     danger: bool,
     on_tap: impl Fn() + 'static,
 ) -> WidgetNode {
     let p = *p;
     let label = label.to_string();
-    Pressable::sensed(move |s: Sense| {
+    let says = label.clone();
+    let button: WidgetNode = Pressable::sensed(move |s: Sense| {
         let (fill, ink) = if danger {
             (
                 p.status.lerp(p.bad, 0.85 * s.hover),
@@ -455,12 +479,21 @@ fn status_button(
             .padding(EdgeInsets::symmetric(space::S, 3.0))
             .child(row(
                 space::XS,
-                vec![glyph.draw(12.0, ink), t(label.clone(), size::SMALL, ink)],
+                if named {
+                    vec![glyph.draw(12.0, ink), t(label.clone(), size::SMALL, ink)]
+                } else {
+                    vec![glyph.draw(14.0, ink)]
+                },
             ))
             .into()
     })
     .on_tap(on_tap)
-    .into()
+    .into();
+    if named {
+        button
+    } else {
+        Semantics::new().label(says).child(button).into()
+    }
 }
 
 // ── the stage ────────────────────────────────────────────────────
@@ -853,13 +886,6 @@ pub(crate) fn sheet_size(window: Size, want: Size) -> Size {
     )
 }
 
-thread_local! {
-    /// The toast last shown, so it can still be drawn while it leaves (the
-    /// signal is already empty by then).
-    static LAST_TOAST: std::cell::RefCell<Option<(String, Option<std::path::PathBuf>)>> =
-        const { std::cell::RefCell::new(None) };
-}
-
 /// Everything drawn over the app. Each layer is always here and decides for
 /// itself whether it shows: that is what lets a sheet slide out after its
 /// `open` has already gone false (`vieww::ui_kit::layer`).
@@ -919,15 +945,12 @@ fn overlays(ui: &Ui) -> WidgetNode {
         );
     }
 
-    // The toast rises from the status bar and sinks back.
+    // The toast rises from the status bar and sinks back. It is drawn from
+    // the toast there is; once that is cleared the pop goes on showing the
+    // last one it was given until it has sunk away (`Pop::showing`), so
+    // nothing outside the pop has to remember what it said.
     {
-        let toast = ui.toast.get();
-        if let Some(toast) = &toast {
-            LAST_TOAST.with(|last| {
-                *last.borrow_mut() = Some((toast.text.clone(), toast.undo.clone()));
-            });
-        }
-        let bar = ui.clone();
+        let toast = ui.toast.get().map(|toast| toast_bar(ui, &toast));
         layers.push(
             Positioned::new()
                 .left(0.0)
@@ -935,7 +958,7 @@ fn overlays(ui: &Ui) -> WidgetNode {
                 .bottom(44.0)
                 .child(
                     Center::new().child(
-                        Pop::new(toast.is_some(), move || toast_bar(&bar))
+                        Pop::showing(toast)
                             .from(Offset::new(0.0, 14.0))
                             .key("toast"),
                     ),
@@ -992,13 +1015,10 @@ fn crash_notice(ui: &Ui, report: Option<std::path::PathBuf>, narrow: bool) -> Wi
         .into()
 }
 
-fn toast_bar(ui: &Ui) -> WidgetNode {
+fn toast_bar(ui: &Ui, toast: &Toast) -> WidgetNode {
     let p = ui.pal();
-    let Some((text, undo)) = LAST_TOAST.with(|last| last.borrow().clone()) else {
-        return SizedBox::shrink().into();
-    };
-    let mut items = vec![t(text, size::UI, p.ground)];
-    if let Some(path) = undo {
+    let mut items = vec![t(toast.text.clone(), size::UI, p.ground)];
+    if let Some(path) = toast.undo.clone() {
         let u = ui.clone();
         items.push(button(&p, "Undo", Look::Primary, true, move || {
             u.reopen(&path)

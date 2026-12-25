@@ -3414,7 +3414,9 @@ fn where_the_device_may_not_travel_a_sheet_arrives_in_place() {
 /// out again, in order, and what that reports is what is on screen.
 fn overflowing(driver: &mut FrameDriver, t: &mut u64, size: Size) -> usize {
     rest(driver, t);
-    driver.resize(Size::new(size.width, size.height + 1.0));
+    // Both ways: a row bounded only by its width is not laid out again for a
+    // change of height, and would keep its overflow to itself.
+    driver.resize(Size::new(size.width + 1.0, size.height + 1.0));
     *t += 16;
     driver.draw_frame_at(Duration::from_millis(*t));
     driver.resize(size);
@@ -3424,12 +3426,95 @@ fn overflowing(driver: &mut FrameDriver, t: &mut u64, size: Size) -> usize {
     vieww::render::overflow::reported()
 }
 
+/// Every screen, sheet and card Wright has, one after another, in a window
+/// of `size`: `look` is called at each once it is the thing on screen. The
+/// one list of "everything", so a check that must hold everywhere (it fits;
+/// it can be reached by a finger) cannot miss a screen another check knows.
+fn every_screen(
+    size: Size,
+    tag: &str,
+    mut look: impl FnMut(&mut FrameDriver, &Ui, &mut u64, &str),
+) {
+    use wright_engine::interview::Question;
+    let mut t = 0;
+    let (mut driver, ui) = shell_at(size, &mut t);
+    look(&mut driver, &ui, &mut t, "home");
+    ui.set_overview(true);
+    look(&mut driver, &ui, &mut t, "all sessions");
+    ui.set_overview(false);
+    ui.open_settings();
+    for tab in [
+        settings::Tab::Models,
+        settings::Tab::AgentsTools,
+        settings::Tab::Defaults,
+        settings::Tab::Appearance,
+        settings::Tab::Network,
+        settings::Tab::Fleet,
+        settings::Tab::Organization,
+        settings::Tab::Workspace,
+        settings::Tab::Project,
+    ] {
+        ui.form.tab.set(tab);
+        look(&mut driver, &ui, &mut t, &format!("settings: {tab:?}"));
+    }
+    ui.settings.set(false);
+    ui.help.set(true);
+    look(&mut driver, &ui, &mut t, "help");
+    ui.help.set(false);
+
+    // A session with a conversation in it, then everything that can sit
+    // on top of one: a question with its choices, a request to allow
+    // something, and the engine behind it.
+    let dir = temp(tag).canonicalize().unwrap();
+    let s = super::session::Session::open(driver.elements().runtime(), dir, 7_400);
+    s.chat.set(vec![
+        (true, "Summarise the CSVs in my sales folder every Monday and email the team a one-page summary".into()),
+        (
+            false,
+            "Done. The plan reads the CSVs, totals each region, and emails a one-page summary to the team list every Monday at nine.".into(),
+        ),
+    ]);
+    ui.sessions.set(vec![s.clone()]);
+    ui.go(1);
+    look(&mut driver, &ui, &mut t, "a session");
+    s.question.set(Some(Question {
+        text: "Which regions should the summary cover, and who should it go to?".into(),
+        options: vec![
+            "Every region, to the whole team".into(),
+            "Only the regions that changed, to their leads".into(),
+            "Just the totals, to me".into(),
+        ],
+        multiple: true,
+        other: true,
+    }));
+    look(&mut driver, &ui, &mut t, "a question");
+    s.question.set(None);
+    s.approvals.set(vec![(
+        42,
+        1,
+        "Notifier".into(),
+        "Send the summary email to the team list (twelve people) from your work address".into(),
+    )]);
+    look(&mut driver, &ui, &mut t, "a request to allow");
+    s.approvals.set(Vec::new());
+    ui.set_engine(EngineView::Open);
+    look(&mut driver, &ui, &mut t, "the engine");
+    ui.set_engine(EngineView::Hidden);
+    ui.set_overview(true);
+    look(&mut driver, &ui, &mut t, "all sessions, with one");
+    ui.set_overview(false);
+    ui.say(
+        "Closed the session",
+        Some(std::path::PathBuf::from("/tmp/nowhere")),
+    );
+    look(&mut driver, &ui, &mut t, "a toast");
+}
+
 /// Every screen, sheet and card fits the smallest window Wright allows
 /// (half a 1366-wide laptop screen) and the sizes above it: nothing is laid
 /// out into room it does not have, and no sheet is larger than its window.
 #[test]
 fn everything_fits_from_the_smallest_window_up() {
-    use wright_engine::interview::Question;
     let _home = home_lock();
     let home = temp("fits-small");
     std::env::set_var("WRIGHT_HOME", &home);
@@ -3445,80 +3530,12 @@ fn everything_fits_from_the_smallest_window_up() {
         Size::new(1366.0, 700.0),
         Size::new(1920.0, 1080.0),
     ] {
-        let mut t = 0;
-        let (mut driver, ui) = shell_at(size, &mut t);
         let mut found: Vec<String> = Vec::new();
-        let mut check = |driver: &mut FrameDriver, t: &mut u64, what: &str| {
+        every_screen(size, "fits-small-proj", |driver, _ui, t, what| {
             if overflowing(driver, t, size) > 0 {
                 found.push(what.to_owned());
             }
-        };
-        check(&mut driver, &mut t, "home");
-        ui.set_overview(true);
-        check(&mut driver, &mut t, "all sessions");
-        ui.set_overview(false);
-        ui.open_settings();
-        for tab in [
-            settings::Tab::Models,
-            settings::Tab::AgentsTools,
-            settings::Tab::Defaults,
-            settings::Tab::Appearance,
-            settings::Tab::Network,
-            settings::Tab::Fleet,
-            settings::Tab::Organization,
-            settings::Tab::Workspace,
-            settings::Tab::Project,
-        ] {
-            ui.form.tab.set(tab);
-            check(&mut driver, &mut t, &format!("settings: {tab:?}"));
-        }
-        ui.settings.set(false);
-        ui.help.set(true);
-        check(&mut driver, &mut t, "help");
-        ui.help.set(false);
-
-        // A session with a conversation in it, then everything that can sit
-        // on top of one: a question with its choices, a request to allow
-        // something, and the engine behind it.
-        let dir = temp("fits-small-proj").canonicalize().unwrap();
-        let s = super::session::Session::open(driver.elements().runtime(), dir, 7_400);
-        s.chat.set(vec![
-            (true, "Summarise the CSVs in my sales folder every Monday and email the team a one-page summary".into()),
-            (
-                false,
-                "Done. The plan reads the CSVs, totals each region, and emails a one-page summary to the team list every Monday at nine.".into(),
-            ),
-        ]);
-        ui.sessions.set(vec![s.clone()]);
-        ui.go(1);
-        check(&mut driver, &mut t, "a session");
-        s.question.set(Some(Question {
-            text: "Which regions should the summary cover, and who should it go to?".into(),
-            options: vec![
-                "Every region, to the whole team".into(),
-                "Only the regions that changed, to their leads".into(),
-                "Just the totals, to me".into(),
-            ],
-            multiple: true,
-            other: true,
-        }));
-        check(&mut driver, &mut t, "a question");
-        s.question.set(None);
-        s.approvals.set(vec![(
-            42,
-            1,
-            "Notifier".into(),
-            "Send the summary email to the team list (twelve people) from your work address".into(),
-        )]);
-        check(&mut driver, &mut t, "a request to allow");
-        s.approvals.set(Vec::new());
-        ui.set_engine(EngineView::Open);
-        check(&mut driver, &mut t, "the engine");
-        ui.set_engine(EngineView::Hidden);
-        ui.set_overview(true);
-        check(&mut driver, &mut t, "all sessions, with one");
-        ui.set_overview(false);
-
+        });
         if !found.is_empty() {
             misfits.push(format!("{}x{}: {found:?}", size.width, size.height));
         }
@@ -3532,6 +3549,59 @@ fn everything_fits_from_the_smallest_window_up() {
         misfits.is_empty(),
         "something did not fit (the reports are printed above):\n{}",
         misfits.join("\n")
+    );
+}
+
+/// A finger, not only a mouse pointer, can press everything: on every screen
+/// each thing that takes a tap can be reached across 44 points on one axis and
+/// at least 24 on the other (or 36 both ways), however small it is drawn.
+///
+/// A laptop with a touch screen runs the same Wright as one without, and a
+/// 14-point cross that must be hit exactly is a control only a mouse can use.
+/// What is measured is where a press may land and still come to it, on the
+/// screen as it is (`RenderTree::hit_test_reaching`). Two targets side by side
+/// share the space between them, which is why the second number is smaller.
+#[test]
+fn a_finger_can_press_everything() {
+    let _home = home_lock();
+    let home = temp("finger");
+    std::env::set_var("WRIGHT_HOME", &home);
+    wright_runtime::crash::save(&wright_runtime::crash::dir(), "Wright crash report\n").unwrap();
+    let mut small: Vec<String> = Vec::new();
+    for size in [super::MIN_WINDOW, Size::new(1280.0, 800.0)] {
+        every_screen(size, "finger-proj", |driver, _ui, t, what| {
+            rest(driver, t);
+            for target in driver.tap_targets() {
+                // Drawn off the side of the window: no scroll reaches it.
+                if target.drawn.left < -0.5 || target.drawn.right > size.width + 0.5 {
+                    small.push(format!(
+                        "{}x{} {what}: \"{}\" runs off the window, {:.0} to {:.0}",
+                        size.width, size.height, target.says, target.drawn.left, target.drawn.right,
+                    ));
+                }
+                if !target.suits_a_finger() {
+                    small.push(format!(
+                        "{}x{} {what}: \"{}\" drawn {:.0}x{:.0} at ({:.0}, {:.0}) can be reached across {:.0}x{:.0}",
+                        size.width,
+                        size.height,
+                        target.says,
+                        target.drawn.width(),
+                        target.drawn.height(),
+                        target.drawn.left,
+                        target.drawn.top,
+                        target.reach.width,
+                        target.reach.height,
+                    ));
+                }
+            }
+        });
+    }
+    std::env::remove_var("WRIGHT_HOME");
+    assert!(
+        small.is_empty(),
+        "{} targets a finger cannot reliably press:\n{}",
+        small.len(),
+        small.join("\n")
     );
 }
 
@@ -3565,6 +3635,82 @@ fn the_motion_setting_is_said_in_words_and_remembered() {
     ui.set_quality(QualityChoice::Automatic);
     assert_eq!(store::quality_choice(), QualityChoice::Automatic);
     assert!(ui.quality.profile().layer_motion);
+}
+
+/// The cards on Home light as the pointer comes near, before it is on them,
+/// and go dark again when it leaves. A device without effects draws none.
+#[test]
+fn a_card_lights_as_the_pointer_comes_near() {
+    use vieww::foundation::QualityProfile;
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("lit"));
+    let size = Size::new(1280.0, 800.0);
+    let mut t = 0;
+    let (mut driver, ui) = shell_at(size, &mut t);
+    let picture = |driver: &FrameDriver| {
+        let (pixels, _) = NativeRenderer::new()
+            .render_to_pixels(driver.scene(), 1280, 800, ui.pal().ground)
+            .unwrap();
+        pixels.data().to_vec()
+    };
+    let hero = driver
+        .tap_targets()
+        .into_iter()
+        .find(|target| target.says.contains("Speak instead"))
+        .expect("the speak card is on Home")
+        .drawn;
+    let beside = Offset::new((hero.left + hero.right) / 2.0, hero.top - 10.0);
+
+    let dark = picture(&driver);
+    driver.handle_hover(Some(beside));
+    rest(&mut driver, &mut t);
+    assert!(picture(&driver) != dark, "ten points off, it has noticed");
+    driver.handle_hover(None);
+    rest(&mut driver, &mut t);
+    assert!(picture(&driver) == dark, "and it is itself again after");
+
+    driver.set_quality(QualityProfile::HIGH.without_effects());
+    rest(&mut driver, &mut t);
+    let plain = picture(&driver);
+    driver.handle_hover(Some(beside));
+    rest(&mut driver, &mut t);
+    assert!(picture(&driver) == plain, "no effects, no light");
+}
+
+/// A toast that has been cleared still has its words on the way out. The
+/// pop keeps the last bar it was given (`Pop::showing`); nothing outside it
+/// remembers what the toast said, which is what a thread-local used to do.
+#[test]
+fn a_toast_keeps_its_words_while_it_sinks_away() {
+    let _home = home_lock();
+    std::env::set_var("WRIGHT_HOME", temp("toast-leaving"));
+    let mut t = 0;
+    let (mut driver, ui) = shell_at(Size::new(1280.0, 800.0), &mut t);
+    ui.say("Closed the session", None);
+    rest(&mut driver, &mut t);
+    assert!(said(&driver, "Closed the session"));
+
+    ui.toast.set(None);
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(
+        said(&driver, "Closed the session"),
+        "a frame after it was cleared it is still sinking, with its words"
+    );
+    assert!(driver.is_animating(), "it is on its way out");
+    rest(&mut driver, &mut t);
+    assert!(
+        !said(&driver, "Closed the session"),
+        "once it has sunk it is gone"
+    );
+
+    // A second toast while the first is leaving replaces it at once.
+    ui.say("First", None);
+    rest(&mut driver, &mut t);
+    ui.say("Second", None);
+    t += 16;
+    driver.draw_frame_at(Duration::from_millis(t));
+    assert!(said(&driver, "Second") && !said(&driver, "First"));
 }
 
 /// What a frame of a sheet sliding in costs on this machine: the build, the
