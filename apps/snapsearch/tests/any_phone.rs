@@ -125,3 +125,47 @@ fn enlarged_text_still_fits_the_small_and_the_common_phone() {
         walk(w, h, QualityProfile::MEDIUM, 1.3);
     }
 }
+
+/// Focus the screen's text field the way a keyboard-only person would, then
+/// open the on-screen keyboard and find the caret.
+fn caret_over_keyboard(driver: &mut FrameDriver, now: &mut Duration, keyboard: f32) -> vieww::foundation::Rect {
+    use vieww::foundation::{EdgeInsets, KeyEvent, LogicalKey, NamedKey};
+    let mut frames = |driver: &mut FrameDriver, n: u32| {
+        for _ in 0..n {
+            *now += Duration::from_millis(16);
+            driver.draw_frame_at(*now);
+        }
+    };
+    for _ in 0..60 {
+        if driver.accepts_text() {
+            break;
+        }
+        driver.handle_key(&KeyEvent::down(LogicalKey::Named(NamedKey::Tab), Duration::ZERO));
+        frames(driver, 2);
+    }
+    assert!(driver.accepts_text(), "no text field was reached");
+    let size = driver.size();
+    driver.set_view_metrics(vieww::ViewMetrics {
+        view_insets: EdgeInsets::only(0.0, 0.0, 0.0, keyboard),
+        safe_area: EdgeInsets::only(0.0, 47.0, 0.0, 34.0),
+        ..vieww::ViewMetrics::plain(size)
+    });
+    frames(driver, 60);
+    driver.ime_cursor_area().expect("a caret")
+}
+
+/// The description is typed into a sheet at the bottom of the screen, which
+/// is exactly where a phone puts its keyboard.
+#[test]
+fn the_field_stays_in_sight_over_the_keyboard() {
+    for (w, h, keyboard) in [(320.0, 568.0, 253.0), (390.0, 844.0, 336.0)] {
+        overflow::forget_reported();
+        let mut rig = Rig::new(w, h, QualityProfile::HIGH, 1.0);
+        rig.state.open_sheet();
+        rig.check("the sheet");
+        let caret = caret_over_keyboard(&mut rig.driver, &mut rig.now, keyboard);
+        assert!(caret.bottom <= h - keyboard, "{caret:?} is under the keyboard at {w}x{h}");
+        assert!(caret.top >= 47.0, "{caret:?} was pushed off the top at {w}x{h}");
+        rig.check("the sheet over a keyboard");
+    }
+}

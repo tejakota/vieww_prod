@@ -74,6 +74,16 @@ impl Platform for Ios {
         self.data_dir.clone()
     }
 
+    /// Into the photo library. iOS asks the first time.
+    fn give_back(&self) -> vavlt_app::GiveBack {
+        use vieww::foundation::mobile::PhotoLibrary as _;
+        Arc::new(|name, bytes| {
+            vieww_platform_winit::mobile_services::IosServices
+                .save_image("vavlt", name, vavlt_app::mime_of(bytes), bytes)
+                .map_err(|e| e.to_string())
+        })
+    }
+
     fn source(&self) -> Arc<dyn Source> {
         Arc::new(picker::PhotoSource::new())
     }

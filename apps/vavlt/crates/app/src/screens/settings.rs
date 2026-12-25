@@ -81,9 +81,9 @@ pub fn settings(
             theme,
             &[
                 (
-                    "The vavlt store",
-                    "Nothing is written, moved or deleted. Runs encode, verify and report — \
-                     that is all this build does.",
+                    "A passphrase",
+                    "Copies are in the app's private folder, which other apps cannot read, but \
+                     they are not encrypted: somebody with this phone unlocked can open vavlt.",
                 ),
                 (
                     "The perceptual gate",
@@ -99,6 +99,29 @@ pub fn settings(
     ));
 
     // --- about ------------------------------------------------------------
+    let held = state.holdings.get();
+    if held.files > 0 {
+        let empty = state.clone();
+        let sure = state.emptying.get();
+        body.push(ui::gap(m.sp_1));
+        body.push(ui::button(
+            theme,
+            if sure {
+                format!("Tap again to delete {} copies for good", held.files)
+            } else {
+                "Empty the vault".to_string()
+            },
+            if sure { ui::ButtonKind::Destructive } else { ui::ButtonKind::Flat },
+            true,
+            move || empty.empty_vault(),
+        ));
+        body.push(ui::caption(
+            theme,
+            "Deletes vavlt's copies. A photo you have already removed from your gallery would \
+             then be gone from both.",
+        ));
+    }
+
     body.push(section(
         theme,
         "About",

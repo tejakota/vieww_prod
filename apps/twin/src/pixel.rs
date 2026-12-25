@@ -380,6 +380,12 @@ fn code(c: char) -> &'static str {
     }
 }
 
+/// The letter a run of `.` and `-` spells, if it spells one.
+#[must_use]
+pub fn letter_of(marks: &str) -> Option<char> {
+    ('a'..='z').chain('0'..='9').find(|c| code(*c) == marks)
+}
+
 /// The on/off timeline of `text` in morse units: dot 1u, dash 3u, 1u between
 /// marks, 3u between letters, 5u between words (DESIGN: `MorseStrip`).
 #[must_use]

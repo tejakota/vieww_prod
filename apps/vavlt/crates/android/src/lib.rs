@@ -62,6 +62,7 @@ struct Android {
     data_dir: PathBuf,
     /// The system haptic (UX-02): `performHapticFeedback` on the activity.
     native: vieww_platform_winit::mobile_services::AndroidServices,
+    photos: Arc<vieww_platform_winit::android_photos::AndroidPhotoLibrary>,
 }
 
 #[cfg(target_os = "android")]
@@ -73,6 +74,18 @@ impl Platform for Android {
     fn haptic(&self) {
         use vieww::foundation::mobile::{HapticPattern, Haptics as _};
         let _ = self.native.play(HapticPattern::Selection);
+    }
+
+    /// Into the phone's photo library, in an album called vavlt. Adding a
+    /// picture of one's own needs no permission.
+    fn give_back(&self) -> vavlt_app::GiveBack {
+        use vieww::foundation::mobile::PhotoLibrary as _;
+        let photos = self.photos.clone();
+        Arc::new(move |name, bytes| {
+            photos
+                .save_image("vavlt", name, vavlt_app::mime_of(bytes), bytes)
+                .map_err(|e| e.to_string())
+        })
     }
 
     fn source(&self) -> Arc<dyn Source> {
@@ -140,6 +153,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     };
 
     let native = vieww_platform_winit::mobile_services::AndroidServices::new(&android);
+    let photos = Arc::new(vieww_platform_winit::android_photos::AndroidPhotoLibrary::new(&android));
     let pump = Pump::new();
     let app = App::new().title("vavlt").on_frame({
         // The pump is what turns a codec worker's results into signal writes.
@@ -178,7 +192,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     let result = app.run_android(android, move |driver: &mut FrameDriver| {
         let runtime = driver.elements().runtime().clone();
 
-        let platform = Rc::new(Android { picker, data_dir, native: native.clone() });
+        let platform = Rc::new(Android { picker, data_dir, native: native.clone(), photos: photos.clone() });
         let state = VavltState::new(&runtime, platform, waker.clone());
         pump.install(&state);
         *farm_state.borrow_mut() = Some(state.clone());

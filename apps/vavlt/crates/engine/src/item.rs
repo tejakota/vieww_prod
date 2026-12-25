@@ -112,6 +112,8 @@ pub struct Outcome {
     /// proof, because the result is still proven — it is the *promise* that was
     /// not kept.
     pub fell_back: bool,
+    /// A checked copy is in the vault. `after` is then its size on the disk.
+    pub kept: bool,
 }
 
 impl Outcome {

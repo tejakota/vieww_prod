@@ -199,6 +199,12 @@ impl Widget for LibraryScreen {
         // ---- the search sheet -------------------------------------------
         // Read here, in `build`, so dragging the grip re-places the sheet.
         let sheet_drag = state.sheet_drag.get();
+        // The sheet holds the text field, so it stands on the keyboard while
+        // one is up, and clear of the gesture bar while one is not.
+        let metrics = ctx.inherit_or(vieww::ViewMetrics::default());
+        let under = metrics.view_insets.bottom;
+        let typing = metrics.keyboard_is_visible();
+        let gesture_bar = metrics.padding().bottom;
         let sheet = Animated::new(if sheet_open { 1.0 } else { 0.0 })
             .duration(theme.motion.duration_long)
             .curve(theme.motion.curve_emphasized)
@@ -209,7 +215,7 @@ impl Widget for LibraryScreen {
                     Positioned::new()
                         .left(0.0)
                         .right(0.0)
-                        .bottom(-SHEET_TRAVEL * (1.0 - t) - sheet_drag)
+                        .bottom(-SHEET_TRAVEL * (1.0 - t) - sheet_drag + under * t)
                         .child(search_sheet(
                             &state,
                             &theme,
@@ -217,6 +223,8 @@ impl Widget for LibraryScreen {
                             mode,
                             &text_query,
                             ref_photo.clone(),
+                            typing,
+                            gesture_bar,
                         ))
                         .into()
                 }
@@ -953,6 +961,7 @@ pub fn should_dismiss_sheet(drag: f32, velocity: f32) -> bool {
     drag >= SHEET_DISMISS_PX || velocity >= SHEET_FLING_PX_PER_S
 }
 
+#[allow(clippy::too_many_arguments)]
 fn search_sheet(
     state: &AppState,
     theme: &Rc<ThemeData>,
@@ -960,6 +969,8 @@ fn search_sheet(
     mode: SearchMode,
     text_query: &str,
     ref_photo: Option<Photo>,
+    typing: bool,
+    gesture_bar: f32,
 ) -> WidgetNode {
     let close_state = state.clone();
     let cancel_state = state.clone();
@@ -996,8 +1007,10 @@ fn search_sheet(
                             }))
                             .on_submit(Rc::new(move |_: String| submit_state.run_search())),
                     ),
-                suggestions(state, theme),
-                encoder_note(state, theme),
+                // While somebody types, the keyboard has half the screen: the
+                // field and the Search button get the rest.
+                if typing { SizedBox::shrink().into() } else { suggestions(state, theme) },
+                if typing { SizedBox::shrink().into() } else { encoder_note(state, theme) },
             ])
             .into(),
 
@@ -1036,7 +1049,7 @@ fn search_sheet(
             theme.metrics.gap * 2.5,
             theme.metrics.gap * 1.5,
             theme.metrics.gap * 2.5,
-            theme.metrics.gap * 4.0,
+            if typing { theme.metrics.gap * 1.5 } else { theme.metrics.gap * 4.0 + gesture_bar },
         ))
         .child(
             Flex::column()

@@ -601,7 +601,13 @@ pub fn comments(ui: &Ui, post: PostId) -> WidgetNode {
         .child(
             Flex::column()
                 .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .children(vec![head, expanded(list), input, gap(0.0, 18.0)]),
+                .children(vec![
+                    head,
+                    expanded(list),
+                    input,
+                    // On the keyboard while one is up, else on the gesture bar.
+                    gap(0.0, surface().keyboard.max(surface().bottom + 8.0).max(18.0)),
+                ]),
         )
         .into()
 }
@@ -1536,7 +1542,9 @@ pub fn compose(ui: &Ui) -> WidgetNode {
             )
         })
     };
-    let mut kids = vec![head, preview, field];
+    // The caption above the picture: under it, a phone's keyboard would
+    // cover the line being typed.
+    let mut kids = vec![head, field, preview];
     if let Some(f) = facts {
         kids.push(pad(EdgeInsets::symmetric(16.0, 0.0), f));
     }

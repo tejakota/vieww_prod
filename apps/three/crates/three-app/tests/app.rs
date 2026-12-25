@@ -241,7 +241,23 @@ fn every_screen_fits_every_phone_on_every_tier() {
     assert_eq!(tablet.render_size(1024.0, 1366.0).0, 720);
 
     gestures();
+    the_field_stays_over_the_keyboard();
     frames_only_while_something_moves();
+}
+
+fn the_field_stays_over_the_keyboard() {
+    let mut rig = Rig::new(PHONE, |_| {});
+    let first = rig
+        .ui
+        .social(|s| s.feed(rig.ui.me, None, 1).first().map(|v| v.post.id))
+        .expect("a post");
+    rig.ui.push(Screen::Comments(first));
+    rig.run(60);
+    let caret = caret_over_keyboard(&mut rig, 336.0);
+    assert!(
+        caret.bottom <= PHONE.height - 336.0 && caret.top >= 47.0,
+        "the comment being typed is at {caret:?}"
+    );
 }
 
 fn gestures() {
@@ -376,4 +392,26 @@ fn a_camera_that_fails_says_so_instead_of_freezing() {
     ui.poll_capture();
     assert_eq!(ui.stack.peek(), vec![Screen::Processing]);
     assert_eq!(ui.cap.peek().error.as_deref(), Some("no pictures"));
+}
+
+/// Focus the screen's text field the way a keyboard-only person would, then
+/// open the on-screen keyboard and find the caret.
+fn caret_over_keyboard(rig: &mut Rig, keyboard: f32) -> vieww::foundation::Rect {
+    use vieww::foundation::{EdgeInsets, KeyEvent, LogicalKey, NamedKey};
+    for _ in 0..60 {
+        if rig.driver.accepts_text() {
+            break;
+        }
+        rig.driver.handle_key(&KeyEvent::down(LogicalKey::Named(NamedKey::Tab), Duration::ZERO));
+        rig.run(2);
+    }
+    assert!(rig.driver.accepts_text(), "no text field was reached");
+    let size = rig.driver.size();
+    rig.driver.set_view_metrics(vieww::ViewMetrics {
+        view_insets: EdgeInsets::only(0.0, 0.0, 0.0, keyboard),
+        safe_area: EdgeInsets::only(0.0, 47.0, 0.0, 34.0),
+        ..vieww::ViewMetrics::plain(size)
+    });
+    rig.run(60);
+    rig.driver.ime_cursor_area().expect("a caret")
 }

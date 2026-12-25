@@ -39,6 +39,8 @@ pub struct Surface {
     /// The status bar or notch, and the gesture bar.
     pub top: f32,
     pub bottom: f32,
+    /// How much of the bottom the on-screen keyboard covers.
+    pub keyboard: f32,
     /// 3D frames are rendered at this fraction of the logical size: the
     /// device tier's own number, so a low tier draws a quarter of the pixels.
     pub render_scale: f32,
@@ -53,6 +55,7 @@ impl Surface {
         height: H,
         top: 44.0,
         bottom: 0.0,
+        keyboard: 0.0,
         render_scale: 1.0,
         ambient: true,
     };
@@ -74,6 +77,7 @@ impl Surface {
                 44.0
             },
             bottom: metrics.safe_area.bottom.max(0.0),
+            keyboard: metrics.view_insets.bottom.max(0.0),
             render_scale: quality.settled_scale(),
             ambient: quality.allows_ambient_motion(reduce_motion),
         }
@@ -351,7 +355,12 @@ impl Ui {
         if surface() == next {
             return;
         }
+        let room = surface();
         SURFACE.with(|s| s.set(next));
+        // A keyboard opening moves a bar; it does not resize a picture.
+        if (Surface { keyboard: next.keyboard, ..room }) == next {
+            return;
+        }
         self.inner.posters.borrow_mut().clear();
         let (pw, ph) = next.render_size(post_w(), post_h());
         if let Some((_, v)) = self.inner.inline.borrow_mut().as_mut() {

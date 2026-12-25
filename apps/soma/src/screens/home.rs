@@ -169,8 +169,14 @@ impl Widget for BodyScreen {
     fn kind(&self) -> WidgetKind<'_> {
         WidgetKind::Composed
     }
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let state = self.state.clone();
+        // The body runs edge to edge; what floats over it keeps clear of the
+        // status bar and the gesture bar, and rises above the keyboard — the
+        // field being typed into is in the card at the bottom.
+        let metrics = ctx.inherit_or(vieww::ViewMetrics::default());
+        let over = metrics.safe_area.top;
+        let under = metrics.view_insets.bottom.max(metrics.safe_area.bottom);
         BODY_SCREEN_BUILDS.with(|n| n.set(n.get() + 1));
         // Only the card's own two springs — not the camera. A drag rebuilds
         // the viewport (`BodyView`), not this (SO-01).
@@ -192,9 +198,9 @@ impl Widget for BodyScreen {
                         vw,
                         vh,
                     },
-                    top_bar(&state, vw),
+                    top_bar(&state, vw, over),
                     camera_controls(&state, pill, vw, vh),
-                    floating_card(&state, (panel, pill), vw, vh),
+                    floating_card(&state, (panel, pill), vw, (vh - under).max(160.0), over),
                 ])
                 .into()
         })
@@ -419,11 +425,11 @@ fn body_frame(
 }
 
 /// The brand and the corpus line, floating at the top.
-fn top_bar(state: &Rc<AppState>, vw: f32) -> WidgetNode {
+fn top_bar(state: &Rc<AppState>, vw: f32, over: f32) -> WidgetNode {
     let topics = state.db.topics.len();
     Positioned::new()
         .left(20.0)
-        .top(16.0)
+        .top(over + 16.0)
         .width((vw - 40.0 - HIT - 8.0).max(60.0))
         .child(
             Flex::column()
@@ -740,7 +746,7 @@ fn host(url: &str) -> String {
 /// At rest (`panel = 0`) it is the pill and a row of suggestions, low over
 /// the body's feet. Alive (`panel = 1`) it grows to hold the answer, and
 /// `pill` decides which end of the scene it floats toward.
-fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f32) -> WidgetNode {
+fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f32, over: f32) -> WidgetNode {
     let query = state.query.get();
     let has_query = !query.text.trim().is_empty();
     let topic_open = state.topic.get().is_some();
@@ -757,8 +763,10 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
 
     // Where the card floats: `pill` 0 parks it at the bottom edge, 1 lifts
     // it under the brand line, and the spring glides between.
-    let low_top = (vh - card_h - 16.0).max(76.0);
-    let high_top = 76.0;
+    // Under the top bar, but never so low that the card runs off the end:
+    // a small phone with its keyboard up has little room between the two.
+    let high_top = (over + 76.0).min((vh - card_h - 8.0).max(over + 8.0));
+    let low_top = (vh - card_h - 16.0).max(high_top);
     let top = low_top + (high_top - low_top) * pill;
 
     let body: WidgetNode = if topic_open {

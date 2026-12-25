@@ -227,7 +227,7 @@ mod ios {
     use objc2::rc::{Allocated, Retained};
     use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
     use objc2::{declare_class, msg_send, msg_send_id, mutability, sel, ClassType, DeclaredClass};
-    use vieww_foundation::mobile::{PhotoPicker, PickedPhoto};
+    use vieww_foundation::mobile::{LibraryPhoto, PhotoLibrary, PhotoPicker, PickedPhoto};
 
     use super::{share_text, HapticPattern, Haptics, ServiceError, Share, ShareItem};
 
@@ -533,6 +533,90 @@ mod ios {
             }
             let me = self as *const Self;
             PENDING.with(|p| p.borrow_mut().retain(|d| !std::ptr::eq(&**d, me)));
+        }
+    }
+
+    #[link(name = "Photos", kind = "framework")]
+    extern "C" {}
+
+    /// Adding pictures only. Reading the library is the system picker's job
+    /// here ([`PhotoPicker`]): iOS asks for far less that way, and so do we.
+    impl PhotoLibrary for IosServices {
+        fn list(&self, _limit: usize) -> Result<Vec<LibraryPhoto>, ServiceError> {
+            Err(ServiceError::unsupported(
+                "reading the library: use the photo picker",
+            ))
+        }
+
+        fn read(&self, _uri: &str) -> Result<Vec<u8>, ServiceError> {
+            Err(ServiceError::unsupported(
+                "reading the library: use the photo picker",
+            ))
+        }
+
+        /// The encoded bytes, untouched, as a new asset. iOS asks the person
+        /// the first time and ends an app with no
+        /// `NSPhotoLibraryAddUsageDescription`, so its absence is an error
+        /// here instead. The album is not used: putting a picture in one
+        /// needs access to the whole library.
+        ///
+        /// Waits for the library: call it from a worker thread.
+        fn save_image(
+            &self,
+            _album: &str,
+            name: &str,
+            _mime: &str,
+            bytes: &[u8],
+        ) -> Result<(), ServiceError> {
+            const PHOTO: isize = 1; // PHAssetResourceTypePhoto
+            let library = class("PHPhotoLibrary")?;
+            let creation = class("PHAssetCreationRequest")?;
+            let options = class("PHAssetResourceCreationOptions")?;
+            let bundle = class("NSBundle")?;
+            let data = objc2_foundation::NSData::with_bytes(bytes);
+            let name = ns_string(name);
+            // SAFETY: selectors and types per Photos.h. The block runs, on a
+            // queue of the library's, before `performChangesAndWait` returns,
+            // so everything it borrows outlives it.
+            unsafe {
+                let main: *mut AnyObject = msg_send![bundle, mainBundle];
+                let key = ns_string("NSPhotoLibraryAddUsageDescription");
+                let why: *mut AnyObject = msg_send![main, objectForInfoDictionaryKey: &*key];
+                if why.is_null() {
+                    return Err(ServiceError::unsupported(
+                        "NSPhotoLibraryAddUsageDescription is not in this app's Info.plist",
+                    ));
+                }
+                let shared: *mut AnyObject = msg_send![library, sharedPhotoLibrary];
+                let changes = block2::RcBlock::new(move || {
+                    let request: *mut AnyObject = msg_send![creation, creationRequestForAsset];
+                    let options: Option<Retained<AnyObject>> = msg_send_id![options, new];
+                    if let (false, Some(options)) = (request.is_null(), options) {
+                        let () = msg_send![&*options, setOriginalFilename: &*name];
+                        let () = msg_send![
+                            request,
+                            addResourceWithType: PHOTO,
+                            data: &*data,
+                            options: &*options
+                        ];
+                    }
+                });
+                let mut error: *mut AnyObject = std::ptr::null_mut();
+                let saved: Bool =
+                    msg_send![shared, performChangesAndWait: &*changes, error: &mut error];
+                if saved.as_bool() {
+                    return Ok(());
+                }
+                let mut why = String::from("the photo library refused it");
+                if !error.is_null() {
+                    let text: *mut objc2_foundation::NSString =
+                        msg_send![error, localizedDescription];
+                    if !text.is_null() {
+                        why = (*text).to_string();
+                    }
+                }
+                Err(ServiceError::failed(why))
+            }
         }
     }
 

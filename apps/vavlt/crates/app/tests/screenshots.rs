@@ -339,6 +339,7 @@ fn run_to_completion(state: &Rc<VavltState>, upto: usize) {
                     String::new()
                 },
                 fell_back: false,
+                kept: matches!(proof, Proof::Proven | Proof::PixelLossless),
             },
         });
     }
@@ -349,6 +350,28 @@ fn run_to_completion(state: &Rc<VavltState>, upto: usize) {
 #[test]
 fn vault_empty() {
     shoot_all("01-vavlt-empty", |_state| {});
+}
+
+/// The home screen of somebody who uses it: files kept, one of them just put
+/// back wrong, the way out of the vault in reach.
+#[test]
+fn vault_holding_files() {
+    shoot_all("11-vavlt-holding", |state| {
+        state.holdings.set(vavlt_engine::Holdings {
+            files: 1284,
+            before: 6_400_000_000,
+            stored: 5_020_000_000,
+        });
+    });
+}
+
+#[test]
+fn settings_about_to_empty_the_vault() {
+    shoot_all("12-settings-emptying", |state| {
+        state.holdings.set(vavlt_engine::Holdings { files: 1284, before: 64_000_000, stored: 50_200_000 });
+        state.set_tab(Tab::Settings);
+        state.emptying.set(true);
+    });
 }
 
 #[test]
@@ -376,7 +399,6 @@ fn plan_deep_move() {
     shoot_all("04-plan-deep", |state| {
         with_selection(state);
         state.set_tier(Tier::DeepMove);
-        state.set_grant_delete(true);
         state.go(Screen::Plan);
     });
 }
