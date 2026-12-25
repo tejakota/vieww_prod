@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Care Operations Suite prototype</title>
-<meta name="claude:search" content="A working prototype of a home care operations suite, built with the vieww Rust UI framework and drawn on a canvas by its own renderer. You click or swipe through thirteen connected sections such as scheduling, visit verification, clinical notes, billing and workforce compliance, using sample data for a fictional Arizona agency. A light sidebar app on desktop and a swipeable single column on phones, like an agency management system demo.">
+<title>Strandcare prototype</title>
+<meta name="claude:search" content="Strandcare, a working prototype of a home care operations suite, built with the vieww Rust UI framework and drawn on a canvas by its own renderer. You click or swipe through thirteen connected sections such as scheduling, visit verification, clinical notes, billing and workforce compliance, using sample data for a fictional Arizona agency. A light sidebar app on desktop and a swipeable single column on phones, like an agency management system demo.">
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #f1f4f3; color: #16211f; font: 15px/1.5 system-ui, sans-serif; }
   canvas { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
@@ -12,10 +12,10 @@
 </style>
 </head>
 <body>
-<canvas id="vieww-canvas" width="1280" height="800">Care Operations Suite prototype. This browser did not run the application.</canvas>
+<canvas id="vieww-canvas" width="1280" height="800">Strandcare prototype. This browser did not run the application.</canvas>
 <div id="boot">Loading the prototype…</div>
 <script type="module">
-  import init from './care_suite.js';
+  import init from './strandcare.js';
   const boot = document.getElementById('boot');
   init().then(() => boot.remove()).catch(e => { boot.textContent = 'The prototype could not start: ' + e; });
 </script>

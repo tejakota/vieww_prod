@@ -1,14 +1,15 @@
-//! Care Operations Suite: a home care prototype built on vieww.
+//! Strandcare: a home care prototype built on vieww.
 //!
 //! One widget tree for every screen size, drawn by vieww's own rasteriser.
 //! All data is sample data held in one `Signal<Model>`.
 
 use std::time::Duration;
 
-use vieww::foundation::{Axis, Border, Color, FontWeight, Gradient, Offset, Size};
+use vieww::foundation::{Axis, Border, Color, FontWeight, Gradient, Offset, Size, TextEditingValue};
 use vieww::prelude::*;
 use vieww::ScrollController;
 
+mod login;
 mod model;
 mod pages;
 pub use model::Model;
@@ -70,6 +71,10 @@ pub struct St {
     pub dir: Signal<f32>,
     pub scroll: ScrollController,
     pub strip: ScrollController,
+    pub signed: Signal<bool>,
+    pub email: Signal<TextEditingValue>,
+    pub pass: Signal<TextEditingValue>,
+    pub nudge: Signal<i32>,
 }
 
 impl std::fmt::Debug for St {
@@ -275,10 +280,24 @@ pub struct Shell {
 #[widget]
 impl Shell {
     fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
-        let m = self.st.m.get();
-        let page = self.st.page.get();
-        let dir = self.st.dir.get();
-        let st = self.st.clone();
+        let signed = self.st.signed.get();
+        let screen = if signed { app(&self.st) } else { login::view(&self.st) };
+        // Signing in or out cross-fades between the two screens.
+        Animated::new(1.0)
+            .from(0.0)
+            .duration(Duration::from_millis(380))
+            .curve(Curve::EASE_OUT)
+            .key(if signed { "app" } else { "login" })
+            .build(move |t: f32| Opacity::new(t).child(screen.clone()).into())
+    }
+}
+
+fn app(st: &St) -> WidgetNode {
+    {
+        let m = st.m.get();
+        let page = st.page.get();
+        let dir = st.dir.get();
+        let st = st.clone();
         LayoutBuilder::new(move |c: Constraints| {
             let wide = c.max_width >= 880.0;
             let content = pages::view(&m, &st, page, wide);
@@ -349,6 +368,7 @@ impl Shell {
                 body
             }
         })
+        .into()
     }
 }
 
@@ -360,13 +380,15 @@ fn top_bar(m: &Model, st: &St, wide: bool) -> WidgetNode {
         format!("Offline, {waiting} waiting")
     };
     let mut cells: Vec<WidgetNode> = vec![fill(
-        txt("Care Operations Suite", 18.0, INK).weight(FontWeight::Bold).max_lines(1),
+        txt("Strandcare", 18.0, INK).weight(FontWeight::Bold).max_lines(1),
     )];
     if wide {
         cells.push(txt("Saguaro Home Care, Mesa AZ", 13.0, MUTED).into());
         cells.push(pill("Sample data", Tone::Info));
     }
     cells.push(chip(&net, !m.online, st.act(Model::toggle_online)));
+    let out = st.signed.clone();
+    cells.push(chip("Sign out", false, move || out.set(false)));
     Container::new()
         .color(PANEL)
         .border(Border::new(LINE, 1.0))
@@ -487,6 +509,7 @@ pub fn theme() -> ThemeData {
 
 /// Mount the app, opening on `page`.
 pub fn mount_at(driver: &mut FrameDriver, page: usize) -> St {
+    // Mounted at a page other than the first means a screenshot: skip the sign-in.
     driver.set_fonts(fonts());
     let rt = driver.elements().runtime().clone();
     let scroll = ScrollController::new(&rt, ScrollPhysics::android());
@@ -499,6 +522,10 @@ pub fn mount_at(driver: &mut FrameDriver, page: usize) -> St {
         dir: rt.signal(1.0_f32),
         scroll,
         strip,
+        signed: rt.signal(false),
+        email: rt.signal(TextEditingValue::new("demo@strandcare.example")),
+        pass: rt.signal(TextEditingValue::new("demo")),
+        nudge: rt.signal(0_i32),
     };
     driver.set_root(Theme::new(theme()).child(Shell { st: st.clone() }));
     st

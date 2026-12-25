@@ -22,11 +22,11 @@ on:
           # projects: begin (ci/projects sync writes this list)
           - What this branch changed
           - All projects
-          - care-suite
           - Market Watch
           - mytlabs
           - snapsearch
           - soma
+          - strandcare
           - three
           - twin
           - U
