@@ -1,17 +1,17 @@
 # 2 · Devices — FAILURE
 
-- branch: `main`  sha: `c1054f27a1217e5f92ed8a8630034106f181c50b`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/45328942400
+- branch: `main`  sha: `fac419f647aac4b1f226795a8b7a3349db093189`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51847892372
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / Market Watch · compare-vieww-apk | PASS |  |
+| phase-1 / bundle · farm-apk | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| phase-2 / Market Watch · compare-firebase | FAIL | Market Watch · compare-firebase |
-| phase-2 / matrix.title | skipped |  |
+| phase-2 / bundle · farm | FAIL | bundle · farm |
 | phase-2 / approve | skipped |  |
+| phase-2 / matrix.title | skipped |  |
 | results / publish | running |  |
 | phase-3 | skipped |  |
 
@@ -25,7 +25,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / Market Watch · compare-vieww-apk — PASS
+### phase-1 / bundle · farm-apk — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -33,17 +33,17 @@
 - PASS: Python for the runner (self-host machines)
 - skipped: Python for the runner (macOS)
 - PASS: Plan this job
-- skipped: Run actions/setup-java@v4
+- PASS: Run actions/setup-java@v4
 - skipped: Run actions/setup-node@v4
 - skipped: Run gradle/actions/setup-gradle@v4
-- PASS: Run taiki-e/install-action@v2
-- PASS: Run Swatinem/rust-cache@v2
+- skipped: Run taiki-e/install-action@v2
+- skipped: Run Swatinem/rust-cache@v2
 - skipped: Run actions/cache@v4
 - skipped: AWS credentials (OIDC role)
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: Market Watch · compare-vieww-apk
+- PASS: bundle · farm-apk
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -51,7 +51,7 @@
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
-- PASS: Post Run Swatinem/rust-cache@v2
+- PASS: Post Run actions/setup-java@v4
 - PASS: Post Python for the runner (self-host machines)
 - PASS: Post Python for the runner (GitHub's machines)
 - PASS: Post Run actions/checkout@v4
@@ -61,7 +61,7 @@
 
 ### phase-1 / matrix.title — skipped
 
-### phase-2 / Market Watch · compare-firebase — FAIL
+### phase-2 / bundle · farm — FAIL
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -79,7 +79,7 @@
 - skipped: AWS credentials (access keys)
 - PASS: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- FAIL: Market Watch · compare-firebase
+- FAIL: bundle · farm
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -92,16 +92,17 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-2 / matrix.title — skipped
-
 ### phase-2 / approve — skipped
+
+### phase-2 / matrix.title — skipped
 
 ### results / publish — running
 - PASS: Set up job
 - running: Collect the run
 - running: Run actions/checkout@v4
+- running: Per-app scorecard
 - running: Write to the ci-results branch
 
 ### phase-3 — skipped
 
-- artifacts: compare-firebase compare-vieww-apk 
+- artifacts: bundle-farm-apk 

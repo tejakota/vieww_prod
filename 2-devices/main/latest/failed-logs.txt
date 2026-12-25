@@ -1,302 +1,302 @@
-===== phase-2 / Market Watch · compare-firebase	log =====
-  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
-***
-2026-11-24T04:51:54.7042997Z   CI_GITHUB_TOKEN: ***
-2026-11-24T04:51:54.7043288Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
-2026-11-24T04:51:54.7043598Z   CI_HAS_AWS_ROLE: false
-2026-11-24T04:51:54.7043855Z   ANDROID_KEYSTORE: 
-2026-11-24T04:51:54.7044096Z   ANDROID_KEYSTORE_PASSWORD: 
-2026-11-24T04:51:54.7044357Z   ANDROID_KEY_ALIAS: 
-2026-11-24T04:51:54.7044601Z   ANDROID_KEY_PASSWORD: 
-2026-11-24T04:51:54.7044849Z   APPLE_DEVELOPER_ID_P12: 
-2026-11-24T04:51:54.7045105Z   APPLE_NOTARY_ISSUER: 
-2026-11-24T04:51:54.7045349Z   APPLE_NOTARY_KEY: 
-2026-11-24T04:51:54.7045579Z   APPLE_NOTARY_KEY_ID: 
-2026-11-24T04:51:54.7046055Z   APPLE_P12_PASSWORD: 
-2026-11-24T04:51:54.7046310Z   APPLE_SIGNING_IDENTITY: 
-2026-11-24T04:51:54.7046561Z   AWS_ACCESS_KEY_ID: 
-2026-11-24T04:51:54.7046799Z   AWS_ROLE_ARN: 
-2026-11-24T04:51:54.7047028Z   AWS_SECRET_ACCESS_KEY: 
-2026-11-24T04:51:54.7047278Z   CARGO_REGISTRY_TOKEN: 
-2026-11-24T04:51:54.7047519Z   CLOUDFLARE_ACCOUNT_ID: 
-2026-11-24T04:51:54.7047770Z   CLOUDFLARE_API_TOKEN: 
-2026-11-24T04:51:54.7048015Z   DEVICE_FARM_PROJECT_ARN: 
-2026-11-24T04:51:54.7048293Z   FIREBASE_PROJECT: ***
-2026-11-24T04:51:54.7056302Z   FIREBASE_SA_KEY: ***
-2026-11-24T04:51:54.7056552Z   IOS_CERT_P12: 
-2026-11-24T04:51:54.7056782Z   IOS_CERT_PASSWORD: 
-2026-11-24T04:51:54.7057014Z   IOS_IDENTITY: 
-2026-11-24T04:51:54.7057237Z   IOS_PROFILE: 
-2026-11-24T04:51:54.7057466Z   WINDOWS_CERT_PASSWORD: 
-2026-11-24T04:51:54.7057703Z   WINDOWS_CERT_PFX: 
-2026-11-24T04:51:54.7057947Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-2026-11-24T04:51:54.7058229Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-2026-11-24T04:51:54.7058499Z   WRIGHT_SECRET_MACOS_P12: 
-2026-11-24T04:51:54.7058768Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-2026-11-24T04:51:54.7059053Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-2026-11-24T04:51:54.7059334Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-2026-11-24T04:51:54.7059604Z   WRIGHT_SECRET_WINDOWS_PFX: 
-2026-11-24T04:51:54.7059868Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-2026-11-24T04:51:54.7060159Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-2026-11-24T04:51:54.7060490Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-2026-11-24T04:51:54.7060804Z ##[endgroup]
-2026-11-24T04:51:55.3174630Z ***
-2026-11-24T04:51:55.3175011Z  "go": "true",
-2026-11-24T04:51:55.3175355Z  "tools": "",
-2026-11-24T04:51:55.3176152Z  "has_final": "false",
-2026-11-24T04:51:55.3176545Z  "up0_name": "compare-firebase",
-2026-11-24T04:51:55.3177013Z  "up0_path": "/home/runner/work/_temp/firebase",
-2026-11-24T04:51:55.3177463Z  "up0_ifnf": "warn",
-2026-11-24T04:51:55.3177778Z  "up0_days": "",
-2026-11-24T04:51:55.3178108Z  "up0_hidden": "false",
-2026-11-24T04:51:55.3178493Z  "dl0": "true",
-2026-11-24T04:51:55.3179123Z  "dl0_name": "compare-vieww-apk",
-2026-11-24T04:51:55.3179547Z  "dl0_pattern": "",
-2026-11-24T04:51:55.3179881Z  "dl0_path": "dist",
-2026-11-24T04:51:55.3180229Z  "dl0_merge": "false",
-2026-11-24T04:51:55.3180564Z  "dl0_soft": "false"
-2026-11-24T04:51:55.3180942Z ***
-2026-11-24T04:51:55.3397048Z ##[group]Run actions/download-artifact@v4
-2026-11-24T04:51:55.3397371Z with:
-2026-11-24T04:51:55.3397615Z   name: compare-vieww-apk
-2026-11-24T04:51:55.3397865Z   path: dist
-2026-11-24T04:51:55.3398097Z   merge-multiple: false
-2026-11-24T04:51:55.3398352Z   repository: tejakota/vieww_prod
-2026-11-24T04:51:55.3398621Z   run-id: 45328942400
-2026-11-24T04:51:55.3398859Z env:
-2026-11-24T04:51:55.3399083Z   CI_INPUTS: ***
-2026-11-24T04:51:55.3399312Z   CI_MATRIX: ***
-2026-11-24T04:51:55.3400467Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-firebase", "project": "Market Watch", "id": "compare-firebase", "file": "vieww_base/examples/market-watch/ci/jobs/compare-firebase.toml", "if": "", "needs": ["compare-vieww-apk"], "setup": [], "uploads": [***"name": "compare-firebase", "path": "$*** runner.temp ***/firebase", "if-no-files-found": "warn"***], "downloads": [***"name": "compare-vieww-apk", "path": "dist"***]***
-2026-11-24T04:51:55.3401606Z   CI_PROJECT: Market Watch
-2026-11-24T04:51:55.3402525Z   CI_VARS: ***
+===== phase-2 / bundle · farm	log =====
+2026-12-25T21:11:51.1039983Z   CI_JOB: ***"title": "bundle \u00b7 farm", "project": "bundle", "id": "farm", "file": "ci/kinds/mobile-app/farm.toml", "if": "", "needs": ["farm-apk"], "setup": [], "uploads": [***"name": "$*** matrix.app ***-farm", "path": "$*** runner.temp ***/$*** matrix.app ***-farm/", "if-no-files-found": "warn"***], "downloads": [***"name": "$*** matrix.app ***-farm-apk", "path": "dist"***]***
+2026-12-25T21:11:51.1041183Z   CI_PROJECT: bundle
+2026-12-25T21:11:51.1042191Z   CI_VARS: ***
   "AWS_REGION": "us-west-2",
   "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
   "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
   "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
 ***
-2026-11-24T04:51:55.3405040Z   CI_GITHUB_TOKEN: ***
-2026-11-24T04:51:55.3405324Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
-2026-11-24T04:51:55.3405634Z   CI_HAS_AWS_ROLE: false
-2026-11-24T04:51:55.3406155Z   ANDROID_KEYSTORE: 
-2026-11-24T04:51:55.3406409Z   ANDROID_KEYSTORE_PASSWORD: 
-2026-11-24T04:51:55.3406674Z   ANDROID_KEY_ALIAS: 
-2026-11-24T04:51:55.3406913Z   ANDROID_KEY_PASSWORD: 
-2026-11-24T04:51:55.3407153Z   APPLE_DEVELOPER_ID_P12: 
-2026-11-24T04:51:55.3407404Z   APPLE_NOTARY_ISSUER: 
-2026-11-24T04:51:55.3407637Z   APPLE_NOTARY_KEY: 
-2026-11-24T04:51:55.3407873Z   APPLE_NOTARY_KEY_ID: 
-2026-11-24T04:51:55.3408115Z   APPLE_P12_PASSWORD: 
-2026-11-24T04:51:55.3408354Z   APPLE_SIGNING_IDENTITY: 
-2026-11-24T04:51:55.3408597Z   AWS_ACCESS_KEY_ID: 
-2026-11-24T04:51:55.3408818Z   AWS_ROLE_ARN: 
-2026-11-24T04:51:55.3409047Z   AWS_SECRET_ACCESS_KEY: 
-2026-11-24T04:51:55.3409306Z   CARGO_REGISTRY_TOKEN: 
-2026-11-24T04:51:55.3409546Z   CLOUDFLARE_ACCOUNT_ID: 
-2026-11-24T04:51:55.3409794Z   CLOUDFLARE_API_TOKEN: 
-2026-11-24T04:51:55.3410035Z   DEVICE_FARM_PROJECT_ARN: 
-2026-11-24T04:51:55.3410327Z   FIREBASE_PROJECT: ***
-2026-11-24T04:51:55.3417785Z   FIREBASE_SA_KEY: ***
-2026-11-24T04:51:55.3418033Z   IOS_CERT_P12: 
-2026-11-24T04:51:55.3418269Z   IOS_CERT_PASSWORD: 
-2026-11-24T04:51:55.3418501Z   IOS_IDENTITY: 
-2026-11-24T04:51:55.3418731Z   IOS_PROFILE: 
-2026-11-24T04:51:55.3418968Z   WINDOWS_CERT_PASSWORD: 
-2026-11-24T04:51:55.3419210Z   WINDOWS_CERT_PFX: 
-2026-11-24T04:51:55.3419460Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-2026-11-24T04:51:55.3419744Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-2026-11-24T04:51:55.3420022Z   WRIGHT_SECRET_MACOS_P12: 
-2026-11-24T04:51:55.3420294Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-2026-11-24T04:51:55.3420581Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-2026-11-24T04:51:55.3420873Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-2026-11-24T04:51:55.3421142Z   WRIGHT_SECRET_WINDOWS_PFX: 
-2026-11-24T04:51:55.3421407Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-2026-11-24T04:51:55.3421696Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-2026-11-24T04:51:55.3422016Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-2026-11-24T04:51:55.3422483Z ##[endgroup]
-2026-11-24T04:51:55.4658198Z Downloading single artifact
-2026-11-24T04:51:55.4831327Z (node:2273) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-2026-11-24T04:51:55.4832192Z (Use `node --trace-deprecation ...` to show where the warning was created)
-2026-11-24T04:51:55.6141788Z Preparing to download the following artifacts:
-2026-11-24T04:51:55.6143243Z - compare-vieww-apk (ID: 14890464086, Size: 2885299, Expected Digest: sha256:723690ccf96372e5e16a41ae48f4f57be7d9e6ab12d7ffe80dc1884043f15fbc)
-2026-11-24T04:51:55.7678427Z Redirecting to blob download url: https://productionresultssa32.blob.core.windows.net/actions-results/e0ada7d7-5eb3-4157-ba24-5e48a6c51de7/workflow-job-run-c12eefbe-1a30-5bd2-a853-70e4bfbaf7e9/artifacts/ab5fc56eb26ea0efd623189b12fe58fb33637c39f60646bc504c809ae0d96cc8.zip
-2026-11-24T04:51:55.7680275Z Starting download of artifact to: /home/runner/work/vieww_prod/vieww_prod/dist
-2026-11-24T04:51:56.0018463Z (node:2273) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
-2026-11-24T04:51:56.3253867Z SHA256 digest of downloaded artifact is 723690ccf96372e5e16a41ae48f4f57be7d9e6ab12d7ffe80dc1884043f15fbc
-2026-11-24T04:51:56.3254679Z Artifact download completed successfully.
-2026-11-24T04:51:56.3255108Z Total of 1 artifact(s) downloaded
-2026-11-24T04:51:56.3259134Z Download artifact has finished successfully
-2026-11-24T04:51:56.3402831Z ##[group]Run "$***CI_PY:-python3***" ci/lib/run.py "vieww_base/examples/market-watch/ci/jobs/compare-firebase.toml"
-2026-11-24T04:51:56.3403575Z [36;1m"$***CI_PY:-python3***" ci/lib/run.py "vieww_base/examples/market-watch/ci/jobs/compare-firebase.toml"[0m
-2026-11-24T04:51:56.3416069Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail ***0***
-2026-11-24T04:51:56.3416525Z env:
-2026-11-24T04:51:56.3416791Z   CI_INPUTS: ***
-2026-11-24T04:51:56.3417039Z   CI_MATRIX: ***
-2026-11-24T04:51:56.3418251Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-firebase", "project": "Market Watch", "id": "compare-firebase", "file": "vieww_base/examples/market-watch/ci/jobs/compare-firebase.toml", "if": "", "needs": ["compare-vieww-apk"], "setup": [], "uploads": [***"name": "compare-firebase", "path": "$*** runner.temp ***/firebase", "if-no-files-found": "warn"***], "downloads": [***"name": "compare-vieww-apk", "path": "dist"***]***
-2026-11-24T04:51:56.3419480Z   CI_PROJECT: Market Watch
-2026-11-24T04:51:56.3420412Z   CI_VARS: ***
+2026-12-25T21:11:51.1045550Z   CI_GITHUB_TOKEN: ***
+2026-12-25T21:11:51.1045900Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
+2026-12-25T21:11:51.1046281Z   CI_HAS_AWS_ROLE: false
+2026-12-25T21:11:51.1046732Z   ANDROID_KEYSTORE: 
+2026-12-25T21:11:51.1047171Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-25T21:11:51.1047499Z   ANDROID_KEY_ALIAS: 
+2026-12-25T21:11:51.1047792Z   ANDROID_KEY_PASSWORD: 
+2026-12-25T21:11:51.1048107Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-25T21:11:51.1048419Z   APPLE_NOTARY_ISSUER: 
+2026-12-25T21:11:51.1048712Z   APPLE_NOTARY_KEY: 
+2026-12-25T21:11:51.1048999Z   APPLE_NOTARY_KEY_ID: 
+2026-12-25T21:11:51.1049289Z   APPLE_P12_PASSWORD: 
+2026-12-25T21:11:51.1049583Z   APPLE_SIGNING_IDENTITY: 
+2026-12-25T21:11:51.1049885Z   AWS_ACCESS_KEY_ID: 
+2026-12-25T21:11:51.1050161Z   AWS_ROLE_ARN: 
+2026-12-25T21:11:51.1050443Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-25T21:11:51.1050751Z   CARGO_REGISTRY_TOKEN: 
+2026-12-25T21:11:51.1051046Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-25T21:11:51.1051351Z   CLOUDFLARE_API_TOKEN: 
+2026-12-25T21:11:51.1051649Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-25T21:11:51.1052007Z   FIREBASE_PROJECT: ***
+2026-12-25T21:11:51.1060283Z   FIREBASE_SA_KEY: ***
+2026-12-25T21:11:51.1060581Z   IOS_CERT_P12: 
+2026-12-25T21:11:51.1060887Z   IOS_CERT_PASSWORD: 
+2026-12-25T21:11:51.1061178Z   IOS_IDENTITY: 
+2026-12-25T21:11:51.1061525Z   IOS_PROFILE: 
+2026-12-25T21:11:51.1061963Z   WINDOWS_CERT_PASSWORD: 
+2026-12-25T21:11:51.1062343Z   WINDOWS_CERT_PFX: 
+2026-12-25T21:11:51.1062646Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-25T21:11:51.1062984Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-25T21:11:51.1063327Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-25T21:11:51.1063659Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-25T21:11:51.1064002Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-25T21:11:51.1064346Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-25T21:11:51.1064664Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-25T21:11:51.1064991Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-25T21:11:51.1065336Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-25T21:11:51.1065662Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-25T21:11:51.1066031Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-25T21:11:51.1066419Z ##[endgroup]
+2026-12-25T21:11:51.5944360Z ***
+2026-12-25T21:11:51.5944713Z  "go": "true",
+2026-12-25T21:11:51.5945030Z  "tools": "",
+2026-12-25T21:11:51.5945337Z  "has_final": "false",
+2026-12-25T21:11:51.5945674Z  "up0_name": "bundle-farm",
+2026-12-25T21:11:51.5946094Z  "up0_path": "/home/runner/work/_temp/bundle-farm/",
+2026-12-25T21:11:51.5947070Z  "up0_ifnf": "warn",
+2026-12-25T21:11:51.5947365Z  "up0_days": "",
+2026-12-25T21:11:51.5947638Z  "up0_hidden": "false",
+2026-12-25T21:11:51.5948210Z  "dl0": "true",
+2026-12-25T21:11:51.5948521Z  "dl0_name": "bundle-farm-apk",
+2026-12-25T21:11:51.5948852Z  "dl0_pattern": "",
+2026-12-25T21:11:51.5949145Z  "dl0_path": "dist",
+2026-12-25T21:11:51.5949424Z  "dl0_merge": "false",
+2026-12-25T21:11:51.5949716Z  "dl0_soft": "false"
+2026-12-25T21:11:51.5950014Z ***
+2026-12-25T21:11:51.6262692Z ##[group]Run actions/download-artifact@v4
+2026-12-25T21:11:51.6263106Z with:
+2026-12-25T21:11:51.6263420Z   name: bundle-farm-apk
+2026-12-25T21:11:51.6263761Z   path: dist
+2026-12-25T21:11:51.6264073Z   merge-multiple: false
+2026-12-25T21:11:51.6264444Z   repository: tejakota/vieww_prod
+2026-12-25T21:11:51.6264809Z   run-id: 51847892372
+2026-12-25T21:11:51.6265125Z env:
+2026-12-25T21:11:51.6265454Z   CI_INPUTS: ***
+2026-12-25T21:11:51.6265898Z   CI_MATRIX: ***"app": "bundle", "apk_name": "bundle", "workdir": "apps/bundle"***
+2026-12-25T21:11:51.6267537Z   CI_JOB: ***"title": "bundle \u00b7 farm", "project": "bundle", "id": "farm", "file": "ci/kinds/mobile-app/farm.toml", "if": "", "needs": ["farm-apk"], "setup": [], "uploads": [***"name": "$*** matrix.app ***-farm", "path": "$*** runner.temp ***/$*** matrix.app ***-farm/", "if-no-files-found": "warn"***], "downloads": [***"name": "$*** matrix.app ***-farm-apk", "path": "dist"***]***
+2026-12-25T21:11:51.6268811Z   CI_PROJECT: bundle
+2026-12-25T21:11:51.6269896Z   CI_VARS: ***
   "AWS_REGION": "us-west-2",
   "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
   "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
   "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
 ***
-2026-11-24T04:51:56.3423063Z   CI_GITHUB_TOKEN: ***
-2026-11-24T04:51:56.3423350Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
-2026-11-24T04:51:56.3423670Z   CI_HAS_AWS_ROLE: false
-2026-11-24T04:51:56.3423923Z   ANDROID_KEYSTORE: 
-2026-11-24T04:51:56.3424177Z   ANDROID_KEYSTORE_PASSWORD: 
-2026-11-24T04:51:56.3424440Z   ANDROID_KEY_ALIAS: 
-2026-11-24T04:51:56.3424679Z   ANDROID_KEY_PASSWORD: 
-2026-11-24T04:51:56.3424935Z   APPLE_DEVELOPER_ID_P12: 
-2026-11-24T04:51:56.3425221Z   APPLE_NOTARY_ISSUER: 
-2026-11-24T04:51:56.3425468Z   APPLE_NOTARY_KEY: 
-2026-11-24T04:51:56.3425709Z   APPLE_NOTARY_KEY_ID: 
-2026-11-24T04:51:56.3426099Z   APPLE_P12_PASSWORD: 
-2026-11-24T04:51:56.3426358Z   APPLE_SIGNING_IDENTITY: 
-2026-11-24T04:51:56.3426610Z   AWS_ACCESS_KEY_ID: 
-2026-11-24T04:51:56.3426854Z   AWS_ROLE_ARN: 
-2026-11-24T04:51:56.3427084Z   AWS_SECRET_ACCESS_KEY: 
-2026-11-24T04:51:56.3427334Z   CARGO_REGISTRY_TOKEN: 
-2026-11-24T04:51:56.3427585Z   CLOUDFLARE_ACCOUNT_ID: 
-2026-11-24T04:51:56.3427833Z   CLOUDFLARE_API_TOKEN: 
-2026-11-24T04:51:56.3428074Z   DEVICE_FARM_PROJECT_ARN: 
-2026-11-24T04:51:56.3428362Z   FIREBASE_PROJECT: ***
-2026-11-24T04:51:56.3436398Z   FIREBASE_SA_KEY: ***
-2026-11-24T04:51:56.3436657Z   IOS_CERT_P12: 
-2026-11-24T04:51:56.3436883Z   IOS_CERT_PASSWORD: 
-2026-11-24T04:51:56.3437126Z   IOS_IDENTITY: 
-2026-11-24T04:51:56.3437356Z   IOS_PROFILE: 
-2026-11-24T04:51:56.3437591Z   WINDOWS_CERT_PASSWORD: 
-2026-11-24T04:51:56.3437834Z   WINDOWS_CERT_PFX: 
-2026-11-24T04:51:56.3438087Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-2026-11-24T04:51:56.3438380Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-2026-11-24T04:51:56.3438670Z   WRIGHT_SECRET_MACOS_P12: 
-2026-11-24T04:51:56.3438942Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-2026-11-24T04:51:56.3439236Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-2026-11-24T04:51:56.3439529Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-2026-11-24T04:51:56.3439801Z   WRIGHT_SECRET_WINDOWS_PFX: 
-2026-11-24T04:51:56.3440073Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-2026-11-24T04:51:56.3440367Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-2026-11-24T04:51:56.3440707Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-2026-11-24T04:51:56.3441036Z   CI_PART: main
-2026-11-24T04:51:56.3441261Z ##[endgroup]
-2026-11-24T04:51:56.3990526Z ##[group]Check the secrets are there
-2026-11-24T04:51:56.4015098Z -rw-r--r-- 1 runner runner 2896288 Nov 24 04:51 ../dist/vieww-market-watch.apk
-2026-11-24T04:51:56.4017708Z ##[endgroup]
-2026-11-24T04:51:56.4023440Z ##[group]gcloud
-2026-11-24T04:52:01.0738263Z Activated service account credentials for: [firebase-adminsdk-fbsvc@***.iam.gserviceaccount.com]
-2026-11-24T04:52:02.7187685Z Updated property [core/project].
-2026-11-24T04:52:02.8091734Z ##[endgroup]
-2026-11-24T04:52:02.8098551Z ##[group]Refuse a project that can be billed
-2026-11-24T04:52:03.7281133Z billing enabled: unknown
-2026-11-24T04:52:03.7301635Z ##[warning]Could not read the project's billing state (the service account may lack billing.resourceAssociations.list). A Spark project cannot be billed; make sure this one is on Spark.
-2026-11-24T04:52:03.7308267Z ##[endgroup]
-2026-11-24T04:52:03.7308733Z ##[group]Run on phones
-2026-11-24T04:52:04.0675077Z WARNING: Firebase Test Lab is deprecated and will be fully shut down on September 30, 2027. To maintain your testing workflows, you can migrate to the Developer Device Platform on Google Cloud. See the Developer Device Platform Migration Guide (https://docs.cloud.google.com/developer-device-platform/device-run/migrate) and FAQ (https://docs.cloud.google.com/developer-device-platform/troubleshooting) for more details.
-2026-11-24T04:52:04.9354716Z phones: model=aruba,version=30,orientation=portrait model=a10,version=29,orientation=portrait model=bluejay,version=32,orientation=portrait
-2026-11-24T04:52:05.2614054Z WARNING: Firebase Test Lab is deprecated and will be fully shut down on September 30, 2027. To maintain your testing workflows, you can migrate to the Developer Device Platform on Google Cloud. See the Developer Device Platform Migration Guide (https://docs.cloud.google.com/developer-device-platform/device-run/migrate) and FAQ (https://docs.cloud.google.com/developer-device-platform/troubleshooting) for more details.
-2026-11-24T04:52:05.3867076Z 
-2026-11-24T04:52:05.3867723Z Have questions, feedback, or issues? Get support by visiting:
-2026-11-24T04:52:05.3868360Z   https://firebase.google.com/support/
-2026-11-24T04:52:05.3868563Z 
-2026-11-24T04:52:05.8756633Z Uploading [../dist/vieww-market-watch.apk] to Firebase Test Lab...
-2026-11-24T04:52:06.3371207Z Raw results will be stored in your GCS bucket at [https://console.developers.google.com/storage/browser/test-lab-1k0ztm046956a-h83tracnkfq0z/mw-c1054f27a1-45328942400/]
-2026-11-24T04:52:06.3371858Z 
-2026-11-24T04:52:06.7869985Z Test [matrix-1gz4pqhfbnhir] has been created in the Google Cloud.
-2026-11-24T04:52:06.7885460Z Creating individual test executions...
-2026-11-24T04:52:09.9253359Z ...............failed.
-2026-11-24T04:52:10.0075953Z ERROR: (gcloud.firebase.test.android.run) Matrix [matrix-1gz4pqhfbnhir] failed during validation.
-2026-11-24T04:52:10.0077028Z Reason: TEST_QUOTA_EXCEEDED Message: Insufficient testing quota. See https://firebase.google.com/docs/test-lab/usage-quotas-pricing for details.
-2026-11-24T04:52:14.4339969Z to_farm: 0 phone(s): none
-2026-11-24T04:52:14.4380822Z ##[endgroup]
-2026-11-24T04:52:14.4394740Z ##[error]Run on phones failed (exit 1)
-2026-11-24T04:52:14.4396039Z ##[group]mark: upload compare-firebase
-2026-11-24T04:52:14.4406983Z ##[endgroup]
-2026-11-24T04:52:14.4507833Z ##[error]Process completed with exit code 1.
-2026-11-24T04:52:14.4594991Z ##[group]Run actions/upload-artifact@v4
-2026-11-24T04:52:14.4595307Z with:
-2026-11-24T04:52:14.4595540Z   name: compare-firebase
-2026-11-24T04:52:14.4596018Z   path: /home/runner/work/_temp/firebase
-2026-11-24T04:52:14.4596329Z   if-no-files-found: warn
-2026-11-24T04:52:14.4596610Z   include-hidden-files: false
-2026-11-24T04:52:14.4596879Z   compression-level: 6
-2026-11-24T04:52:14.4597137Z   overwrite: false
-2026-11-24T04:52:14.4597371Z env:
-2026-11-24T04:52:14.4597610Z   CI_INPUTS: ***
-2026-11-24T04:52:14.4597849Z   CI_MATRIX: ***
-2026-11-24T04:52:14.4599097Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-firebase", "project": "Market Watch", "id": "compare-firebase", "file": "vieww_base/examples/market-watch/ci/jobs/compare-firebase.toml", "if": "", "needs": ["compare-vieww-apk"], "setup": [], "uploads": [***"name": "compare-firebase", "path": "$*** runner.temp ***/firebase", "if-no-files-found": "warn"***], "downloads": [***"name": "compare-vieww-apk", "path": "dist"***]***
-2026-11-24T04:52:14.4600326Z   CI_PROJECT: Market Watch
-2026-11-24T04:52:14.4601252Z   CI_VARS: ***
+2026-12-25T21:11:51.6273314Z   CI_GITHUB_TOKEN: ***
+2026-12-25T21:11:51.6273687Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
+2026-12-25T21:11:51.6274087Z   CI_HAS_AWS_ROLE: false
+2026-12-25T21:11:51.6274410Z   ANDROID_KEYSTORE: 
+2026-12-25T21:11:51.6274721Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-25T21:11:51.6275058Z   ANDROID_KEY_ALIAS: 
+2026-12-25T21:11:51.6275370Z   ANDROID_KEY_PASSWORD: 
+2026-12-25T21:11:51.6275685Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-25T21:11:51.6276011Z   APPLE_NOTARY_ISSUER: 
+2026-12-25T21:11:51.6276324Z   APPLE_NOTARY_KEY: 
+2026-12-25T21:11:51.6276866Z   APPLE_NOTARY_KEY_ID: 
+2026-12-25T21:11:51.6277200Z   APPLE_P12_PASSWORD: 
+2026-12-25T21:11:51.6277508Z   APPLE_SIGNING_IDENTITY: 
+2026-12-25T21:11:51.6277823Z   AWS_ACCESS_KEY_ID: 
+2026-12-25T21:11:51.6278122Z   AWS_ROLE_ARN: 
+2026-12-25T21:11:51.6278410Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-25T21:11:51.6278733Z   CARGO_REGISTRY_TOKEN: 
+2026-12-25T21:11:51.6279040Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-25T21:11:51.6279347Z   CLOUDFLARE_API_TOKEN: 
+2026-12-25T21:11:51.6279651Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-25T21:11:51.6280000Z   FIREBASE_PROJECT: ***
+2026-12-25T21:11:51.6288828Z   FIREBASE_SA_KEY: ***
+2026-12-25T21:11:51.6289154Z   IOS_CERT_P12: 
+2026-12-25T21:11:51.6289467Z   IOS_CERT_PASSWORD: 
+2026-12-25T21:11:51.6289783Z   IOS_IDENTITY: 
+2026-12-25T21:11:51.6290077Z   IOS_PROFILE: 
+2026-12-25T21:11:51.6290392Z   WINDOWS_CERT_PASSWORD: 
+2026-12-25T21:11:51.6290705Z   WINDOWS_CERT_PFX: 
+2026-12-25T21:11:51.6291029Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-25T21:11:51.6291394Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-25T21:11:51.6291745Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-25T21:11:51.6292093Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-25T21:11:51.6292456Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-25T21:11:51.6292822Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-25T21:11:51.6293164Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-25T21:11:51.6293705Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-25T21:11:51.6294082Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-25T21:11:51.6294449Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-25T21:11:51.6294834Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-25T21:11:51.6295250Z ##[endgroup]
+2026-12-25T21:11:51.7789676Z Downloading single artifact
+2026-12-25T21:11:51.7987964Z (node:2801) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-25T21:11:51.7988730Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-25T21:11:51.9253264Z Preparing to download the following artifacts:
+2026-12-25T21:11:51.9254981Z - bundle-farm-apk (ID: 17872399002, Size: 166818945, Expected Digest: sha256:9498bc2cb016109f1d8d3461b240c642723c4979244839d224b9b87fe619f275)
+2026-12-25T21:11:52.0800255Z Redirecting to blob download url: https://productionresultssa2.blob.core.windows.net/actions-results/1afdcc9c-2022-4b2c-84a3-3e3854ebf63e/workflow-job-run-2e53fcbf-6724-5da0-aeb3-23f4b182f4db/artifacts/bcf9c3975063004c6567648c06abef74f3eebd968910557f6c36013a59b408c8.zip
+2026-12-25T21:11:52.0802200Z Starting download of artifact to: /home/runner/work/vieww_prod/vieww_prod/dist
+2026-12-25T21:11:52.2251578Z (node:2801) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-25T21:11:53.8515669Z SHA256 digest of downloaded artifact is 9498bc2cb016109f1d8d3461b240c642723c4979244839d224b9b87fe619f275
+2026-12-25T21:11:53.8516858Z Artifact download completed successfully.
+2026-12-25T21:11:53.8517385Z Total of 1 artifact(s) downloaded
+2026-12-25T21:11:53.8524076Z Download artifact has finished successfully
+2026-12-25T21:11:53.8727274Z ##[group]Run "$***CI_PY:-python3***" ci/lib/run.py "ci/kinds/mobile-app/farm.toml"
+2026-12-25T21:11:53.8727975Z [36;1m"$***CI_PY:-python3***" ci/lib/run.py "ci/kinds/mobile-app/farm.toml"[0m
+2026-12-25T21:11:53.8755135Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail ***0***
+2026-12-25T21:11:53.8755573Z env:
+2026-12-25T21:11:53.8755855Z   CI_INPUTS: ***
+2026-12-25T21:11:53.8756269Z   CI_MATRIX: ***"app": "bundle", "apk_name": "bundle", "workdir": "apps/bundle"***
+2026-12-25T21:11:53.8757813Z   CI_JOB: ***"title": "bundle \u00b7 farm", "project": "bundle", "id": "farm", "file": "ci/kinds/mobile-app/farm.toml", "if": "", "needs": ["farm-apk"], "setup": [], "uploads": [***"name": "$*** matrix.app ***-farm", "path": "$*** runner.temp ***/$*** matrix.app ***-farm/", "if-no-files-found": "warn"***], "downloads": [***"name": "$*** matrix.app ***-farm-apk", "path": "dist"***]***
+2026-12-25T21:11:53.8758956Z   CI_PROJECT: bundle
+2026-12-25T21:11:53.8760035Z   CI_VARS: ***
   "AWS_REGION": "us-west-2",
   "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
   "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
   "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
 ***
-2026-11-24T04:52:14.4603973Z   CI_GITHUB_TOKEN: ***
-2026-11-24T04:52:14.4604276Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
-2026-11-24T04:52:14.4604594Z   CI_HAS_AWS_ROLE: false
-2026-11-24T04:52:14.4604863Z   ANDROID_KEYSTORE: 
-2026-11-24T04:52:14.4605120Z   ANDROID_KEYSTORE_PASSWORD: 
-2026-11-24T04:52:14.4605393Z   ANDROID_KEY_ALIAS: 
-2026-11-24T04:52:14.4605646Z   ANDROID_KEY_PASSWORD: 
-2026-11-24T04:52:14.4606040Z   APPLE_DEVELOPER_ID_P12: 
-2026-11-24T04:52:14.4606340Z   APPLE_NOTARY_ISSUER: 
-2026-11-24T04:52:14.4606602Z   APPLE_NOTARY_KEY: 
-2026-11-24T04:52:14.4606849Z   APPLE_NOTARY_KEY_ID: 
-2026-11-24T04:52:14.4607101Z   APPLE_P12_PASSWORD: 
-2026-11-24T04:52:14.4607342Z   APPLE_SIGNING_IDENTITY: 
-2026-11-24T04:52:14.4607593Z   AWS_ACCESS_KEY_ID: 
-2026-11-24T04:52:14.4607911Z   AWS_ROLE_ARN: 
-2026-11-24T04:52:14.4608149Z   AWS_SECRET_ACCESS_KEY: 
-2026-11-24T04:52:14.4608426Z   CARGO_REGISTRY_TOKEN: 
-2026-11-24T04:52:14.4608736Z   CLOUDFLARE_ACCOUNT_ID: 
-2026-11-24T04:52:14.4608999Z   CLOUDFLARE_API_TOKEN: 
-2026-11-24T04:52:14.4609249Z   DEVICE_FARM_PROJECT_ARN: 
-2026-11-24T04:52:14.4609612Z   FIREBASE_PROJECT: ***
-2026-11-24T04:52:14.4617344Z   FIREBASE_SA_KEY: ***
-2026-11-24T04:52:14.4617606Z   IOS_CERT_P12: 
-2026-11-24T04:52:14.4617899Z   IOS_CERT_PASSWORD: 
-2026-11-24T04:52:14.4618188Z   IOS_IDENTITY: 
-2026-11-24T04:52:14.4618434Z   IOS_PROFILE: 
-2026-11-24T04:52:14.4618735Z   WINDOWS_CERT_PASSWORD: 
-2026-11-24T04:52:14.4618988Z   WINDOWS_CERT_PFX: 
-2026-11-24T04:52:14.4619246Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-2026-11-24T04:52:14.4619609Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-2026-11-24T04:52:14.4619907Z   WRIGHT_SECRET_MACOS_P12: 
-2026-11-24T04:52:14.4620173Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-2026-11-24T04:52:14.4620465Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-2026-11-24T04:52:14.4620756Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-2026-11-24T04:52:14.4621027Z   WRIGHT_SECRET_WINDOWS_PFX: 
-2026-11-24T04:52:14.4621298Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-2026-11-24T04:52:14.4621594Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-2026-11-24T04:52:14.4621930Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-2026-11-24T04:52:14.4622258Z   CI_UPLOAD_0: yes
-2026-11-24T04:52:14.4622515Z ##[endgroup]
-2026-11-24T04:52:14.5986031Z (node:2704) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-2026-11-24T04:52:14.5986716Z (Use `node --trace-deprecation ...` to show where the warning was created)
-2026-11-24T04:52:14.6058338Z With the provided path, there will be 3 files uploaded
-2026-11-24T04:52:14.6062640Z Artifact name is valid!
-2026-11-24T04:52:14.6063566Z Root directory input is valid!
-2026-11-24T04:52:14.9098172Z Beginning upload of artifact content to blob storage
-2026-11-24T04:52:15.0112391Z (node:2704) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
-2026-11-24T04:52:15.5215543Z Uploaded bytes 2902313
-2026-11-24T04:52:15.5730386Z Finished uploading artifact content to blob storage!
-2026-11-24T04:52:15.5731391Z SHA256 digest of uploaded artifact zip is 6ab1fe4ee438519c8f23716c49120d1a448fb5562d17a1f2a0d5a7e727e4223e
-2026-11-24T04:52:15.5732495Z Finalizing artifact upload
-2026-11-24T04:52:15.9411987Z Artifact compare-firebase.zip successfully finalized. Artifact ID 14890773543
-2026-11-24T04:52:15.9413033Z Artifact compare-firebase has been successfully uploaded! Final size is 2902313 bytes. Artifact ID is 14890773543
-2026-11-24T04:52:15.9419147Z Artifact download URL: https://github.com/tejakota/vieww_prod/actions/runs/45328942400/artifacts/14890773543
-2026-11-24T04:52:15.9624077Z Post job cleanup.
-2026-11-24T04:52:16.0329325Z [command]/usr/bin/git version
-2026-11-24T04:52:16.0363122Z git version 2.56.1
-2026-11-24T04:52:16.0397491Z Temporarily overriding HOME='/home/runner/work/_temp/f63660dc-4b94-4b17-8014-b8b44ceb9dfd' before making global git config changes
-2026-11-24T04:52:16.0398584Z Adding repository directory to the temporary git global config as a safe directory
-2026-11-24T04:52:16.0405293Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
-2026-11-24T04:52:16.0440323Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-11-24T04:52:16.0471250Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-11-24T04:52:16.0663890Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-11-24T04:52:16.0692938Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-11-24T04:52:16.0895945Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-11-24T04:52:16.0927297Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-11-24T04:52:16.1227670Z Cleaning up orphan processes
-2026-11-24T04:52:16.1465698Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-12-25T21:11:53.8763216Z   CI_GITHUB_TOKEN: ***
+2026-12-25T21:11:53.8763577Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
+2026-12-25T21:11:53.8763966Z   CI_HAS_AWS_ROLE: false
+2026-12-25T21:11:53.8764279Z   ANDROID_KEYSTORE: 
+2026-12-25T21:11:53.8764586Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-25T21:11:53.8764913Z   ANDROID_KEY_ALIAS: 
+2026-12-25T21:11:53.8765213Z   ANDROID_KEY_PASSWORD: 
+2026-12-25T21:11:53.8765517Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-25T21:11:53.8765831Z   APPLE_NOTARY_ISSUER: 
+2026-12-25T21:11:53.8766133Z   APPLE_NOTARY_KEY: 
+2026-12-25T21:11:53.8766426Z   APPLE_NOTARY_KEY_ID: 
+2026-12-25T21:11:53.8766884Z   APPLE_P12_PASSWORD: 
+2026-12-25T21:11:53.8767198Z   APPLE_SIGNING_IDENTITY: 
+2026-12-25T21:11:53.8767518Z   AWS_ACCESS_KEY_ID: 
+2026-12-25T21:11:53.8767816Z   AWS_ROLE_ARN: 
+2026-12-25T21:11:53.8768107Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-25T21:11:53.8768423Z   CARGO_REGISTRY_TOKEN: 
+2026-12-25T21:11:53.8768730Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-25T21:11:53.8769212Z   CLOUDFLARE_API_TOKEN: 
+2026-12-25T21:11:53.8769513Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-25T21:11:53.8769871Z   FIREBASE_PROJECT: ***
+2026-12-25T21:11:53.8778070Z   FIREBASE_SA_KEY: ***
+2026-12-25T21:11:53.8778407Z   IOS_CERT_P12: 
+2026-12-25T21:11:53.8778730Z   IOS_CERT_PASSWORD: 
+2026-12-25T21:11:53.8779053Z   IOS_IDENTITY: 
+2026-12-25T21:11:53.8779375Z   IOS_PROFILE: 
+2026-12-25T21:11:53.8779692Z   WINDOWS_CERT_PASSWORD: 
+2026-12-25T21:11:53.8780038Z   WINDOWS_CERT_PFX: 
+2026-12-25T21:11:53.8780376Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-25T21:11:53.8780773Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-25T21:11:53.8781156Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-25T21:11:53.8781519Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-25T21:11:53.8781925Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-25T21:11:53.8782391Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-25T21:11:53.8782772Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-25T21:11:53.8783140Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-25T21:11:53.8783538Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-25T21:11:53.8783918Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-25T21:11:53.8784311Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-25T21:11:53.8784720Z   CI_PART: main
+2026-12-25T21:11:53.8785023Z ##[endgroup]
+2026-12-25T21:11:53.9454021Z ##[group]Check the secrets and the APK are there
+2026-12-25T21:11:53.9484008Z -rw-r--r-- 1 runner runner 166790376 Dec 25 21:11 dist/bundle.apk
+2026-12-25T21:11:53.9487851Z ##[endgroup]
+2026-12-25T21:11:53.9495023Z ##[group]gcloud
+2026-12-25T21:12:01.8630185Z Activated service account credentials for: [firebase-adminsdk-fbsvc@***.iam.gserviceaccount.com]
+2026-12-25T21:12:04.4803746Z Updated property [core/project].
+2026-12-25T21:12:04.5991633Z ##[endgroup]
+2026-12-25T21:12:04.5999148Z ##[group]Refuse a project that can be billed
+2026-12-25T21:12:05.6937741Z billing enabled: unknown
+2026-12-25T21:12:05.6958204Z ##[warning]Could not read the project's billing state. A Spark project cannot be billed; make sure this one is on Spark.
+2026-12-25T21:12:05.6965061Z ##[endgroup]
+2026-12-25T21:12:05.6965570Z ##[group]Run on phones
+2026-12-25T21:12:06.1350894Z WARNING: Firebase Test Lab is deprecated and will be fully shut down on September 30, 2027. To maintain your testing workflows, you can migrate to the Developer Device Platform on Google Cloud. See the Developer Device Platform Migration Guide (https://docs.cloud.google.com/developer-device-platform/device-run/migrate) and FAQ (https://docs.cloud.google.com/developer-device-platform/troubleshooting) for more details.
+2026-12-25T21:12:07.2172870Z bundle on phones: model=tokay,version=36,orientation=portrait model=caiman,version=35,orientation=portrait
+2026-12-25T21:12:07.2511103Z scenarios 1,2,3,4,5,6,7,8,9,10,11,12, up to 14m a phone
+2026-12-25T21:12:07.6810448Z WARNING: Firebase Test Lab is deprecated and will be fully shut down on September 30, 2027. To maintain your testing workflows, you can migrate to the Developer Device Platform on Google Cloud. See the Developer Device Platform Migration Guide (https://docs.cloud.google.com/developer-device-platform/device-run/migrate) and FAQ (https://docs.cloud.google.com/developer-device-platform/troubleshooting) for more details.
+2026-12-25T21:12:07.8320849Z 
+2026-12-25T21:12:07.8321723Z Have questions, feedback, or issues? Get support by visiting:
+2026-12-25T21:12:07.8322471Z   https://firebase.google.com/support/
+2026-12-25T21:12:07.8322831Z 
+2026-12-25T21:12:08.5340217Z Uploading [dist/bundle.apk] to Firebase Test Lab...
+2026-12-25T21:12:16.3680897Z Raw results will be stored in your GCS bucket at [https://console.developers.google.com/storage/browser/test-lab-1k0ztm046956a-h83tracnkfq0z/app-bundle-fac419f647-51847892372/]
+2026-12-25T21:12:16.3682081Z 
+2026-12-25T21:12:16.8054157Z Test [matrix-p58a7b4n6agra] has been created in the Google Cloud.
+2026-12-25T21:12:16.8072417Z Creating individual test executions...
+2026-12-25T21:12:32.4500207Z ..............................................................................failed.
+2026-12-25T21:12:32.6447740Z ERROR: (gcloud.firebase.test.android.run) Matrix [matrix-p58a7b4n6agra] failed during validation.
+2026-12-25T21:12:32.6448459Z Reason: NO_CODE_APK Message: APK contains no code
+2026-12-25T21:12:38.8072959Z to_farm: 0 phone(s): none
+2026-12-25T21:12:38.8122609Z ##[endgroup]
+2026-12-25T21:12:38.8136424Z ##[error]Run on phones failed (exit 1)
+2026-12-25T21:12:38.8138036Z ##[group]mark: upload $*** matrix.app ***-farm
+2026-12-25T21:12:38.8152616Z ##[endgroup]
+2026-12-25T21:12:38.8265349Z ##[error]Process completed with exit code 1.
+2026-12-25T21:12:38.8371523Z ##[group]Run actions/upload-artifact@v4
+2026-12-25T21:12:38.8371917Z with:
+2026-12-25T21:12:38.8372206Z   name: bundle-farm
+2026-12-25T21:12:38.8372557Z   path: /home/runner/work/_temp/bundle-farm/
+2026-12-25T21:12:38.8372948Z   if-no-files-found: warn
+2026-12-25T21:12:38.8373335Z   include-hidden-files: false
+2026-12-25T21:12:38.8373659Z   compression-level: 6
+2026-12-25T21:12:38.8373978Z   overwrite: false
+2026-12-25T21:12:38.8374262Z env:
+2026-12-25T21:12:38.8374551Z   CI_INPUTS: ***
+2026-12-25T21:12:38.8374957Z   CI_MATRIX: ***"app": "bundle", "apk_name": "bundle", "workdir": "apps/bundle"***
+2026-12-25T21:12:38.8376286Z   CI_JOB: ***"title": "bundle \u00b7 farm", "project": "bundle", "id": "farm", "file": "ci/kinds/mobile-app/farm.toml", "if": "", "needs": ["farm-apk"], "setup": [], "uploads": [***"name": "$*** matrix.app ***-farm", "path": "$*** runner.temp ***/$*** matrix.app ***-farm/", "if-no-files-found": "warn"***], "downloads": [***"name": "$*** matrix.app ***-farm-apk", "path": "dist"***]***
+2026-12-25T21:12:38.8377728Z   CI_PROJECT: bundle
+2026-12-25T21:12:38.8378761Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-25T21:12:38.8381877Z   CI_GITHUB_TOKEN: ***
+2026-12-25T21:12:38.8382231Z   CI_SECRET_NAMES: FIREBASE_PROJECT,FIREBASE_SA_KEY
+2026-12-25T21:12:38.8382618Z   CI_HAS_AWS_ROLE: false
+2026-12-25T21:12:38.8382927Z   ANDROID_KEYSTORE: 
+2026-12-25T21:12:38.8383228Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-25T21:12:38.8383550Z   ANDROID_KEY_ALIAS: 
+2026-12-25T21:12:38.8383848Z   ANDROID_KEY_PASSWORD: 
+2026-12-25T21:12:38.8384160Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-25T21:12:38.8384467Z   APPLE_NOTARY_ISSUER: 
+2026-12-25T21:12:38.8384767Z   APPLE_NOTARY_KEY: 
+2026-12-25T21:12:38.8385059Z   APPLE_NOTARY_KEY_ID: 
+2026-12-25T21:12:38.8385355Z   APPLE_P12_PASSWORD: 
+2026-12-25T21:12:38.8385656Z   APPLE_SIGNING_IDENTITY: 
+2026-12-25T21:12:38.8385962Z   AWS_ACCESS_KEY_ID: 
+2026-12-25T21:12:38.8386252Z   AWS_ROLE_ARN: 
+2026-12-25T21:12:38.8386559Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-25T21:12:38.8387164Z   CARGO_REGISTRY_TOKEN: 
+2026-12-25T21:12:38.8387491Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-25T21:12:38.8387802Z   CLOUDFLARE_API_TOKEN: 
+2026-12-25T21:12:38.8388126Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-25T21:12:38.8388501Z   FIREBASE_PROJECT: ***
+2026-12-25T21:12:38.8396269Z   FIREBASE_SA_KEY: ***
+2026-12-25T21:12:38.8396660Z   IOS_CERT_P12: 
+2026-12-25T21:12:38.8396967Z   IOS_CERT_PASSWORD: 
+2026-12-25T21:12:38.8397255Z   IOS_IDENTITY: 
+2026-12-25T21:12:38.8397540Z   IOS_PROFILE: 
+2026-12-25T21:12:38.8397830Z   WINDOWS_CERT_PASSWORD: 
+2026-12-25T21:12:38.8398136Z   WINDOWS_CERT_PFX: 
+2026-12-25T21:12:38.8398446Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-25T21:12:38.8398804Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-25T21:12:38.8399152Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-25T21:12:38.8399478Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-25T21:12:38.8399832Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-25T21:12:38.8400182Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-25T21:12:38.8400510Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-25T21:12:38.8400849Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-25T21:12:38.8401201Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-25T21:12:38.8401713Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-25T21:12:38.8402098Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-25T21:12:38.8402499Z   CI_UPLOAD_0: yes
+2026-12-25T21:12:38.8402797Z ##[endgroup]
+2026-12-25T21:12:39.0057805Z (node:3414) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-25T21:12:39.0058987Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-25T21:12:39.0107134Z ##[warning]No files were found with the provided path: /home/runner/work/_temp/bundle-farm/. No artifacts will be uploaded.
+2026-12-25T21:12:39.0433683Z Post job cleanup.
+2026-12-25T21:12:39.1349757Z [command]/usr/bin/git version
+2026-12-25T21:12:39.1394703Z git version 2.56.1
+2026-12-25T21:12:39.1438371Z Temporarily overriding HOME='/home/runner/work/_temp/c85ef869-533b-49cf-9526-28cb4eb31adc' before making global git config changes
+2026-12-25T21:12:39.1439850Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T21:12:39.1445835Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-25T21:12:39.1486151Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T21:12:39.1522060Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T21:12:39.1752207Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T21:12:39.1800502Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T21:12:39.2063857Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T21:12:39.2102426Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T21:12:39.2584774Z Cleaning up orphan processes
+2026-12-25T21:12:39.2895100Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
 
