@@ -14,5 +14,10 @@ vieww-element.workspace = true
 vieww-foundation.workspace = true
 vieww-widget.workspace = true
 
+[dev-dependencies]
+# The pointer's approach is a loop through the frame driver (hover, zone,
+# tick, rebuild, paint, measure); `tests/near.rs` runs it whole.
+vieww-render.workspace = true
+
 [lints]
 workspace = true

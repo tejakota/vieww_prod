@@ -20,6 +20,8 @@
 //! staggered entrances) and [`sense`] is haptics, tilt and shake (UX-03).
 //! [`layer`] is the desktop's share of the same: panes that open beside one
 //! another, sheets over a window, menus and palettes that ease in (UX-04).
+//! [`near`] is the desktop's sensor: controls that notice the pointer coming
+//! (UX-05).
 //!
 //! # Not here
 //!
@@ -29,6 +31,7 @@
 
 pub mod flow;
 pub mod layer;
+pub mod near;
 pub mod sense;
 
 use std::rc::Rc;

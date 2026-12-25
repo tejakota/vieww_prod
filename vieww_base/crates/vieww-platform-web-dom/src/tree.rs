@@ -498,6 +498,33 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
         node.children = children.iter().flat_map(|c| walk(tree, *c)).collect();
         return vec![node];
     }
+    if let Some(w) = widget.downcast_ref::<vieww_widget::Wrap>() {
+        // The browser has this layout already: a flex row that wraps. The
+        // reading edge follows the document's direction, as `Wrap`'s does.
+        let mut node = pending.spend("div");
+        node.css.push_str(&format!(
+            "display:flex;flex-wrap:wrap;justify-content:{};align-items:{};",
+            match w.line_alignment() {
+                vieww_widget::WrapAlignment::Start => "flex-start",
+                vieww_widget::WrapAlignment::Center => "center",
+                vieww_widget::WrapAlignment::End => "flex-end",
+            },
+            match w.line_cross_alignment() {
+                vieww_widget::WrapCrossAlignment::Start => "flex-start",
+                vieww_widget::WrapCrossAlignment::Center => "center",
+                vieww_widget::WrapCrossAlignment::End => "flex-end",
+            },
+        ));
+        if w.child_spacing() > 0.0 || w.line_spacing() > 0.0 {
+            node.css.push_str(&format!(
+                "gap:{} {};",
+                px(w.line_spacing()),
+                px(w.child_spacing())
+            ));
+        }
+        node.children = children.iter().flat_map(|c| walk(tree, *c)).collect();
+        return vec![node];
+    }
     if let Some(w) = widget.downcast_ref::<Stack>() {
         // Read before spending: a `Stack` that shares a box with the
         // `Container` above it must not restate the size that box already has.

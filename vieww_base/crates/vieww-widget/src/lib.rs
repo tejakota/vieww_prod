@@ -33,6 +33,7 @@ pub mod forms;
 pub mod icons;
 mod localizations;
 mod node;
+pub mod pointer_sense;
 mod theme;
 mod tiers;
 mod tokens;
@@ -46,6 +47,7 @@ pub use debug::{debug_tree, inflate, DebugNode};
 pub use directionality::{AccessibilityOf, Directionality};
 pub use localizations::Localizations;
 pub use node::WidgetNode;
+pub use pointer_sense::{PointerSense, Proximity, ZoneId};
 pub use theme::{
     ColorScheme, Metrics, Motion, Theme, ThemeData, Typography, DISABLED_ALPHA, PRESSED_ALPHA,
 };
@@ -115,7 +117,8 @@ pub mod prelude {
         SliverList, SliverRefresh, Snackbar, Span, Split, SplitText, Stack, StackFit,
         StackPosition, StackPositionDirectional, Star, StreamBuilder, Svg, Switch, TabBar, Text,
         TextField, Theme, ThemeData, TimePicker, Tooltip, Transformed, TreeNode, TreeView, Tween,
-        Typography, Viewport, Widget, WidgetKind, WidgetNode, TREE_INDENT,
+        Typography, Viewport, Widget, WidgetKind, WidgetNode, Wrap, WrapAlignment,
+        WrapCrossAlignment, TREE_INDENT,
     };
     pub use vieww_foundation::{
         Accessibility, Alignment, AlignmentDirectional, Axis, BlendMode, Border, BoxDecoration,
