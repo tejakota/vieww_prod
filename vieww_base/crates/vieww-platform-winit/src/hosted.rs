@@ -4,8 +4,8 @@
 //! it hooks, and runs. A *bundle* — one install holding several apps, so a
 //! device farm can test them all in one go — owns the `App` itself and has
 //! each application open on the driver it already has. This is the small
-//! contract between the two: the application gets a [`Host`], mounts itself,
-//! and gives back a [`Hosted`] the bundle forwards its hooks to.
+//! contract between the two: the application gets a [`hosted::Host`], mounts itself,
+//! and gives back a `Hosted` (in `vieww-render`) the bundle forwards its hooks to.
 //!
 //! Dropping the `Hosted` closes the application. Whatever it owns that would
 //! outlive its tree — a sensor, a pacing thread — must stop there.
@@ -31,6 +31,8 @@ pub struct Host {
 
 impl std::fmt::Debug for Host {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Host").field("dir", &self.dir).finish_non_exhaustive()
+        f.debug_struct("Host")
+            .field("dir", &self.dir)
+            .finish_non_exhaustive()
     }
 }

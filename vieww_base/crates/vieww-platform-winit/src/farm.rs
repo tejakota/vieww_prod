@@ -548,7 +548,10 @@ impl Farm {
     /// and its run. Scenarios count in pairs — 1 and 2 are the first app's
     /// CPU and GPU runs, 3 and 4 the second's.
     #[must_use]
-    pub fn from_launch_among(android: &crate::AndroidApp, apps: &[&'static str]) -> Option<(usize, Self)> {
+    pub fn from_launch_among(
+        android: &crate::AndroidApp,
+        apps: &[&'static str],
+    ) -> Option<(usize, Self)> {
         let (index, scenario) = among(game_loop::scenario(android)?, apps.len())?;
         Some((
             index,

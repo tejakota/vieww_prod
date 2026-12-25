@@ -1,0 +1,11 @@
+# The iOS deployment target, pinned on both sides of the C/Rust boundary.
+#
+# The bundle links "3" and vavlt, and so their C dependencies (zstd-sys,
+# libdeflate-sys). rustc's aarch64-apple-ios default is iOS 10.0 while the C
+# objects build against whatever SDK Xcode defaults to, and the link then
+# fails on ___chkstk_darwin. Cargo reads this file only from the workspace it
+# is run in, so the apps' own copies do nothing for a build run from here;
+# see apps/vavlt/.cargo/config.toml for the full story. 13.0 is what the app
+# bundle declares. Other targets ignore the variable.
+[env]
+IPHONEOS_DEPLOYMENT_TARGET = "13.0"

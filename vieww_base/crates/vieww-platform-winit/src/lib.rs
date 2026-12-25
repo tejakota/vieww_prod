@@ -153,10 +153,10 @@ pub mod drag;
 /// Per-app device-farm runs (CI-01): a Game Loop launch plays a fixed
 /// scenario and narrates it in Market Watch's `__MW__` protocol.
 pub mod farm;
-/// An application run inside another: what a bundle of apps is made of.
-pub mod hosted;
 mod frame_budget;
 mod gpu_route;
+/// An application run inside another: what a bundle of apps is made of.
+pub mod hosted;
 /// Native haptics, share sheet and photo picker (UX-02).
 pub mod mobile_services;
 mod os_accessibility;
