@@ -3,11 +3,11 @@
 //!
 //! # The look
 //!
-//! An anatomical muscle figure standing in a dark imaging suite
-//! (`figure.rs`): the picture of the muscles wrapped round a solid body, with
-//! every organ modelled inside it at its real place and size. The organs are
-//! hidden at rest; when a search names one, the skin fades toward glass and
-//! the organ lights up while the camera flies to it. X-ray as a search result.
+//! A figure without its skin standing in a dark imaging suite (`figure.rs`):
+//! real muscles, tendons and bones on the outside, every organ inside it at
+//! its place. The organs are hidden at rest; when a search names one, the
+//! muscles fade toward glass and the organ lights up while the camera flies
+//! to it. X-ray as a search result.
 //!
 //! A tap on the body picks through the live camera onto the skin, and where
 //! the ray lands names the region: [`region_at`].
@@ -68,10 +68,15 @@ const IDLE_BLUR: f32 = 0.0;
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// The body: modelled, not pictured (`figure.rs`)
+// The body (`figure.rs`)
 // ---------------------------------------------------------------------------
 
-/// The anatomy a point on the skin belongs to.
+/// The shell's triangle budget: enough for the face to be a face, few enough
+/// for a software rasterizer on a phone (`examples/shots.rs` prints the cost).
+#[cfg(test)]
+const SHELL_TRIANGLES: (usize, usize) = (40_000, 66_000);
+
+/// The anatomy a point on the body belongs to.
 #[must_use]
 pub fn region_at(point: Vec3) -> &'static str {
     crate::figure::region_of([point.x, point.y, point.z])
@@ -91,17 +96,28 @@ fn organ_mat(color: Color, glow: f32) -> Material {
 
 /// Everything the rig needs to address after the scene is built.
 pub struct Parts {
-    /// The body shell — grown from the base illustration. A `Vec` because
-    /// the pose pass is written over lists, and a future layer (a back
-    /// view, a second figure) slots in without a reshape.
+    /// The body shell, twice: for a still picture, and for a moving one.
     body: Vec<NodeId>,
+    /// Which of the two is drawn.
+    moving: std::cell::Cell<bool>,
     organs: Vec<NodeId>,
     /// Each organ node's resting colour and glow, parallel to `organs`. The
     /// selection tints a node with the accent; leaving it restores these.
     organ_rest: Vec<(Rgb, f32)>,
+    /// Which organs are layers (the skeleton, the vessels, the nerves):
+    /// drawn only when selected. Parallel to `organs`.
+    layers: Vec<bool>,
     pub marker_ring: NodeId,
     marker_dot: NodeId,
     glow: NodeId,
+}
+
+impl Parts {
+    /// Draw the body for a camera in flight (fewer triangles, each frame
+    /// seen for an instant) or for a still that will be looked at.
+    pub fn set_moving(&self, moving: bool) {
+        self.moving.set(moving);
+    }
 }
 
 /// One organ's 3D placement. `placements[i]` belongs to `db.organs[i]` —
@@ -128,8 +144,10 @@ fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
 
     let mut parts = Parts {
         body: Vec::new(),
+        moving: std::cell::Cell::new(false),
         organs: Vec::new(),
         organ_rest: Vec::new(),
+        layers: Vec::new(),
         marker_ring: NodeId(0),
         marker_dot: NodeId(0),
         glow: NodeId(0),
@@ -176,40 +194,35 @@ fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
 
     // --- the body shell ----------------------------------------------------
     // The mesh is in world space already: heels on y = 0, facing +z.
-    let body = crate::figure::Body::build();
-    for (mesh, picture) in [(body.front, &body.picture), (body.back, &body.back_picture)] {
-        let mut material = Material::lambert(Color::rgb(236, 230, 224));
-        material.map = Some(Texture::from_image(picture));
-        parts.body.push(s.add(Node::new("body", Content::mesh(mesh, material)), None));
+    let figure = crate::figure::Figure::load();
+    let mut skinless = Material::lambert(Color::rgb(255, 250, 246));
+    skinless.map = Some(Texture::from_image(&crate::figure::fibre_texture()));
+    // Fine first, then the one a moving camera sees (`Parts::set_moving`).
+    for shell in [figure.shell, figure.shell_moving] {
+        parts.body.push(s.add(Node::new("body", Content::mesh(shell, skinless.clone())), None));
     }
 
     // --- organ layer -------------------------------------------------------
-    // Each is modelled where it lies, so its node sits at the origin and the
-    // camera flies to the centre of its mesh.
+    // Each lies where it is in the body, so its node sits at the origin and
+    // the camera flies to the centre of its mesh.
     let mut staged: Vec<(&'static str, NodeId, Vec3, f32)> = Vec::new();
-    for organ in crate::figure::ORGANS {
-        let mesh = organ.mesh();
-        let (lo, hi) = mesh.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
+    for organ in figure.organs {
+        let (lo, hi) = organ.mesh.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
         let centre = Vec3::new((lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, (lo[2] + hi[2]) * 0.5);
         let extent = 0.5 * Vec3::new(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]).length();
-        let id = s.add(Node::new(organ.key, Content::mesh(mesh, organ_mat(organ.color, organ.glow))), None);
+        let id = s.add(Node::new(organ.key, Content::mesh(organ.mesh, organ_mat(organ.color, organ.glow))), None);
         parts.organs.push(id);
         parts.organ_rest.push((Rgb::from_color(organ.color), organ.glow));
+        parts.layers.push(organ.layer);
         staged.push((organ.key, id, centre, extent));
     }
 
     // Regions without their own mesh zoom to an anchor point.
     let anchors: &[(&str, Vec3, f32)] = &[
-        ("skin", Vec3::new(0.0, 1.05, 0.10), 1.55),
-        ("muscles", Vec3::new(0.0, 1.10, 0.10), 1.15),
-        ("bones", Vec3::new(0.0, 0.95, 0.0), 1.5),
-        ("blood", Vec3::new(0.02, 1.25, 0.03), 0.5),
-        ("nerves", Vec3::new(0.0, 1.30, -0.03), 0.85),
-        ("head", Vec3::new(0.0, 1.58, 0.03), 0.6),
-        ("mouth", Vec3::new(0.0, 1.535, 0.075), 0.4),
-        ("ears", Vec3::new(0.0, 1.60, 0.0), 0.5),
-        ("eyes", Vec3::new(0.0, 1.60, 0.08), 0.38),
-        ("breasts", Vec3::new(0.0, 1.29, 0.09), 0.48),
+        ("skin", Vec3::new(0.0, 1.05, 0.11), 1.55),
+        ("muscles", Vec3::new(0.0, 1.12, 0.11), 1.15),
+        ("head", Vec3::new(0.0, 1.60, 0.02), 0.6),
+        ("breasts", Vec3::new(0.0, 1.31, 0.12), 0.48),
         ("whole", Vec3::new(0.0, 0.90, 0.0), 1.45),
     ];
 
@@ -752,11 +765,9 @@ pub fn apply_pose(
     // Under an opaque shell the organs cannot be seen: skip them entirely
     // (their triangles are most of the scene), until the x-ray begins.
     let organs_visible = x > 0.02;
-    for &id in &parts.organs {
-        scene.node_mut(id).visible = organs_visible;
-    }
-    for &id in &parts.body {
+    for (n, &id) in parts.body.iter().enumerate() {
         set_opacity(scene, id, shell_opacity);
+        scene.node_mut(id).visible = (n == 1) == parts.moving.get();
     }
 
     // Organs: brighter with x-ray; the selected one (both halves of a pair)
@@ -767,6 +778,8 @@ pub fn apply_pose(
     for (slot, &id) in parts.organs.iter().enumerate() {
         let (rest_color, rest_glow) = parts.organ_rest[slot];
         let node = scene.node_mut(id);
+        // A layer would bury the organs under it: only when asked for.
+        node.visible = organs_visible && (!parts.layers[slot] || lit.contains(&id));
         if let Content::Mesh { material, .. } = &mut node.content {
             if let Some(m) = Arc::get_mut(material) {
                 let textured = m.map.is_some();
@@ -1105,8 +1118,10 @@ mod tests {
             let i = db.organs.iter().position(|o| o.key == key).unwrap();
             placements[i].nodes.len()
         };
-        assert_eq!(pair("lungs"), 2);
-        assert_eq!(pair("kidneys"), 2);
+        // A pair is one mesh in the atlas: both lungs light together.
+        assert_eq!(pair("lungs"), 1);
+        assert_eq!(pair("kidneys"), 1);
+        assert_eq!(pair("bones"), 1, "the skeleton is a layer of its own");
     }
 
     #[test]
@@ -1124,27 +1139,34 @@ mod tests {
     }
 
     #[test]
-    fn the_body_is_a_modelled_shell_with_every_region_placed() {
+    fn the_body_is_a_shell_with_every_region_placed() {
         let db = crate::db::parse();
         let (scene, parts, placements) = build_scene(&db);
-        assert_eq!(parts.body.len(), 2, "the front and the back");
+        assert_eq!(parts.body.len(), 2);
         assert_eq!(placements.len(), db.organs.len());
-        assert!(scene.len() > parts.body.len() + parts.organs.len());
-        // What a phone transforms every frame: the shell, then the organs.
+        assert_eq!(parts.layers.len(), parts.organs.len());
+        // What a phone transforms every frame: the shell, and in the x-ray
+        // the organs too, less the layers that are not showing.
         let triangles = |id: NodeId| match &scene.node(id).content {
             Content::Mesh { mesh, .. } => mesh.triangles(),
             _ => 0,
         };
-        let shell: usize = parts.body.iter().map(|&id| triangles(id)).sum();
-        let organs: usize = parts.organs.iter().map(|&id| triangles(id)).sum();
-        println!("shell {shell} triangles, organs {organs}");
-        assert!((6_000..=20_000).contains(&shell), "the shell is {shell} triangles");
-        assert!(organs <= 30_000, "the organs are {organs} triangles");
-        // Every place the camera flies to is in the figure or on its skin.
-        let body = crate::figure::Body::build();
+        let shell = triangles(parts.body[0]);
+        let organs: usize = parts.organs.iter().zip(&parts.layers).filter(|(_, layer)| !**layer).map(|(&id, _)| triangles(id)).sum();
+        let largest_layer = parts.organs.iter().zip(&parts.layers).filter(|(_, layer)| **layer).map(|(&id, _)| triangles(id)).max().unwrap_or(0);
+        println!("shell {shell} triangles, organs {organs}, largest layer {largest_layer}");
+        assert!((SHELL_TRIANGLES.0..=SHELL_TRIANGLES.1).contains(&shell), "the shell is {shell} triangles");
+        let moving = triangles(parts.body[1]);
+        assert!((14_000..=22_000).contains(&moving), "the moving shell is {moving} triangles");
+        assert!(organs + largest_layer <= 40_000, "the x-ray draws {} triangles", organs + largest_layer);
+        // Every place the camera flies to is in the figure.
+        let (lo, hi) = match &scene.node(parts.body[0]).content {
+            Content::Mesh { mesh, .. } => mesh.bounds().expect("a shell"),
+            _ => unreachable!(),
+        };
         for (organ, place) in db.organs.iter().zip(&placements) {
-            let a = place.anchor;
-            assert!(body.inside([a.x, a.y, a.z], -0.06), "{} is framed in thin air", organ.key);
+            let a = [place.anchor.x, place.anchor.y, place.anchor.z];
+            assert!((0..3).all(|k| a[k] > lo[k] && a[k] < hi[k]), "{} is framed in thin air", organ.key);
         }
     }
 }

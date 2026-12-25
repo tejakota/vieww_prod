@@ -384,13 +384,14 @@ fn body_frame(
     let bh = ((bw as f32) * vh / vw.max(1.0)) as u32;
     let selected = state.selected.get();
 
-    if let Some((p, s, w, h, img)) = state.frame_cache.borrow().as_ref() {
-        if p == pose && *s == selected && *w == bw && *h == bh {
+    if let Some((p, s, w, h, m, img)) = state.frame_cache.borrow().as_ref() {
+        if p == pose && *s == selected && *w == bw && *h == bh && *m == moving {
             return img.clone();
         }
     }
 
     let started = std::time::Instant::now();
+    state.parts.set_moving(moving);
     let image = anatomy::render_frame(
         &mut state.scene.borrow_mut(),
         &state.parts,
@@ -420,7 +421,7 @@ fn body_frame(
     } else {
         state.last_moving_render.set(None);
     }
-    *state.frame_cache.borrow_mut() = Some((*pose, selected, bw, bh, image.clone()));
+    *state.frame_cache.borrow_mut() = Some((*pose, selected, bw, bh, moving, image.clone()));
     image
 }
 
@@ -980,9 +981,20 @@ fn alert_card(alert: safety::Alert) -> WidgetNode {
     vieww_ui_kit::callout(&skin(), crate::CORAL, alert.title, alert.action)
 }
 
+/// The line every answer carries, and under it whose work the app shows.
 fn disclaimer() -> WidgetNode {
-    Text::new(safety::DISCLAIMER.to_owned())
-        .style(style(MICRO, FontWeight::Regular, crate::MUTED, 0.1))
+    Flex::column()
+        .spacing(3.0)
+        .cross_axis_alignment(CrossAxisAlignment::Start)
+        .children(children![
+            Text::new(safety::DISCLAIMER.to_owned()).style(style(MICRO, FontWeight::Regular, crate::MUTED, 0.1)),
+            Text::new(safety::CREDITS.to_owned()).style(style(
+                MICRO,
+                FontWeight::Regular,
+                crate::MUTED.with_alpha(170),
+                0.1
+            )),
+        ])
         .into()
 }
 
@@ -1510,7 +1522,7 @@ fn source_line(topic: &db::Topic) -> WidgetNode {
         .cross_axis_alignment(CrossAxisAlignment::Start)
         .children(children![
             Text::new("SOURCE".to_owned()).style(style(MICRO, FontWeight::Bold, crate::MUTED, 1.4)),
-            Text::new(format!("“{}”", topic.title)).style(style(
+            Text::new(format!("“{}” · {}", topic.title, safety::SOURCE)).style(style(
                 CAPTION,
                 FontWeight::Medium,
                 crate::INK.with_alpha(220),

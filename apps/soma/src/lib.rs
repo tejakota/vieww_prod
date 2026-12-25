@@ -12,7 +12,7 @@
 //! A dark imaging suite with a 3D muscle body standing in it, blurred at
 //! rest. A search box floats at the bottom. Typing runs the local search
 //! engine (a regex engine, a grep and a ranker, in `search.rs`) over
-//! 11,043 Cleveland Clinic health topics embedded in the binary (`db.rs`),
+//! the MedlinePlus health topics embedded in the binary (`db.rs`),
 //! and as the leading hit changes the camera glides to that organ and the
 //! blur clears. Choosing a result opens the bottom third of the screen —
 //! the topic's overview, related conditions, and where it came from —
@@ -206,7 +206,7 @@ pub struct AppState {
     /// same pose, selection and size (typing, a scroll, a list update)
     /// reuses it instead of rasterising the body again.
     #[allow(clippy::type_complexity)]
-    pub frame_cache: RefCell<Option<(anatomy::Pose, Option<usize>, u32, u32, vieww::foundation::Image)>>,
+    pub frame_cache: RefCell<Option<(anatomy::Pose, Option<usize>, u32, u32, bool, vieww::foundation::Image)>>,
     /// The 3D quality governor's render scale, adapted to this device.
     pub quality: std::cell::Cell<f32>,
     /// The card's two springs `(panel, pill)`, apart from the camera: a memo,
@@ -531,12 +531,7 @@ pub fn pick_body(state: &AppState, x: f32, y: f32) {
     let Some(organ) = state.db.organs.iter().position(|o| o.key == key) else {
         return;
     };
-    // The organ's own anatomy page, when the corpus has one.
-    let page = state
-        .db
-        .topics
-        .iter()
-        .position(|t| t.kind == 'B' && t.organ == Some(organ));
+    let page = lead_topic(&state.db, &key);
     // A tap is a new question, asked with the body instead of words.
     state.answer_terms.set(Vec::new());
     state.topic.set(None);
@@ -548,6 +543,40 @@ pub fn pick_body(state: &AppState, x: f32, y: f32) {
             fly_to(state, Some(organ));
         }
     }
+}
+
+/// The page a tap on a region opens: the library's overview for it.
+const LEADS: &[(&str, &str)] = &[
+    ("brain", "Brain Diseases"),
+    ("spine", "Spine Injuries and Disorders"),
+    ("heart", "Heart Diseases"),
+    ("lungs", "Lung Diseases"),
+    ("liver", "Liver Diseases"),
+    ("kidneys", "Kidney Diseases"),
+    ("stomach", "Stomach Disorders"),
+    ("intestines", "Digestive Diseases"),
+    ("pancreas", "Pancreatic Diseases"),
+    ("liver_gall", "Gallbladder Diseases"),
+    ("spleen", "Spleen Diseases"),
+    ("thyroid", "Thyroid Diseases"),
+    ("breasts", "Breast Diseases"),
+    ("bladder", "Bladder Diseases"),
+    ("skin", "Skin Conditions"),
+    ("bones", "Bone Diseases"),
+    ("muscles", "Muscle Disorders"),
+    ("eyes", "Eye Diseases"),
+    ("ears", "Ear Disorders"),
+    ("mouth", "Mouth Disorders"),
+    ("blood", "Blood Disorders"),
+    ("nerves", "Neurologic Diseases"),
+    ("head", "Head Injuries"),
+];
+
+/// The overview page for a region, when the library has one.
+#[must_use]
+pub fn lead_topic(db: &db::Db, key: &str) -> Option<usize> {
+    let title = LEADS.iter().find(|lead| lead.0 == key)?.1;
+    db.topics.iter().position(|t| t.title == title)
 }
 
 // ---------------------------------------------------------------------------
@@ -667,6 +696,20 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
 #[no_mangle]
 pub extern "C" fn vieww_ios_main() {
     run();
+}
+
+#[cfg(test)]
+mod lead_tests {
+    /// A tap on the body opens a page: every region's overview is a title
+    /// the library really has, so a rebuilt library cannot quietly lose one.
+    #[test]
+    fn every_regions_overview_is_in_the_library() {
+        let db = crate::db::parse();
+        for (key, title) in crate::LEADS {
+            assert!(db.organs.iter().any(|o| o.key == *key), "{key} is not a region");
+            assert!(crate::lead_topic(&db, key).is_some(), "the library has no page titled {title:?}");
+        }
+    }
 }
 
 #[cfg(test)]

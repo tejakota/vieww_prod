@@ -90,7 +90,7 @@ fontSize: {
 ```
 ┌──────────────────────────────┐  Layer 0 BodyViewport (inset-0)
 │ SOMA            [i] [⟲]      │  Layer 3 TopBar  (top-4 inset-x-5)
-│ 11,043 topics · offline      │
+│ 2,252 topics · offline      │
 │                              │
 │          ╭─────────╮         │  Layer 2 OrganCallout (abs @ projected anchor)
 │          │● Heart  │         │
@@ -118,7 +118,7 @@ Rule: card.high when anchor.y_world < 0.95 (target in lower body);
 
 ```
 ┌──────────────────────────────────────────────┐
-│ SOMA · 11,043 topics                  [i][⟲] │
+│ SOMA · 2,252 topics                  [i][⟲] │
 │                                              │
 │                 (body, centred)              │
 │                       ⊙ ── ● Kidneys         │
@@ -133,7 +133,7 @@ Rule: card.high when anchor.y_world < 0.95 (target in lower body);
 
 ```
 ┌──────────────────────────────┬─────────────────────────┐
-│ SOMA · 11,043 topics         │ 🔍 Ask the body…    [×] │  grid lg:grid-cols-[1fr_420px]
+│ SOMA · 2,252 topics         │ 🔍 Ask the body…    [×] │  grid lg:grid-cols-[1fr_420px]
 │                              │─────────────────────────│  xl:grid-cols-[1fr_480px]
 │                              │ ‹ Back   Condition·Heart│
 │          (body)              │ Angina                  │
@@ -141,7 +141,7 @@ Rule: card.high when anchor.y_world < 0.95 (target in lower body);
 │        (3D heart element,    │ article (prose, scroll) │
 │         framed 40–60%)       │                         │
 │                              │ NEARBY  [Lungs][Blood]  │
-│ [−][+][⟲]  (camera controls) │ SOURCE  Cleveland Clinic│
+│ [−][+][⟲]  (camera controls) │ SOURCE  MedlinePlus (NLM) │
 └──────────────────────────────┴─────────────────────────┘
 ```
 

@@ -14,6 +14,13 @@
 pub const DISCLAIMER: &str =
     "Information only, not medical advice. Talk to a clinician about your own health.";
 
+/// Whose words an answer is: said beside every article.
+pub const SOURCE: &str = "MedlinePlus, National Library of Medicine";
+
+/// Whose work the app shows: the library's text, and the body's meshes.
+/// Both licences ask for this credit where the work is used.
+pub const CREDITS: &str = "Health topics: MedlinePlus, National Library of Medicine. 3D anatomy: BodyParts3D, \u{a9} The Database Center for Life Science, CC BY-SA 2.1 Japan.";
+
 /// What an emergency card says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Alert {

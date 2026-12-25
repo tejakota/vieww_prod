@@ -56,6 +56,7 @@ pub fn open(driver: &mut FrameDriver, host: Host) -> Box<dyn Hosted> {
         }
     };
     let ui = shell::mount(driver, store, me);
+    ui.start_sample();
     if driver.quality().ambient_motion {
         ui.tilt.listen(&*vieww_platform_winit::sensors::device());
     }

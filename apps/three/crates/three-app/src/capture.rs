@@ -78,9 +78,26 @@ impl Camera {
     }
 }
 
+/// Options for the sample post a new install makes for itself: a quarter of
+/// the texture and under half the triangles of a capture someone asked for,
+/// because nobody is waiting on it and a small phone is doing it.
+pub fn sample_options(mode: CaptureMode) -> (SimOptions, ReconOptions) {
+    let (mut sim, mut ro) = demo_options(mode);
+    sim.look = three_sim::Look::BLUE_PLAID;
+    sim.ring_seconds = 10.0;
+    ro.atlas_size = 1024;
+    ro.triangles = 12_000;
+    (sim, ro)
+}
+
 pub fn spawn(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>) {
+    let (sim, ro) = demo_options(mode);
+    spawn_with(mode, shared, sim, ro);
+}
+
+/// The worker, with the simulated phone's and the reconstruction's options.
+pub fn spawn_with(mode: CaptureMode, shared: Arc<Mutex<CaptureShared>>, sim: SimOptions, ro: ReconOptions) {
     std::thread::spawn(move || {
-        let (sim, ro) = demo_options(mode);
         let fail = |why: String| {
             if let Ok(mut s) = shared.lock() {
                 s.result = Some(Err(why));

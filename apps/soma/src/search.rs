@@ -1237,6 +1237,21 @@ pub fn search(db: &Db, query: &str, limit: usize) -> (Vec<Hit>, bool) {
         }
     }
 
+    // A region named on its own ("heart", "kidneys") is a question about the
+    // region: its overview leads, ahead of pages that merely carry the word.
+    if !is_regex {
+        let named = db.organs.iter().find(|o| {
+            let name = o.name.to_lowercase();
+            name == needle || name.trim_end_matches('s') == needle || o.key == needle
+        });
+        if let Some(lead) = named.and_then(|o| crate::lead_topic(db, o.key)) {
+            let flags = hits.iter().find(|h| h.topic == lead).map_or(found::LITERAL, |h| h.flags);
+            let score = hits.first().map_or(1.0, |h| h.score) + 0.01;
+            hits.retain(|h| h.topic != lead);
+            hits.insert(0, Hit { topic: lead, score, flags });
+        }
+    }
+
     let reserved = graph_cluster.len().min(limit / 4);
     hits.truncate(limit - reserved);
     hits.append(&mut graph_cluster);
@@ -1491,6 +1506,21 @@ mod tests {
                 "{query} did not surface {want} in the top three: {top:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_region_named_alone_opens_its_overview() {
+        let db = crate::db::parse();
+        if !db.topics.iter().any(|t| t.url.contains("medlineplus.gov")) {
+            return;
+        }
+        for (query, title) in [("heart", "Heart Diseases"), ("kidneys", "Kidney Diseases"), ("kidney", "Kidney Diseases"), ("Brain", "Brain Diseases"), ("skin", "Skin Conditions")] {
+            let (hits, _) = search(&db, query, 8);
+            assert_eq!(db.topics[hits[0].topic].title, title, "{query:?}");
+        }
+        // More than the region's name is a question of its own.
+        let (hits, _) = search(&db, "heart attack", 8);
+        assert!(db.topics[hits[0].topic].title.to_lowercase().contains("heart attack"));
     }
 
     /// The questions the Qdrant sample was asked, and harder ones: the

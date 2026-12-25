@@ -211,6 +211,7 @@ fn app_for(
         .on_back(move |_driver| for_back.borrow().as_ref().is_some_and(Ui::back));
     let mount = move |driver: &mut FrameDriver| {
         let u = mount(driver, store.borrow_mut().take().expect("one window"), me);
+        u.start_sample();
         // The accelerometer only where idle motion is in the device's budget.
         if driver.quality().ambient_motion {
             u.tilt.listen(&*vieww_platform_winit::sensors::device());

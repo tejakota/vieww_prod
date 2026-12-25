@@ -168,12 +168,7 @@ fn type_into(state: &Rc<AppState>, text: &str) {
 /// The brain's topic index, for the flight the receipt times — far enough
 /// from the kidneys that the crossing cannot be a no-op.
 fn brain_index(state: &Rc<AppState>) -> usize {
-    state
-        .db
-        .topics
-        .iter()
-        .position(|t| t.kind == 'B' && t.title == "Brain")
-        .expect("the corpus carries a Brain anatomy page")
+    soma::lead_topic(&state.db, "brain").expect("the library has an overview of the brain")
 }
 
 struct Reel {
