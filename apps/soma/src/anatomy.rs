@@ -3,9 +3,9 @@
 //!
 //! # The look
 //!
-//! A human figure standing in a dark imaging suite, modelled in three
-//! dimensions (`figure.rs`): a body from the front, the side and the back,
-//! with every organ inside it at its real place and size. The organs are
+//! An anatomical muscle figure standing in a dark imaging suite
+//! (`figure.rs`): the picture of the muscles wrapped round a solid body, with
+//! every organ modelled inside it at its real place and size. The organs are
 //! hidden at rest; when a search names one, the skin fades toward glass and
 //! the organ lights up while the camera flies to it. X-ray as a search result.
 //!
@@ -33,7 +33,7 @@ use vieww::element::Signal;
 use vieww::foundation::{Color, Image};
 use vieww_3d::{
     geometry, raycast, Content, Light, Material, Node, NodeId, Quat, RenderStats, Renderer, Rgb,
-    Scene,
+    Scene, Texture,
 };
 
 use crate::db::Db;
@@ -70,9 +70,6 @@ const IDLE_BLUR: f32 = 0.0;
 // ---------------------------------------------------------------------------
 // The body: modelled, not pictured (`figure.rs`)
 // ---------------------------------------------------------------------------
-
-/// The figure's skin: cool and matte, a model under imaging-suite light.
-const SKIN: Color = Color::rgb(196, 204, 216);
 
 /// The anatomy a point on the skin belongs to.
 #[must_use]
@@ -179,8 +176,11 @@ fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
 
     // --- the body shell ----------------------------------------------------
     // The mesh is in world space already: heels on y = 0, facing +z.
-    for mesh in crate::figure::body_meshes() {
-        parts.body.push(s.add(Node::new("body", Content::mesh(mesh, Material::lambert(SKIN))), None));
+    let body = crate::figure::Body::build();
+    for (mesh, picture) in [(body.front, &body.picture), (body.back, &body.back_picture)] {
+        let mut material = Material::lambert(Color::rgb(236, 230, 224));
+        material.map = Some(Texture::from_image(picture));
+        parts.body.push(s.add(Node::new("body", Content::mesh(mesh, material)), None));
     }
 
     // --- organ layer -------------------------------------------------------
@@ -1127,7 +1127,7 @@ mod tests {
     fn the_body_is_a_modelled_shell_with_every_region_placed() {
         let db = crate::db::parse();
         let (scene, parts, placements) = build_scene(&db);
-        assert_eq!(parts.body.len(), 2, "the body and, finer, the head");
+        assert_eq!(parts.body.len(), 2, "the front and the back");
         assert_eq!(placements.len(), db.organs.len());
         assert!(scene.len() > parts.body.len() + parts.organs.len());
         // What a phone transforms every frame: the shell, then the organs.
@@ -1141,9 +1141,10 @@ mod tests {
         assert!((6_000..=20_000).contains(&shell), "the shell is {shell} triangles");
         assert!(organs <= 30_000, "the organs are {organs} triangles");
         // Every place the camera flies to is in the figure or on its skin.
+        let body = crate::figure::Body::build();
         for (organ, place) in db.organs.iter().zip(&placements) {
             let a = place.anchor;
-            assert!(crate::figure::body([a.x, a.y, a.z]) < 0.03, "{} is framed in thin air", organ.key);
+            assert!(body.inside([a.x, a.y, a.z], -0.06), "{} is framed in thin air", organ.key);
         }
     }
 }
