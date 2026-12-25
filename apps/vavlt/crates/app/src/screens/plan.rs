@@ -204,11 +204,7 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
             ),
             ui::caption(
                 theme,
-                if deep {
-                    "Encodes each photo, keeps a checked copy, and leaves your originals alone."
-                } else {
-                    "Encodes each photo, keeps a checked copy, and leaves your originals alone."
-                }
+                "Encodes each photo, keeps a checked copy, and leaves your originals alone.",
             ),
         ],
     );

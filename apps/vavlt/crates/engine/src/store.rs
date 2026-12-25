@@ -263,7 +263,7 @@ mod tests {
         assert!(kept.exact());
         assert!(kept.stored < kept.before, "{} on disk for {}", kept.stored, kept.before);
         assert_eq!(store.restore(&kept.id).unwrap(), original);
-        assert_eq!(store.list(), [kept.clone()]);
+        assert_eq!(store.list(), std::slice::from_ref(&kept));
         assert_eq!(store.holdings(), Holdings { files: 1, before: kept.before, stored: kept.stored });
         // The same photo again is the same copy.
         store.keep("copy of IMG 1.jpg", "lepton", &original, &packed).unwrap();

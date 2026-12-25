@@ -68,9 +68,9 @@ fn picture(seed: u32, format: image::ImageFormat) -> Vec<u8> {
     out.into_inner()
 }
 
-fn open(dir: &PathBuf, gallery: &Files, returned: &Files) -> (Runtime, Rc<VavltState>) {
+fn open(dir: &std::path::Path, gallery: &Files, returned: &Files) -> (Runtime, Rc<VavltState>) {
     let runtime = Runtime::new();
-    let phone = Phone { dir: dir.clone(), gallery: gallery.clone(), returned: returned.clone() };
+    let phone = Phone { dir: dir.to_path_buf(), gallery: gallery.clone(), returned: returned.clone() };
     let state = VavltState::new(&runtime, Rc::new(phone), Arc::new(Still));
     (runtime, state)
 }
