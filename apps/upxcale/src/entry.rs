@@ -9,6 +9,7 @@
 //! entry symbol must be exported from that library. A binary's `main` fn is
 //! never visible to the Android runtime.
 
+#[cfg(target_os = "android")]
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -18,7 +19,7 @@ use crate::photos::Library;
 use crate::screens::landing::{landing_route, Landing};
 use crate::state::AppState;
 
-use vieww_asset::{AssetBundle, DirectoryBundle};
+use vieww_asset::{AssetBundle, AssetError};
 use vieww_element::NavigatorController;
 use vieww_foundation::task::{FrameWaker, Spawn, Threads};
 use vieww_foundation::SharedServices;
@@ -40,6 +41,8 @@ pub struct Pump {
     state: AppState,
     /// When the post-render glow is due to be dropped, if it is showing.
     settle_at: Option<Instant>,
+    /// The tilt already spent on the compare divider.
+    leaned: f32,
 }
 
 impl Pump {
@@ -47,15 +50,28 @@ impl Pump {
         Self {
             state,
             settle_at: None,
+            leaned: 0.0,
         }
+    }
+
+    /// The system Back button. See [`AppState::back`].
+    #[must_use]
+    pub fn back(&self) -> bool {
+        self.state.back()
     }
 
     pub fn tick(&mut self) {
         self.state.poll_save();
+        self.state.poll_own();
+        self.state.watch_access();
         self.state.expire_toast();
         if self.state.poll_render() {
             self.settle_at = Some(Instant::now() + FRESH_HOLD);
+            vieww_ui_kit::sense::buzz(vieww_foundation::mobile::HapticPattern::Success);
         }
+        let lean = self.state.tilt.peek().0;
+        self.state.lean_divider(lean - self.leaned);
+        self.leaned = lean;
         if matches!(self.settle_at, Some(at) if Instant::now() >= at) {
             self.settle_at = None;
             self.state.settle_grid();
@@ -69,6 +85,17 @@ pub fn boot(driver: &mut FrameDriver, waker: Arc<dyn FrameWaker>) -> AppState {
     boot_with(driver, waker, services)
 }
 
+thread_local! {
+    static PHONE: std::cell::RefCell<Option<crate::state::Phone>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Hand over the platform's photo services before the app boots: the entry
+/// point knows the platform, [`boot_with`] does not.
+pub fn set_phone(phone: crate::state::Phone) {
+    PHONE.with(|slot| *slot.borrow_mut() = Some(phone));
+}
+
 /// Wire the tree up with caller-supplied services (Android, tests).
 ///
 /// The only thing that differs between hosts is where the services come from;
@@ -80,17 +107,12 @@ pub fn boot_with(
 ) -> AppState {
     let runtime = driver.elements().runtime().clone();
 
-    // The platform registers a bundle pointing at `assets/` beside the
-    // executable. On a desktop `cargo run` that is not where the assets are, so
-    // fall back to the crate's own directory — a development convenience, and
-    // the reason it is a fallback rather than the primary is that on a phone
-    // the platform's answer is the only correct one.
-    let bundle: Rc<dyn AssetBundle> = services.get::<dyn AssetBundle>().unwrap_or_else(|| {
-        Rc::new(DirectoryBundle::at(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/assets"
-        )))
-    });
+    // The platform's bundle first — the APK's assets on Android — and the
+    // copies built into the app where it has none. iOS and a desktop build
+    // answer with "a directory beside the executable", and nothing puts the
+    // sample photos there: without the built-in copies every tile on the
+    // first screen is an empty grey box.
+    let bundle: Rc<dyn AssetBundle> = Rc::new(WithBuiltIn(services.get::<dyn AssetBundle>()));
     let library = Rc::new(Library::new(bundle));
 
     // A placeholder home route, replaced immediately: `NavigatorController::new`
@@ -117,6 +139,10 @@ pub fn boot_with(
     if let Some(share) = services.get::<dyn vieww_foundation::mobile::Share>() {
         state.set_share(share);
     }
+    // The person's own photos, by whichever route this platform has.
+    if let Some(phone) = PHONE.with(|slot| slot.borrow_mut().take()) {
+        state.connect_phone(phone);
+    }
 
     let landing = Landing {
         state: state.clone(),
@@ -127,9 +153,35 @@ pub fn boot_with(
     nav.attach(driver.tickers());
     state.grid_scroll.attach(driver.tickers());
     state.picker_scroll.attach(driver.tickers());
+    // The accelerometer only where idle motion is in the device's budget.
+    state.tilt.attach(driver.tickers());
+    if driver.quality().ambient_motion {
+        state
+            .tilt
+            .listen(&*vieww_platform_winit::sensors::device());
+    }
 
     driver.set_root(landing);
     state
+}
+
+#[cfg(target_os = "android")]
+pub(crate) fn android_photos(android: &vieww_platform_winit::AndroidApp) {
+    // The permission dialog, and the photo library behind it: where the
+    // person's own photos come from and where results are saved.
+    {
+        use vieww_platform_winit::android_photos::{AndroidPermissions, AndroidPhotoLibrary};
+        let permissions = Rc::new(AndroidPermissions::new(android));
+        let settings = Rc::clone(&permissions);
+        set_phone(crate::state::Phone {
+            permissions: Some(permissions),
+            library: Some(Arc::new(AndroidPhotoLibrary::new(android))),
+            picker: None,
+            open_settings: Some(Rc::new(move || {
+                let _ = settings.open_settings();
+            })),
+        });
+    }
 }
 
 // ── Android entry point ─────────────────────────────────────────────────────
@@ -139,19 +191,24 @@ pub fn boot_with(
 // `src/main.rs`, the only difference being that the services come from the
 // Android host rather than the platform defaults.
 
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     // cwd is `/` on Android: exports go in the app's own data directory.
     if let Some(dir) = android.internal_data_path() {
         crate::export::set_export_dir(dir.join("exports"));
     }
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
     let pump: Rc<RefCell<Option<Pump>>> = Rc::new(RefCell::new(None));
     let hook_pump = Rc::clone(&pump);
+    let back_pump = Rc::clone(&pump);
 
     let app = vieww_platform_winit::App::new()
         .title("upxcale")
         .background(crate::theme::scheme().surface)
+        .on_back(move |_driver| back_pump.borrow().as_ref().is_some_and(Pump::back))
         .before_frame(move |_driver| {
             if let Some(pump) = hook_pump.borrow_mut().as_mut() {
                 pump.tick();
@@ -186,11 +243,69 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     // reason this does not just call `boot`.
     let services = SharedServices::new(vieww_platform_winit::services::for_android(&android));
 
+    android_photos(&android);
+
     if let Err(error) = app.run_android(android, move |driver| {
         let state = boot_with(driver, waker, services);
         *farm_state.borrow_mut() = Some(state.clone());
         *pump.borrow_mut() = Some(Pump::new(state));
     }) {
         eprintln!("upxcale: {error}");
+    }
+}
+
+/// The platform's asset bundle, and behind it the sample photos built into
+/// the app (384 KB).
+struct WithBuiltIn(Option<Rc<dyn AssetBundle>>);
+
+/// One of the sample photos, by its bundle path.
+fn built_in(path: &str) -> Option<&'static [u8]> {
+    Some(match path {
+            "photos/aurora-night.png" => include_bytes!("../assets/photos/aurora-night.png"),
+            "photos/city-dusk.png" => include_bytes!("../assets/photos/city-dusk.png"),
+            "photos/dune-field.png" => include_bytes!("../assets/photos/dune-field.png"),
+            "photos/high-peak.png" => include_bytes!("../assets/photos/high-peak.png"),
+            "photos/morning-fog.png" => include_bytes!("../assets/photos/morning-fog.png"),
+            "photos/mountain-ridge.png" => include_bytes!("../assets/photos/mountain-ridge.png"),
+            "photos/north-coast.png" => include_bytes!("../assets/photos/north-coast.png"),
+            "photos/pine-forest.png" => include_bytes!("../assets/photos/pine-forest.png"),
+            "photos/red-canyon.png" => include_bytes!("../assets/photos/red-canyon.png"),
+            "photos/slow-river.png" => include_bytes!("../assets/photos/slow-river.png"),
+            "photos/still-lake.png" => include_bytes!("../assets/photos/still-lake.png"),
+            "photos/summer-meadow.png" => include_bytes!("../assets/photos/summer-meadow.png"),
+        _ => return None,
+    })
+}
+
+impl AssetBundle for WithBuiltIn {
+    fn open(&self, path: &str) -> Result<Vec<u8>, AssetError> {
+        match self.0.as_ref().map(|platform| platform.open(path)) {
+            Some(Ok(bytes)) => Ok(bytes),
+            other => match built_in(path) {
+                Some(bytes) => Ok(bytes.to_vec()),
+                None => other.unwrap_or_else(|| Err(AssetError::NotFound(path.to_string()))),
+            },
+        }
+    }
+
+    fn contains(&self, path: &str) -> bool {
+        built_in(path).is_some() || self.0.as_ref().is_some_and(|platform| platform.contains(path))
+    }
+}
+
+#[cfg(test)]
+mod built_in_tests {
+    use super::*;
+
+    /// Every sample photo opens with no platform bundle at all, which is
+    /// what iOS and a desktop build have.
+    #[test]
+    fn every_sample_photo_is_in_the_app() {
+        let bundle = WithBuiltIn(None);
+        for photo in crate::photos::CATALOGUE.iter() {
+            let bytes = bundle.open(&photo.asset_path()).unwrap_or_else(|e| panic!("{}: {e:?}", photo.slug));
+            assert!(vieww_asset::decode(&bytes).is_ok(), "{} does not decode", photo.slug);
+        }
+        assert!(bundle.open("photos/none.png").is_err());
     }
 }

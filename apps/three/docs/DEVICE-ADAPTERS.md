@@ -1,5 +1,8 @@
 # What a phone adapter must deliver
 
+The iPhone column is implemented: `crates/three-app/src/arkit.rs` reads the
+sensor, `device.rs` converts it. The Android column is not (see TRACKER.md).
+
 Everything after the camera is platform-independent and tested. A device
 adapter turns one camera frame into a `three_core::RgbdFrame`:
 

@@ -15,7 +15,6 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use vieww::foundation::Size;
-use vieww::widget::Theme;
 use vieww::FrameDriver;
 use vieww_paint::native::NativeRenderer;
 
@@ -110,6 +109,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let animating = state.rig.borrow().is_animating();
         println!("    rest after 12 s: rig still animating = {animating}");
     }
+    shot(&mut renderer, &mut driver, &state, &out, "10-at-rest")?;
+    {
+    }
 
     println!("done: {out}");
 
@@ -166,12 +168,7 @@ fn type_into(state: &Rc<AppState>, text: &str) {
 /// The brain's topic index, for the flight the receipt times — far enough
 /// from the kidneys that the crossing cannot be a no-op.
 fn brain_index(state: &Rc<AppState>) -> usize {
-    state
-        .db
-        .topics
-        .iter()
-        .position(|t| t.kind == 'B' && t.title == "Brain")
-        .expect("the corpus carries a Brain anatomy page")
+    soma::lead_topic(&state.db, "brain").expect("the library has an overview of the brain")
 }
 
 struct Reel {

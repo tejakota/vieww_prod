@@ -35,13 +35,13 @@ pub fn outcome(
             art.as_ref(),
             false,
             children![
-                ui::eyebrow(theme, "measured, net of vavlt overhead", None),
+                ui::eyebrow(theme, "smaller, on this phone", None),
                 ui::figure(theme, result.saved_label.clone(), 50.0, colors.fg),
                 ui::meter(theme, result.pct, false),
                 ui::lede(
                     theme,
                     format!(
-                        "{} → {} · every figure proven on your own files",
+                        "{} → {} · each copy read back from the disk and checked",
                         result.before_label, result.after_label
                     )
                 ),
@@ -62,7 +62,7 @@ pub fn outcome(
                         theme,
                         ui::icons::check(),
                         result.proven,
-                        "proven by decode + compare",
+                        "kept, and checked",
                         colors.success_txt
                     ),
                     stat(
@@ -92,8 +92,8 @@ pub fn outcome(
     for (states, title, note) in [
         (
             vec![PhotoState::Proven, PhotoState::PixelLossless],
-            "Proven",
-            Some("Decoded back and compared byte for byte. The only basis for calling a file reversible."),
+            "Kept",
+            Some("A copy of each is in vavlt. Your originals are still in your gallery."),
         ),
         (
             vec![PhotoState::Unqualified],
@@ -156,7 +156,7 @@ pub fn outcome(
             )),
             Flexible::expanded(1).child(ui::button_with(
                 theme,
-                "Restore",
+                "Put back",
                 Some(ui::icons::restore()),
                 ui::ButtonKind::Glass,
                 true,

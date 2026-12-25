@@ -45,17 +45,77 @@ pub fn export_dir() -> PathBuf {
 /// How a background save ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SaveOutcome {
+    /// Written as a file, at this path.
     Saved(PathBuf),
+    /// Added to the phone's photo library, in this album.
+    Gallery(String),
     Failed(String),
 }
+
+/// The album results are saved into.
+pub const ALBUM: &str = "upxcale";
 
 /// The words a toast shows for an outcome.
 #[must_use]
 pub fn outcome_message(outcome: &SaveOutcome) -> String {
     match outcome {
         SaveOutcome::Saved(path) => format!("Saved to {}", path.display()),
+        SaveOutcome::Gallery(album) => format!("Saved to your photos, in the {album} album"),
         SaveOutcome::Failed(error) => format!("Could not save: {error}"),
     }
+}
+
+/// Save a result where the person will find it.
+///
+/// On a phone that is the photo library — `gallery`, when the platform has
+/// one that takes new pictures — and the toast says which album. Anywhere
+/// else, or if the library refuses, it is a file in [`export_dir`], which on
+/// iOS is then offered to the share sheet ("Save Image").
+///
+/// `as_photo` picks the encoding: JPEG for a photograph, where it is a tenth
+/// the size and every gallery expects it; lossless PNG otherwise.
+pub fn save(
+    image: &Image,
+    slug: &str,
+    factor: u32,
+    as_photo: bool,
+    gallery: Option<&dyn vieww_foundation::mobile::PhotoLibrary>,
+) -> SaveOutcome {
+    let (ext, mime) = if as_photo { ("jpg", "image/jpeg") } else { ("png", "image/png") };
+    let name = format!("{slug}-{factor}x.{ext}");
+    let bytes = match if as_photo { encode_jpeg(image) } else { encode_png(image) } {
+        Ok(bytes) => bytes,
+        Err(error) => return SaveOutcome::Failed(error.to_string()),
+    };
+    if let Some(gallery) = gallery {
+        match gallery.save_image(ALBUM, &name, mime, &bytes) {
+            Ok(()) => return SaveOutcome::Gallery(ALBUM.to_owned()),
+            // Fall through to a file: an older Android cannot take it.
+            Err(error) => eprintln!("upxcale: gallery: {error}"),
+        }
+    }
+    let dir = export_dir();
+    let path = dir.join(name);
+    match std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, bytes)) {
+        Ok(()) => SaveOutcome::Saved(path),
+        Err(error) => SaveOutcome::Failed(error.to_string()),
+    }
+}
+
+/// Encode as a high-quality JPEG. Alpha is dropped: a photograph has none.
+pub fn encode_jpeg(image: &Image) -> std::io::Result<Vec<u8>> {
+    let rgb: Vec<u8> = image
+        .pixels()
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|px| [px[0], px[1], px[2]])
+        .collect();
+    let mut out = Cursor::new(Vec::new());
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 93)
+        .encode(&rgb, image.width(), image.height(), image::ExtendedColorType::Rgb8)
+        .map_err(|error| std::io::Error::other(error.to_string()))?;
+    Ok(out.into_inner())
 }
 
 /// Encode `image` as a PNG and write it into [`export_dir`].

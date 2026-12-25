@@ -36,9 +36,9 @@ fn top_bar(ui: &Ui, title: Option<&str>, back: bool, right: Vec<WidgetNode>) -> 
     kids.push(expanded(gap(0.0, 0.0)));
     kids.extend(right);
     Container::new()
-        .height(TOP + 52.0)
+        .height(top() + 52.0)
         .color(pal::GROUND)
-        .padding(EdgeInsets::only(16.0, TOP + 8.0, 16.0, 8.0))
+        .padding(EdgeInsets::only(16.0, top() + 8.0, 16.0, 8.0))
         .child(row(14.0, kids))
         .into()
 }
@@ -109,8 +109,10 @@ pub fn tab_bar(ui: &Ui) -> WidgetNode {
                 move || ui.go_tab(t),
             ))
         };
+        // Above the gesture bar, on a phone that has one.
         Container::new()
-            .height(TAB_BAR)
+            .height(TAB_BAR + surface().bottom)
+            .padding(EdgeInsets::only(0.0, 0.0, 0.0, surface().bottom))
             .color(pal::GROUND)
             .border(Border::new(pal::LINE, 0.5))
             .child(row(
@@ -182,19 +184,16 @@ pub fn home(ui: &Ui) -> WidgetNode {
                 ),
             );
         }
-        // The post nearest the top of the screen is the one that spins.
-        let card_h = POST_H as f32 + 170.0;
-        let at = ui.feed_scroll.get();
-        let focus = ((at + card_h * 0.3) / card_h) as usize;
+        // The post nearest the top of the screen is the live one. Which that
+        // is, is followed per frame (`Ui::pump`), not read here: a scroll
+        // offset read in this build would rebuild every card on every frame
+        // of a scroll.
+        let focus = ui.inner.focus.get();
         if let Some(p) = posts.get(focus.min(posts.len() - 1)) {
             ui.focus_inline(p.post.id);
         }
         let cards: Vec<WidgetNode> = posts.iter().map(|v| post_card(&ui, v)).collect();
-        scroll(
-            ui.feed_scroll.clone(),
-            ui.feed_extent.clone(),
-            stretch_column(0.0, cards),
-        )
+        scroll(&ui.feed_scroll, stretch_column(0.0, cards))
     })
     .into();
     Flex::column()
@@ -265,12 +264,12 @@ fn post_media(ui: &Ui, v: &PostView) -> WidgetNode {
             .get()
             .filter(|(p, _)| *p == id)
             .map(|(_, img)| img);
-        let img = live.or_else(|| ui.poster(&media, POST_W, POST_H));
+        let img = live.or_else(|| ui.poster(&media, post_w() as u32, post_h() as u32));
         let pic: WidgetNode = match img {
-            Some(i) => picture(i, POST_W as f32, POST_H as f32),
+            Some(i) => picture(i, post_w(), post_h()),
             None => Container::new()
-                .width(POST_W as f32)
-                .height(POST_H as f32)
+                .width(post_w())
+                .height(post_h())
                 .color(pal::SURFACE)
                 .into(),
         };
@@ -304,7 +303,7 @@ fn post_media(ui: &Ui, v: &PostView) -> WidgetNode {
             .on_drag_start(move |_: DragDetails| u3.focus_inline(id))
             .on_drag_update(move |d: DragDetails| {
                 // Sideways turns the model; the feed keeps vertical drags.
-                u2.with_inline(|v| v.orbit.orbit(d.delta.dx, 0.0, POST_H as f32));
+                u2.with_inline(|v| v.orbit.orbit(d.delta.dx, 0.0, post_h()));
             })
             .child(Stack::new().children(layers))
             .into()
@@ -377,10 +376,10 @@ pub fn viewer(ui: &Ui, post: PostId) -> WidgetNode {
     Live::new("viewer", move || {
         let img = ui.full_img.get();
         let pic: WidgetNode = match img {
-            Some(i) => picture(i, W, H),
+            Some(i) => picture(i, sw(), sh()),
             None => Container::new()
-                .width(W)
-                .height(H)
+                .width(sw())
+                .height(sh())
                 .color(pal::GROUND)
                 .into(),
         };
@@ -391,23 +390,23 @@ pub fn viewer(ui: &Ui, post: PostId) -> WidgetNode {
         let ls2 = Rc::clone(&last_scale);
         let surface: WidgetNode = GestureDetector::new()
             .on_drag_update(move |d: DragDetails| {
-                u1.with_full(|v| v.orbit.orbit(d.delta.dx, d.delta.dy, H))
+                u1.with_full(|v| v.orbit.orbit(d.delta.dx, d.delta.dy, sh()))
             })
             .on_drag_end(move |d: DragDetails| {
-                u2.with_full(|v| v.orbit.flick(d.velocity.dx, d.velocity.dy, H))
+                u2.with_full(|v| v.orbit.flick(d.velocity.dx, d.velocity.dy, sh()))
             })
             .on_scale_start(move |_: ScaleDetails| ls1.set(1.0))
             .on_scale_update(move |s: ScaleDetails| {
                 let step = s.scale / ls2.get().max(1e-3);
                 ls2.set(s.scale);
                 u3.with_full(|v| {
-                    v.orbit.zoom(step, (s.focal.dx, s.focal.dy), W, H);
-                    v.orbit.pan(s.focal_delta.dx, s.focal_delta.dy, H);
+                    v.orbit.zoom(step, (s.focal.dx, s.focal.dy), sw(), sh());
+                    v.orbit.pan(s.focal_delta.dx, s.focal_delta.dy, sh());
                 });
             })
             .on_scroll(move |e: ScrollEvent| {
                 let k = (-e.delta.dy * 0.002).exp();
-                u4.with_full(|v| v.orbit.zoom(k, (W * 0.5, H * 0.5), W, H));
+                u4.with_full(|v| v.orbit.zoom(k, (sw() * 0.5, sh() * 0.5), sw(), sh()));
             })
             .on_tap(move |_: TapDetails| {
                 // Double tap: fly home.
@@ -426,7 +425,7 @@ pub fn viewer(ui: &Ui, post: PostId) -> WidgetNode {
         let mut overlay = vec![
             Positioned::new()
                 .left(14.0)
-                .top(TOP + 6.0)
+                .top(top() + 6.0)
                 .child(tap(
                     Container::new()
                         .width(40.0)
@@ -457,7 +456,7 @@ pub fn viewer(ui: &Ui, post: PostId) -> WidgetNode {
             overlay.push(
                 Positioned::new()
                     .left(64.0)
-                    .top(TOP + 14.0)
+                    .top(top() + 14.0)
                     .child(chip(tag, pal::INK, Color::rgba(0, 0, 0, 140)))
                     .into(),
             );
@@ -480,7 +479,7 @@ pub fn viewer(ui: &Ui, post: PostId) -> WidgetNode {
                 overlay.push(
                     Positioned::new()
                         .left(64.0)
-                        .top(TOP + 48.0)
+                        .top(top() + 48.0)
                         .child(chip(
                             "● the moment is playing",
                             pal::LIKE,
@@ -544,11 +543,7 @@ pub fn comments(ui: &Ui, post: PostId) -> WidgetNode {
                 &ago(c.created, now),
             ));
         }
-        scroll(
-            ui.page_scroll.clone(),
-            ui.page_extent.clone(),
-            stretch_column(0.0, rows),
-        )
+        scroll(&ui.page_scroll, stretch_column(0.0, rows))
     })
     .into();
     let send_ui = ui.clone();
@@ -606,7 +601,13 @@ pub fn comments(ui: &Ui, post: PostId) -> WidgetNode {
         .child(
             Flex::column()
                 .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .children(vec![head, expanded(list), input, gap(0.0, 18.0)]),
+                .children(vec![
+                    head,
+                    expanded(list),
+                    input,
+                    // On the keyboard while one is up, else on the gesture bar.
+                    gap(0.0, surface().keyboard.max(surface().bottom + 8.0).max(18.0)),
+                ]),
         )
         .into()
 }
@@ -647,7 +648,7 @@ pub fn explore(ui: &Ui) -> WidgetNode {
         let v = ui.search.get();
         let s = ui.search.clone();
         Container::new()
-            .padding(EdgeInsets::only(16.0, TOP + 8.0, 16.0, 10.0))
+            .padding(EdgeInsets::only(16.0, top() + 8.0, 16.0, 10.0))
             .child(
                 Container::new()
                     .color(pal::SURFACE2)
@@ -680,11 +681,7 @@ pub fn explore(ui: &Ui) -> WidgetNode {
         let q = ui.search.get().text.trim().to_string();
         if let Some(tag) = q.strip_prefix('#') {
             let posts = ui.social(|s| s.tagged(ui.me, tag));
-            return scroll(
-                ui.page_scroll.clone(),
-                ui.page_extent.clone(),
-                grid(&ui, &posts, 2),
-            );
+            return scroll(&ui.page_scroll, grid(&ui, &posts, 2));
         }
         if !q.is_empty() {
             let people = ui.social(|s| s.search(ui.me, &q));
@@ -731,8 +728,7 @@ pub fn explore(ui: &Ui) -> WidgetNode {
             ),
         );
         scroll(
-            ui.page_scroll.clone(),
-            ui.page_extent.clone(),
+            &ui.page_scroll,
             stretch_column(0.0, vec![intro, grid(&ui, &posts, 2)]),
         )
     })
@@ -746,7 +742,7 @@ pub fn explore(ui: &Ui) -> WidgetNode {
 /// A grid of post stills; each opens the viewer.
 fn grid(ui: &Ui, posts: &[PostView], cols: u32) -> WidgetNode {
     let gapw = 2.0;
-    let cell_w = ((W - gapw * (cols - 1) as f32) / cols as f32).floor();
+    let cell_w = ((sw() - gapw * (cols - 1) as f32) / cols as f32).floor();
     let cell_h = (cell_w * if cols == 2 { 1.333 } else { 1.25 }).floor();
     let mut rows = Vec::new();
     for chunk in posts.chunks(cols as usize) {
@@ -816,30 +812,35 @@ pub fn profile(ui: &Ui, user: UserId, own_tab: bool) -> WidgetNode {
                 t("This account isn't available.", size::UI, pal::MUTED),
             );
         };
+        // A narrow phone gets a smaller picture and smaller labels, so the
+        // three counts still sit beside it on one line.
+        let narrow = sw() < 340.0;
+        let (side, between, label_size) = if narrow {
+            (60.0, 12.0, size::SMALL)
+        } else {
+            (84.0, 24.0, size::BODY)
+        };
         let stat = |n: usize, label: &str| {
-            column(
-                0.0,
-                vec![
-                    b(n.to_string(), size::TITLE, pal::INK),
-                    t(label.to_string(), size::BODY, pal::MUTED),
-                ],
+            expanded(
+                Flex::column()
+                    .cross_axis_alignment(CrossAxisAlignment::Center)
+                    .children(vec![
+                        b(n.to_string(), size::TITLE, pal::INK),
+                        t(label.to_string(), label_size, pal::MUTED),
+                    ]),
             )
         };
         let mut kids = vec![pad(
             EdgeInsets::only(16.0, 8.0, 16.0, 8.0),
             row(
-                24.0,
+                between,
                 vec![
-                    avatar(&p.user.handle, &p.user.name, 84.0),
-                    expanded(
-                        Flex::row()
-                            .main_axis_alignment(MainAxisAlignment::SpaceAround)
-                            .children(vec![
-                                stat(p.posts, "posts"),
-                                stat(p.followers, "followers"),
-                                stat(p.following, "following"),
-                            ]),
-                    ),
+                    avatar(&p.user.handle, &p.user.name, side),
+                    expanded(Flex::row().children(vec![
+                        stat(p.posts, "posts"),
+                        stat(p.followers, "followers"),
+                        stat(p.following, "following"),
+                    ])),
                 ],
             ),
         )];
@@ -909,11 +910,7 @@ pub fn profile(ui: &Ui, user: UserId, own_tab: bool) -> WidgetNode {
                 ),
             ));
         }
-        scroll(
-            ui.page_scroll.clone(),
-            ui.page_extent.clone(),
-            stretch_column(0.0, kids),
-        )
+        scroll(&ui.page_scroll, stretch_column(0.0, kids))
     })
     .into();
     Flex::column()
@@ -1039,11 +1036,7 @@ pub fn activity(ui: &Ui) -> WidgetNode {
             }
             rows.push(bg.child(row(12.0, kids)).into());
         }
-        scroll(
-            ui.page_scroll.clone(),
-            ui.page_extent.clone(),
-            stretch_column(0.0, rows),
-        )
+        scroll(&ui.page_scroll, stretch_column(0.0, rows))
     })
     .into();
     Flex::column()
@@ -1117,7 +1110,7 @@ fn capture_intro(ui: &Ui) -> WidgetNode {
     let back_ui = ui.clone();
     let start_ui = ui.clone();
     let head = Container::new()
-        .padding(EdgeInsets::only(16.0, TOP + 8.0, 16.0, 8.0))
+        .padding(EdgeInsets::only(16.0, top() + 8.0, 16.0, 8.0))
         .child(row(
             12.0,
             vec![
@@ -1155,14 +1148,32 @@ fn capture_intro(ui: &Ui) -> WidgetNode {
                     ))
                     .into(),
                 gap(0.0, 6.0),
-                button("Start capture", true, true, move || start_ui.start_capture()),
-                t("No depth camera on this computer: the capture uses the built-in simulated phone and its synthetic test subject.", size::SMALL, pal::MUTED),
+                button(
+                    if crate::capture::has_camera() { "Start capture" } else { "Start a practice capture" },
+                    true,
+                    true,
+                    move || start_ui.start_capture(),
+                ),
+                t(
+                    if crate::capture::has_camera() {
+                        "Stand about a metre and a half away, in even light. Everything is built on this phone."
+                    } else {
+                        "Capturing a person needs an iPhone or iPad with a LiDAR depth sensor. Here you can practise: the same guided capture, filming a made-up figure."
+                    },
+                    size::SMALL,
+                    pal::MUTED,
+                ),
             ],
         ),
     );
+    // The words scroll under the header: on a short phone they are longer
+    // than the screen, and "Start capture" must still be reachable.
     Container::new()
         .color(pal::GROUND)
-        .child(stretch_column(0.0, vec![head, body]))
+        .child(stretch_column(
+            0.0,
+            vec![head, expanded(scroll(&ui.page_scroll, body))],
+        ))
         .into()
 }
 
@@ -1229,10 +1240,10 @@ fn rings(g: &three_capture::Guidance, side: f32) -> WidgetNode {
 
 fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
     let preview: WidgetNode = match &v.preview {
-        Some(i) => picture(i.clone(), W, H),
+        Some(i) => picture(i.clone(), sw(), sh()),
         None => Container::new()
-            .width(W)
-            .height(H)
+            .width(sw())
+            .height(sh())
             .color(Color::BLACK)
             .into(),
     };
@@ -1298,7 +1309,7 @@ fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
         Positioned::new()
             .left(16.0)
             .right(16.0)
-            .top(TOP + 6.0)
+            .top(top() + 6.0)
             .child(stretch_column(
                 10.0,
                 vec![
@@ -1346,7 +1357,7 @@ fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
     if let Some(g) = &v.guidance {
         layers.push(
             Positioned::new()
-                .left((W - 170.0) / 2.0)
+                .left((sw() - 170.0) / 2.0)
                 .bottom(118.0)
                 .child(rings(g, 170.0))
                 .into(),
@@ -1372,7 +1383,11 @@ fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
                     ),
                     Center::new()
                         .child(t(
-                            "Simulated phone · synthetic test subject",
+                            if crate::capture::has_camera() {
+                                "Built on this phone"
+                            } else {
+                                "Practice · a made-up figure"
+                            },
                             size::SMALL,
                             Color::rgba(255, 255, 255, 150),
                         ))
@@ -1391,7 +1406,7 @@ pub fn processing(ui: &Ui) -> WidgetNode {
         let back = ui.clone();
         if let Some(e) = &v.error {
             return pad(
-                EdgeInsets::only(24.0, TOP + 40.0, 24.0, 24.0),
+                EdgeInsets::only(24.0, top() + 40.0, 24.0, 24.0),
                 stretch_column(
                     14.0,
                     vec![
@@ -1402,10 +1417,10 @@ pub fn processing(ui: &Ui) -> WidgetNode {
                 ),
             );
         }
-        let bar_w = W - 64.0;
+        let bar_w = sw() - 64.0;
         Container::new()
             .color(pal::GROUND)
-            .padding(EdgeInsets::only(32.0, TOP + 140.0, 32.0, 24.0))
+            .padding(EdgeInsets::only(32.0, top() + 140.0, 32.0, 24.0))
             .child(stretch_column(
                 18.0,
                 vec![
@@ -1464,7 +1479,7 @@ pub fn compose(ui: &Ui) -> WidgetNode {
     let back_ui = ui.clone();
     let share_ui = ui.clone();
     let head = Container::new()
-        .padding(EdgeInsets::only(16.0, TOP + 8.0, 16.0, 8.0))
+        .padding(EdgeInsets::only(16.0, top() + 8.0, 16.0, 8.0))
         .child(row(
             12.0,
             vec![
@@ -1479,8 +1494,8 @@ pub fn compose(ui: &Ui) -> WidgetNode {
         .into();
     let img_ui = ui.clone();
     let preview: WidgetNode = Live::new("draft", move || match img_ui.draft_img.get() {
-        Some(i) => picture(i, POST_W as f32, POST_H as f32),
-        None => gap(POST_W as f32, POST_H as f32),
+        Some(i) => picture(i, post_w(), post_h()),
+        None => gap(post_w(), post_h()),
     })
     .into();
     let field_ui = ui.clone();
@@ -1527,7 +1542,9 @@ pub fn compose(ui: &Ui) -> WidgetNode {
             )
         })
     };
-    let mut kids = vec![head, preview, field];
+    // The caption above the picture: under it, a phone's keyboard would
+    // cover the line being typed.
+    let mut kids = vec![head, field, preview];
     if let Some(f) = facts {
         kids.push(pad(EdgeInsets::symmetric(16.0, 0.0), f));
     }

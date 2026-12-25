@@ -219,6 +219,33 @@ struct Planned {
     /// The fingerprint of `item`, cached here so the old plan can be indexed
     /// by identity without recomputing.
     fp: Fingerprint,
+    /// This content opens a group it does not close, or closes one it did not
+    /// open: a child layer is spliced into the middle of one of its groups.
+    ///
+    /// Such a group's bounds were settled where it was recorded, from that
+    /// recording alone, and have to grow to hold what is spliced in — see
+    /// [`SceneFlattener::grow_spliced_groups`]. That writes into the group's
+    /// command, so a loose segment is never reused: its bounds are a function
+    /// of its neighbours, which its key does not carry.
+    loose: bool,
+}
+
+/// Whether `commands` leave a group open or close one they did not open.
+fn is_loose(commands: &[Command]) -> bool {
+    let mut depth = 0isize;
+    for command in commands {
+        match command {
+            Command::PushLayer { .. } => depth += 1,
+            Command::PopLayer => {
+                depth -= 1;
+                if depth < 0 {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    depth != 0
 }
 
 /// The ordered plan for one frame, built by walking the layer tree.
@@ -462,6 +489,7 @@ impl SceneFlattener {
                     len: built.len() - start,
                     bounds,
                     fp,
+                    loose: is_loose(&built[start..]),
                 });
             }
             self.scene = Scene::new();
@@ -473,6 +501,7 @@ impl SceneFlattener {
                 patched: 0,
             };
             self.patch_group_bounds();
+            self.grow_spliced_groups();
             return &self.scene;
         }
 
@@ -524,6 +553,9 @@ impl SceneFlattener {
                     .iter()
                     .find(|(old_i, old_off)| !consumed[*old_i] && *old_off >= min_offset)
                     .copied()
+                    // Its group bounds were grown around last frame's
+                    // neighbours; see `Planned::loose`.
+                    .filter(|(old_i, _)| !self.plan[*old_i].loose)
             });
 
             if let Some((old_i, old_off)) = matched {
@@ -537,6 +569,7 @@ impl SceneFlattener {
                     len: old_len,
                     bounds: self.plan[old_i].bounds,
                     fp,
+                    loose: false,
                 });
             } else {
                 let start = assembled.len();
@@ -548,6 +581,7 @@ impl SceneFlattener {
                     len: new_len,
                     bounds,
                     fp,
+                    loose: is_loose(&assembled[start..]),
                 });
             }
         }
@@ -565,7 +599,90 @@ impl SceneFlattener {
         self.plan = new_plan;
 
         self.patch_group_bounds();
+        self.grow_spliced_groups();
         &self.scene
+    }
+
+    /// Grow every *recorded* group that a child layer was spliced into.
+    ///
+    /// [`patch_group_bounds`](Self::patch_group_bounds) sizes the groups this
+    /// module emits. A group recorded by a layer itself — an `Opacity` in the
+    /// middle of a screen — was sized by `Scene::pop_layer` when it closed,
+    /// from what that one recording drew inside it. A nested boundary reached
+    /// while it was open records elsewhere and was not counted, so the group
+    /// can be far smaller than what ends up between its markers, and a backend
+    /// that sizes the group's target from its bounds cuts the child off at
+    /// them. That was a scrolling page under a fading `Opacity` showing only
+    /// where the button pinned over it happened to be, for the whole fade.
+    ///
+    /// Only content marked [`loose`](Planned::loose) is walked command by
+    /// command; everything else contributes its cached bounds. A frame with no
+    /// such splice — nearly all of them — costs one pass over the plan.
+    /// Mirrors `Scene::grow_open_layers`, which `LayerTree::composite` uses.
+    fn grow_spliced_groups(&mut self) {
+        if !self.plan.iter().any(|planned| planned.loose) {
+            return;
+        }
+        // Each recorded group open at this point: its command, and the union
+        // of everything after it so far.
+        let mut open: Vec<(usize, Rect)> = Vec::new();
+        let mut at = 0usize;
+        for index in 0..self.plan.len() {
+            let (len, bounds, loose) = {
+                let planned = &self.plan[index];
+                (planned.len, planned.bounds, planned.loose)
+            };
+            if !loose {
+                for group in &mut open {
+                    group.1 = group.1.union(bounds);
+                }
+                at += len;
+                continue;
+            }
+            for command_index in at..at + len {
+                let commands = self.scene.commands_mut();
+                match &commands[command_index] {
+                    Command::PushLayer { .. } => open.push((command_index, Rect::ZERO)),
+                    Command::PopLayer => {
+                        let Some((opened, contents)) = open.pop() else {
+                            continue;
+                        };
+                        let mut settled = Rect::ZERO;
+                        if let Command::PushLayer { bounds, filter, .. } = &mut commands[opened] {
+                            if !filter.backdrop {
+                                let reach = filter.bounds_expansion();
+                                let grown = if contents.is_empty() {
+                                    contents
+                                } else {
+                                    Rect::new(
+                                        contents.left - reach,
+                                        contents.top - reach,
+                                        contents.right + reach,
+                                        contents.bottom + reach,
+                                    )
+                                };
+                                let joined = bounds.union(grown);
+                                if joined != *bounds {
+                                    *bounds = joined;
+                                    self.stats.patched += 1;
+                                }
+                            }
+                            settled = *bounds;
+                        }
+                        for group in &mut open {
+                            group.1 = group.1.union(settled);
+                        }
+                    }
+                    other => {
+                        let bounds = other.bounds();
+                        for group in &mut open {
+                            group.1 = group.1.union(bounds);
+                        }
+                    }
+                }
+            }
+            at += len;
+        }
     }
 
     /// Give every `PushLayer` the union of what it encloses.
@@ -1049,6 +1166,63 @@ mod tests {
             .map(|(_, paint)| paint.color)
             .collect();
         assert_eq!(colors, vec![Color::RED, Color::BLUE, Color::WHITE]);
+    }
+
+    #[test]
+    fn a_recorded_group_grows_to_hold_the_child_spliced_into_it() {
+        // A fading group whose own ink is one bar at the bottom, and a page —
+        // a nested boundary — reached while the group is open.
+        let mut tree = LayerTree::with_root();
+        let root = tree.root().expect("root");
+        let page = tree.insert(Some(root), Transform::IDENTITY);
+        paint(
+            &mut tree,
+            page,
+            Rect::new(0.0, 0.0, 400.0, 800.0),
+            Color::BLUE,
+        );
+        {
+            let scene = tree.begin_paint(root);
+            scene.push_layer(Rect::new(0.0, 0.0, 400.0, 800.0), 0.5, BlendMode::Normal);
+            scene.fill_rect(Rect::new(0.0, 700.0, 400.0, 800.0), Color::RED.into());
+            scene.pop_layer();
+        }
+        tree.set_slot(page, 1);
+
+        let group = |scene: &Scene| {
+            scene
+                .commands()
+                .iter()
+                .find_map(|command| match command {
+                    Command::PushLayer { bounds, .. } => Some(*bounds),
+                    _ => None,
+                })
+                .expect("the group")
+        };
+        let mut flattener = SceneFlattener::new();
+        agrees(&mut flattener, &tree);
+        assert_eq!(
+            group(flattener.scene()),
+            Rect::new(0.0, 0.0, 400.0, 800.0),
+            "it holds the page"
+        );
+
+        // The page gets shorter: the group follows it down, not only up. A
+        // segment whose bounds depend on its neighbours is not reused.
+        paint(
+            &mut tree,
+            page,
+            Rect::new(0.0, 600.0, 400.0, 800.0),
+            Color::BLUE,
+        );
+        agrees(&mut flattener, &tree);
+        assert_eq!(
+            group(flattener.scene()),
+            Rect::new(0.0, 600.0, 400.0, 800.0)
+        );
+
+        // And a frame where nothing changed is still the same answer.
+        agrees(&mut flattener, &tree);
     }
 
     #[test]

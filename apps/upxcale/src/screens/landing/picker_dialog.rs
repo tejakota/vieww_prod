@@ -59,6 +59,9 @@ pub struct PickerDialog {
     /// How many are ticked — drives the confirm button's label and whether it
     /// is enabled.
     pub picked: usize,
+    /// The way to the person's own photos, when there is something to do
+    /// about them: what the button says, and what it does.
+    pub own_photos: Option<(&'static str, Rc<dyn Fn()>)>,
     pub offset: f32,
     pub on_drag: Handler<vieww_foundation::DragDetails>,
     pub on_drag_end: Handler<vieww_foundation::DragDetails>,
@@ -108,6 +111,16 @@ impl Widget for PickerDialog {
             .main_axis_size(MainAxisSize::Min)
             .children(children![
                 header(&theme_data, &self.on_cancel),
+                // Above the grid, where it is read before anything is
+                // picked: the way to the person's own photos.
+                match &self.own_photos {
+                    Some((label, on_press)) => WidgetNode::from(
+                        Container::new()
+                            .padding(EdgeInsets::only(gap * 1.5, 0.0, gap * 1.5, gap * 1.5))
+                            .child(own_photos_button(&theme_data, label, Rc::clone(on_press))),
+                    ),
+                    None => SizedBox::shrink().into(),
+                },
                 // The grid takes whatever height is left after the header and
                 // the actions, and scrolls inside it. Without `Flexible` the
                 // column would size to the grid and overflow the card.
@@ -122,7 +135,13 @@ impl Widget for PickerDialog {
                                 .child(grid)
                         )
                 ),
-                actions(&theme_data, self.picked, &self.on_cancel, &self.on_confirm),
+                actions(
+                    &theme_data,
+                    self.picked,
+                    AccessibilityOf::of(ctx).text_scale.max(1.0),
+                    &self.on_cancel,
+                    &self.on_confirm,
+                ),
             ]);
 
         // Centred, 92% of the width, capped at 78% of the height. `Align` with
@@ -195,6 +214,43 @@ fn header(theme_data: &ThemeData, on_close: &Rc<dyn Fn()>) -> WidgetNode {
         .into()
 }
 
+/// The way to the person's own photos: a full-width, tinted row.
+///
+/// Composed rather than a stock `Button` because its label has to be allowed
+/// to wrap — "Turn on photo access in Settings" does not fit one line of a
+/// small phone, and a button that clips its own instruction is no button.
+fn own_photos_button(theme_data: &ThemeData, label: &'static str, on_press: Rc<dyn Fn()>) -> WidgetNode {
+    let colors = theme_data.colors;
+    let style = theme_data.text.body;
+    let corner = theme_data.metrics.corner;
+    let gap = theme_data.metrics.gap;
+    Semantics::new()
+        .label(label)
+        .role(SemanticRole::Button)
+        .child(
+            Pressable::new(move |press| {
+                Container::new()
+                    .decoration(
+                        BoxDecoration::new()
+                            .color(ColorScheme::pressed(colors.surface_variant, colors.on_surface, press))
+                            .radius(corner),
+                    )
+                    .padding(EdgeInsets::symmetric(gap * 1.5, gap * 1.5))
+                    .alignment(Alignment::CENTER)
+                    .child(
+                        Text::new(label)
+                            .style(style)
+                            .color(colors.primary)
+                            .bold()
+                            .align(TextAlign::Center),
+                    )
+                    .into()
+            })
+            .on_tap(move || on_press()),
+        )
+        .into()
+}
+
 fn close_button(theme_data: &ThemeData, on_close: Rc<dyn Fn()>) -> WidgetNode {
     let colors = theme_data.colors;
     Semantics::new()
@@ -229,6 +285,7 @@ fn close_button(theme_data: &ThemeData, on_close: Rc<dyn Fn()>) -> WidgetNode {
 fn actions(
     theme_data: &ThemeData,
     picked: usize,
+    text_scale: f32,
     on_cancel: &Rc<dyn Fn()>,
     on_confirm: &Rc<dyn Fn()>,
 ) -> WidgetNode {
@@ -252,21 +309,35 @@ fn actions(
             .on_pressed(move || on_confirm())
     };
 
+    let cancel = Button::new("Cancel")
+        .style(ButtonStyle::Text)
+        .on_pressed(move || on_cancel());
+    let (confirm, cancel): (WidgetNode, WidgetNode) = (confirm.into(), cancel.into());
+
     Container::new()
         .padding(EdgeInsets::only(gap * 2.0, gap * 1.5, gap * 2.0, gap * 2.0))
-        .child(
-            Flex::row()
-                .cross_axis_alignment(CrossAxisAlignment::Center)
-                .spacing(gap)
-                .children(children![
-                    Flexible::expanded(1).child(
-                        Button::new("Cancel")
-                            .style(ButtonStyle::Text)
-                            .on_pressed(move || on_cancel())
-                    ),
-                    Flexible::expanded(2).child(confirm),
-                ]),
-        )
+        .child(LayoutBuilder::new(move |c| {
+            // Side by side where a third of the row holds the word
+            // "Cancel"; stacked — the action on top — on a narrow phone or
+            // with large text, where it does not.
+            if c.max_width < 290.0 * text_scale {
+                Flex::column()
+                    .main_axis_size(MainAxisSize::Min)
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .spacing(gap * 0.5)
+                    .children(children![confirm.clone(), cancel.clone()])
+                    .into()
+            } else {
+                Flex::row()
+                    .cross_axis_alignment(CrossAxisAlignment::Center)
+                    .spacing(gap)
+                    .children(children![
+                        Flexible::expanded(1).child(cancel.clone()),
+                        Flexible::expanded(2).child(confirm.clone()),
+                    ])
+                    .into()
+            }
+        }))
         .into()
 }
 

@@ -3,22 +3,14 @@
 //!
 //! # The look
 //!
-//! A real anatomical muscle figure, standing in a dark imaging suite. The
-//! body is grown from a picture — `assets/body/base.png`, a public-domain
-//! rendering of the classical muscle figure — by the framework's
-//! image-to-3D layer (`vieww_mesh::relief::silhouette_solid`): the
-//! illustration's alpha silhouette becomes a watertight rounded solid, and
-//! its shading sculpts the depth into a bas-relief, so the muscle striations
-//! the picture shows are the ones the geometry has. The illustration itself
-//! is the shell's texture. The organs sit *inside* the shell, hidden at
-//! rest; when a search names one, the shell fades toward glass and the
-//! organ lights up while the camera flies to it. X-ray as a search result.
+//! A figure without its skin standing in a dark imaging suite (`figure.rs`):
+//! real muscles, tendons and bones on the outside, every organ inside it at
+//! its place. The organs are hidden at rest; when a search names one, the
+//! muscles fade toward glass and the organ lights up while the camera flies
+//! to it. X-ray as a search result.
 //!
-//! A tap on the body picks through the live camera onto the shell, and the
-//! hit's texture coordinate — which pixel of the illustration was touched —
-//! names the region: [`region_at`] is the map from picture to anatomy, the
-//! same coordinates the mesh grew from, so what a tap *looks like* it hit
-//! is what it hit.
+//! A tap on the body picks through the live camera onto the skin, and where
+//! the ray lands names the region: [`region_at`].
 //!
 //! # The performance contract
 //!
@@ -58,8 +50,6 @@ pub use vieww_3d::{Camera, Vec3};
 
 /// The imaging-suite ground the body floats in.
 pub const GROUND: Rgb = Rgb::new(0.043, 0.055, 0.082);
-/// Bone.
-const BONE: Color = Color::rgb(219, 212, 188);
 /// The accent the selected organ glows in (clinical teal).
 pub const ACCENT: Rgb = Rgb::new(0.35, 0.92, 0.82);
 
@@ -68,115 +58,30 @@ pub const ACCENT: Rgb = Rgb::new(0.35, 0.92, 0.82);
 pub const RENDER_SCALE: f32 = 0.5;
 /// The widest the internal buffer may be, in pixels, whatever the screen.
 pub const MAX_INTERNAL_WIDTH: u32 = 540;
-/// The idle blur radius, in internal pixels.
-const IDLE_BLUR: f32 = 6.0;
+/// The idle blur radius, in internal pixels. None: it was 6, which hid the
+/// figure the screen is about, and the buffer is already drawn below the
+/// screen's resolution, which is softness enough.
+const IDLE_BLUR: f32 = 0.0;
 
 // ---------------------------------------------------------------------------
 // Materials
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// The body: a picture, grown into geometry
+// The body (`figure.rs`)
 // ---------------------------------------------------------------------------
 
-/// The base figure: a public-domain rendering of the classical anatomical
-/// muscle figure, front view, arms outstretched, cleaned onto transparency
-/// and cropped tight. The 3D body grows from this image.
-const BODY_BASE_PNG: &[u8] = include_bytes!("../assets/body/base.png");
+/// The shell's triangle budget: enough for the face to be a face, few enough
+/// for a software rasterizer on a phone (`examples/shots.rs` prints the cost).
+#[cfg(test)]
+const SHELL_TRIANGLES: (usize, usize) = (40_000, 66_000);
 
-/// The body's height in world units. The organ anchors in the database are
-/// expressed against this same height, so head, heart and heels all agree.
-const BODY_HEIGHT: f32 = 1.72;
-
-/// Build the body: the silhouette extrusion of the base illustration.
-///
-/// `size` is the figure's height; `depth` is the half-thickness at the
-/// torso's heart; `sculpt` hands the picture's shading the depth, which is
-/// what turns the extrusion from a pillow into a muscle figure — highlights
-/// (the muscle bellies) stand proud, the dark separations between them
-/// recede. One call at startup, ~12k triangles, cached in the scene.
-fn build_body() -> (vieww_mesh::Mesh, Material) {
-    let decoded = vieww_image::codec::decode(BODY_BASE_PNG)
-        .ok()
-        .map(|d| d.into_image())
-        .expect("the base figure is a PNG the framework decodes");
-    let spec = vieww_mesh::relief::SolidSpec {
-        size: BODY_HEIGHT,
-        depth: 0.115,
-        // 128: ~13k triangles (192 was ~28k). At rest the body is blurred,
-        // in a close-up it is see-through; the extra density was invisible.
-        resolution: 128,
-        smoothing: 2,
-        sculpt: 0.62,
-    };
-    let mesh = vieww_mesh::relief::silhouette_solid(&spec, &decoded);
-    let mut material = Material::lambert(Color::rgb(232, 226, 218));
-    material.map = Some(Texture::from_image(&decoded));
-    (mesh, material)
-}
-
-/// The anatomy a point on the base illustration belongs to.
-///
-/// `u` runs 0 (the figure's left) to 1, `v` from the top of the frame to
-/// the bottom — the mesh's own UV convention, so a ray-pick's UV answers
-/// here directly. The bands were measured off the illustration itself
-/// (head to ~0.115, shoulders to ~0.20, the outstretched arms to ~0.55,
-/// the legs below), and every key is an organ the database knows.
+/// The anatomy a point on the body belongs to.
 #[must_use]
-pub fn region_at(u: f32, v: f32) -> &'static str {
-    // 0 at the figure's spine, 1 at its fingertips, for side decisions.
-    let side = ((u - 0.5) / 0.475).abs();
-    if v < 0.055 {
-        // The crown of the skull.
-        "brain"
-    } else if v < 0.115 {
-        // The face: eyes wide, mouth low, ears to the sides, brain around.
-        if v > 0.06 && v < 0.085 && side < 0.14 {
-            "eyes"
-        } else if v >= 0.085 && v < 0.105 && side < 0.11 {
-            "mouth"
-        } else if v > 0.06 && v < 0.10 && side > 0.16 && side < 0.27 {
-            "ears"
-        } else {
-            "head"
-        }
-    } else if v < 0.15 {
-        "thyroid"
-    } else if v < 0.20 {
-        if side > 0.5 {
-            "muscles"
-        } else {
-            "lungs"
-        }
-    } else if v < 0.42 {
-        if side > 0.60 {
-            "muscles" // the outstretched upper arm
-        } else if v < 0.31 {
-            "heart"
-        } else {
-            "lungs"
-        }
-    } else if v < 0.55 {
-        if side > 0.60 {
-            "muscles" // forearm to hand
-        } else if v < 0.48 {
-            "stomach"
-        } else {
-            "intestines"
-        }
-    } else if v < 0.65 {
-        if side > 0.62 {
-            "skin"
-        } else {
-            "reproductive"
-        }
-    } else {
-        // Thigh, calf, foot — the long bones and their joints.
-        "bones"
-    }
+pub fn region_at(point: Vec3) -> &'static str {
+    crate::figure::region_of([point.x, point.y, point.z])
 }
 
-/// An organ material: translucent body + soft emissive of its own hue.
 fn organ_mat(color: Color, glow: f32) -> Material {
     let mut m = Material::lambert(color);
     let base = Rgb::from_color(color);
@@ -191,17 +96,28 @@ fn organ_mat(color: Color, glow: f32) -> Material {
 
 /// Everything the rig needs to address after the scene is built.
 pub struct Parts {
-    /// The body shell — grown from the base illustration. A `Vec` because
-    /// the pose pass is written over lists, and a future layer (a back
-    /// view, a second figure) slots in without a reshape.
+    /// The body shell, twice: for a still picture, and for a moving one.
     body: Vec<NodeId>,
+    /// Which of the two is drawn.
+    moving: std::cell::Cell<bool>,
     organs: Vec<NodeId>,
     /// Each organ node's resting colour and glow, parallel to `organs`. The
     /// selection tints a node with the accent; leaving it restores these.
     organ_rest: Vec<(Rgb, f32)>,
+    /// Which organs are layers (the skeleton, the vessels, the nerves):
+    /// drawn only when selected. Parallel to `organs`.
+    layers: Vec<bool>,
     pub marker_ring: NodeId,
     marker_dot: NodeId,
     glow: NodeId,
+}
+
+impl Parts {
+    /// Draw the body for a camera in flight (fewer triangles, each frame
+    /// seen for an instant) or for a still that will be looked at.
+    pub fn set_moving(&self, moving: bool) {
+        self.moving.set(moving);
+    }
 }
 
 /// One organ's 3D placement. `placements[i]` belongs to `db.organs[i]` —
@@ -219,88 +135,6 @@ pub struct Placement {
     pub extent: f32,
 }
 
-/// The organ pictures, cut out of their illustrations by
-/// `tools/cut_organs.py` (alpha = the organ alone), each grown into a solid
-/// at startup by the same image-to-3D builder as the body. Key, PNG, long
-/// axis in world units (the organ's real size against the 1.72 figure).
-const GROWN: &[(&str, &[u8], f32)] = &[
-    (
-        "heart",
-        include_bytes!("../assets/organs_cut/heart.png"),
-        0.15,
-    ),
-    (
-        "liver",
-        include_bytes!("../assets/organs_cut/liver.png"),
-        0.22,
-    ),
-    (
-        "stomach",
-        include_bytes!("../assets/organs_cut/stomach.png"),
-        0.14,
-    ),
-    (
-        "kidneys",
-        include_bytes!("../assets/organs_cut/kidneys.png"),
-        0.11,
-    ),
-    (
-        "brain",
-        include_bytes!("../assets/organs_cut/brain.png"),
-        0.17,
-    ),
-    (
-        "pancreas",
-        include_bytes!("../assets/organs_cut/pancreas.png"),
-        0.15,
-    ),
-    (
-        "liver_gall",
-        include_bytes!("../assets/organs_cut/liver_gall.png"),
-        0.06,
-    ),
-    (
-        "intestines",
-        include_bytes!("../assets/organs_cut/intestines.png"),
-        0.24,
-    ),
-    (
-        "spine",
-        include_bytes!("../assets/organs_cut/spine.png"),
-        0.55,
-    ),
-    (
-        "spleen",
-        include_bytes!("../assets/organs_cut/spleen.png"),
-        0.11,
-    ),
-];
-
-/// Grow an organ from its picture: the silhouette becomes a rounded solid,
-/// the shading sculpts it, and the picture is its skin. `None` when the
-/// organ has no cut picture (it keeps its procedural shape).
-fn grown_organ(key: &str, glow: f32) -> Option<(vieww_mesh::Mesh, Material, f32)> {
-    let &(_, png, size) = GROWN.iter().find(|(k, _, _)| *k == key)?;
-    let picture = vieww_image::codec::decode(png).ok()?.into_image();
-    let spec = vieww_mesh::relief::SolidSpec {
-        size,
-        depth: size * 0.2,
-        // 32 cells on the long axis: ~2k triangles an organ. 64 was ~7.5k,
-        // and twelve organ meshes at that density tripled the body's
-        // geometry — the per-frame cost a phone pays whatever the output
-        // resolution, because every vertex is transformed every frame.
-        resolution: 32,
-        smoothing: 2,
-        sculpt: 0.45,
-    };
-    let mesh = vieww_mesh::relief::silhouette_solid(&spec, &picture);
-    let mut material = Material::lambert(Color::rgb(255, 255, 255));
-    material.map = Some(Texture::from_image(&picture));
-    material.emissive = Rgb::new(1.0, 1.0, 1.0).scale(glow * 0.35);
-    material.opacity = 0.96;
-    Some((mesh, material, size * 0.5))
-}
-
 /// Build the anatomical scene: flesh, muscles, organs, lights, marker.
 fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
     let mut s = Scene::new();
@@ -310,8 +144,10 @@ fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
 
     let mut parts = Parts {
         body: Vec::new(),
+        moving: std::cell::Cell::new(false),
         organs: Vec::new(),
         organ_rest: Vec::new(),
+        layers: Vec::new(),
         marker_ring: NodeId(0),
         marker_dot: NodeId(0),
         glow: NodeId(0),
@@ -356,254 +192,42 @@ fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
         None,
     );
 
-    let ellipsoid = |r: f32| geometry::sphere(r, 22, 14);
-    let tube = |r: f32, h: f32| geometry::cylinder(r, r, h, 18);
-
     // --- the body shell ----------------------------------------------------
-    // Grown from the base illustration: one watertight solid, textured
-    // with the picture it grew from. The node is centered at half the
-    // figure's height so the heels land on y = 0, matching every organ
-    // anchor in the database.
-    let (body_mesh, body_material) = build_body();
-    let body = s.add(
-        Node::new("body", Content::mesh(body_mesh, body_material)).at(Vec3::new(
-            0.0,
-            BODY_HEIGHT * 0.5,
-            0.0,
-        )),
-        None,
-    );
-    parts.body.push(body);
+    // The mesh is in world space already: heels on y = 0, facing +z.
+    let figure = crate::figure::Figure::load();
+    // Matte plaster: a little under white so the lit side keeps its shape
+    // instead of burning out, and a little of its own light so the shaded
+    // side of every small muscle is grey and not a black facet.
+    let mut skinless = Material::lambert(Color::rgb(206, 206, 208));
+    skinless.emissive = Rgb::new(1.0, 1.0, 1.0).scale(0.17);
+    skinless.map = Some(Texture::from_image(&crate::figure::fibre_texture()));
+    // Fine first, then the one a moving camera sees (`Parts::set_moving`).
+    for shell in [figure.shell, figure.shell_moving] {
+        parts.body.push(s.add(Node::new("body", Content::mesh(shell, skinless.clone())), None));
+    }
 
     // --- organ layer -------------------------------------------------------
-    // Staged by key first, then laid out in the database's organ order.
+    // Each lies where it is in the body, so its node sits at the origin and
+    // the camera flies to the centre of its mesh.
     let mut staged: Vec<(&'static str, NodeId, Vec3, f32)> = Vec::new();
-    let organ_at = |s: &mut Scene,
-                    parts: &mut Parts,
-                    staged: &mut Vec<(&'static str, NodeId, Vec3, f32)>,
-                    key: &'static str,
-                    mesh: vieww_mesh::Mesh,
-                    at: Vec3,
-                    scale: Vec3,
-                    color: Color,
-                    glow: f32,
-                    mirror: bool| {
-        // The organ's picture, grown into geometry, when it has one; the
-        // procedural shape otherwise. A grown organ keeps its picture's own
-        // proportions (no non-uniform scale), and a mirrored twin (the
-        // second kidney) is the same solid turned to face the other way.
-        let (mesh, mat, scale, extent) = match grown_organ(key, glow) {
-            Some((m, mat, half)) => (m, mat, Vec3::ONE, half),
-            None => {
-                let r = mesh.bounds().map_or(0.05, |(lo, hi)| {
-                    let d = Vec3::new(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-                    0.5 * (d.x * scale.x).max(d.y * scale.y).max(d.z * scale.z)
-                });
-                (mesh, organ_mat(color, glow), scale, r)
-            }
-        };
-        let mut node = Node::new(key, Content::mesh(mesh, mat))
-            .at(at)
-            .scaled(scale);
-        if mirror {
-            node.rotation = Quat::from_axis_angle(Vec3::Y, std::f32::consts::PI);
-        }
-        let id = s.add(node, None);
+    for organ in figure.organs {
+        let (lo, hi) = organ.mesh.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
+        let centre = Vec3::new((lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, (lo[2] + hi[2]) * 0.5);
+        let extent = 0.5 * Vec3::new(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]).length();
+        let id = s.add(Node::new(organ.key, Content::mesh(organ.mesh, organ_mat(organ.color, organ.glow))), None);
         parts.organs.push(id);
-        parts.organ_rest.push((Rgb::from_color(color), glow));
-        staged.push((key, id, at, extent));
-    };
-
-    // The organs the corpus zooms to. Keys match the database organ keys.
-    // Placements are tuned to the picture-grown shell's proportions — the
-    // figure's torso is narrower than a sphere-sculpted one, so every
-    // organ sits inside the silhouette the illustration draws.
-    let st = &mut staged;
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "brain",
-        ellipsoid(0.082),
-        Vec3::new(0.0, 1.635, -0.015),
-        Vec3::new(0.50, 0.44, 0.6),
-        Color::rgb(230, 158, 153),
-        0.25,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "heart",
-        ellipsoid(0.062),
-        Vec3::new(0.024, 1.185, 0.05),
-        Vec3::new(0.9, 1.1, 0.8),
-        Color::rgb(217, 89, 82),
-        0.75,
-        false,
-    );
-    for side in [-1.0_f32, 1.0] {
-        organ_at(
-            &mut s,
-            &mut parts,
-            st,
-            "lungs",
-            ellipsoid(0.095),
-            Vec3::new(0.072 * side, 1.235, -0.012),
-            Vec3::new(0.62, 1.42, 0.7),
-            Color::rgb(224, 168, 168),
-            0.5,
-            false,
-        );
+        parts.organ_rest.push((Rgb::from_color(organ.color), organ.glow));
+        parts.layers.push(organ.layer);
+        staged.push((organ.key, id, centre, extent));
     }
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "liver",
-        ellipsoid(0.10),
-        Vec3::new(0.055, 1.06, 0.03),
-        Vec3::new(1.05, 0.68, 0.68),
-        Color::rgb(148, 56, 46),
-        0.5,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "stomach",
-        ellipsoid(0.06),
-        Vec3::new(-0.045, 1.08, 0.035),
-        Vec3::new(0.95, 0.9, 0.72),
-        Color::rgb(209, 128, 122),
-        0.5,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "pancreas",
-        ellipsoid(0.03),
-        Vec3::new(-0.005, 1.03, -0.005),
-        Vec3::new(2.4, 0.75, 0.75),
-        Color::rgb(230, 168, 86),
-        0.55,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "liver_gall",
-        ellipsoid(0.022),
-        Vec3::new(0.082, 1.0, 0.045),
-        Vec3::new(0.95, 1.3, 0.85),
-        Color::rgb(133, 199, 133),
-        0.6,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "spleen",
-        ellipsoid(0.045),
-        Vec3::new(-0.082, 1.09, 0.0),
-        Vec3::new(0.7, 1.15, 0.7),
-        Color::rgb(184, 122, 169),
-        0.5,
-        false,
-    );
-    for side in [-1.0_f32, 1.0] {
-        organ_at(
-            &mut s,
-            &mut parts,
-            st,
-            "kidneys",
-            ellipsoid(0.045),
-            Vec3::new(0.072 * side, 1.06, -0.072),
-            Vec3::new(0.72, 1.25, 0.78),
-            Color::rgb(179, 61, 61),
-            0.55,
-            side > 0.0,
-        );
-    }
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "intestines",
-        ellipsoid(0.088),
-        Vec3::new(0.0, 0.94, 0.025),
-        Vec3::new(1.0, 0.82, 0.6),
-        Color::rgb(217, 153, 107),
-        0.45,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "bladder",
-        ellipsoid(0.042),
-        Vec3::new(0.0, 0.72, 0.042),
-        Vec3::ONE,
-        Color::rgb(230, 168, 86),
-        0.5,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "thyroid",
-        ellipsoid(0.02),
-        Vec3::new(0.0, 1.478, 0.042),
-        Vec3::new(1.7, 0.8, 0.8),
-        Color::rgb(217, 89, 82),
-        0.6,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "spine",
-        tube(0.024, 0.52),
-        Vec3::new(0.0, 1.15, -0.085),
-        Vec3::ONE,
-        BONE,
-        0.35,
-        false,
-    );
-    organ_at(
-        &mut s,
-        &mut parts,
-        st,
-        "reproductive",
-        ellipsoid(0.048),
-        Vec3::new(0.0, 0.715, 0.0),
-        Vec3::ONE,
-        Color::rgb(184, 122, 169),
-        0.45,
-        false,
-    );
 
     // Regions without their own mesh zoom to an anchor point.
     let anchors: &[(&str, Vec3, f32)] = &[
-        ("skin", Vec3::new(0.0, 1.05, 0.16), 1.55),
-        ("muscles", Vec3::new(0.0, 1.10, 0.15), 1.15),
-        ("bones", Vec3::new(0.0, 0.95, 0.0), 1.5),
-        ("blood", Vec3::new(0.028, 1.20, 0.055), 0.5),
-        ("nerves", Vec3::new(0.0, 1.30, -0.03), 0.85),
-        ("head", Vec3::new(0.0, 1.56, 0.05), 0.6),
-        ("mouth", Vec3::new(0.0, 1.52, 0.095), 0.4),
-        ("ears", Vec3::new(0.0, 1.56, 0.0), 0.5),
-        ("eyes", Vec3::new(0.0, 1.585, 0.10), 0.38),
-        ("whole", Vec3::new(0.0, 1.02, 0.0), 1.45),
+        ("skin", Vec3::new(0.0, 1.05, 0.11), 1.55),
+        ("muscles", Vec3::new(0.0, 1.12, 0.11), 1.15),
+        ("head", Vec3::new(0.0, 1.60, 0.02), 0.6),
+        ("breasts", Vec3::new(0.0, 1.31, 0.12), 0.48),
+        ("whole", Vec3::new(0.0, 0.90, 0.0), 1.45),
     ];
 
     // Lay out by the database's organ index — `placements[i]` IS organ i.
@@ -745,9 +369,18 @@ pub struct Rig {
     bias: SpringAnimation,
     /// The last flight's organ framing, for "recenter".
     focus_target: Option<(Vec3, f32)>,
+    /// How the phone is leaning, `-1..=1` each way: the body turns a little
+    /// toward it, on top of wherever the camera is. Not the person's camera:
+    /// it takes nothing over and hands nothing back.
+    lean: (f32, f32),
     pose: Signal<Pose>,
     selected: Signal<Option<usize>>,
 }
+
+/// How far a full lean of the phone turns and tips the view, radians: about
+/// 14 and 6 degrees, enough to see round the body and not enough to lose it.
+const LEAN_YAW: f32 = 0.25;
+const LEAN_PITCH: f32 = 0.10;
 
 /// How long the resting body sways after the last input, seconds.
 const SWAY_SECS: f32 = 8.0;
@@ -759,6 +392,9 @@ const MAX_DIST: f32 = 6.0;
 const MIN_FRAME: f32 = 0.55;
 /// Pitch limit, radians (about 63 degrees up or down).
 const MAX_PITCH: f32 = 1.1;
+/// How far under eye level the camera may go: enough to look up at the
+/// figure, never beneath the floor it stands on (the soles are not a view).
+const MIN_PITCH: f32 = -0.35;
 
 impl Rig {
     /// Build the scene and the rig together. The signals are created by the
@@ -787,6 +423,7 @@ impl Rig {
             user_camera: false,
             bias: SpringAnimation::with_spec(0.0, FLOW),
             focus_target: None,
+            lean: (0.0, 0.0),
             pose,
             selected,
         };
@@ -869,7 +506,7 @@ impl Rig {
     pub fn orbit(&mut self, dx: f32, dy: f32) {
         self.take_camera();
         let yaw = self.yaw.value() - dx * 0.008;
-        let pitch = (self.pitch.value() + dy * 0.006).clamp(-MAX_PITCH, MAX_PITCH);
+        let pitch = (self.pitch.value() + dy * 0.006).clamp(MIN_PITCH, MAX_PITCH);
         self.yaw.jump(yaw);
         self.pitch.jump(pitch);
     }
@@ -952,6 +589,14 @@ impl Rig {
         self.poke();
     }
 
+    /// The phone leaned: look a little round the body. Shown at once.
+    pub fn set_lean(&mut self, lean: (f32, f32)) {
+        if self.lean != lean {
+            self.lean = lean;
+            self.publish();
+        }
+    }
+
     /// Note an input: restarts the idle sway's clock.
     pub fn poke(&mut self) {
         self.input_pending = true;
@@ -992,8 +637,8 @@ impl Rig {
             self.target_y.value() + breathe - bias,
             self.target_z.value(),
         );
-        let yaw = self.yaw.value() + sway;
-        let pitch = self.pitch.value();
+        let yaw = self.yaw.value() + sway + self.lean.0 * LEAN_YAW;
+        let pitch = (self.pitch.value() - self.lean.1 * LEAN_PITCH).clamp(MIN_PITCH, MAX_PITCH);
         let (sy, cy) = yaw.sin_cos();
         let (sp, cp) = pitch.sin_cos();
         let eye = target + Vec3::new(sy * cp, sp, cy * cp) * dist;
@@ -1124,11 +769,9 @@ pub fn apply_pose(
     // Under an opaque shell the organs cannot be seen: skip them entirely
     // (their triangles are most of the scene), until the x-ray begins.
     let organs_visible = x > 0.02;
-    for &id in &parts.organs {
-        scene.node_mut(id).visible = organs_visible;
-    }
-    for &id in &parts.body {
+    for (n, &id) in parts.body.iter().enumerate() {
         set_opacity(scene, id, shell_opacity);
+        scene.node_mut(id).visible = (n == 1) == parts.moving.get();
     }
 
     // Organs: brighter with x-ray; the selected one (both halves of a pair)
@@ -1139,6 +782,8 @@ pub fn apply_pose(
     for (slot, &id) in parts.organs.iter().enumerate() {
         let (rest_color, rest_glow) = parts.organ_rest[slot];
         let node = scene.node_mut(id);
+        // A layer would bury the organs under it: only when asked for.
+        node.visible = organs_visible && (!parts.layers[slot] || lit.contains(&id));
         if let Content::Mesh { material, .. } = &mut node.content {
             if let Some(m) = Arc::get_mut(material) {
                 let textured = m.map.is_some();
@@ -1334,7 +979,7 @@ pub fn render_frame(
     if let Some(into) = stats {
         *into.borrow_mut() = s;
     }
-    if pose.blur > 0.015 {
+    if pose.blur * IDLE_BLUR >= 1.0 {
         let radius = pose.blur * IDLE_BLUR;
         let (w, h) = (image.width() as usize, image.height() as usize);
         let mut px = image.pixels().to_vec();
@@ -1394,6 +1039,20 @@ pub fn still(db: &Db, width: u32, height: u32, focus_organ: Option<&str>) -> Ima
         height,
         None,
     )
+}
+
+/// The body from any side, sharp, solid (`xray` 0) or seen through (1):
+/// what `examples/turntable.rs` looks at.
+#[must_use]
+pub fn render_view(db: &Db, width: u32, height: u32, yaw: f32, target: Vec3, dist: f32, xray: f32) -> Image {
+    let (mut scene, parts, placements) = build_scene(db);
+    let camera = Camera::perspective(
+        Vec3::new(target.x + dist * yaw.sin(), target.y + 0.05 * dist, target.z + dist * yaw.cos()),
+        target,
+        FOV,
+    );
+    let pose = Pose { camera, blur: 0.0, xray, panel: 0.0, pill: 0.0 };
+    render_frame(&mut scene, &parts, &placements, &pose, None, width, height, None)
 }
 
 /// World point -> viewport fraction, for placing 2D callouts over the body.
@@ -1463,18 +1122,10 @@ mod tests {
             let i = db.organs.iter().position(|o| o.key == key).unwrap();
             placements[i].nodes.len()
         };
-        assert_eq!(pair("lungs"), 2);
-        assert_eq!(pair("kidneys"), 2);
-    }
-
-    #[test]
-    fn pictured_organs_grow_from_their_cutouts() {
-        for &(key, _, size) in GROWN {
-            let (mesh, material, half) = grown_organ(key, 0.5).expect(key);
-            assert!(mesh.triangles() > 150, "{key} grew a real solid");
-            assert!(material.map.is_some(), "{key} wears its picture");
-            assert!((half - size * 0.5).abs() < 1e-6);
-        }
+        // A pair is one mesh in the atlas: both lungs light together.
+        assert_eq!(pair("lungs"), 1);
+        assert_eq!(pair("kidneys"), 1);
+        assert_eq!(pair("bones"), 1, "the skeleton is a layer of its own");
     }
 
     #[test]
@@ -1492,31 +1143,34 @@ mod tests {
     }
 
     #[test]
-    fn the_body_builds_from_the_picture() {
+    fn the_body_is_a_shell_with_every_region_placed() {
         let db = crate::db::parse();
         let (scene, parts, placements) = build_scene(&db);
-        // The shell: one node, real volume, every organ placed inside it.
-        assert_eq!(parts.body.len(), 1, "the single picture-grown shell");
-        assert!(
-            placements.len() >= db.organs.len() - 2,
-            "every organ region placed"
-        );
-        assert!(scene.len() > parts.body.len() + parts.organs.len());
-        // The region map covers the whole picture with known organs.
-        for (u, v) in [
-            (0.5_f32, 0.01),
-            (0.5, 0.12),
-            (0.5, 0.25),
-            (0.1, 0.3),
-            (0.5, 0.5),
-            (0.5, 0.7),
-            (0.5, 0.95),
-        ] {
-            assert!(
-                db.organs.iter().any(|o| o.key == region_at(u, v)),
-                "region_at({u}, {v}) = {} is not a known organ",
-                region_at(u, v)
-            );
+        assert_eq!(parts.body.len(), 2);
+        assert_eq!(placements.len(), db.organs.len());
+        assert_eq!(parts.layers.len(), parts.organs.len());
+        // What a phone transforms every frame: the shell, and in the x-ray
+        // the organs too, less the layers that are not showing.
+        let triangles = |id: NodeId| match &scene.node(id).content {
+            Content::Mesh { mesh, .. } => mesh.triangles(),
+            _ => 0,
+        };
+        let shell = triangles(parts.body[0]);
+        let organs: usize = parts.organs.iter().zip(&parts.layers).filter(|(_, layer)| !**layer).map(|(&id, _)| triangles(id)).sum();
+        let largest_layer = parts.organs.iter().zip(&parts.layers).filter(|(_, layer)| **layer).map(|(&id, _)| triangles(id)).max().unwrap_or(0);
+        println!("shell {shell} triangles, organs {organs}, largest layer {largest_layer}");
+        assert!((SHELL_TRIANGLES.0..=SHELL_TRIANGLES.1).contains(&shell), "the shell is {shell} triangles");
+        let moving = triangles(parts.body[1]);
+        assert!((14_000..=22_000).contains(&moving), "the moving shell is {moving} triangles");
+        assert!(organs + largest_layer <= 40_000, "the x-ray draws {} triangles", organs + largest_layer);
+        // Every place the camera flies to is in the figure.
+        let (lo, hi) = match &scene.node(parts.body[0]).content {
+            Content::Mesh { mesh, .. } => mesh.bounds().expect("a shell"),
+            _ => unreachable!(),
+        };
+        for (organ, place) in db.organs.iter().zip(&placements) {
+            let a = [place.anchor.x, place.anchor.y, place.anchor.z];
+            assert!((0..3).all(|k| a[k] > lo[k] && a[k] < hi[k]), "{} is framed in thin air", organ.key);
         }
     }
 }

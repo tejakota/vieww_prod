@@ -225,6 +225,11 @@ class Planner(unittest.TestCase):
         rc, out = plan("devices", dict(form, farm="Apps on Firebase Test Lab (free · today's app)"))
         self.assertEqual(rc, 0, out)
         self.assertEqual(out.count("· farm-apk"), 1, out)
+        # The bundle is one run for every app inside it.
+        rc, out = plan("devices", dict(form, farm="App on Firebase Test Lab · bundle"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("bundle · farm-apk", out)
+        self.assertNotIn("snapsearch · farm", out)
         # A branch builds the APK but runs no phones.
         rc, out = plan("devices", form, ref="refs/heads/topic")
         self.assertIn("farm: runs from main only", out)

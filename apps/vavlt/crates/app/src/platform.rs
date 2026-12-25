@@ -63,4 +63,34 @@ pub trait Platform: 'static {
     fn share(&self, path: &std::path::Path) {
         log::info!("exported: {}", path.display());
     }
+
+    /// How a restored file goes back to the person: into their photo library
+    /// where the platform has one to add to. Called on a worker.
+    ///
+    /// The default writes into a `restored` folder beside the app's data,
+    /// which is the right answer on a desktop and a findable one anywhere.
+    fn give_back(&self) -> GiveBack {
+        let dir = self.data_dir().join("restored");
+        Arc::new(move |name, bytes| {
+            // The name came from outside; only its last part is a file name.
+            let name = std::path::Path::new(name)
+                .file_name()
+                .map_or_else(|| "restored".into(), std::ffi::OsStr::to_os_string);
+            std::fs::create_dir_all(&dir)
+                .and_then(|()| std::fs::write(dir.join(name), bytes))
+                .map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// Hands one restored file back: its name and its bytes.
+pub type GiveBack = Arc<dyn Fn(&str, &[u8]) -> Result<(), String> + Send + Sync>;
+
+/// What kind of picture these bytes are, for a library that asks.
+#[must_use]
+pub fn mime_of(bytes: &[u8]) -> &'static str {
+    match bytes {
+        [0x89, b'P', b'N', b'G', ..] => "image/png",
+        _ => "image/jpeg",
+    }
 }

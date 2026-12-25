@@ -104,7 +104,7 @@ id = "farm"
 title = "Firebase Test Lab (free)"
 file = "ci/kinds/mobile-app/farm.toml"
 requires = "build.android"
-row = { app = "{name}", apk_name = "{build.android.apk}" }
+row = { app = "{name}", apk_name = "{build.android.apk}", workdir = "{path}" }
 stage = "devices"
 phase = 2
 needs = ["farm-apk"]

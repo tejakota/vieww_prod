@@ -28,6 +28,7 @@ FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
 FARM_PHONES = "${{ vars.FARM_PHONES }}"
 APP = "${{ matrix.app }}"
 APK = "dist/${{ matrix.apk_name }}.apk"
+WORKDIR = "${{ matrix.workdir }}"
 OUT = "${{ runner.temp }}/farm"
 PUBLISH = "${{ runner.temp }}/${{ matrix.app }}-farm"
 
@@ -84,9 +85,18 @@ dir="app-$APP-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}"
 set +e
 # Scenarios 1 and 2 in one launch sequence per phone: about 25 s each plus
 # install and cold start. --timeout is the per-phone ceiling.
+#
+# A bundle of apps (its ci.toml has `[farm] apps = [...]`) plays two scenarios
+# for each app it holds, in that order, in the same one run per phone: all
+# the apps for one of the day's five device runs.
+inside="$(python3 -c 'import sys, tomllib; print(len(tomllib.load(open(sys.argv[1], "rb")).get("farm", {}).get("apps", [])))' "$WORKDIR/ci.toml")"
+count=$(( inside > 0 ? inside * 2 : 2 ))
+scenarios="$(seq -s, 1 "$count")"
+minutes=$(( 2 + count ))
+echo "scenarios $scenarios, up to ${minutes}m a phone" | tee -a "$GITHUB_STEP_SUMMARY"
 gcloud firebase test android run --type game-loop \
-  --app "$APK" --scenario-numbers 1,2 \
-  "${args[@]}" --timeout 4m --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
+  --app "$APK" --scenario-numbers "$scenarios" \
+  "${args[@]}" --timeout "${minutes}m" --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
 status=${PIPESTATUS[0]}
 set -e
 bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run.log" | head -1 | cut -d/ -f3)"

@@ -9,14 +9,14 @@ Built on `vieww` (expected as a sibling directory, `../vieww`).
 ```console
 cargo run                       # reads ~/Pictures, or $SNAPSEARCH_PHOTOS
 SNAPSEARCH_PHOTOS=~/Photos cargo run
-cargo test                      # 38 tests (47 with --features clip)
+cargo test
 ```
 
 ## What it actually does
 
-**Reads real photos.** On start it scans `$SNAPSEARCH_PHOTOS`, or the
-platform's pictures folder — `~/Pictures`, `/sdcard/DCIM` on Android —
-four directories deep, skipping hidden files, up to 2000 photos. Each one
+**Reads real photos.** On a phone they come from the phone's own library
+(see "The person's photos" below). On a desktop it scans
+`$SNAPSEARCH_PHOTOS`, or `~/Pictures`, four directories deep, skipping hidden files, up to 2000 photos. Each one
 is read, decoded and downscaled to a 256px thumbnail through
 `vieww_asset::decode_sized`. Files dropped onto the window are added the
 same way, via `FrameDriver::take_dropped_files()`.
@@ -50,75 +50,67 @@ by identity check rather than appearing over the wrong picture.
 
 ## The embedding model
 
-Search is a joint embedding space: images and text both encoded to vectors,
-matched by cosine similarity, nearest-neighbour lookup for results. That
-machinery is shared. Two encoders plug into it.
+Finding a photo from a description needs a model that puts images and text in
+one space. Every phone build carries one: **TinyCLIP ViT-40M/32 + Text-19M**
+(Microsoft, MIT licence, LAION-400M), run on the device by `src/embed/`:
 
-| | **local appearance** (default) | **CLIP ViT-B/32** (`--features clip`) |
-|---|---|---|
-| encodes | colour, structure, composition | learned image/text *meaning* |
-| "a sunset over water" | warm-topped and blue photos — which is usually right | photos that depict one |
-| "my dog on the porch" | little of use | photos with a dog in them |
-| needs | nothing | ~600MB of weights |
-| speed | instant | tens of ms per photo |
+| File | What it is |
+|---|---|
+| `net.rs` | both CLIP towers as plain arithmetic over one matmul kernel (`matrixmultiply`: NEON on a phone, AVX on a desktop). No tensor framework, no C toolchain. |
+| `bpe.rs` | CLIP's tokenizer, built from the published merge list in `assets/`. |
+| `pack.rs` | the weight file: `safetensors`, f32 or f16, borrowed from the binary rather than copied. |
+| `clip.rs` | preprocessing, prompt ensemble, and the `Embedder` the app talks to. |
+| `local.rs` | the old colour-and-edge descriptor. Still the fallback when a build has no model, and the app says so on screen. |
 
-### The local encoder is a real descriptor
+`build.rs` fetches the published weights for Android and iOS targets, packs
+them as half precision (337 MB → 160 MB) and compiles them in. A phone build
+with no model fails rather than shipping a search that matches on colour.
+`SNAPSEARCH_MODEL_DIR` points it at a local copy; `SNAPSEARCH_NO_MODEL=1`
+skips it for a type-check.
 
-72 dimensions of actual content-based image retrieval, read off real pixels:
-a 4×4 grid of mean colour, a 12-bin saturation-weighted hue histogram, an
-8-bin edge-orientation histogram from a Sobel pass over luma, and four
-global statistics including Hasler–Süsstrunk colourfulness. Features are
-centred before normalising — uncentred, every image sits in the positive
-orthant and the index ranks by brightness and nothing else.
-
-The edge histogram is what makes it respond to *structure*: a beach and a
-plain blue wall are the same colour and a very different picture.
-
-Its threshold is measured, not guessed. Across the sample library the
-correct subject scores 0.84–1.00 and the first wrong answer 0.24–0.88, so
-0.80 keeps every right answer. It does not cut everything wrong — a plate
-of curry scores 0.88 against "sunset", because to an encoder that reads
-colour and edges a plate of curry genuinely looks like a sunset. That is
-the documented limit of this backend.
-
-### CLIP
+On a desktop, point the app at any model in Hugging Face's `CLIPModel` layout:
 
 ```console
 ./scripts/fetch-clip.sh
-export SNAPSEARCH_CLIP_DIR="$PWD/models/clip-vit-base-patch32"
-cargo run --features clip
+SNAPSEARCH_CLIP_DIR=models/clip cargo run
 ```
 
-Real `candle-transformers` model, both towers, correct CLIP preprocessing
-(its own channel statistics — not ImageNet's, which degrades similarity
-silently), 512-dim L2-normalised vectors into the same index. Tokenizer in
-either published layout: `tokenizer.json`, or `vocab.json` + `merges.txt`.
-Everything on-device; no photo and no query leaves the machine. If the
-weights are missing it says so on stderr and falls back rather than
-silently returning worse results, and the search sheet always names the
-live encoder.
+### Measured, with the real weights
 
-**What I could and could not verify.** This sandbox blocks every model
-host, so real CLIP weights were never loaded here. Rather than leave that
-as "it compiles", the whole path is exercised by tests that *run*:
+`tests/real_model.rs` runs the published weights over real image files and
+asserts that plain descriptions retrieve the right pictures, in all three
+configurations a build can run in. On a GitHub Linux runner (one core per
+image):
 
-- a real forward pass through the real architecture — preprocessing →
-  `[1,3,224,224]` → vision tower → projection → L2 norm → 512 dims;
-- the text tower, with padding to CLIP's 77-token context;
-- **loading a model directory off disk** — a real `model.safetensors` with
-  CLIP's exact tensor names and shapes is written, then read back through
-  the same `from_mmaped_safetensors` path a download goes through;
-- different pictures producing different unit vectors, which rules out a
-  preprocessing path that quietly discards the image.
+| | per image | per text query | retrieval |
+|---|---|---|---|
+| f32 weights from a directory | 74 ms | 27–49 ms | 6 of 6 |
+| f16 pack compiled in (a phone build) | 76 ms | 27–50 ms | 6 of 6, same scores to three decimals |
+| the same, low-memory mode (phones under 4.5 GB) | 110 ms | 60–68 ms | 6 of 6, same scores |
 
-The weights in that file are randomly initialised, so none of it says
-anything about *match quality* — one test asserts exactly that, so the
-others cannot be read as more than they are. The only thing between this
-and real CLIP is the values in the file, and `scripts/fetch-clip.sh` gets
-them.
+A described picture scores about 0.25–0.33; unrelated ones 0.11–0.15. It is
+ignored by default because it needs the weights:
 
-(Zeroed weights were the first attempt and produce `NaN` everywhere:
-LayerNorm divides by a zero variance. Zeros are not weights.)
+```console
+SNAPSEARCH_CLIP_DIR=models/clip cargo test --release --test real_model -- --ignored --nocapture
+```
+
+Low-memory mode leaves the weights packed in the binary and widens a layer at
+a time, so the model costs no resident memory beyond the layer in use.
+
+## The person's photos
+
+| | How the app gets them |
+|---|---|
+| Android | the runtime permission (`READ_MEDIA_IMAGES`, or the pre-13 storage one), asked when the person taps **Allow access** and never at launch; then `MediaStore` through the framework's `PhotoLibrary`. A grant made in Settings is noticed on return; photos taken later join within half a minute. |
+| iOS | the system picker (**Choose photos**), up to 100 at a time, kept in the app's own folder so they are there next launch. |
+| desktop | `$SNAPSEARCH_PHOTOS`, else `~/Pictures`. |
+
+Until then the grid shows the generated sample pictures and says so.
+`tests/photo_access.rs` covers each branch against scripted services.
+
+Vectors are cached in an append-only log (`cache.rs`), one short append per
+photo.
 
 ## Built on the 2026-08-26 `vieww`
 
@@ -172,17 +164,17 @@ embed, and a cache round-trip proving a second run re-embeds nothing.
 
 ## Known limits
 
-- **Android has no photo access.** `/sdcard/DCIM` needs
-  `READ_MEDIA_IMAGES`, and `vieww` has no permission service, so on a phone
-  the scan will usually come back empty and the app falls back to samples.
-  The app builds and runs there; it just cannot see the camera roll yet.
-- **Android has no embedding cache** — `FileStorage::for_android` needs the
-  `AndroidApp` handle, which `build_root` does not receive.
-- **iOS is unverified by the framework itself.** `vieww`'s own source says
-  in three places that no frame has ever reached an iPhone.
-- `task::Threads` is a thread per task — honest for a few hundred photos,
-  wrong for a few thousand. `Spawn` is the seam for a real pool.
-- Text search under the local encoder matches appearance, not subject.
-  That is what CLIP is for.
-- No `SharedElement` flight between grid and detail yet: the detail view
-  exists now, so the remaining work is the capture-then-fly sequence.
+- **Nothing here has run on a physical phone.** The Android and iOS apps
+  build and are signed in CI with the model inside (the APK is 152 MB); the
+  permission dialog, `MediaStore` and the iOS picker are written against the
+  platform APIs and type-checked for both targets, and the app's side of each
+  is tested against scripted stand-ins. The first run on a device is still
+  to do.
+- **Indexing speed on a phone is unmeasured.** 76 ms an image on a desktop
+  core suggests a few hundred on a phone core; a 2,000-photo library would
+  then take some minutes, once, in the background.
+- **2,000 photos**, newest first (`SCAN_LIMIT`). The index is a linear scan,
+  which is instant at that size and would want an ANN index well past it.
+- **iOS searches what the person picks**, not the whole library — that needs
+  PhotoKit authorization, which the framework does not have.
+- **English.** CLIP's text tower was trained on English captions.

@@ -49,6 +49,10 @@ on:
         description: "Files to upload afterwards (glob, from the folder above; empty = none), e.g. receipts/**"
         type: string
         default: ""
+      qdrant:
+        description: "Give the command soma's Qdrant cluster (QDRANT_URL, and the QDRANT_API_KEY repository secret)"
+        type: boolean
+        default: false
       timeout:
         description: "Timeout, minutes"
         type: number
@@ -148,6 +152,9 @@ jobs:
         working-directory: ${{ inputs.workdir }}
         env:
           CMD: ${{ inputs.command }}
+          # Only for a run that ticks the box: no other command sees the key.
+          QDRANT_URL: ${{ inputs.qdrant && 'https://917e588c-7251-4fcb-8b8b-d3610a7c9b38.us-east-1-1.aws.cloud.qdrant.io' || '' }}
+          QDRANT_API_KEY: ${{ inputs.qdrant && secrets.QDRANT_API_KEY || '' }}
         run: |
           echo "::group::command"; printf '%s\n' "$CMD"; echo "::endgroup::"
           set +e -o pipefail

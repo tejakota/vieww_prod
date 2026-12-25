@@ -265,8 +265,15 @@ pub fn picker_route(state: AppState) -> Route {
     Route::modal(
         routes::PICKER,
         Rc::new(move |_ctx| {
-            let choices: Vec<Choice> = photos::CATALOGUE
+            // The person's own photos first — they are what the app is
+            // for — then the shipped ones, which are there to try it on.
+            let own = state.own.get();
+            let prompt = state.photos_prompt();
+            let ask = state.clone();
+            let choices: Vec<Choice> = own
                 .iter()
+                .copied()
+                .chain(photos::CATALOGUE.iter())
                 .map(|photo| Choice {
                     photo,
                     image: state.library.source(photo).ok(),
@@ -292,6 +299,10 @@ pub fn picker_route(state: AppState) -> Route {
                 .push(PickerDialog {
                     choices,
                     picked: state.pick_count(),
+                    own_photos: prompt.map(|label| {
+                        let ask = ask.clone();
+                        (label, Rc::new(move || ask.request_photos()) as Rc<dyn Fn()>)
+                    }),
                     offset: scroll.offset(),
                     on_drag: scroll.on_drag(),
                     on_drag_end: scroll.on_drag_end(),

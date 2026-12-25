@@ -42,6 +42,7 @@
 //! a worker thread's results into signal writes. `crates/desktop` is thirty
 //! lines of exactly this and is the shortest thing to read next.
 
+pub mod hosted;
 pub mod model;
 pub mod platform;
 pub mod root;
@@ -51,7 +52,7 @@ pub mod theme;
 pub mod ui;
 
 pub use model::{AuditKind, AuditRow, Estimate, Photo, PhotoState, RunResult, Screen, Tab, Thumb};
-pub use platform::Platform;
+pub use platform::{mime_of, GiveBack, Platform};
 pub use root::{splash_visible, splash_wanted, Scrolls, VavltApp, SPLASH_DURATION};
-pub use state::{Message, Pump, VavltState, MAX_PICK, RETENTION_DAYS};
+pub use state::{Message, Pump, VavltState, MAX_PICK};
 pub use theme::{FormFactor, VavltColors, VavltMetrics, VavltTheme};

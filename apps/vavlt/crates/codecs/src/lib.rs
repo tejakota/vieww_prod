@@ -12,6 +12,8 @@ pub mod video;
 
 pub struct CodecOutput {
     pub out_bytes: u64,
+    /// The encoded bytes. [`unpack`] with the codec's name undoes them.
+    pub packed: Vec<u8>,
     pub encode_ms: u128,
     /// `Some(true/false)` for lossless codecs that ran a real decode+compare.
     /// `None` for lossy codecs, where byte equality is meaningless.
@@ -24,6 +26,32 @@ pub trait Codec: Sync + Send {
     fn applies(&self, class: AssetClass) -> bool;
     fn lossless(&self) -> bool;
     fn run(&self, input: &[u8]) -> Result<CodecOutput>;
+}
+
+/// Undo a lossless codec, by the name it goes by in [`Codec::name`].
+///
+/// # Errors
+///
+/// If the name is not one of them, or the bytes are not its output.
+pub fn unpack(codec: &str, packed: &[u8]) -> Result<Vec<u8>> {
+    match codec {
+        "lepton" => {
+            use lepton_jpeg::{decode_lepton, EnabledFeatures, SingleThreadPool};
+            let mut restored = Vec::new();
+            decode_lepton(
+                &mut std::io::Cursor::new(packed),
+                &mut restored,
+                &EnabledFeatures::compat_lepton_vector_read(),
+                &SingleThreadPool::default(),
+            )
+            .map_err(|e| anyhow::anyhow!("lepton decode: {e:?}"))?;
+            Ok(restored)
+        }
+        "zstd" => Ok(zstd::decode_all(packed)?),
+        // The optimised PNG *is* the file.
+        "oxipng" => Ok(packed.to_vec()),
+        other => anyhow::bail!("no way back from “{other}”"),
+    }
 }
 
 /// Lossless JPEG recode. Bit-exact; the original JPEG is reconstructable.
@@ -70,6 +98,7 @@ impl Codec for LeptonJpeg {
 
         Ok(CodecOutput {
             out_bytes: compressed.len() as u64,
+            packed: compressed,
             encode_ms,
             roundtrip_ok: Some(restored == input),
             decode_ms: Some(decode_ms),
@@ -99,8 +128,9 @@ impl Codec for Oxipng {
         let out = oxipng::optimize_from_memory(input, &opts)
             .map_err(|e| anyhow::anyhow!("oxipng: {e}"))?;
         Ok(CodecOutput {
-            out_bytes: out.len() as u64,
             encode_ms: t.elapsed().as_millis(),
+            out_bytes: out.len() as u64,
+            packed: out,
             // Pixel-lossless, not byte-lossless: the original file cannot be
             // reproduced, so the vavlt must store the optimised PNG as the
             // canonical copy. Recorded honestly as `None`.
@@ -138,6 +168,7 @@ impl Codec for Zstd {
 
         Ok(CodecOutput {
             out_bytes: out.len() as u64,
+            packed: out,
             encode_ms,
             roundtrip_ok: Some(restored == input),
             decode_ms: Some(decode_ms),
@@ -180,8 +211,9 @@ impl Codec for Avif {
             .encode_rgb(ravif::Img::new(&pixels[..], w as usize, h as usize))?;
 
         Ok(CodecOutput {
-            out_bytes: res.avif_file.len() as u64,
             encode_ms: t.elapsed().as_millis(),
+            out_bytes: res.avif_file.len() as u64,
+            packed: res.avif_file,
             roundtrip_ok: None,
             decode_ms: None,
         })

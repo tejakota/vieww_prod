@@ -24,11 +24,12 @@ frame 14.1–14.9 ms (was 20.6 before that change), under 16.7.
 
 ## Not in this round
 
-- **Licence (S1).** The cutouts are derivatives of the Cleveland Clinic
-  illustrations, and the corpus is still theirs. Swap `assets/organs/` for
-  licensed art and re-run `tools/cut_organs.py`; no code changes.
-- **Side views of the body shell (S13).** Turning shows the shell's flat
-  sides; a multi-view relief builder is the fix.
+- **Licence (S1).** Done since: the library is MedlinePlus
+  (`tools/open_data/`), and the body and organs are BodyParts3D meshes
+  (`tools/figure/`, `assets/figure/LICENSE.md`). Nothing of Cleveland
+  Clinic's is left in the app.
+- **Side views of the body shell (S13).** Done since: the shell is real 3D
+  anatomy, the same from every side.
 - **Rename (S16), responsive layouts (S15), size diet (S14), Android Back.**
 - Pre-existing clippy notes (`region_at`, `render_frame` arity, search.rs
   `as_ref`) are untouched.

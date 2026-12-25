@@ -1,0 +1,462 @@
+//! All six apps in one install, for testing.
+//!
+//! The home screen lists them; tapping one opens the real app — its own
+//! `hosted::open`, on this program's window — and the small handle at the
+//! left edge, or Back when the app has nowhere left to go, returns home.
+//! The app is closed then, not hidden: opening it again is a fresh start.
+//!
+//! On a device farm nothing is tapped. Firebase launches the bundle once per
+//! scenario, and [`APPS`] decides which app each one opens (`farm.rs`).
+
+pub mod home;
+
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use vieww::element::Runtime;
+use vieww::ScrollController;
+use vieww::foundation::task::FrameWaker;
+use vieww::prelude::*;
+use vieww_platform_winit::hosted::{Host, Hosted};
+
+type Open = fn(&mut FrameDriver, Host) -> Box<dyn Hosted>;
+
+/// One app in the bundle.
+#[derive(Clone, Copy)]
+pub struct Entry {
+    /// Its project's name: its data folder, and its name in farm reports.
+    pub id: &'static str,
+    pub name: &'static str,
+    pub about: &'static str,
+    pub color: Color,
+    pub open: Open,
+}
+
+#[cfg(target_os = "android")]
+use vavlt_android as vavlt;
+#[cfg(not(target_os = "android"))]
+use vavlt_ios as vavlt;
+
+/// The apps, in the home screen's order and the farm's.
+pub const APPS: [Entry; 6] = [
+    Entry {
+        id: "snapsearch",
+        name: "SnapSearch",
+        about: "Find a photo by describing it",
+        color: Color::rgb(0x9B, 0x8C, 0xFF),
+        open: snapsearch::hosted::open,
+    },
+    Entry {
+        id: "upxcale",
+        name: "upxcale",
+        about: "Enlarge photos and compare",
+        color: Color::rgb(0x5F, 0xB0, 0xFF),
+        open: upxcale::hosted::open,
+    },
+    Entry {
+        id: "soma",
+        name: "Soma",
+        about: "Ask the body a health question",
+        color: Color::rgb(0x5E, 0xD3, 0xB8),
+        open: soma::hosted::open,
+    },
+    Entry {
+        id: "three",
+        name: "3",
+        about: "A feed of posts in real 3D",
+        color: Color::rgb(0xFF, 0xA3, 0x66),
+        open: three_app::hosted::open,
+    },
+    Entry {
+        id: "twin",
+        name: "twin",
+        about: "A pixel twin in a shared world",
+        color: Color::rgb(0x8F, 0xE3, 0x88),
+        open: twin::hosted::open,
+    },
+    Entry {
+        id: "vavlt",
+        name: "vavlt",
+        about: "Shrink photos without losing them",
+        color: Color::rgb(0xF2, 0x7D, 0x9B),
+        open: vavlt::hosted::open,
+    },
+];
+
+/// The bundle: which app is open, and the way in and out.
+pub struct Bundle {
+    /// Where the platform lets this program keep files; an app gets its own
+    /// folder inside.
+    dir: PathBuf,
+    waker: Arc<dyn FrameWaker>,
+    #[cfg(target_os = "android")]
+    android: vieww_platform_winit::AndroidApp,
+    open: RefCell<Option<(usize, Box<dyn Hosted>)>>,
+    /// What the next frame should do: a tap happens inside the tree that
+    /// opening or closing an app replaces, so it only leaves a note.
+    next: Rc<Cell<Option<Go>>>,
+    /// Apps opened since launch, for the ticks on the home screen.
+    tried: Signal<Vec<usize>>,
+    scroll: ScrollController,
+    /// Where down the edge the handle sits, as a share of the height.
+    handle: Signal<f32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Go {
+    Home,
+    App(usize),
+}
+
+impl std::fmt::Debug for Bundle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Bundle").field("open", &self.open()).finish_non_exhaustive()
+    }
+}
+
+impl Bundle {
+    #[must_use]
+    pub fn new(
+        runtime: &Runtime,
+        dir: PathBuf,
+        waker: Arc<dyn FrameWaker>,
+        #[cfg(target_os = "android")] android: vieww_platform_winit::AndroidApp,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            dir,
+            waker,
+            #[cfg(target_os = "android")]
+            android,
+            open: RefCell::new(None),
+            next: Rc::new(Cell::new(None)),
+            tried: runtime.signal(Vec::new()),
+            scroll: ScrollController::new(runtime, ScrollPhysics::android()),
+            handle: runtime.signal(0.5),
+        })
+    }
+
+    /// The app that is open, by its place in [`APPS`].
+    #[must_use]
+    pub fn open(&self) -> Option<usize> {
+        self.open.borrow().as_ref().map(|(index, _)| *index)
+    }
+
+    /// Open an app on the next frame.
+    pub fn go(&self, index: usize) {
+        self.next.set(Some(Go::App(index)));
+        self.waker.wake();
+    }
+
+    /// Close whatever is open and show the home screen, on the next frame.
+    pub fn go_home(&self) {
+        self.next.set(Some(Go::Home));
+        self.waker.wake();
+    }
+
+    /// Before every frame: a pending switch, then the open app's own work.
+    pub fn frame(&self, driver: &mut FrameDriver) {
+        match self.next.take() {
+            Some(Go::Home) => self.show_home(driver),
+            Some(Go::App(index)) => self.show(driver, index, true),
+            None => {}
+        }
+        if let Some((_, app)) = self.open.borrow_mut().as_mut() {
+            app.frame(driver);
+        }
+    }
+
+    /// Back: the app's own first, then home, then out.
+    pub fn back(&self) -> bool {
+        let inside = match self.open.borrow_mut().as_mut() {
+            Some((_, app)) => app.back(),
+            None => return false,
+        };
+        if !inside {
+            self.go_home();
+        }
+        true
+    }
+
+    /// The farm's sheet phase, passed to the open app.
+    pub fn sheet(&self, open: bool) {
+        if let Some((_, app)) = self.open.borrow_mut().as_mut() {
+            app.sheet(open);
+        }
+    }
+
+    /// Take down whatever is on screen, entirely: its tree, its state, its
+    /// animations, and the fonts and theme it brought.
+    fn clear(&self, driver: &mut FrameDriver) {
+        driver.set_around(None);
+        driver.remount(Container::new().color(home::GROUND));
+        let was = self.open.borrow_mut().take();
+        let had_app = was.is_some();
+        drop(was);
+        driver.tickers().clear();
+        driver.set_theme(ThemeData::dark());
+        if had_app {
+            let waker = self.waker.clone();
+            driver.use_system_fonts_in_background(move || waker.wake());
+        }
+    }
+
+    pub fn show_home(&self, driver: &mut FrameDriver) {
+        self.clear(driver);
+        self.scroll.attach(driver.tickers());
+        driver.set_root(home::screen(self));
+    }
+
+    /// Open an app now. `handle` is the way home; a farm run, which measures
+    /// the app alone, goes without.
+    pub fn show(&self, driver: &mut FrameDriver, index: usize, handle: bool) {
+        let entry = APPS[index];
+        self.clear(driver);
+        self.tried.update(|tried| {
+            if !tried.contains(&index) {
+                tried.push(index);
+            }
+        });
+        if handle {
+            driver.set_around(Some(home::with_handle(self)));
+        }
+        let dir = self.dir.join(entry.id);
+        if let Err(error) = std::fs::create_dir_all(&dir) {
+            eprintln!("bundle: could not create {}: {error}", dir.display());
+        }
+        let app = (entry.open)(
+            driver,
+            Host {
+                waker: self.waker.clone(),
+                dir,
+                #[cfg(target_os = "android")]
+                android: self.android.clone(),
+            },
+        );
+        *self.open.borrow_mut() = Some((index, app));
+    }
+}
+
+type Slot = Rc<RefCell<Option<Rc<Bundle>>>>;
+
+/// The window, and the slot the bundle lands in once it exists.
+fn configure() -> (vieww_platform_winit::App, Slot) {
+    let slot = Slot::default();
+    let (for_back, for_frame) = (slot.clone(), slot.clone());
+    let app = vieww_platform_winit::App::new()
+        .title("vieww apps")
+        .size(Size::new(412.0, 892.0))
+        .background(home::GROUND)
+        .theme(ThemeData::dark())
+        .on_back(move |_| {
+            let bundle = for_back.borrow().clone();
+            bundle.is_some_and(|b| b.back())
+        })
+        .before_frame(move |driver| {
+            let bundle = for_frame.borrow().clone();
+            if let Some(bundle) = bundle {
+                bundle.frame(driver);
+            }
+        });
+    (app, slot)
+}
+
+/// Start on iOS or a desktop.
+#[cfg(not(target_os = "android"))]
+pub fn run() {
+    #[cfg(target_os = "ios")]
+    vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::IosServices));
+    let (app, slot) = configure();
+    let waker = Arc::new(app.waker());
+    let result = app.run(move |driver| {
+        let dir = vieww_platform_winit::storage::data_dir().join("vieww-bundle");
+        let bundle = Bundle::new(driver.elements().runtime(), dir, waker);
+        bundle.show_home(driver);
+        *slot.borrow_mut() = Some(bundle);
+    });
+    match result {
+        Ok(report) => println!("{report}"),
+        Err(error) => eprintln!("the bundle failed to start: {error}"),
+    }
+}
+
+/// Nothing starts here on Android; the activity calls `android_main`.
+#[cfg(target_os = "android")]
+pub fn run() {}
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+fn android_main(android: vieww_platform_winit::AndroidApp) {
+    android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info));
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
+    let (app, slot) = configure();
+    let waker = Arc::new(app.waker());
+    let names = APPS.map(|app| app.id);
+    let (app, first) = match vieww_platform_winit::farm::Farm::from_launch_among(&android, &names) {
+        Some((index, farm)) => {
+            let slot = slot.clone();
+            let farm = farm.sheet(move |open| {
+                if let Some(bundle) = slot.borrow().as_ref() {
+                    bundle.sheet(open);
+                }
+            });
+            (farm.install(app), Some(index))
+        }
+        None => (app, None),
+    };
+    let dir = android.internal_data_path().unwrap_or_else(|| PathBuf::from("/data/local/tmp"));
+    let for_bundle = android.clone();
+    let result = app.run_android(android, move |driver| {
+        let bundle = Bundle::new(driver.elements().runtime(), dir, waker, for_bundle);
+        match first {
+            Some(index) => bundle.show(driver, index, false),
+            None => bundle.show_home(driver),
+        }
+        *slot.borrow_mut() = Some(bundle);
+    });
+    if let Err(error) = result {
+        log::error!("the bundle failed to start: {error}");
+    }
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod tests {
+    use std::time::Duration;
+
+    use vieww::foundation::task::NoWaker;
+    use vieww::foundation::{Offset, PointerEvent, PointerId};
+
+    use super::*;
+
+    struct Phone {
+        driver: FrameDriver,
+        bundle: Rc<Bundle>,
+        now: Duration,
+    }
+
+    impl Phone {
+        fn new(name: &str) -> Self {
+            Self::sized(name, 390.0, 844.0)
+        }
+
+        fn sized(name: &str, w: f32, h: f32) -> Self {
+            let dir = std::env::temp_dir().join(format!("vieww-bundle-{name}-{}", std::process::id()));
+            let mut driver = FrameDriver::new(Size::new(w, h));
+            let bundle = Bundle::new(driver.elements().runtime(), dir, Arc::new(NoWaker));
+            bundle.show_home(&mut driver);
+            let mut phone = Self { driver, bundle, now: Duration::ZERO };
+            phone.frames(3);
+            phone
+        }
+
+        fn frames(&mut self, n: u32) {
+            for _ in 0..n {
+                self.now += Duration::from_millis(16);
+                self.bundle.frame(&mut self.driver);
+                self.driver.draw_frame_at(self.now);
+            }
+        }
+
+        fn tap(&mut self, x: f32, y: f32) {
+            let at = Offset::new(x, y);
+            self.driver.handle_pointer(&PointerEvent::down(PointerId(1), at, self.now));
+            self.frames(2);
+            self.driver.handle_pointer(&PointerEvent::up(PointerId(1), at, self.now));
+            self.frames(3);
+        }
+    }
+
+    impl Drop for Phone {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.bundle.dir);
+        }
+    }
+
+    #[test]
+    fn every_app_opens_runs_and_closes_twice() {
+        let mut phone = Phone::new("all");
+        for round in 0..2 {
+            for (index, app) in APPS.iter().enumerate() {
+                phone.bundle.go(index);
+                phone.frames(20);
+                assert_eq!(phone.bundle.open(), Some(index), "{} did not open, round {round}", app.id);
+                assert!(!phone.driver.scene().is_empty(), "{} drew nothing", app.id);
+                phone.bundle.sheet(true);
+                phone.frames(10);
+                phone.bundle.sheet(false);
+                phone.frames(10);
+                phone.bundle.go_home();
+                phone.frames(3);
+                assert_eq!(phone.bundle.open(), None, "{} did not close", app.id);
+            }
+        }
+        assert_eq!(phone.bundle.tried.peek().len(), APPS.len());
+    }
+
+    #[test]
+    fn a_tap_opens_an_app_and_the_handle_brings_you_home() {
+        let mut phone = Phone::new("tap");
+        phone.tap(195.0, 190.0);
+        let opened = phone.bundle.open();
+        assert!(opened.is_some(), "a tap on the list opened nothing");
+        phone.frames(20);
+        // The handle: the left edge, just under half way down.
+        phone.tap(5.0, 844.0 * 0.5 + 30.0);
+        assert_eq!(phone.bundle.open(), None, "the handle did not go home");
+    }
+
+    #[test]
+    fn back_leaves_the_app_and_then_the_bundle() {
+        let mut phone = Phone::new("back");
+        for index in 0..APPS.len() {
+            phone.bundle.go(index);
+            phone.frames(10);
+            // An app may have somewhere of its own to go back to first.
+            for _ in 0..4 {
+                if phone.bundle.open().is_none() {
+                    break;
+                }
+                assert!(phone.bundle.back());
+                phone.frames(40);
+            }
+            assert_eq!(phone.bundle.open(), None, "Back never left {}", APPS[index].id);
+        }
+        assert!(!phone.bundle.back(), "Back on the home screen leaves the bundle");
+    }
+
+    #[test]
+    fn an_app_left_behind_costs_nothing() {
+        let mut phone = Phone::new("quiet");
+        for index in 0..APPS.len() {
+            phone.bundle.go(index);
+            phone.frames(20);
+            phone.bundle.go_home();
+            phone.frames(60);
+            assert!(!phone.driver.tickers().is_animating(), "{} still animates after it closed", APPS[index].id);
+        }
+    }
+
+    #[test]
+    fn the_home_screen_fits_every_phone() {
+        use vieww::render::overflow;
+        for (w, h) in [(280.0, 560.0), (320.0, 568.0), (390.0, 844.0), (844.0, 390.0), (768.0, 1024.0)] {
+            overflow::forget_reported();
+            let mut phone = Phone::sized("fits", w, h);
+            phone.bundle.tried.set((0..APPS.len()).collect());
+            phone.frames(3);
+            assert_eq!(overflow::reported(), 0, "the list overflows at {w}x{h}");
+        }
+    }
+
+    /// The farm job reads the order from ci.toml; a scenario must open the
+    /// app the report will name.
+    #[test]
+    fn the_farms_list_is_this_list() {
+        let ids: Vec<String> = APPS.iter().map(|app| format!("\"{}\"", app.id)).collect();
+        let line = format!("apps = [{}]", ids.join(", "));
+        assert!(include_str!("../ci.toml").contains(&line), "ci.toml should say: {line}");
+    }
+}

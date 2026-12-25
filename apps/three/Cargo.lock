@@ -2698,6 +2698,7 @@ dependencies = [
 name = "three-app"
 version = "0.1.0"
 dependencies = [
+ "objc2 0.5.3",
  "three-capture",
  "three-core",
  "three-format",
@@ -2707,6 +2708,7 @@ dependencies = [
  "three-viewer",
  "vieww",
  "vieww-platform-winit",
+ "vieww-ui-kit",
 ]
 
 [[package]]
@@ -3150,6 +3152,7 @@ dependencies = [
  "libloading",
  "log",
  "ndk",
+ "ndk-sys",
  "objc2 0.5.3",
  "objc2-foundation 0.2.2",
  "objc2-ui-kit",
@@ -3231,6 +3234,16 @@ dependencies = [
  "cosmic-text",
  "ttf-parser",
  "vieww-foundation",
+]
+
+[[package]]
+name = "vieww-ui-kit"
+version = "0.1.0"
+dependencies = [
+ "vieww-animation",
+ "vieww-element",
+ "vieww-foundation",
+ "vieww-widget",
 ]
 
 [[package]]

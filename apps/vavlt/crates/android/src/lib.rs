@@ -62,6 +62,7 @@ struct Android {
     data_dir: PathBuf,
     /// The system haptic (UX-02): `performHapticFeedback` on the activity.
     native: vieww_platform_winit::mobile_services::AndroidServices,
+    photos: Arc<vieww_platform_winit::android_photos::AndroidPhotoLibrary>,
 }
 
 #[cfg(target_os = "android")]
@@ -73,6 +74,18 @@ impl Platform for Android {
     fn haptic(&self) {
         use vieww::foundation::mobile::{HapticPattern, Haptics as _};
         let _ = self.native.play(HapticPattern::Selection);
+    }
+
+    /// Into the phone's photo library, in an album called vavlt. Adding a
+    /// picture of one's own needs no permission.
+    fn give_back(&self) -> vavlt_app::GiveBack {
+        use vieww::foundation::mobile::PhotoLibrary as _;
+        let photos = self.photos.clone();
+        Arc::new(move |name, bytes| {
+            photos
+                .save_image("vavlt", name, vavlt_app::mime_of(bytes), bytes)
+                .map_err(|e| e.to_string())
+        })
     }
 
     fn source(&self) -> Arc<dyn Source> {
@@ -113,7 +126,7 @@ impl Platform for Android {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[unsafe(no_mangle)]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     use vieww_platform_winit::App;
@@ -140,6 +153,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     };
 
     let native = vieww_platform_winit::mobile_services::AndroidServices::new(&android);
+    let photos = Arc::new(vieww_platform_winit::android_photos::AndroidPhotoLibrary::new(&android));
     let pump = Pump::new();
     let app = App::new().title("vavlt").on_frame({
         // The pump is what turns a codec worker's results into signal writes.
@@ -168,12 +182,17 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         }
         None => app,
     };
+    // The system Back button: a screen back, the first tab, then out.
+    let app = app.on_back({
+        let slot = Rc::clone(&farm_state);
+        move |_driver| slot.borrow().as_ref().is_some_and(|state| state.system_back())
+    });
     let waker = Arc::new(app.waker());
 
     let result = app.run_android(android, move |driver: &mut FrameDriver| {
         let runtime = driver.elements().runtime().clone();
 
-        let platform = Rc::new(Android { picker, data_dir, native: native.clone() });
+        let platform = Rc::new(Android { picker, data_dir, native: native.clone(), photos: photos.clone() });
         let state = VavltState::new(&runtime, platform, waker.clone());
         pump.install(&state);
         *farm_state.borrow_mut() = Some(state.clone());
@@ -199,4 +218,25 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     }
 }
 
+/// vavlt opened inside a bundle (`vieww_platform_winit::hosted`).
+#[cfg(target_os = "android")]
+pub mod hosted {
+    use super::{Android, Arc, Picker, Rc};
+    use vieww_platform_winit::hosted::{Host, Hosted};
 
+    /// Open the app on `driver`.
+    pub fn open(driver: &mut vieww::FrameDriver, host: Host) -> Box<dyn Hosted> {
+        let android = &host.android;
+        let picker = Picker::new(android)
+            .map_err(|error| log::error!("picker shim unavailable: {error:#}"))
+            .ok()
+            .map(Arc::new);
+        let platform = Rc::new(Android {
+            picker,
+            data_dir: host.dir,
+            native: vieww_platform_winit::mobile_services::AndroidServices::new(android),
+            photos: Arc::new(vieww_platform_winit::android_photos::AndroidPhotoLibrary::new(android)),
+        });
+        vavlt_app::hosted::open(driver, platform, host.waker)
+    }
+}

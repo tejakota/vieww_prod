@@ -53,6 +53,8 @@ mod event_loop;
 mod factory;
 mod focus;
 mod frame;
+/// What a program may ask of an application it has open on its driver.
+pub mod hosted;
 mod id;
 mod intrinsics;
 mod object;

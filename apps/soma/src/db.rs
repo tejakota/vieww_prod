@@ -1,5 +1,6 @@
-//! The local health library — 11,043 Cleveland Clinic topics, embedded,
-//! with the semantic and graph layers.
+//! The local health library — MedlinePlus health topics and genetic
+//! conditions (public domain; `tools/open_data/`), embedded, with the
+//! semantic and graph layers.
 //!
 //! # The format
 //!
@@ -64,7 +65,8 @@ pub struct Organ {
     pub anchor: [f32; 3],
     /// How close the camera flies in (multiplier; smaller = closer).
     pub zoom: f32,
-    /// The Cleveland Clinic anatomy page for this organ, when one exists.
+    /// A page about this organ, when the library names one (unused by the
+    /// open library, which leaves it empty).
     pub url: &'static str,
 }
 
@@ -308,7 +310,7 @@ impl Db {
     ///
     /// The first call splits the 10 MB body section; every later call is a
     /// binary search. Done lazily because a person opens one topic, not all
-    /// 6,992, and startup should not pay for the 6,991 they never will.
+    /// thousands, and startup should not pay for the ones they never will.
     #[must_use]
     pub fn body(&self, index: usize) -> Option<&'static str> {
         {

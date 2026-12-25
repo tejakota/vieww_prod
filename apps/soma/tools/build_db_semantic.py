@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build the Soma health database v2 — adds the semantic and graph layers.
+"""The semantic and graph layers of soma's database, as functions.
 
-Extends build_db.py's output with two sections:
+`open_data/build.py` calls these to write two of its sections; run this file
+to check the tokenizer.
 
   Section 4 (terms):  the vector layer — one line per term:
       term \x1f idf \x1f idx:tf,idx:tf;...
@@ -21,15 +22,8 @@ algorithm — lowercase, split on non-alphanumeric, stopwords, and a small
 suffix stemmer — and both are covered by matching test vectors. Change
 one, change both.
 """
-import json
 import math
 import re
-from pathlib import Path
-
-# Location-independent: run from anywhere, output to the shipping asset.
-HERE = Path(__file__).resolve().parent
-SRC = HERE / "soma_db_v1.txt"
-OUT = (HERE / "../assets/db/soma_db.txt").resolve()
 
 # --------------------------------------------------------------------------
 # The tokenizer (mirrors search.rs::tokenize)
@@ -176,27 +170,34 @@ def build_graph(topic_organ, bodies, organ_keys):
 # The term index
 # --------------------------------------------------------------------------
 
-def build_terms(topic_lines, n_topics):
-    """TF-IDF postings over title (weight 3) + description (weight 1)."""
+def build_terms(topics, n_topics):
+    """TF-IDF postings. `topics` yields (title, aliases, description, body).
+
+    A name (title or alias) counts 3, which search.rs reads as "this page IS
+    the word"; a description mention counts 1; a word only the article uses
+    counts 1 once, so "big toe" can reach Gout.
+    """
     tf = {}  # term -> {topic_idx: weight}
     df = {}  # term -> number of topics containing it
-    for idx, line in enumerate(topic_lines):
-        fields = line.split("\x1f")
-        title = fields[2] if len(fields) > 2 else ""
-        desc = fields[3] if len(fields) > 3 else ""
+    for idx, (title, aliases, desc, body) in enumerate(topics):
         counts = {}
         for t in tokenize(title):
             counts[t] = counts.get(t, 0) + 3.0
+        for alias in aliases:
+            for t in tokenize(alias):
+                counts.setdefault(t, 3.0)
         for t in tokenize(desc):
             counts[t] = counts.get(t, 0) + 1.0
+        for t in tokenize(body):
+            counts.setdefault(t, 1.0)
         for t, c in counts.items():
             tf.setdefault(t, {})[idx] = c
             df[t] = df.get(t, 0) + 1
 
     n = n_topics
-    # drop singleton terms: they cannot make two topics similar, and they
-    # are most of the long tail
-    terms = sorted(t for t in tf if df[t] >= 2)
+    # a word one article alone mentions in passing is long tail; a word that
+    # one topic alone is *named* is how a rare condition gets found
+    terms = sorted(t for t in tf if df[t] >= 2 or max(tf[t].values()) >= 3)
     idf = {t: math.log((n + 1) / (df[t] + 0.5)) for t in terms}
 
     # per-topic vector norms for cosine at query time
@@ -215,79 +216,25 @@ def build_terms(topic_lines, n_topics):
     return lines, len(terms)
 
 
-def main():
-    raw = SRC.read_text(encoding="utf-8")
-    parts = raw.split("\n\x1d\n")
-    topic_lines = [l for l in parts[0].splitlines() if l]
-    organ_lines = [l for l in parts[1].splitlines() if l]
-    body_records = [r for r in parts[2].split("\x1e") if r]
-
-    # topic -> organ assignment
-    topic_organ = {}
-    bodies = {}
-    for line in topic_lines:
-        f = line.split("\x1f")
-        try:
-            idx = topic_lines.index(line)
-        except ValueError:
-            continue
-    for idx, line in enumerate(topic_lines):
-        f = line.split("\x1f")
-        oid = int(f[1]) if len(f) > 1 and f[1] != "-1" else -1
-        if oid >= 0:
-            topic_organ[idx] = oid
-    for rec in body_records:
-        f = rec.split("\x1f", 1)
-        if len(f) == 2 and f[0].isdigit():
-            bodies[int(f[0])] = f[1]
-
-    organ_keys = []
-    for line in organ_lines:
-        f = line.split("\x1f")
-        if len(f) >= 3:
-            organ_keys.append(f[2])
-
-    print(f"{len(topic_lines)} topics, {len(bodies)} bodies, {len(organ_keys)} organs")
-
-    term_lines, vocab = build_terms(topic_lines, len(topic_lines))
-    print(f"term index: {vocab} terms, {len(term_lines) - 1} lines")
-
-    # graph needs organ KEYS for topic organs (index -> key)
-    key_by_idx = {i: k for i, k in enumerate(organ_keys)}
-    topic_organ_keys = {i: key_by_idx[o] for i, o in topic_organ.items() if o < len(organ_keys)}
-    graph_lines = build_graph(topic_organ_keys, bodies, organ_keys)
-
-    out = raw + "\n\x1d\n" + "\n".join(term_lines) + "\n\x1d\n" + "\n".join(graph_lines)
-    OUT.write_text(out, encoding="utf-8")
-    print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
-    # sanity: show a few graph lines
-    for line in graph_lines[:6]:
-        print("  ", line[:100])
-
-
 if __name__ == "__main__":
-    import sys
-    if "--selftest" in sys.argv:
-        # Mirrored with search.rs's `tokenizer_matches_the_builder`: the
-        # same text must tokenize identically on both sides.
-        vectors = {
-            "Heart Attacks: Chest Pain": ["heart", "attack", "chest", "pain"],
-            "Sleep Studies": ["sleep", "study"],
-            "running": ["runn"],
-            "medicated": ["medicat"],
-            "the a of is it": [],
-            "kidney-stone (renal)": ["kidney", "stone", "renal"],
-            # The plural fix: singular and plural must meet in one key.
-            "kidney stones": ["kidney", "stone"],
-            "headaches": ["headache"],
-            "muscles": ["muscle"],
-            "watches": ["watch"],
-            "boxes": ["box"],
-            "houses": ["house"],
-        }
-        for text, want in vectors.items():
-            got = tokenize(text)
-            assert got == want, f"{text!r}: {got} != {want}"
-        print(f"tokenizer self-test: {len(vectors)} vectors ok")
-    else:
-        main()
+    # Mirrored with search.rs's `tokenizer_matches_the_builder`: the
+    # same text must tokenize identically on both sides.
+    vectors = {
+        "Heart Attacks: Chest Pain": ["heart", "attack", "chest", "pain"],
+        "Sleep Studies": ["sleep", "study"],
+        "running": ["runn"],
+        "medicated": ["medicat"],
+        "the a of is it": [],
+        "kidney-stone (renal)": ["kidney", "stone", "renal"],
+        # The plural fix: singular and plural must meet in one key.
+        "kidney stones": ["kidney", "stone"],
+        "headaches": ["headache"],
+        "muscles": ["muscle"],
+        "watches": ["watch"],
+        "boxes": ["box"],
+        "houses": ["house"],
+    }
+    for text, want in vectors.items():
+        got = tokenize(text)
+        assert got == want, f"{text!r}: {got} != {want}"
+    print(f"tokenizer self-test: {len(vectors)} vectors ok")

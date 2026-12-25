@@ -175,8 +175,12 @@ pub fn action_bar(theme: &VavltTheme, children: Vec<WidgetNode>) -> WidgetNode {
     Container::new()
         .gradient(Gradient::vertical().with_stops(&[
             (0.0, bg.with_alpha(0)),
-            (0.24, bg.with_alpha(184)),
-            (0.46, bg),
+            (0.12, bg.with_alpha(184)),
+            // Solid by the top of the button (the padding above it is 44 pt
+            // of a bar at least 108 pt tall). Solid any later and a line of
+            // the body shows beside and through the button, cut off where
+            // the fade finally closes.
+            (0.26, bg),
             (1.0, bg),
         ]))
         .padding(EdgeInsets::only(m.gutter, 44.0, m.gutter, m.sp_2 + 4.0))

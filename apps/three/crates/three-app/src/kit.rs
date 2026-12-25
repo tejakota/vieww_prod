@@ -94,9 +94,10 @@ pub fn pad(insets: EdgeInsets, child: impl Into<WidgetNode>) -> WidgetNode {
     Padding::new(insets).child(child).into()
 }
 
+/// A control: it sinks and dims under the finger, springs back, and ticks.
 pub fn tap(child: impl Into<WidgetNode>, f: impl Fn() + 'static) -> WidgetNode {
-    let child: WidgetNode = child.into();
-    Pressable::new(move |press| Opacity::new(1.0 - 0.35 * press).child(child.clone()).into())
+    vieww_ui_kit::flow::Press::new(child)
+        .dim(0.3)
         .on_tap(f)
         .into()
 }
@@ -399,40 +400,10 @@ vieww::widget::widget_node_from!(Live);
 
 // ── scrolling ────────────────────────────────────────────────────
 
-/// A vertical scroll area over `child`, its offset kept in `offset`.
-pub fn scroll(offset: Signal<f32>, extent: Signal<(f32, f32)>, child: WidgetNode) -> WidgetNode {
-    Live::new("scroll", move || {
-        let (view, content) = extent.get();
-        let max = (content - view).max(0.0);
-        let at = offset.get().clamp(0.0, max);
-        let (o1, o2, e1) = (offset.clone(), offset.clone(), extent.clone());
-        let e2 = extent.clone();
-        GestureDetector::new()
-            .on_scroll(move |s: vieww::foundation::ScrollEvent| {
-                let (v, c) = e2.get();
-                let m = (c - v).max(0.0);
-                o2.set((o2.get() + s.delta.dy).clamp(0.0, m));
-            })
-            .child(
-                Scrollable::vertical(at)
-                    .on_drag(Rc::new(move |d: vieww::foundation::DragDetails| {
-                        let (v, c) = e1.get();
-                        let m = (c - v).max(0.0);
-                        o1.set((o1.get() - d.delta.dy).clamp(0.0, m));
-                    }))
-                    .on_extents(Rc::new({
-                        let ext = extent.clone();
-                        move |e: ScrollExtents| {
-                            if ext.get() != (e.viewport, e.content) {
-                                ext.set((e.viewport, e.content));
-                            }
-                        }
-                    }))
-                    .child(child.clone()),
-            )
-            .into()
-    })
-    .into()
+/// A vertical scroll area over `child`: it follows the finger, is flung on
+/// release and bounces at its ends. Only the viewport rebuilds as it moves.
+pub fn scroll(scroll: &vieww::element::ScrollController, child: WidgetNode) -> WidgetNode {
+    vieww_ui_kit::flow::scrolling(scroll, child)
 }
 
 // ── pixels ───────────────────────────────────────────────────────
@@ -464,9 +435,11 @@ pub fn cover(img: &RgbImage, w: u32, h: u32) -> RgbImage {
     out
 }
 
-/// An image widget sized to its pixels.
+/// An image widget filling a `w × h` box.
 pub fn picture(img: ImageData, w: f32, h: f32) -> WidgetNode {
+    // Filled: a frame rendered below the box's size (a low tier, a tablet)
+    // is stretched to it rather than left small in a corner.
     SizedBox::from_size(Size::new(w, h))
-        .child(Image::new(img))
+        .child(Image::new(img).fit(BoxFit::Fill))
         .into()
 }

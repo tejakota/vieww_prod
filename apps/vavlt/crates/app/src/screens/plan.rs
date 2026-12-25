@@ -16,7 +16,7 @@ use vavlt_core::Tier;
 use vieww::element::ScrollController;
 use vieww::prelude::*;
 
-use crate::state::{VavltState, RETENTION_DAYS};
+use crate::state::VavltState;
 use crate::theme::VavltTheme;
 use crate::ui;
 
@@ -54,7 +54,9 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
                 ),
                 ui::figure(
                     theme,
-                    estimate.selected_label.clone(),
+                    // Before there is an estimate — no photos yet — the figure
+                    // is nothing saved, said as a number, not a blank.
+                    if estimate.selected_label.is_empty() { "0 B".to_string() } else { estimate.selected_label.clone() },
                     50.0,
                     if deep {
                         colors.destructive_txt
@@ -102,11 +104,8 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
             ui::tinted_card(
                 theme,
                 colors.destructive_tint,
-                format!(
-                    "Not reversible once the {RETENTION_DAYS}-day window closes. A photo is only \
-                     re-encoded if it scores SSIMULACRA2 at or above 90 against your original — \
-                     anything below the floor is kept losslessly instead."
-                ),
+                "This build cannot score a lossy photo yet, so Deep Move keeps every photo \
+                 losslessly — the same result as Move, and just as reversible.",
                 colors.destructive_txt,
             ),
         ));
@@ -116,8 +115,8 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
             14.0,
             ui::caption(
                 theme,
-                "Byte-exact. Every original stays reconstructable from the vavlt copy, and the \
-                 app proves it by decoding each result and comparing.",
+                "A JPEG comes back byte for byte; a PNG comes back with every pixel, in a \
+                 smaller file. Each copy is read back from the disk and checked before it counts.",
             ),
         ));
     }
@@ -133,8 +132,6 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
         )
     }));
 
-    let grant = state.grant_delete.get();
-    let set_grant = state.clone();
     body.push(ui::section(
         theme,
         "Permissions",
@@ -158,16 +155,15 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
                         None,
                     ),
                     ui::divider(theme),
-                    ui::switch_row(
+                    ui::row(
                         theme,
-                        "Delete originals later",
-                        &format!(
-                            "Off. Nothing is deleted by this run either way — this only marks them \
-                             eligible after {RETENTION_DAYS} days, and the system asks again first."
-                        ),
-                        grant,
-                        true,
-                        move |v| set_grant.set_grant_delete(v),
+                        ui::Row::new("Deleting originals — never, by vavlt")
+                            .subtitle(
+                                "This makes checked copies. You delete the originals yourself, in \
+                                 your gallery, when you are ready.",
+                            )
+                            .icon(ui::icons::shield(), colors.success_txt),
+                        None,
                     ),
                 ]),
         ),
@@ -210,11 +206,7 @@ pub fn plan(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControlle
             ),
             ui::caption(
                 theme,
-                if deep {
-                    "Re-encodes each photo and scores it. Your originals are not touched by this run."
-                } else {
-                    "Encodes each photo and verifies it byte for byte. Your originals are not touched."
-                }
+                "Encodes each photo, keeps a checked copy, and leaves your originals alone.",
             ),
         ],
     );

@@ -167,6 +167,26 @@ A real build would populate the catalogue from the device's photo library. The
 picker's job and the grid's job do not change when it does, which is why every
 screen takes `&[Photo]` rather than reaching for the constant.
 
+## The person's own photos
+
+The picker lists the person's photos ahead of the shipped pictures.
+
+- **Android**: the runtime photo permission, asked when they tap **Use your
+  own photos**; then `MediaStore`, a dozen previews at a time.
+- **iOS**: the system picker.
+- Only photos that can gain from it are offered: **4x up to 0.8 MP, 2x up to
+  3.2 MP**. That admits a full-HD screenshot, a messaging-app photo, an old
+  camera's picture; a 12 MP camera shot is turned away with the reason,
+  because the result has to fit in a phone's memory twice over.
+- The render worker reads and decodes the original itself; the compare sheet
+  shows the real "before".
+- **Save** adds the result to the phone's photo library, in an `upxcale`
+  album (JPEG for photographs). Before Android 10, and on iOS, it writes a
+  file and offers the share sheet.
+
+`tests/own_photos.rs` runs the whole path with real image files against a
+scripted library; `tests/any_phone.rs` lays every screen out at seven sizes.
+
 ## What has not been checked here
 
 The app was built and verified on a machine with no display, so:

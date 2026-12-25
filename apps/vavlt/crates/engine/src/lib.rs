@@ -25,6 +25,7 @@ mod fmt;
 mod item;
 mod run;
 mod source;
+mod store;
 mod thumb;
 
 pub use audit::{Audit, Entry};
@@ -32,4 +33,5 @@ pub use fmt::{fmt_bytes, fmt_time};
 pub use item::{manifest_hash, Item, Outcome, Proof};
 pub use run::{run, Event};
 pub use source::{Handle, Source};
+pub use store::{Holdings, Kept, Store};
 pub use thumb::{thumbnail, THUMB_EDGE};

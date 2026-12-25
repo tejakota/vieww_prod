@@ -147,6 +147,7 @@ mod cpu_time;
 pub mod desktop;
 // Outbound drag-and-drop: the interaction crate's portable half plus this
 // platform's OS starter, registered into `services::platform` (FW-19).
+pub mod android_photos;
 mod device_tier;
 pub mod drag;
 /// Per-app device-farm runs (CI-01): a Game Loop launch plays a fixed
@@ -154,6 +155,8 @@ pub mod drag;
 pub mod farm;
 mod frame_budget;
 mod gpu_route;
+/// An application run inside another: what a bundle of apps is made of.
+pub mod hosted;
 /// Native haptics, share sheet and photo picker (UX-02).
 pub mod mobile_services;
 mod os_accessibility;
@@ -165,6 +168,7 @@ mod quality;
 ))]
 mod raster;
 pub mod rasterizer_choice;
+pub mod sensors;
 mod startup;
 mod stats;
 pub mod storage;
