@@ -158,8 +158,24 @@ fn shoot(shot: &Shot, prepare: impl FnOnce(&Rc<VavltState>)) {
     // Simulated rather than slept, so the picture does not depend on how loaded
     // the machine is.
     for step in 0..60 {
+        // The first frames are layout finding its size: a `LayoutBuilder`
+        // is built once under its parent's loose constraints before it sees
+        // its own. What is asserted is the screen as it stands.
+        if step == 3 {
+            vieww::render::overflow::forget_reported();
+        }
         driver.draw_frame_at(std::time::Duration::from_millis(step * 16));
     }
+    // UX-03: nothing on this screen is wider or taller than the box it sits
+    // in, at this size.
+    assert_eq!(
+        vieww::render::overflow::reported(),
+        0,
+        "{} overflows at {}x{}",
+        shot.name,
+        shot.size.width,
+        shot.size.height
+    );
 
     let width = shot.size.width as u32;
     let height = shot.size.height as u32;
@@ -207,7 +223,17 @@ fn shoot(shot: &Shot, prepare: impl FnOnce(&Rc<VavltState>)) {
 
 /// Both themes at both sizes, from one description.
 fn shoot_all(base: &'static str, prepare: impl Fn(&Rc<VavltState>) + Copy) {
-    for (suffix, size) in [("phone", PHONE), ("desktop", DESKTOP)] {
+    // The reference phone and a desktop window, then the phones at the
+    // edges: a foldable's cover, a 4-inch SE, a common iPhone, and a phone
+    // held sideways.
+    for (suffix, size) in [
+        ("phone", PHONE),
+        ("desktop", DESKTOP),
+        ("cover", Size { width: 280.0, height: 560.0 }),
+        ("se", Size { width: 320.0, height: 568.0 }),
+        ("iphone", Size { width: 390.0, height: 844.0 }),
+        ("sideways", Size { width: 844.0, height: 390.0 }),
+    ] {
         for (tone, dark) in [("dark", true), ("light", false)] {
             let name: &'static str = Box::leak(format!("{base}-{suffix}-{tone}").into_boxed_str());
             shoot(&Shot { name, size, dark }, prepare);
@@ -313,6 +339,7 @@ fn run_to_completion(state: &Rc<VavltState>, upto: usize) {
                     String::new()
                 },
                 fell_back: false,
+                kept: matches!(proof, Proof::Proven | Proof::PixelLossless),
             },
         });
     }
@@ -323,6 +350,28 @@ fn run_to_completion(state: &Rc<VavltState>, upto: usize) {
 #[test]
 fn vault_empty() {
     shoot_all("01-vavlt-empty", |_state| {});
+}
+
+/// The home screen of somebody who uses it: files kept, one of them just put
+/// back wrong, the way out of the vault in reach.
+#[test]
+fn vault_holding_files() {
+    shoot_all("11-vavlt-holding", |state| {
+        state.holdings.set(vavlt_engine::Holdings {
+            files: 1284,
+            before: 6_400_000_000,
+            stored: 5_020_000_000,
+        });
+    });
+}
+
+#[test]
+fn settings_about_to_empty_the_vault() {
+    shoot_all("12-settings-emptying", |state| {
+        state.holdings.set(vavlt_engine::Holdings { files: 1284, before: 64_000_000, stored: 50_200_000 });
+        state.set_tab(Tab::Settings);
+        state.emptying.set(true);
+    });
 }
 
 #[test]
@@ -350,7 +399,6 @@ fn plan_deep_move() {
     shoot_all("04-plan-deep", |state| {
         with_selection(state);
         state.set_tier(Tier::DeepMove);
-        state.set_grant_delete(true);
         state.go(Screen::Plan);
     });
 }

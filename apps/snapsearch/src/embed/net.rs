@@ -500,13 +500,14 @@ pub(super) mod tests {
     /// images in 8-pixel patches, width 16, two layers a side.
     pub fn tiny_model(half: bool) -> Vec<u8> {
         let (d, wide, proj, vocab, ctx, patch, grid) = (16usize, 32usize, 8usize, 49408usize, 12usize, 8usize, 2usize);
+        type Add<'a> = &'a mut dyn FnMut(String, Vec<usize>, f32, &mut u64);
         let mut seed = 7u64;
         let mut t: Vec<(String, Vec<usize>, Vec<f32>)> = Vec::new();
         let mut add = |name: String, shape: Vec<usize>, scale: f32, seed: &mut u64| {
             let n = shape.iter().product();
             t.push((name, shape, noise(seed, n, scale)));
         };
-        let tower = |p: &str, add: &mut dyn FnMut(String, Vec<usize>, f32, &mut u64), seed: &mut u64| {
+        let tower = |p: &str, add: Add<'_>, seed: &mut u64| {
             for l in 0..2 {
                 let b = format!("{p}.encoder.layers.{l}");
                 for name in ["q_proj", "k_proj", "v_proj", "out_proj"] {

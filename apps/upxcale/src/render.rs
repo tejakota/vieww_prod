@@ -29,7 +29,6 @@ use std::sync::Arc;
 use vieww_foundation::task::{FrameWaker, Spawn};
 use vieww_foundation::Image;
 
-use crate::photos::UPSCALE_FACTOR;
 use crate::upscale;
 
 /// What the worker sends back as it goes.
@@ -41,13 +40,47 @@ pub enum Progress {
     /// A photograph is finished, with its pixels and the plain resample the
     /// compare sheet's measurements are taken against (stage 1's output, which
     /// is exactly `Library::baseline`'s definition — so it costs nothing).
+    ///
+    /// `source` is set when the worker loaded the photo itself (one of the
+    /// person's own, read and decoded off the frame thread): the full-size
+    /// "before" the compare sheet needs.
     Done {
         id: String,
         image: Image,
         baseline: Image,
+        source: Option<Image>,
     },
     /// A photograph could not be rendered. The batch continues.
     Failed { id: String, error: String },
+}
+
+/// Where one photograph's pixels come from.
+pub enum Source {
+    /// Already decoded — the shipped pictures, which are small and cached.
+    Pixels(Image),
+    /// Read and decode on the worker. One of the person's own photos is
+    /// megabytes of JPEG: fetching and decoding it on the frame thread is a
+    /// visible stall, so the worker does it.
+    Load(Box<dyn FnOnce() -> Result<Image, String> + Send>),
+}
+
+impl std::fmt::Debug for Source {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Pixels(_) => "Pixels",
+            Self::Load(_) => "Load",
+        })
+    }
+}
+
+/// One photograph to render.
+#[derive(Debug)]
+pub struct Work {
+    pub id: String,
+    /// What to enlarge by when the source is [`Source::Pixels`]; a loaded
+    /// source is measured and gets the factor its real size allows.
+    pub factor: u32,
+    pub source: Source,
 }
 
 /// How many reportable stages one photograph passes through.
@@ -72,27 +105,43 @@ pub struct RenderJob {
 impl RenderJob {
     /// Spawn the batch.
     ///
-    /// `work` is `(id, source pixels)` pairs. The pixels are passed rather than
-    /// the [`Photo`](crate::photos::Photo) so the worker never touches the
-    /// asset bundle or the `RefCell`s in
-    /// [`Library`](crate::photos::Library) — neither is `Send`, and keeping the
-    /// thread's inputs to plain data is what makes that a compile-time fact
-    /// rather than a rule to remember.
+    /// The worker's inputs are plain data or a `Send` closure, never the
+    /// [`Photo`](crate::photos::Photo), the asset bundle or the `RefCell`s in
+    /// [`Library`](crate::photos::Library) — neither is `Send`, and that is
+    /// what makes "the worker touches no UI state" a compile-time fact.
     #[must_use]
-    pub fn start(
-        spawner: &dyn Spawn,
-        waker: Arc<dyn FrameWaker>,
-        work: Vec<(String, Image)>,
-    ) -> Self {
+    pub fn start(spawner: &dyn Spawn, waker: Arc<dyn FrameWaker>, work: Vec<Work>) -> Self {
         let total = work.len();
         let (sender, receiver) = mpsc::channel();
 
         spawner.spawn(Box::new(move || {
-            for (index, (id, source)) in work.into_iter().enumerate() {
+            for (index, Work { id, factor, source }) in work.into_iter().enumerate() {
+                let (source, factor, loaded) = match source {
+                    Source::Pixels(pixels) => (pixels, factor, false),
+                    Source::Load(load) => {
+                        // Measured here, on the real pixels: the library's
+                        // recorded size can be missing or pre-rotation.
+                        let loaded = load().and_then(|pixels| {
+                            crate::photos::factor_for(pixels.width(), pixels.height())
+                                .map(|factor| (pixels, factor))
+                                .ok_or_else(|| crate::photos::TOO_LARGE.to_string())
+                        });
+                        match loaded {
+                            Ok((pixels, factor)) => (pixels, factor, true),
+                            Err(error) => {
+                                if sender.send(Progress::Failed { id, error }).is_err() {
+                                    return;
+                                }
+                                waker.wake();
+                                continue;
+                            }
+                        }
+                    }
+                };
                 let enlarged = upscale::resample(
                     &source,
-                    source.width().saturating_mul(UPSCALE_FACTOR),
-                    source.height().saturating_mul(UPSCALE_FACTOR),
+                    source.width().saturating_mul(factor),
+                    source.height().saturating_mul(factor),
                 );
                 // `send` fails only when the receiver is gone, which means the
                 // route was dismissed. Stop rather than finish work nobody
@@ -102,7 +151,7 @@ impl RenderJob {
                 }
                 waker.wake();
 
-                let sharpened = upscale::sharpen_for_factor(&enlarged, UPSCALE_FACTOR);
+                let sharpened = upscale::sharpen_for_factor(&enlarged, factor);
                 if sender.send(Progress::Stage { index, stage: 2 }).is_err() {
                     return;
                 }
@@ -111,6 +160,7 @@ impl RenderJob {
                         id,
                         image: sharpened,
                         baseline: enlarged,
+                        source: loaded.then_some(source),
                     })
                     .is_err()
                 {

@@ -105,7 +105,11 @@ fn load_upright(bytes: &[u8], fit: Option<(u32, u32)>) -> image::ImageResult<ima
                 | Orientation::Rotate90FlipH
                 | Orientation::Rotate270FlipH
         );
-        let (w, h) = if quarter_turn { (max_height, max_width) } else { (max_width, max_height) };
+        let (w, h) = if quarter_turn {
+            (max_height, max_width)
+        } else {
+            (max_width, max_height)
+        };
         if decoded.width() > w || decoded.height() > h {
             // `thumbnail` rather than `resize`: it is a box filter with a
             // nearest-neighbour prepass, which is several times faster and visually

@@ -12,7 +12,10 @@
 //! ([`capture`]). `three-app <store> --snapshot <dir>` renders every screen
 //! to PNG with no window.
 
+#[cfg(target_os = "ios")]
+pub mod arkit;
 pub mod capture;
+pub mod device;
 pub mod kit;
 pub mod screens;
 pub mod shell;

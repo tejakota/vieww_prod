@@ -601,7 +601,13 @@ pub fn comments(ui: &Ui, post: PostId) -> WidgetNode {
         .child(
             Flex::column()
                 .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .children(vec![head, expanded(list), input, gap(0.0, 18.0)]),
+                .children(vec![
+                    head,
+                    expanded(list),
+                    input,
+                    // On the keyboard while one is up, else on the gesture bar.
+                    gap(0.0, surface().keyboard.max(surface().bottom + 8.0).max(18.0)),
+                ]),
         )
         .into()
 }
@@ -1142,8 +1148,21 @@ fn capture_intro(ui: &Ui) -> WidgetNode {
                     ))
                     .into(),
                 gap(0.0, 6.0),
-                button("Start capture", true, true, move || start_ui.start_capture()),
-                t("No depth camera on this computer: the capture uses the built-in simulated phone and its synthetic test subject.", size::SMALL, pal::MUTED),
+                button(
+                    if crate::capture::has_camera() { "Start capture" } else { "Start a practice capture" },
+                    true,
+                    true,
+                    move || start_ui.start_capture(),
+                ),
+                t(
+                    if crate::capture::has_camera() {
+                        "Stand about a metre and a half away, in even light. Everything is built on this phone."
+                    } else {
+                        "Capturing a person needs an iPhone or iPad with a LiDAR depth sensor. Here you can practise: the same guided capture, filming a made-up figure."
+                    },
+                    size::SMALL,
+                    pal::MUTED,
+                ),
             ],
         ),
     );
@@ -1364,7 +1383,11 @@ fn capture_live(ui: &Ui, v: &CaptureView) -> WidgetNode {
                     ),
                     Center::new()
                         .child(t(
-                            "Simulated phone · synthetic test subject",
+                            if crate::capture::has_camera() {
+                                "Built on this phone"
+                            } else {
+                                "Practice · a made-up figure"
+                            },
                             size::SMALL,
                             Color::rgba(255, 255, 255, 150),
                         ))
@@ -1519,7 +1542,9 @@ pub fn compose(ui: &Ui) -> WidgetNode {
             )
         })
     };
-    let mut kids = vec![head, preview, field];
+    // The caption above the picture: under it, a phone's keyboard would
+    // cover the line being typed.
+    let mut kids = vec![head, field, preview];
     if let Some(f) = facts {
         kids.push(pad(EdgeInsets::symmetric(16.0, 0.0), f));
     }

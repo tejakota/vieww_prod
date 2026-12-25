@@ -7,6 +7,7 @@ use vieww::prelude::*;
 use vieww_ui_kit::flow::{self, Enter, Feel, Pager, Press, Sprung, Swipe, Toward};
 use vieww_ui_kit::sense::Lean;
 
+use crate::life::{ago, Spot, TRAITS};
 use crate::pixel::{Avatar, Morse};
 use crate::scene::{Place, Scene};
 use vieww_ui_kit::Kind;
@@ -110,10 +111,6 @@ fn grow(child: WidgetNode) -> WidgetNode {
     Flexible::expanded(1).child(child).into()
 }
 
-fn space(h: f32) -> WidgetNode {
-    SizedBox::height(h).into()
-}
-
 /// A kit button of `kind`.
 fn kbutton(label: &str, kind: vieww_ui_kit::Kind, on_tap: impl Fn() + 'static) -> WidgetNode {
     vieww_ui_kit::button(&crate::skin(), label, kind, on_tap)
@@ -167,7 +164,16 @@ impl Widget for Twin {
         WidgetKind::Composed
     }
     fn build(&self, _ctx: &BuildContext) -> WidgetNode {
-        let mut a = Avatar { bust: self.bust, ..Avatar::new(self.scale) };
+        // Its shirt is its own: picked by the bytes that make it this twin.
+        const SHIRTS: [Color; 5] = [
+            Color::rgb(0x2C, 0x3A, 0x57),
+            Color::rgb(0x2C, 0x57, 0x3A),
+            Color::rgb(0x5A, 0x3A, 0x22),
+            Color::rgb(0x46, 0x2C, 0x57),
+            Color::rgb(0x22, 0x50, 0x55),
+        ];
+        let shirt = SHIRTS[self.state.life(|l| l.mark(SHIRTS.len()))];
+        let mut a = Avatar { bust: self.bust, shirt, ..Avatar::new(self.scale) };
         if self.state.motion == Motion::Ambient {
             a.blink = self.state.blink.get();
             // A portrait is a picture of the twin: it blinks, it does not bob.
@@ -204,14 +210,15 @@ fn bubble(s: &str, mine: bool) -> WidgetNode {
     flat(fill, edge, 4.0, body(s, INK), EdgeInsets::symmetric(14.0, 10.0))
 }
 
-fn e2e_banner() -> WidgetNode {
+/// Where all of this is kept, said plainly.
+fn home_banner() -> WidgetNode {
     flat(
         Color::rgb(0x0E, 0x1E, 0x18),
         MINT.with_alpha(70),
         4.0,
         row(10.0, vec![
             Container::new().width(PX * 3.0).height(PX * 3.0).color(MINT).into(),
-            grow(text("end-to-end encrypted — the server relays, never reads", 12.0, FontWeight::Regular, MINT)),
+            grow(text("lives on this phone — nothing is sent anywhere", 12.0, FontWeight::Regular, MINT)),
         ]),
         EdgeInsets::symmetric(12.0, 9.0),
     )
@@ -230,7 +237,7 @@ fn room(state: &Rc<TwinState>, width: f32) -> WidgetNode {
     let twin = Lean::new(tilt, 6.0, avatar(scale, state));
     let words = Lean::new(tilt, 10.0, flat(
         Color::rgb(0x0E, 0x1E, 0x18), MINT, 3.0,
-        text("i read about lichens today.", 12.0, FontWeight::Regular, INK),
+        text(&state.life(crate::Life::thought), 12.0, FontWeight::Regular, INK),
         EdgeInsets::symmetric(10.0, 8.0)));
     SizedBox::from_size(Size::new(w, h))
         .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(vec![
@@ -245,27 +252,39 @@ fn room(state: &Rc<TwinState>, width: f32) -> WidgetNode {
 }
 
 fn home(state: &Rc<TwinState>) -> WidgetNode {
-    let (s1, s2, s3, s4) = (state.clone(), state.clone(), state.clone(), state.clone());
-    page(state, Screen::Home, vec![
-        text("twin", 22.0, FontWeight::Bold, INK),
-        fitted(move |w| room(&s1, w)),
+    let (s1, s2, s3, s4, s5) = (state.clone(), state.clone(), state.clone(), state.clone(), state.clone());
+    let now = state.now();
+    let (name, notes, fresh, moments) = state.life(|l| {
+        (l.name.clone(), l.notes.len(), l.fresh(now), l.moments.iter().rev().take(6).cloned().collect::<Vec<_>>())
+    });
+    // Full at a hundred: enough for it to have something to say to most
+    // questions, which is what the bar is a picture of.
+    #[allow(clippy::cast_precision_loss)]
+    let known = notes as f32 / 100.0;
+    let mut parts = vec![
+        text(&name, 22.0, FontWeight::Bold, INK),
+        // The room is the twin: tapping it is talking to it.
+        Press::new(fitted(move |w| room(&s1, w))).depth(0.0).label("talk to your twin").on_tap(move || s5.go(Screen::Chat)).into(),
         col(6.0, vec![
-            vieww_ui_kit::section_label(&crate::skin(), "knowledge"),
+            vieww_ui_kit::section_label(&crate::skin(), "what it knows of you"),
             row(10.0, vec![
-                grow(SizedBox::height(6.0).child(bar(0.64)).into()),
-                text("1,842 notes · +3 today", 11.0, FontWeight::Regular, MINT),
+                grow(SizedBox::height(6.0).child(bar(known)).into()),
+                text(&format!("{} · +{fresh} today", count(notes, "note")), 11.0, FontWeight::Regular, MINT),
             ]),
         ]),
         row(8.0, vec![
             grow(kbutton("message", Kind::Primary, move || s2.go(Screen::Chat))),
-            grow(kbutton("call", Kind::Quiet, move || s3.go(Screen::Call))),
+            grow(kbutton("signal", Kind::Quiet, move || s3.go(Screen::Call))),
             grow(kbutton("teach", Kind::Quiet, move || s4.go(Screen::Teach))),
         ]),
         vieww_ui_kit::section_label(&crate::skin(), "recent moments"),
-        moment("visited the north gate with kira's twin", "world · linden", "21:12", AMBER),
-        moment("asked about your day", "voice message · 0:42", "19:05", BLUE),
-        moment("learned: lichen is a symbiosis", "new note · tagged #nature", "14:30", MINT),
-    ])
+    ];
+    parts.extend(moments.iter().enumerate().map(|(i, m)| moment(&m.text, &ago(m.at, now), [AMBER, BLUE, MINT][i % 3])));
+    page(state, Screen::Home, parts)
+}
+
+fn count(n: usize, of: &str) -> String {
+    format!("{n} {of}{}", if n == 1 { "" } else { "s" })
 }
 
 /// A thin progress bar, `frac` of whatever width it is given.
@@ -282,232 +301,431 @@ fn bar(frac: f32) -> WidgetNode {
     Flex::row().cross_axis_alignment(CrossAxisAlignment::Stretch).children(parts).into()
 }
 
-fn moment(what: &str, meta: &str, at: &str, accent: Color) -> WidgetNode {
+fn moment(what: &str, at: &str, accent: Color) -> WidgetNode {
     card(row(12.0, vec![
         Container::new().width(PX * 3.0).height(PX * 3.0).color(accent).into(),
-        grow(col(2.0, vec![text(what, 14.0, FontWeight::Medium, INK), text(meta, 11.0, FontWeight::Regular, MUTED)])),
-        text(at, 11.0, FontWeight::Regular, MUTED),
+        grow(col(2.0, vec![text(what, 14.0, FontWeight::Medium, INK), text(at, 11.0, FontWeight::Regular, MUTED)])),
     ]))
 }
 
-/// The shared world, as wide as the page; it leans like the room.
+/// Where a resident stands, across the street.
+pub(crate) const RESIDENT_AT: f32 = 0.74;
+
+/// How somebody who lives in the world looks.
+fn resident(name: &str, scale: f32) -> Avatar {
+    let (shirt, hair, skin) = match name {
+        "kira" => (Color::rgb(0x57, 0x2C, 0x3A), Color::rgb(0x2A, 0x22, 0x30), Color::rgb(0xF0, 0xC8, 0xA8)),
+        _ => (Color::rgb(0x57, 0x4A, 0x2C), Color::rgb(0xB8, 0x7A, 0x3A), Color::rgb(0x9A, 0x6A, 0x4A)),
+    };
+    Avatar { shirt, hair, skin, ..Avatar::new(scale) }
+}
+
+/// The world, as wide as the page; it leans like the room. Tap the ground
+/// and the twin walks there; walk up to somebody and they talk.
 fn street(state: &Rc<TwinState>, width: f32) -> WidgetNode {
     let (w, h) = (grid(width), grid((width * 1.56).min(560.0)));
     let tilt = &state.tilt;
     // The horizon is at 55%; the twins stand on the ground past it.
     let feet = h * 0.76;
-    let kira = Avatar {
-        shirt: Color::rgb(0x57, 0x2C, 0x3A),
-        hair: Color::rgb(0x2A, 0x22, 0x30),
-        skin: Color::rgb(0xF0, 0xC8, 0xA8),
-        ..Avatar::new(6.0)
+    let spot = state.life(|l| l.spot);
+    // The same ground under three lights.
+    let light = match spot {
+        Spot::Gate => Color::rgba(0, 0, 0, 0),
+        Spot::Festival => AMBER.with_alpha(34),
+        Spot::Lanterns => BLUE.with_alpha(44),
     };
-    SizedBox::from_size(Size::new(w, h))
-        .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(vec![
-            Positioned::new().left(-PX * 2.0).top(-PX * 2.0).child(
-                Lean::new(tilt, -5.0, Scene::new(Place::World, Size::new(w + PX * 4.0, h + PX * 4.0)))).into(),
-            Positioned::new().left(grid(w * 0.42)).top(feet - 96.0).child(Lean::new(tilt, 6.0, avatar(6.0, state))).into(),
-            Positioned::new().left(grid(w * 0.66)).top(feet - 78.0).child(Lean::new(tilt, 8.0, kira.widget())).into(),
-            Positioned::new().left(12.0).top(12.0).child(pixel_label("linden · north gate", MINT)).into(),
-        ])))
+    let mut layers: Vec<WidgetNode> = vec![
+        Positioned::new().left(-PX * 2.0).top(-PX * 2.0).child(
+            Lean::new(tilt, -5.0, Scene::new(Place::World, Size::new(w + PX * 4.0, h + PX * 4.0)))).into(),
+        Positioned::fill().child(Container::new().color(light)).into(),
+    ];
+    if let Some(who) = spot.resident() {
+        layers.push(Positioned::new().left(grid(w * RESIDENT_AT) - 30.0).top(feet - 78.0)
+            .child(Lean::new(tilt, 8.0, resident(who, 6.0).widget())).into());
+    }
+    // A stroll, not a jump: the slow spring carries it there.
+    let walker = state.clone();
+    let stand = state.stand.get();
+    let walking = Sprung::new(stand).feel(Feel::Gentle).build(move |x| {
+        let gone = (x - walker.stand.peek()).abs();
+        // Its feet leave the ground every few steps on the way.
+        let hop = if gone > 0.01 && (x * 40.0).rem_euclid(1.0) > 0.5 { 3.0 } else { 0.0 };
+        Positioned::new().left(grid(w * x) - 30.0).top(feet - 96.0 - hop)
+            .child(Lean::new(&walker.tilt, 6.0, avatar(6.0, &walker))).into()
+    });
+    layers.push(walking.into());
+    if let Some(words) = state.said.get() {
+        layers.push(Positioned::new().left(PX * 4.0).right(PX * 4.0).top(grid(feet - 150.0)).child(
+            Align::new(Alignment::CENTER_RIGHT).child(flat(
+                Color::rgb(0x0E, 0x1E, 0x18), AMBER, 3.0,
+                text(&words, 12.0, FontWeight::Regular, INK), EdgeInsets::symmetric(10.0, 8.0)))).into());
+    }
+    layers.push(Positioned::new().left(12.0).top(12.0).child(pixel_label(&format!("linden · {}", spot.name()), MINT)).into());
+    let tapped = state.clone();
+    GestureDetector::new()
+        .on_tap(move |d| tapped.walk(d.local.dx / w.max(1.0)))
+        .child(SizedBox::from_size(Size::new(w, h))
+            .child(Clip::rect().child(Stack::new().fit(StackFit::Expand).children(layers))))
         .into()
 }
 
 fn world(state: &Rc<TwinState>) -> WidgetNode {
     let (s1, s2) = (state.clone(), state.clone());
+    let spot = state.life(|l| l.spot);
+    let hint = match spot.resident() {
+        Some(who) => format!("tap the ground to walk. {who} is about."),
+        None => "tap the ground to walk. nobody else is out.".to_string(),
+    };
+    let next = Spot::ALL[(Spot::ALL.iter().position(|s| *s == spot).unwrap_or(0) + 1) % 3];
+    let s3 = state.clone();
     page(state, Screen::World, vec![
-        header("world", "lamps are on tonight"),
+        header("world", &hint),
         fitted(move |w| street(&s1, w)),
-        row(8.0, vec![
-            grow(kbutton("go to the gate", Kind::Primary, || {})),
-            grow(kbutton("worlds", Kind::Quiet, move || s2.go(Screen::Friends))),
-        ]),
+        // One above the other: the names of places are longer than half a
+        // small phone.
+        kbutton(&format!("go to {}", next.name()), Kind::Primary, move || {
+            s3.said.set(None);
+            s3.change(|l, now| l.go(next, now));
+        }),
+        kbutton("places & residents", Kind::Quiet, move || s2.go(Screen::Friends)),
     ])
 }
 
-fn chat(state: &Rc<TwinState>) -> WidgetNode {
+/// The line being typed. A widget of its own, so a keystroke rebuilds this
+/// and not the conversation.
+#[derive(Debug)]
+struct Composer {
+    state: Rc<TwinState>,
+}
+
+impl Widget for Composer {
+    fn debug_name(&self) -> &'static str {
+        "Composer"
+    }
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        let draft = self.state.draft.get();
+        let (typed, entered, sent) = (self.state.clone(), self.state.clone(), self.state.clone());
+        row(8.0, vec![
+            grow(flat(PANEL, EDGE, 4.0,
+                TextField::new(draft)
+                    .single_line()
+                    .placeholder("say something…".to_string())
+                    .placeholder_color(MUTED)
+                    .size(14.0)
+                    .color(INK)
+                    .cursor(MINT, 2.0)
+                    .on_changed(Rc::new(move |v: TextEditingValue| typed.draft.set(v)))
+                    .on_submit(Rc::new(move |v: String| entered.say(&v)))
+                    .into(),
+                EdgeInsets::symmetric(14.0, 14.0))),
+            kbutton("send", Kind::Solid, move || {
+                let text = sent.draft.peek().text;
+                sent.say(&text);
+            }),
+        ])
+    }
+}
+vieww::widget::widget_node_from!(Composer);
+
+/// How much of the conversation is laid out; the rest is still remembered.
+const SHOWN: usize = 60;
+
+fn chat(state: &Rc<TwinState>, typing: bool) -> WidgetNode {
     let s = state.clone();
-    let wave: Vec<WidgetNode> = (0..28)
-        .map(|i| {
-            let h = 6.0 + ((i * 7 % 11) as f32) * 2.2;
-            Container::new().width(PX).height(h).color(if i < 14 { MINT } else { EDGE }).into()
-        })
-        .collect();
-    // The thread scrolls; who it is with stays above it and the composer below.
+    let now = state.now();
+    let (name, spot, lines) = state.life(|l| {
+        let from = l.thread.len().saturating_sub(SHOWN);
+        (l.name.clone(), l.spot, l.thread[from..].to_vec())
+    });
+    let mut thread: Vec<WidgetNode> = vec![home_banner()];
+    let mut last = 0u64;
+    for line in &lines {
+        // The time, where there was a pause.
+        if line.at.saturating_sub(last) > 1800 {
+            thread.push(Container::new().alignment(Alignment::CENTER)
+                .child(text(&ago(line.at, now), 11.0, FontWeight::Regular, MUTED)).into());
+        }
+        last = line.at;
+        let side = if line.mine { Alignment::CENTER_RIGHT } else { Alignment::CENTER_LEFT };
+        // Never the full width: which side a line is on is who said it.
+        let edge = if line.mine { EdgeInsets::only(40.0, 0.0, 0.0, 0.0) } else { EdgeInsets::only(0.0, 0.0, 40.0, 0.0) };
+        thread.push(Padding::new(edge).child(Align::new(side).child(bubble(&line.text, line.mine))).into());
+    }
+    if state.thinking() {
+        thread.push(text(&format!("{name} is thinking …"), 11.0, FontWeight::Regular, MUTED));
+    }
     let thread = flow::scrolling(
         state.scroll(Screen::Chat),
-        Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(10.0).children(vec![
-            Morse::new("safety morse", 3.0, AMBER).widget(),
-            e2e_banner(),
-            Container::new().alignment(Alignment::CENTER).child(text("today · 21:47", 11.0, FontWeight::Regular, MUTED)).into(),
-            Align::new(Alignment::CENTER_LEFT).child(bubble("good evening.\nthe north gate lights are on tonight.", false)).into(),
-            Align::new(Alignment::CENTER_RIGHT).child(bubble("that sounds nice — tell me more", true)).into(),
-            card(row(10.0, vec![
-                text("▶", 16.0, FontWeight::Bold, INK),
-                grow(Clip::rect().child(Flex::row().spacing(2.0).cross_axis_alignment(CrossAxisAlignment::Center).children(wave)).into()),
-                text("0:18", 11.0, FontWeight::Regular, MUTED),
-            ])),
-            Align::new(Alignment::CENTER_LEFT).child(bubble("it means the festival world is open.", false)).into(),
-            text("mara is typing …", 11.0, FontWeight::Regular, MUTED),
-        ]),
+        Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(10.0).children(thread),
     );
+    let ask = |label: &'static str| {
+        let s = state.clone();
+        kchip(label, MINT, move || s.say(label))
+    };
+    let mut parts = vec![
+        row(10.0, vec![
+            portrait(state),
+            grow(col(2.0, vec![text(&name, 15.0, FontWeight::Bold, INK), text(&format!("at {}", spot.name()), 11.0, FontWeight::Regular, MINT)])),
+            kchip("signal", AMBER, move || s.go(Screen::Call)),
+        ]),
+        grow(thread),
+    ];
+    if !typing {
+        // Things to ask it, a strip of their own: a narrow phone swipes it.
+        parts.push(SizedBox::height(crate::skin().chip_height).child(
+            Scrollable::horizontal(state.asks.offset())
+                .on_drag(state.asks.on_drag())
+                .on_drag_end(state.asks.on_drag_end())
+                .on_extents(state.asks.on_extents())
+                .child(Flex::row().spacing(8.0).children(vec![
+                    ask("what do you know about me?"),
+                    ask("what did you do today?"),
+                    ask("be more playful"),
+                    ask("where are you?"),
+                ]))).into());
+    }
+    parts.push(WidgetNode::new(Composer { state: state.clone() }));
     Container::new()
         .padding(EdgeInsets::symmetric(16.0, 8.0))
-        .child(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(10.0).children(vec![
-            row(10.0, vec![
-                portrait(state),
-                grow(col(2.0, vec![text("mara", 15.0, FontWeight::Bold, INK), text("awake · this device", 11.0, FontWeight::Regular, MINT)])),
-                kchip("key", AMBER, move || s.go(Screen::Key)),
-            ]),
-            grow(thread),
-            // The replies are a strip of their own: a narrow phone scrolls it.
-            SizedBox::height(crate::skin().chip_height).child(Scrollable::horizontal(0.0).child(
-                Flex::row().spacing(8.0).children(vec![
-                    kchip("tell me more", MINT, || {}),
-                    kchip("what did you learn today?", MINT, || {}),
-                ]))).into(),
-            row(8.0, vec![
-                grow(flat(PANEL, EDGE, 4.0, text("say something…", 14.0, FontWeight::Regular, MUTED), EdgeInsets::symmetric(14.0, 14.0))),
-                kbutton("send", Kind::Solid, || {}),
-            ]),
-        ]))
+        .child(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(10.0).children(parts))
         .into()
 }
 
+/// The Morse line: a pad under the thumb, the twin's lamp above it. Tap for
+/// a dot, hold for a dash; a pause ends the letter. The twin answers in
+/// light, and in the hand.
 fn call(state: &Rc<TwinState>) -> WidgetNode {
-    let (s, st) = (state.clone(), state.clone());
-    // Sized by the height it gets: a short phone has a smaller twin, and the
-    // controls stay on screen.
+    let st = state.clone();
     LayoutBuilder::new(move |c| {
-        // Even scales only: every sprite cell stays on whole pixels.
-        let scale = if c.max_height >= 560.0 { 14.0 } else if c.max_height >= 430.0 { 10.0 } else { 6.0 };
-        let s = s.clone();
-        Container::new()
-            .padding(EdgeInsets::symmetric(16.0, 8.0))
-            .child(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(14.0).children(vec![
-                grow(Center::new().child(Flex::column().spacing(8.0).main_axis_size(MainAxisSize::Min).children(vec![
-                    avatar(scale, &st),
-                    text("mara", 26.0, FontWeight::Bold, INK),
-                    text("on a call · 03:12", 13.0, FontWeight::Regular, MINT),
-                    space(8.0),
-                    Morse::new("sealed", 4.0, AMBER).widget(),
-                ])).into()),
-                e2e_banner(),
-                row(10.0, vec![
-                    grow(kbutton("mute", Kind::Quiet, || {})),
-                    grow(kbutton("speaker", Kind::Quiet, || {})),
-                    grow(kbutton("end", Kind::Danger, move || { s.back(); })),
-                ]),
-            ]))
-            .into()
+        // Even scales only: every sprite cell stays on whole pixels. A short
+        // phone gives the height to the pad.
+        let scale = if c.max_height >= 700.0 { 10.0 } else if c.max_height >= 520.0 { 6.0 } else { 0.0 };
+        let pad = if c.max_height >= 480.0 { 128.0 } else { 72.0 };
+        WidgetNode::new(LampLine { state: st.clone(), scale, pad })
     })
     .into()
 }
 
-fn slider(name: &str, value: f32, note: &str) -> WidgetNode {
-    card(col(8.0, vec![
-        row(8.0, vec![grow(text(name, 14.0, FontWeight::Medium, INK)), text(note, 11.0, FontWeight::Regular, MUTED)]),
-        SizedBox::height(6.0).child(bar(value)).into(),
+#[derive(Debug)]
+struct LampLine {
+    state: Rc<TwinState>,
+    scale: f32,
+    pad: f32,
+}
+
+impl Widget for LampLine {
+    fn debug_name(&self) -> &'static str {
+        "LampLine"
+    }
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        let state = &self.state;
+        let lit = state.lamp.get();
+        let (name, heard) = state.life(|l| {
+            (l.name.clone(), l.thread.iter().rev().find(|t| !t.mine).map_or(String::new(), |t| t.text.clone()))
+        });
+        let heard = heard.lines().next().unwrap_or_default().to_string();
+        let (typed, marks) = (state.typed.get(), state.marks.get());
+        let line = if typed.is_empty() && marks.is_empty() {
+            "tap · hold —".to_string()
+        } else {
+            format!("{typed}{}", marks.replace('.', "·").replace('-', "–"))
+        };
+        let lamp = Container::new()
+            .width(PX * 8.0)
+            .height(PX * 8.0)
+            .color(if lit { AMBER } else { EDGE });
+        let mut top: Vec<WidgetNode> = vec![lamp.into()];
+        if self.scale > 0.0 {
+            top.push(avatar(self.scale, state));
+        }
+        top.push(text(&name, 20.0, FontWeight::Bold, INK));
+        top.push(
+            Text::new(if state.thinking() { "…".to_string() } else { heard.clone() })
+                .style(style(13.0, FontWeight::Regular, MINT, 0.0))
+                .max_lines(2)
+                .into(),
+        );
+        let (dot, dash, space_, send, again) = (state.clone(), state.clone(), state.clone(), state.clone(), state.clone());
+        let pad = Press::new(
+            Container::new()
+                .height(self.pad)
+                .alignment(Alignment::CENTER)
+                .decoration(BoxDecoration::new().color(PANEL).radius(4.0).border(Border::new(AMBER.with_alpha(120), 1.0)))
+                .child(text(&line, 18.0, FontWeight::Bold, if typed.is_empty() && marks.is_empty() { MUTED } else { AMBER })),
+        )
+        .label("morse key: tap for a dot, hold for a dash")
+        .on_tap(move || dot.tap_mark(false))
+        .on_long_press(move || dash.tap_mark(true));
+        Container::new()
+            .padding(EdgeInsets::symmetric(16.0, 8.0))
+            .child(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).spacing(12.0).children(vec![
+                grow(Center::new().child(Flex::column().spacing(8.0).main_axis_size(MainAxisSize::Min)
+                    .cross_axis_alignment(CrossAxisAlignment::Center).children(top)).into()),
+                pad.into(),
+                row(10.0, vec![
+                    grow(kbutton("space", Kind::Quiet, move || space_.end_word())),
+                    grow(kbutton("again", Kind::Quiet, move || again.tap_out(&heard))),
+                    grow(kbutton("send", Kind::Solid, move || send.send_line())),
+                ]),
+            ]))
+            .into()
+    }
+}
+vieww::widget::widget_node_from!(LampLine);
+
+/// One trait, taught by hand: drag anywhere along it.
+fn slider(state: &Rc<TwinState>, index: usize) -> WidgetNode {
+    let it = state.life(|l| l.traits[index].clone());
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let sure = (it.sure * 100.0).round() as u32;
+    let note = if it.set { "you set this".to_string() } else { format!("picked up · {sure}% sure") };
+    let (tap, drag, done) = (state.clone(), state.clone(), state.clone());
+    card(col(4.0, vec![
+        row(8.0, vec![grow(text(TRAITS[index], 14.0, FontWeight::Medium, INK)), text(&note, 11.0, FontWeight::Regular, MUTED)]),
+        // The bar is thin and the finger is not: the whole strip is live.
+        fitted(move |w| {
+            let w = w.max(1.0);
+            let (tap, drag, done) = (tap.clone(), drag.clone(), done.clone());
+            GestureDetector::new()
+                .on_tap(move |d| {
+                    vieww_ui_kit::sense::buzz(vieww::foundation::mobile::HapticPattern::Selection);
+                    tap.change(|l, _| { l.set_trait(index, d.local.dx / w); l.save(); });
+                })
+                .on_drag_update(move |d| drag.change(|l, _| l.set_trait(index, d.local.dx / w)))
+                .on_drag_end(move |_| done.change(|l, _| l.save()))
+                .child(Container::new().height(36.0).width(w).alignment(Alignment::CENTER)
+                    .color(Color::rgba(0, 0, 0, 0))
+                    .child(SizedBox::height(9.0).child(bar(it.value))))
+                .into()
+        }),
     ]))
 }
 
 fn teach(state: &Rc<TwinState>) -> WidgetNode {
-    page(state, Screen::Teach, vec![
-        header("teach", "who you want your twin to be"),
-        slider("curious", 0.82, "you set · 93% sure"),
-        slider("gentle", 0.64, "learned · 71% sure"),
-        slider("playful", 0.35, "learned · 48% sure"),
-        slider("direct", 0.55, "you set · 88% sure"),
-        vieww_ui_kit::section_label(&crate::skin(), "corrections"),
+    let now = state.now();
+    let corrections = state.life(|l| l.corrections.iter().rev().take(12).cloned().collect::<Vec<_>>());
+    let mut parts = vec![header("teach", "who you want your twin to be. drag a bar, or just tell it.")];
+    parts.extend((0..TRAITS.len()).map(|i| slider(state, i)));
+    parts.push(vieww_ui_kit::section_label(&crate::skin(), "corrections"));
+    if corrections.is_empty() {
+        let s = state.clone();
+        parts.push(card(col(8.0, vec![
+            body("nothing yet. when it says something the wrong way, say so — “shorter answers”, “less formal”.", MUTED),
+            kbutton("tell it something", Kind::Quiet, move || s.go(Screen::Chat)),
+        ])));
+    }
+    parts.extend(corrections.iter().map(|c| {
         card(col(4.0, vec![
-            body("\"less formal when i'm tired\"", INK),
-            text("you · yesterday · applied to 12 replies", 11.0, FontWeight::Regular, MUTED),
-        ])),
-        card(col(4.0, vec![
-            body("praised: short answers at night", INK),
-            text("implied · 5 times · confidence rising", 11.0, FontWeight::Regular, MUTED),
-        ])),
-    ])
+            body(&format!("“{}”", c.text), INK),
+            text(&format!("you · {}", ago(c.at, now)), 11.0, FontWeight::Regular, MUTED),
+        ]))
+    }));
+    page(state, Screen::Teach, parts)
 }
 
 fn mind(state: &Rc<TwinState>) -> WidgetNode {
-    let note = |t: &str, tag: &str, c: Color| {
-        card(row(12.0, vec![
-            Container::new().width(PX * 2.0).height(PX * 10.0).color(c).into(),
-            grow(col(2.0, vec![body(t, INK), text(tag, 11.0, FontWeight::Regular, MUTED)])),
-        ]))
+    let now = state.now();
+    // The newest hundred are laid out; all of them are remembered.
+    let (total, fresh, corrections, notes) = state.life(|l| {
+        let notes: Vec<_> = l.notes.iter().cloned().enumerate().rev().take(100).collect();
+        (l.notes.len(), l.fresh(now), l.corrections.len(), notes)
+    });
+    let tile = |n: String, of: &str, c: Color| {
+        grow(card(col(2.0, vec![text(&n, 20.0, FontWeight::Bold, c), text(of, 11.0, FontWeight::Regular, MUTED)])))
     };
-    page(state, Screen::Mind, vec![
-        header("mind", "1,842 notes · sealed on this device"),
+    let s = state.clone();
+    let mut parts = vec![
+        header("mind", "everything it knows, it knows from you"),
         row(8.0, vec![
-            grow(card(col(2.0, vec![text("1,842", 20.0, FontWeight::Bold, MINT), text("notes", 11.0, FontWeight::Regular, MUTED)]))),
-            grow(card(col(2.0, vec![text("+3", 20.0, FontWeight::Bold, AMBER), text("today", 11.0, FontWeight::Regular, MUTED)]))),
-            grow(card(col(2.0, vec![text("17", 20.0, FontWeight::Bold, BLUE), text("friends", 11.0, FontWeight::Regular, MUTED)]))),
+            tile(total.to_string(), "notes", MINT),
+            tile(format!("+{fresh}"), "today", AMBER),
+            tile(corrections.to_string(), "taught", BLUE),
         ]),
-        vieww_ui_kit::section_label(&crate::skin(), "recent notes"),
-        note("lichen is a symbiosis of fungus and alga", "#nature · 14:30", MINT),
-        note("kira likes the festival world", "#friends · yesterday", AMBER),
-        note("prefers short answers late at night", "#you · learned", BLUE),
-        note("the north gate lights are on at dusk", "#world · linden", MINT),
-    ])
+    ];
+    if notes.is_empty() {
+        parts.push(card(col(8.0, vec![
+            body("empty, for now. tell it something true — “my sister lives in pune”, “i like rain” — then ask.", MUTED),
+            kbutton("tell it something", Kind::Primary, move || s.go(Screen::Chat)),
+        ])));
+    } else {
+        parts.push(vieww_ui_kit::section_label(&crate::skin(), "notes"));
+    }
+    parts.extend(notes.into_iter().map(|(index, note)| {
+        let s = state.clone();
+        card(row(12.0, vec![
+            Container::new().width(PX * 2.0).height(PX * 10.0).color([MINT, AMBER, BLUE][index % 3]).into(),
+            grow(col(2.0, vec![body(&note.text, INK), text(&ago(note.at, now), 11.0, FontWeight::Regular, MUTED)])),
+            Press::new(Container::new().padding(EdgeInsets::symmetric(6.0, 12.0))
+                .child(text("forget", 11.0, FontWeight::Medium, MUTED)))
+                .label("forget this note")
+                .on_tap(move || s.change(|l, _| l.forget(index)))
+                .into(),
+        ]))
+    }));
+    page(state, Screen::Mind, parts)
 }
 
 fn friends(state: &Rc<TwinState>) -> WidgetNode {
-    let item = |name: &str, meta: &str, c: Color| {
-        // Each twin its own hair and skin, told apart at a glance.
-        let (hair, skin) = match name {
-            "kira" => (Color::rgb(0x2A, 0x22, 0x30), Color::rgb(0xF0, 0xC8, 0xA8)),
-            "juno" => (Color::rgb(0xB8, 0x7A, 0x3A), Color::rgb(0x9A, 0x6A, 0x4A)),
-            _ => (Color::rgb(0x5A, 0x40, 0x32), Color::rgb(0xE6, 0xB8, 0x94)),
+    let here = state.life(|l| l.spot);
+    let mut parts = vec![
+        header("linden", "a small made-up world. only your twin is somebody's."),
+        vieww_ui_kit::section_label(&crate::skin(), "places"),
+    ];
+    parts.extend(Spot::ALL.into_iter().map(|spot| {
+        let s = state.clone();
+        let (who, face): (String, WidgetNode) = match spot.resident() {
+            Some(name) => (format!("{name} lives here"), Avatar { bust: true, ..resident(name, 4.0) }.widget()),
+            None => ("nobody lives here".into(), Container::new().width(40.0).height(40.0).color(BLUE.with_alpha(60)).into()),
         };
-        card(row(12.0, vec![
-            Avatar { shirt: c, hair, skin, ..Avatar::portrait(4.0) }.widget(),
-            grow(col(2.0, vec![text(name, 14.0, FontWeight::Medium, INK), text(meta, 11.0, FontWeight::Regular, MUTED)])),
-            text("›", 18.0, FontWeight::Regular, MUTED),
-        ]))
-    };
-    page(state, Screen::Friends, vec![
-        header("worlds & twins", "who lives where"),
-        vieww_ui_kit::section_label(&crate::skin(), "twins"),
-        item("mara", "awake · linden", Color::rgb(0x2C, 0x57, 0x3A)),
-        item("kira", "asleep · the lantern fields", Color::rgb(0x57, 0x2C, 0x3A)),
-        item("juno", "awake · festival world", Color::rgb(0x57, 0x4A, 0x2C)),
-        vieww_ui_kit::section_label(&crate::skin(), "worlds"),
-        item("linden", "by mara · 214 twins", Color::rgb(0x1E, 0x5A, 0x3A)),
-        item("festival world", "by juno · open tonight", Color::rgb(0x6A, 0x4A, 0x1E)),
-    ])
+        let open = card(row(12.0, vec![
+            face,
+            grow(col(2.0, vec![text(spot.name(), 14.0, FontWeight::Medium, INK), text(&who, 11.0, FontWeight::Regular, MUTED)])),
+            text(if spot == here { "here" } else { "go ›" }, 12.0, FontWeight::Medium, if spot == here { MINT } else { MUTED }),
+        ]));
+        Press::new(open).label(spot.name()).on_tap(move || {
+            s.said.set(None);
+            s.change(|l, now| l.go(spot, now));
+            s.go(Screen::World);
+        }).into()
+    }));
+    let s = state.clone();
+    parts.push(kbutton("your twin's key", Kind::Quiet, move || s.go(Screen::Key)));
+    page(state, Screen::Friends, parts)
 }
 
 fn key(state: &Rc<TwinState>) -> WidgetNode {
-    // A strip is wider than a narrow phone: it is clipped, never squeezed
-    // (a squeezed strip would be a different key).
-    let strip = |code: &str| -> WidgetNode {
-        Clip::rect().child(Scrollable::horizontal(0.0).child(Morse::new(code, 3.0, AMBER).widget())).into()
-    };
+    let (name, code) = state.life(|l| (l.name.clone(), l.code()));
+    let s = state.clone();
+    let tapped = code.clone();
+    let lit = state.lamp.get();
     page(state, Screen::Key, vec![
-        header("key", "compare pixels, like a safety number"),
-        card(Flex::column().spacing(10.0).cross_axis_alignment(CrossAxisAlignment::Stretch).children(vec![
-            pixel_label("your twin", MINT),
-            SizedBox::height(6.0).child(strip("a1 7f 3c")).into(),
-            pixel_label("mara's twin", MINT),
-            SizedBox::height(6.0).child(strip("a1 7f 3c")).into(),
+        header("key", "the pixels that make this twin this twin"),
+        card(Flex::column().spacing(12.0).cross_axis_alignment(CrossAxisAlignment::Stretch).children(vec![
+            pixel_label(&name, MINT),
+            // Wider than a narrow phone: clipped and never squeezed (a
+            // squeezed strip would be a different key).
+            SizedBox::height(6.0).child(Clip::rect().child(
+                Scrollable::horizontal(0.0).child(Morse::new(&code, 3.0, if lit { INK } else { AMBER }).widget()))).into(),
+            text(&code, 22.0, FontWeight::Bold, INK),
         ]).into()),
-        e2e_banner(),
-        card(col(4.0, vec![
-            text("matches", 16.0, FontWeight::Bold, MINT),
-            body("the two strips are identical — this thread is sealed to the two of you.", INK),
-        ])),
-        kbutton("mark verified", Kind::Primary, || {}),
+        kbutton("feel it", Kind::Primary, move || s.tap_out(&tapped)),
+        card(body("made on this phone when your twin woke up, and different on every phone. when twins can visit each other, this is how you will know it is really them. they can't yet: that needs a server, and there isn't one.", MUTED)),
     ])
 }
 
 /// One screen's body.
 #[must_use]
-pub fn screen_view(state: &Rc<TwinState>, screen: Screen) -> WidgetNode {
+pub fn screen_view(state: &Rc<TwinState>, screen: Screen, typing: bool) -> WidgetNode {
     match screen {
         Screen::Home => home(state),
         Screen::World => world(state),
-        Screen::Chat => chat(state),
+        Screen::Chat => chat(state, typing),
         Screen::Call => call(state),
         Screen::Teach => teach(state),
         Screen::Mind => mind(state),
@@ -581,7 +799,7 @@ fn pushed(state: &Rc<TwinState>, screen: Screen, top: f32, bottom: f32) -> Widge
                     .on_tap(move || { s.back(); }),
                 )
                 .into(),
-            grow(screen_view(state, screen)),
+            grow(screen_view(state, screen, false)),
         ]))
         .into()
 }
@@ -612,18 +830,22 @@ impl Widget for Shell {
             None => state.tab.get(),
         };
         // Under the status bar and above the gesture bar, whatever the phone.
-        let safe = ctx.inherit_or(ViewMetrics::default()).safe_area;
+        let metrics = ctx.inherit_or(ViewMetrics::default());
+        let safe = metrics.safe_area;
         let (top, bottom) = (safe.top + 8.0, safe.bottom);
+        // With a keyboard up, the tabs step aside and what is being typed
+        // sits on the keyboard.
+        let typing = metrics.keyboard_is_visible();
 
         let (for_pages, for_swipe) = (state.clone(), state.clone());
-        let pages = Pager::new(TABS.len(), showing, move |index| screen_view(&for_pages, TABS[index]))
+        let pages = Pager::new(TABS.len(), showing, move |index| screen_view(&for_pages, TABS[index], typing))
             .on_page(move |index| for_swipe.go(TABS[index]));
         let base: WidgetNode = Container::new()
             .color(GROUND)
-            .padding(EdgeInsets::only(0.0, top, 0.0, 0.0))
+            .padding(EdgeInsets::only(0.0, top, 0.0, metrics.view_insets.bottom))
             .child(Flex::column().cross_axis_alignment(CrossAxisAlignment::Stretch).children(vec![
                 grow(pages.into()),
-                tab_bar(state, showing, bottom),
+                if typing { SizedBox::shrink().into() } else { tab_bar(state, showing, bottom) },
             ]))
             .into();
 

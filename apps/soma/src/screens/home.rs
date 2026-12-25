@@ -169,8 +169,14 @@ impl Widget for BodyScreen {
     fn kind(&self) -> WidgetKind<'_> {
         WidgetKind::Composed
     }
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let state = self.state.clone();
+        // The body runs edge to edge; what floats over it keeps clear of the
+        // status bar and the gesture bar, and rises above the keyboard — the
+        // field being typed into is in the card at the bottom.
+        let metrics = ctx.inherit_or(vieww::ViewMetrics::default());
+        let over = metrics.safe_area.top;
+        let under = metrics.view_insets.bottom.max(metrics.safe_area.bottom);
         BODY_SCREEN_BUILDS.with(|n| n.set(n.get() + 1));
         // Only the card's own two springs — not the camera. A drag rebuilds
         // the viewport (`BodyView`), not this (SO-01).
@@ -192,9 +198,9 @@ impl Widget for BodyScreen {
                         vw,
                         vh,
                     },
-                    top_bar(&state, vw),
+                    top_bar(&state, vw, over),
                     camera_controls(&state, pill, vw, vh),
-                    floating_card(&state, (panel, pill), vw, vh),
+                    floating_card(&state, (panel, pill), vw, (vh - under).max(160.0), over),
                 ])
                 .into()
         })
@@ -419,11 +425,11 @@ fn body_frame(
 }
 
 /// The brand and the corpus line, floating at the top.
-fn top_bar(state: &Rc<AppState>, vw: f32) -> WidgetNode {
+fn top_bar(state: &Rc<AppState>, vw: f32, over: f32) -> WidgetNode {
     let topics = state.db.topics.len();
     Positioned::new()
         .left(20.0)
-        .top(16.0)
+        .top(over + 16.0)
         .width((vw - 40.0 - HIT - 8.0).max(60.0))
         .child(
             Flex::column()
@@ -740,12 +746,14 @@ fn host(url: &str) -> String {
 /// At rest (`panel = 0`) it is the pill and a row of suggestions, low over
 /// the body's feet. Alive (`panel = 1`) it grows to hold the answer, and
 /// `pill` decides which end of the scene it floats toward.
-fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f32) -> WidgetNode {
+fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f32, over: f32) -> WidgetNode {
     let query = state.query.get();
     let has_query = !query.text.trim().is_empty();
     let topic_open = state.topic.get().is_some();
 
-    let collapsed = 112.0_f32.min(vh * 0.18);
+    // Never shorter than the search pill and its padding: on a phone held
+    // sideways 18% of the height is less than that.
+    let collapsed = 112.0_f32.min(vh * 0.18).max(78.0);
     let expanded = if topic_open {
         (vh * 0.56).min(540.0)
     } else {
@@ -755,8 +763,10 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
 
     // Where the card floats: `pill` 0 parks it at the bottom edge, 1 lifts
     // it under the brand line, and the spring glides between.
-    let low_top = (vh - card_h - 16.0).max(76.0);
-    let high_top = 76.0;
+    // Under the top bar, but never so low that the card runs off the end:
+    // a small phone with its keyboard up has little room between the two.
+    let high_top = (over + 76.0).min((vh - card_h - 8.0).max(over + 8.0));
+    let low_top = (vh - card_h - 16.0).max(high_top);
     let top = low_top + (high_top - low_top) * pill;
 
     let body: WidgetNode = if topic_open {
@@ -766,6 +776,9 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
     } else {
         hint_row(state)
     };
+    // No room for suggestions under the pill on a phone held sideways; the
+    // pill is the point, and it gets the card to itself.
+    let pill_only = !topic_open && !has_query && card_h < 104.0;
 
     Positioned::new()
         .left(12.0)
@@ -790,7 +803,11 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
                     Flex::column()
                         .spacing(8.0)
                         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                        .children(children![search_pill(state), Flexible::new(1).child(body)]),
+                        .children(if pill_only {
+                            children![search_pill(state)]
+                        } else {
+                            children![search_pill(state), Flexible::new(1).child(body)]
+                        }),
                 ),
         )
         .into()
@@ -1244,7 +1261,7 @@ fn answer_card(state: &Rc<AppState>) -> WidgetNode {
                         crate::MUTED,
                         1.4
                     )),
-                    Flex::row().spacing(6.0).children(related),
+                    flow(related, 6.0),
                 ])
                 .into(),
         );
@@ -1393,7 +1410,44 @@ pub fn flatten_headings(article: &str) -> String {
 
 /// Related topics: same organ, the most useful kinds first. Tapping one
 /// opens it, and the camera flies to its element.
-fn related_topics(state: &Rc<AppState>, index: usize) -> Vec<WidgetNode> {
+/// Chips laid out like words: as many to a line as fit, then the next line.
+///
+/// The toolkit has no wrapping row, and four topic titles side by side are
+/// wider than any phone. Each chip comes with its label's length; widths are
+/// estimated from that, generously, so a line is never over-filled.
+fn flow(chips: Vec<(usize, WidgetNode)>, gap: f32) -> WidgetNode {
+    LayoutBuilder::new(move |c| {
+        let mut lines: Vec<Vec<WidgetNode>> = vec![Vec::new()];
+        let mut used = 0.0f32;
+        for (chars, chip) in &chips {
+            let width = *chars as f32 * MICRO * 0.78 + 30.0;
+            if used + width > c.max_width && lines.last().is_some_and(|l| !l.is_empty()) {
+                lines.push(Vec::new());
+                used = 0.0;
+            }
+            used += width + gap;
+            if let Some(line) = lines.last_mut() {
+                line.push(chip.clone());
+            }
+        }
+        Flex::column()
+            .main_axis_size(MainAxisSize::Min)
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .spacing(gap)
+            .children(
+                lines
+                    .into_iter()
+                    .map(|line| {
+                        Flex::row().main_axis_size(MainAxisSize::Min).spacing(gap).children(line).into()
+                    })
+                    .collect::<Vec<WidgetNode>>(),
+            )
+            .into()
+    })
+    .into()
+}
+
+fn related_topics(state: &Rc<AppState>, index: usize) -> Vec<(usize, WidgetNode)> {
     let Some(topic) = state.db.topics.get(index) else {
         return Vec::new();
     };
@@ -1424,11 +1478,15 @@ fn related_topics(state: &Rc<AppState>, index: usize) -> Vec<WidgetNode> {
         .into_iter()
         .take(4)
         .map(|(i, _score, title)| {
-            chip(
-                state,
-                &short(title, 22),
-                crate::ACCENT,
-                Rc::new(move |s: &AppState| select_topic(s, i)),
+            let label = short(title, 22);
+            (
+                label.chars().count(),
+                chip(
+                    state,
+                    &label,
+                    crate::ACCENT,
+                    Rc::new(move |s: &AppState| select_topic(s, i)),
+                ),
             )
         })
         .collect()

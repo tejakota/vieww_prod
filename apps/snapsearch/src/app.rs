@@ -29,23 +29,36 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
-/// The platform's key/value store, if it has one.
-fn platform_storage() -> Option<Rc<dyn Storage>> {
+thread_local! {
+    static PHONE: RefCell<Option<crate::state::Phone>> = const { RefCell::new(None) };
+}
+
+/// Hand over the platform's photo services before the app starts. The entry
+/// point knows the platform; [`build_root`] does not.
+pub fn set_phone(phone: crate::state::Phone) {
+    PHONE.with(|slot| *slot.borrow_mut() = Some(phone));
+}
+
+/// Where this app keeps its own files: the activity's private directory on
+/// Android, the platform data directory elsewhere.
+#[must_use]
+pub fn data_dir() -> Option<std::path::PathBuf> {
     #[cfg(not(target_os = "android"))]
     {
-        Some(Rc::new(vieww_platform_winit::storage::FileStorage::platform()))
+        Some(vieww_platform_winit::storage::data_dir().join("snapsearch"))
     }
-    // On Android the cache lives in the app's private `filesDir`, which
-    // `android_main` records before the tree is built. `None` only if the
-    // platform had not supplied one yet, in which case the app re-embeds.
     #[cfg(target_os = "android")]
     {
-        crate::workers::android_data_dir()
-            .map(|dir| Rc::new(vieww_platform_winit::storage::FileStorage::at(dir)) as Rc<dyn Storage>)
+        crate::workers::android_data_dir().map(std::path::Path::to_path_buf)
     }
 }
 
-/// The whole cache, read once, as plain data the workers can share.
+/// The vector cache: an append-only log, so a camera roll's worth of new
+/// vectors costs a camera roll's worth of short appends (see `cache.rs`).
+fn platform_storage() -> Option<Rc<dyn Storage>> {
+    data_dir().map(|dir| Rc::new(crate::cache::VectorLog::open(&dir)) as Rc<dyn Storage>)
+}
+
 fn read_cache(storage: Option<&dyn Storage>) -> std::collections::HashMap<String, String> {
     let mut out = std::collections::HashMap::new();
     let Some(storage) = storage else {
@@ -145,6 +158,12 @@ pub fn build_root(driver: &mut FrameDriver, slot: &SharedState) {
     match crate::library::photo_dir() {
         Some(dir) => state.scan_directory(&dir),
         None => state.fall_back_to_samples(),
+    }
+    // On a phone the library is behind a permission or a picker: start on
+    // the sample pictures, and let `connect_phone` replace them the moment
+    // the person's own photos can be read.
+    if let Some(phone) = PHONE.with(|slot| slot.borrow_mut().take()) {
+        state.connect_phone(phone);
     }
     // The sample tiles turn over to generated stand-ins; build those now,
     // not inside a build, where the published quality profile lets the grid

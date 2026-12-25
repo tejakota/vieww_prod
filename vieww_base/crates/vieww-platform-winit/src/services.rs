@@ -214,6 +214,13 @@ pub fn for_android(android: &crate::AndroidApp) -> Services {
     services.provide::<dyn vieww_foundation::mobile::Haptics>(native.clone());
     services.provide::<dyn vieww_foundation::mobile::Share>(native);
     services.provide::<dyn Sensors>(Rc::new(crate::sensors::PhoneSensors));
+    // The runtime-permission dialog, and the photo library behind it.
+    services.provide::<dyn vieww_foundation::permission::Permissions>(Rc::new(
+        crate::android_photos::AndroidPermissions::new(android),
+    ));
+    services.provide::<dyn vieww_foundation::mobile::PhotoLibrary>(Rc::new(
+        crate::android_photos::AndroidPhotoLibrary::new(android),
+    ));
     services
 }
 

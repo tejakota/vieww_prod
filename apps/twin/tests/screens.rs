@@ -183,13 +183,16 @@ fn a_swipe_left_turns_to_the_next_tab_and_a_swipe_right_turns_back() {
 fn a_vertical_drag_scrolls_the_page_and_does_not_turn_it() {
     let mut rig = Rig::new(Size::new(320.0, 568.0));
     let state = mount(&mut rig.driver, Motion::Still);
+    // Starting on a trait's bar, which itself listens for a sideways drag.
+    state.go(Screen::Teach);
     rig.settle();
     let mut renderer = NativeRenderer::new();
     let before = rig.inked(&mut renderer);
-    rig.drag(Offset::new(160.0, 420.0), Offset::new(170.0, 140.0), 200);
+    rig.drag(Offset::new(160.0, 400.0), Offset::new(164.0, 120.0), 200);
     rig.settle();
-    assert_eq!(state.screen.get(), Screen::Home, "scrolling must not page");
+    assert_eq!(state.screen.get(), Screen::Teach, "scrolling must not page");
     assert_ne!(rig.inked(&mut renderer), before, "the page did not scroll");
+    assert!(state.life(|l| l.traits.iter().all(|t| !t.set)), "scrolling must not teach");
 }
 
 #[test]
@@ -282,4 +285,129 @@ fn morse_timing_is_one_three_five() {
     // "i" = dot gap dot (1u); a word gap is 5u.
     assert_eq!(pixel_runs("i"), vec![(true, 1), (false, 1), (true, 1)]);
     assert_eq!(pixel_runs("e e"), vec![(true, 1), (false, 5), (true, 1)]);
+}
+
+// ---- a life, by hand ---------------------------------------------------------
+
+#[test]
+fn a_thing_told_is_answered_after_a_moment_and_the_thread_follows() {
+    let mut rig = Rig::new(SURFACE);
+    let state = mount(&mut rig.driver, Motion::Still);
+    state.go(Screen::Chat);
+    rig.settle();
+    let before = state.life(|l| l.thread.len());
+    state.say("my sister lives in pune");
+    assert!(state.thinking());
+    assert_eq!(state.life(|l| l.thread.len()), before + 1, "only the question so far");
+    rig.settle();
+    assert!(!state.thinking());
+    state.say("where does my sister live?");
+    rig.settle();
+    assert!(state.life(|l| l.thread.last().unwrap().text.contains("pune")));
+    assert!(!rig.driver.is_animating(), "and then it rests");
+}
+
+/// Typed for real: focus, keys, Enter — with the phone's keyboard over the
+/// bottom of the screen.
+#[test]
+fn it_is_typed_to_above_the_keyboard() {
+    use vieww::foundation::{EdgeInsets, ImeEvent};
+    for (w, h, keyboard) in [(320.0, 568.0, 253.0), (390.0, 844.0, 336.0)] {
+        vieww_render::overflow::forget_reported();
+        let mut rig = Rig::new(Size::new(w, h));
+        let state = mount(&mut rig.driver, Motion::Still);
+        state.go(Screen::Chat);
+        rig.settle();
+        // The field is the last thing above the tab bar.
+        rig.tap(Offset::new(w * 0.3, h - 64.0 - 36.0));
+        rig.run(4);
+        assert!(rig.driver.accepts_text(), "tapping the field at {w}x{h} did not focus it");
+        rig.driver.set_view_metrics(vieww::ViewMetrics {
+            view_insets: EdgeInsets::only(0.0, 0.0, 0.0, keyboard),
+            safe_area: EdgeInsets::only(0.0, 47.0, 0.0, 34.0),
+            ..vieww::ViewMetrics::plain(Size::new(w, h))
+        });
+        rig.run(30);
+        rig.driver.handle_ime(&ImeEvent::Commit("i like rain".into()));
+        rig.run(4);
+        let caret = rig.driver.ime_cursor_area().expect("still typing");
+        assert!(caret.bottom <= h - keyboard && caret.top > 47.0, "{caret:?} at {w}x{h}");
+        assert_eq!(state.draft.peek().text, "i like rain");
+        let text = state.draft.peek().text;
+        state.say(&text);
+        rig.settle();
+        assert_eq!(state.life(|l| l.notes.len()), 1);
+        assert!(state.draft.peek().text.is_empty());
+        assert_eq!(vieww_render::overflow::reported(), 0, "overflow at {w}x{h}");
+    }
+}
+
+#[test]
+fn a_bar_is_dragged_and_the_page_does_not_turn() {
+    let mut rig = Rig::new(SURFACE);
+    let state = mount(&mut rig.driver, Motion::Still);
+    state.go(Screen::Teach);
+    rig.settle();
+    // The first card's strip, found by dragging down the page until one moves.
+    let mut moved = false;
+    for y in (112..180).step_by(8) {
+        #[allow(clippy::cast_precision_loss)]
+        let y = y as f32;
+        rig.drag(Offset::new(120.0, y), Offset::new(330.0, y), 200);
+        rig.settle();
+        assert_eq!(state.screen.peek(), Screen::Teach, "the drag at {y} turned the page");
+        if state.life(|l| l.traits[0].set) {
+            moved = true;
+            break;
+        }
+    }
+    assert!(moved, "no bar was found");
+    assert!(state.life(|l| l.traits[0].value) > 0.75);
+}
+
+#[test]
+fn a_tap_on_the_ground_walks_there_and_meets_who_lives_there() {
+    let mut rig = Rig::new(SURFACE);
+    let state = mount(&mut rig.driver, Motion::Ambient);
+    state.go(Screen::World);
+    rig.run(90);
+    let moments = state.life(|l| l.moments.len());
+    rig.tap(Offset::new(16.0 + 358.0 * 0.7, 420.0));
+    rig.run(150);
+    assert_eq!(state.life(|l| l.moments.last().unwrap().text.clone()), "talked with kira at the north gate");
+    assert_eq!(state.life(|l| l.moments.len()), moments + 1);
+}
+
+/// S, O, S on the pad: dots by tapping, dashes by holding, letters ended by
+/// pausing. Then the answer comes back on the lamp and the lamp goes out.
+#[test]
+fn morse_is_tapped_in_and_the_lamp_answers() {
+    let mut rig = Rig::new(SURFACE);
+    let state = mount(&mut rig.driver, Motion::Still);
+    state.go(Screen::Call);
+    rig.settle();
+    let key = Offset::new(195.0, 690.0);
+    for letter in ["...", "---", "..."] {
+        for mark in letter.chars() {
+            if mark == '-' {
+                let id = PointerId(1);
+                rig.driver.handle_pointer(&PointerEvent::down(id, key, rig.now));
+                rig.run(45);
+                rig.driver.handle_pointer(&PointerEvent::up(id, key, rig.now));
+            } else {
+                rig.tap(key);
+            }
+            rig.run(4);
+        }
+        rig.run(75);
+    }
+    state.send_line();
+    assert!(state.life(|l| l.thread.last().unwrap().text.ends_with("sos")), "{:?}", state.life(|l| l.thread.last().cloned()));
+    let mut lit = 0;
+    for _ in 0..1500 {
+        rig.frame();
+        lit += usize::from(state.lamp_is_lit());
+    }
+    assert!(lit > 20, "the lamp never answered");
+    assert!(!state.lamp_is_lit() && !rig.driver.is_animating(), "and went out");
 }

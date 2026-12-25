@@ -39,6 +39,8 @@ pub mod screens;
 pub mod search;
 
 #[cfg(test)]
+mod any_phone_test;
+#[cfg(test)]
 mod keyboard_test;
 
 use anatomy::{Parts, Placement, Pose, Rig};

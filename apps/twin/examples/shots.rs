@@ -21,6 +21,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut renderer = NativeRenderer::new();
     let mut driver = FrameDriver::new(size);
     let state = mount(&mut driver, Motion::Still);
+    // A twin somebody has been talking to for a while.
+    state.change(|life, now| {
+        for said in [
+            "My name is Teja",
+            "my sister lives in pune",
+            "i like filter coffee",
+            "be more playful",
+            "i'm learning to cook",
+            "where does my sister live?",
+        ] {
+            let reply = life.hear(said, now);
+            life.answer(reply, now);
+        }
+        life.set_trait(0, 0.8);
+        life.catch_up(now);
+    });
+    state.walk(0.6);
     let mut now = Duration::ZERO;
     for screen in Screen::ALL {
         state.go(screen);

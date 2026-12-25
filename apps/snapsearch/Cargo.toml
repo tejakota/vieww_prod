@@ -69,6 +69,17 @@ package = "dev.snapsearch.app"
 build_targets = ["aarch64-linux-android"]
 apk_name = "snapsearch"
 
+# Reading the person's photo library — the point of the app. Android 13 split
+# the old storage permission; Android 14 added "only the photos I select".
+# Asked for at run time, when the person taps "Allow access", never at launch.
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_MEDIA_IMAGES"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_EXTERNAL_STORAGE"
+max_sdk_version = 32
+
 [package.metadata.android.sdk]
 min_sdk_version = 24
 target_sdk_version = 34
@@ -104,6 +115,12 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
 
+# SnapSearch's own addition to the shared profile below: the CLIP model's inner
+# loop (src/embed/net.rs). At the profile's size-first "s" it costs roughly a
+# third of indexing speed.
+[profile.dist.package.matrixmultiply]
+opt-level = 3
+
 # >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
 [profile.dist]
 inherits = "release"
@@ -116,9 +133,6 @@ strip = "symbols"
 
 [profile.dist.package."*"]
 opt-level = "s"
-# The model's inner loop. "s" here costs roughly a third of indexing speed.
-[profile.dist.package.matrixmultiply]
-opt-level = 3
 [profile.dist.package.vieww-paint]
 opt-level = 3
 [profile.dist.package.vieww-hal]

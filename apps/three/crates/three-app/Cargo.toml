@@ -40,10 +40,8 @@ target_sdk_version = 34
 label = "3"
 theme = "@android:style/Theme.DeviceDefault.NoActionBar"
 
-# No `uses_permission` yet: the capture runs on the simulated phone until
-# the ARCore device adapter lands (capture.rs, docs/DEVICE-ADAPTERS.md).
-# The camera permission returns with it — the manifest declares, the
-# adapter asks.
+# No `uses_permission`: there is no ARCore adapter (docs/DEVICE-ADAPTERS.md),
+# so on Android the app never opens the camera and must not ask for it.
 
 [package.metadata.android.application.activity]
 orientation = "portrait"
@@ -75,6 +73,10 @@ three-sim.workspace = true
 vieww.workspace = true
 vieww-platform-winit.workspace = true
 vieww-ui-kit.workspace = true
+
+# ARKit (src/arkit.rs), through the runtime the framework already links.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.5"
 
 [dev-dependencies]
 three-core.workspace = true
