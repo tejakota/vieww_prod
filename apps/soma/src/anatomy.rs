@@ -195,7 +195,11 @@ fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
     // --- the body shell ----------------------------------------------------
     // The mesh is in world space already: heels on y = 0, facing +z.
     let figure = crate::figure::Figure::load();
-    let mut skinless = Material::lambert(Color::rgb(255, 250, 246));
+    // Matte plaster: a little under white so the lit side keeps its shape
+    // instead of burning out, and a little of its own light so the shaded
+    // side of every small muscle is grey and not a black facet.
+    let mut skinless = Material::lambert(Color::rgb(206, 206, 208));
+    skinless.emissive = Rgb::new(1.0, 1.0, 1.0).scale(0.17);
     skinless.map = Some(Texture::from_image(&crate::figure::fibre_texture()));
     // Fine first, then the one a moving camera sees (`Parts::set_moving`).
     for shell in [figure.shell, figure.shell_moving] {

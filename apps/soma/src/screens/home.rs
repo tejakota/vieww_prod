@@ -981,7 +981,8 @@ fn alert_card(alert: safety::Alert) -> WidgetNode {
     vieww_ui_kit::callout(&skin(), crate::CORAL, alert.title, alert.action)
 }
 
-/// The line every answer carries, and under it whose work the app shows.
+/// The line every answer carries, and under it whose work the app shows and
+/// what the figure is.
 fn disclaimer() -> WidgetNode {
     Flex::column()
         .spacing(3.0)
@@ -989,6 +990,12 @@ fn disclaimer() -> WidgetNode {
         .children(children![
             Text::new(safety::DISCLAIMER.to_owned()).style(style(MICRO, FontWeight::Regular, crate::MUTED, 0.1)),
             Text::new(safety::CREDITS.to_owned()).style(style(
+                MICRO,
+                FontWeight::Regular,
+                crate::MUTED.with_alpha(170),
+                0.1
+            )),
+            Text::new(safety::FIGURE_NOTE.to_owned()).style(style(
                 MICRO,
                 FontWeight::Regular,
                 crate::MUTED.with_alpha(170),

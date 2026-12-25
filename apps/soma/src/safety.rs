@@ -21,6 +21,12 @@ pub const SOURCE: &str = "MedlinePlus, National Library of Medicine";
 /// Both licences ask for this credit where the work is used.
 pub const CREDITS: &str = "Health topics: MedlinePlus, National Library of Medicine. 3D anatomy: BodyParts3D, \u{a9} The Database Center for Life Science, CC BY-SA 2.1 Japan.";
 
+/// What the figure is and is not. The atlas it is made from is of one man's
+/// body and has no thyroid; it has the nerves of the head and no others. So
+/// the thyroid and the place of the reproductive organs are drawn in, and the
+/// app says so rather than pass a drawing off as a scan.
+pub const FIGURE_NOTE: &str = "The figure is an illustration of one adult body, to show where things are. Bodies differ. The thyroid and the reproductive region are drawn in, and the nerve layer shows the nerves of the head only.";
+
 /// What an emergency card says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Alert {

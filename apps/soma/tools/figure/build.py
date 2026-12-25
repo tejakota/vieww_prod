@@ -32,7 +32,7 @@ import fast_simplification
 import numpy as np
 
 # The shell twice: for a still picture, and for a picture that is moving.
-SHELLS = (("shell", 60000), ("shell_moving", 20000))
+SHELLS = (("shell", 60000), ("shell_moving", 15000))
 HEIGHT = 1.72
 
 TENDON = re.compile(r"tendon|aponeurosis|retinaculum|ligament|membrane|tract\b|linea alba|fascia|sheath|plantar plate")
@@ -44,22 +44,22 @@ NOT_SHELL = re.compile(r"papillary|pectinate|trabecula|chorda|penis|scrot|testis
 # key -> (composites, extra names, without, triangles, layer)
 # A layer is drawn only when it is the region asked for.
 ORGANS = [
-    ("brain", ["brain"], r"pituitary|gyri straight", None, 3800, 0),
-    ("lungs", ["lung"], r"^trachea$|bronchus", None, 3000, 0),
-    ("heart", ["heart"], r"ascending aorta|arch of aorta|pulmonary trunk", None, 2600, 0),
+    ("brain", ["brain"], r"pituitary|gyri straight", None, 3200, 0),
+    ("lungs", ["lung"], r"^trachea$|bronchus", None, 2400, 0),
+    ("heart", ["heart"], r"ascending aorta|arch of aorta|pulmonary trunk", None, 2200, 0),
     ("liver", [], r"^liver$", None, 1300, 0),
     ("liver_gall", [], r"^gallbladder$", None, 300, 0),
     ("stomach", [], r"^stomach$|^esophagus$", None, 1200, 0),
     ("spleen", [], r"^spleen$", None, 360, 0),
     ("pancreas", ["pancreas"], r"^pancreas$|pancreatic duct", None, 600, 0),
     ("kidneys", [], r"^(left|right) (kidney|ureter|adrenal gland)$", None, 1300, 0),
-    ("intestines", ["small intestine", "large intestine"], r"^rectum$|^appendix$|duodenum", None, 4400, 0),
+    ("intestines", ["small intestine", "large intestine"], r"^rectum$|^appendix$|duodenum", None, 3600, 0),
     ("bladder", [], r"^urinary bladder$", None, 340, 0),
-    ("spine", ["vertebral column"], r"vertebra$|^atlas$|^axis$|^sacrum$|^coccyx$|intervertebral", None, 3800, 0),
+    ("spine", ["vertebral column"], r"vertebra$|^atlas$|^axis$|^sacrum$|^coccyx$|intervertebral", None, 3000, 0),
     ("eyes", [], r"^eyeball$", None, 360, 0),
     ("ears", [], r"^ear$", None, 500, 0),
     ("mouth", ["mouth"], r"tooth|gingiva", r"muscle|labial|orbicularis|buccinator|depressor|levator|mentalis|risorius|zygomat", 1900, 0),
-    ("bones", ["skeletal system"], r"cartilage|vertebra$|^atlas$|^axis$", None, 11000, 1),
+    ("bones", ["skeletal system"], r"cartilage|vertebra$|^atlas$|^axis$", None, 9000, 1),
     ("blood", ["cardiovascular system"], r"artery|vein|vena cava|aorta", r"papillary|ventricle|atrium|valve|septum", 3200, 1),
     ("nerves", ["nervous system", "spinal cord"], r"nerve|spinal cord", r"gyrus|lobule|nucleus|ventricle|callosum|capsule|cerebell|pons|medulla|midbrain|thalam|collicul|fornix|hippocamp|amygdal|insula|commissure|putamen|pallidus|habenula|pineal|tegmentum|peduncle|geniculate|mammillary|aqueduct|chiasm|bulb|lamina|fossa|foramen|plexus|substantia|olive|pyramid|uncus|cuneus|operculum|gyri|brain", 1200, 1),
 ]
@@ -198,9 +198,9 @@ def weight(p):
     """How much finer than the trunk a part is cut: the face, hands, feet."""
     y, x = p[:, 1].mean(), abs(p[:, 0]).mean()
     if p[:, 1].max() - p[:, 1].min() < 0.04 and y > 1.57 and p[:, 2].mean() > 0.05 and abs(p[:, 0]).max() < 0.05:
-        return 9.0  # the eyes: round, and looked at
+        return 14.0  # the eyes: round, and looked at
     if y > 1.50:
-        return 3.2
+        return 4.5
     if (y < 0.86 and x > 0.26) or y < 0.09:
         return 1.7
     return 1.0
@@ -222,12 +222,12 @@ def shells(parts, tool):
     print(f"shell: {len(chosen)} parts, {len(kept)} seen from outside, {seen_area.sum():.2f} m2 of {whole_area.sum():.2f}")
 
     return [
-        (key, 0) + shell(parts, tool, budget, chosen, muscles, source, kept, seen_area, whole_area)
+        (key, 0) + shell(parts, tool, budget, chosen, muscles, bones, source, kept, seen_area, whole_area)
         for key, budget in SHELLS
     ]
 
 
-def shell(parts, tool, budget, chosen, muscles, source, kept, seen_area, whole_area):
+def shell(parts, tool, budget, chosen, muscles, bones, source, kept, seen_area, whole_area):
     density = budget / sum(seen_area[n] * weight(source[n][0]) for n in kept)
     for attempt in range(3):
         meshes, kinds = [], []
@@ -238,6 +238,14 @@ def shell(parts, tool, budget, chosen, muscles, source, kept, seen_area, whole_a
         p, f, owner = join(meshes)
         seen = visible(tool, p, f, 800, 320)
         keep = spread(f, seen, len(p))
+        # The skull, whole. The muscles of the face are thin straps with gaps
+        # between them, and what shows through a gap is bone a few
+        # millimetres back — too little of it, too deep, for the visibility
+        # pass to see once both are simplified. Without it the gaps are holes
+        # straight through the head.
+        for m, n in enumerate(kept):
+            if chosen[n] in bones and meshes[m][0][:, 1].min() > 1.50:
+                keep |= owner == m
         print(f"  density {density:.0f}/m2: {len(f)} triangles, {keep.sum()} kept")
         if abs(keep.sum() - budget) < 0.03 * budget:
             break
@@ -283,7 +291,7 @@ def shell(parts, tool, budget, chosen, muscles, source, kept, seen_area, whole_a
                     ball = mp[side]
                     out = ball - ball.mean(axis=0)
                     facing = out[:, 2] / np.maximum(np.linalg.norm(out, axis=1), 1e-9)
-                    u[side] += np.clip((facing - 0.80) / 0.08, 0, 1) / 16.0
+                    u[side] += np.clip((facing - 0.66) / 0.08, 0, 1) / 16.0
         count[kind] += int(local_keep.sum())
         cp, cf, cu, cv = compact(mp, mf[local_keep], u, v)
         points.append(cp)
