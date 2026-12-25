@@ -34,9 +34,48 @@ use vieww_platform_winit::App;
 
 pub mod anatomy;
 pub mod db;
+pub mod figure;
 pub mod safety;
 pub mod screens;
 pub mod search;
+
+/// Soma opened inside a bundle (`vieww_platform_winit::hosted`).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod hosted {
+    use std::rc::Rc;
+
+    use vieww_platform_winit::hosted::{Host, Hosted};
+
+    use super::{clear, mount, search_for, system_back, theme, AppState};
+
+    struct Open(Rc<AppState>);
+
+    impl Hosted for Open {
+        fn back(&mut self) -> bool {
+            system_back(&self.0)
+        }
+
+        fn sheet(&mut self, open: bool) {
+            if open {
+                search_for(&self.0, "migraine");
+            } else {
+                clear(&self.0);
+            }
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            self.0.tilt.stop();
+        }
+    }
+
+    /// Open the app on `driver`.
+    pub fn open(driver: &mut vieww::FrameDriver, _host: Host) -> Box<dyn Hosted> {
+        driver.set_theme(theme());
+        Box::new(Open(mount(driver)))
+    }
+}
 
 #[cfg(test)]
 mod any_phone_test;
@@ -479,7 +518,7 @@ pub fn pick_body(state: &AppState, x: f32, y: f32) {
     // region, in the picture's own coordinates. Organ meshes inside the
     // shell keep their own names.
     let key = if name == "body" {
-        anatomy::region_at(hit.uv[0], hit.uv[1]).to_owned()
+        anatomy::region_at(hit.point).to_owned()
     } else {
         match name.as_str() {
             "head" => "brain".to_owned(),
@@ -587,7 +626,7 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
 }
 
 /// Android's entry point: the activity loads the library and calls this.
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     // The platform wants a mount that returns nothing; the state handle is

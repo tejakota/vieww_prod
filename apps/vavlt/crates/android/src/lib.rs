@@ -126,7 +126,7 @@ impl Platform for Android {
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[unsafe(no_mangle)]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     use vieww_platform_winit::App;
@@ -218,4 +218,25 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     }
 }
 
+/// vavlt opened inside a bundle (`vieww_platform_winit::hosted`).
+#[cfg(target_os = "android")]
+pub mod hosted {
+    use super::{Android, Arc, Picker, Rc};
+    use vieww_platform_winit::hosted::{Host, Hosted};
 
+    /// Open the app on `driver`.
+    pub fn open(driver: &mut vieww::FrameDriver, host: Host) -> Box<dyn Hosted> {
+        let android = &host.android;
+        let picker = Picker::new(android)
+            .map_err(|error| log::error!("picker shim unavailable: {error:#}"))
+            .ok()
+            .map(Arc::new);
+        let platform = Rc::new(Android {
+            picker,
+            data_dir: host.dir,
+            native: vieww_platform_winit::mobile_services::AndroidServices::new(android),
+            photos: Arc::new(vieww_platform_winit::android_photos::AndroidPhotoLibrary::new(android)),
+        });
+        vavlt_app::hosted::open(driver, platform, host.waker)
+    }
+}

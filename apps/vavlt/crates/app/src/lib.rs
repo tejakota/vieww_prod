@@ -42,6 +42,7 @@
 //! a worker thread's results into signal writes. `crates/desktop` is thirty
 //! lines of exactly this and is the shortest thing to read next.
 
+pub mod hosted;
 pub mod model;
 pub mod platform;
 pub mod root;

@@ -24,6 +24,11 @@ path = "src/lib.rs"
 
 # cargo-apk packaging, as upxcale's. No <uses-permission>: the accelerometer
 # needs none, and nothing else on the phone is read.
+[features]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
+
 [package.metadata.android]
 package = "dev.twin.app"
 apk_name = "twin"

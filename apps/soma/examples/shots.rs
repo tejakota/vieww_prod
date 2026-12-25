@@ -15,7 +15,6 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use vieww::foundation::Size;
-use vieww::widget::Theme;
 use vieww::FrameDriver;
 use vieww_paint::native::NativeRenderer;
 
@@ -109,6 +108,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         use vieww::animation::Ticker;
         let animating = state.rig.borrow().is_animating();
         println!("    rest after 12 s: rig still animating = {animating}");
+    }
+    shot(&mut renderer, &mut driver, &state, &out, "10-at-rest")?;
+    {
     }
 
     println!("done: {out}");

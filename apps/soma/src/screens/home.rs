@@ -1108,7 +1108,15 @@ fn result_row(state: &Rc<AppState>, hit: &crate::search::Hit) -> WidgetNode {
                                                 crate::MUTED,
                                                 0.2
                                             )),
-                                        Flex::row().spacing(5.0).children(tags),
+                                        // Two to a line: three did not fit a folded phone.
+                                        Flex::column()
+                                            .spacing(4.0)
+                                            .cross_axis_alignment(CrossAxisAlignment::Start)
+                                            .children(
+                                                tags.chunks(2)
+                                                    .map(|two| Flex::row().spacing(5.0).children(two.to_vec()).into())
+                                                    .collect::<Vec<WidgetNode>>()
+                                            ),
                                     ]),
                             ),
                         ]),

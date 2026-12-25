@@ -768,7 +768,7 @@ pub fn run() {
 }
 
 /// Android calls this, not `main`: the activity loads the library.
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     if let Some(dir) = android.internal_data_path() {
@@ -780,6 +780,41 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     let (app, slot) = configure(vieww_platform_winit::App::new());
     if let Err(error) = app.run_android(android, move |driver| start(driver, &slot)) {
         eprintln!("twin failed to start: {error}");
+    }
+}
+
+/// twin opened inside a bundle (`vieww_platform_winit::hosted`).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod hosted {
+    use vieww_platform_winit::hosted::{Host, Hosted};
+
+    use super::{start, theme, Slot};
+
+    struct Open(Slot);
+
+    impl Hosted for Open {
+        fn back(&mut self) -> bool {
+            self.0.borrow().as_ref().is_some_and(|state| state.back())
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            if let Some(state) = self.0.borrow_mut().take() {
+                state.tilt.stop();
+            }
+        }
+    }
+
+    /// Open the app on `driver`.
+    pub fn open(driver: &mut vieww::FrameDriver, host: Host) -> Box<dyn Hosted> {
+        #[cfg(target_os = "android")]
+        let _ = super::ANDROID_DIR.set(host.dir.clone());
+        let _ = host;
+        driver.set_theme(theme());
+        let slot = Slot::default();
+        start(driver, &slot);
+        Box::new(Open(slot))
     }
 }
 

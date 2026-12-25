@@ -30,6 +30,7 @@
 //! ship.
 
 pub mod entry;
+pub mod hosted;
 pub mod export;
 pub mod icons;
 pub mod photos;

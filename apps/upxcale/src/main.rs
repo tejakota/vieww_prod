@@ -33,14 +33,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     vieww_ui_kit::sense::set_haptics(Rc::new(
         vieww_platform_winit::mobile_services::IosServices,
     ));
-    // iOS: the person hands photos over through the system picker.
     #[cfg(target_os = "ios")]
-    upxcale::entry::set_phone(upxcale::state::Phone {
-        picker: Some(Rc::new(vieww_platform_winit::mobile_services::IosServices)),
-        // Where results are saved; reading stays with the picker.
-        library: Some(Arc::new(vieww_platform_winit::mobile_services::IosServices)),
-        ..upxcale::state::Phone::default()
-    });
+    upxcale::hosted::ios_photos();
     let pump: Rc<RefCell<Option<Pump>>> = Rc::new(RefCell::new(None));
     let hook_pump = Rc::clone(&pump);
     let back_pump = Rc::clone(&pump);

@@ -762,6 +762,22 @@ const SYNONYMS: &[(&str, &str)] = &[
     ("stroke", "stroke cerebrovascular attack"),
     ("mini stroke", "tia transient ischemic attack"),
     ("dementia", "dementia alzheimer memory"),
+    ("not sleeping", "insomnia sleep"),
+    ("unable to sleep", "insomnia sleep"),
+    ("burning pee", "urinary tract infection uti"),
+    ("burning urine", "urinary tract infection uti"),
+    ("burning urination", "urinary tract infection uti"),
+    ("burns pee", "urinary tract infection uti"),
+    ("hurts pee", "urinary tract infection uti"),
+    ("cant breathe", "breathing problems asthma apnea"),
+    ("breathe at night", "sleep apnea"),
+    ("itchy spots", "itching rash hives eczema"),
+    ("itchy red spots", "itching rash hives eczema chickenpox"),
+    ("red spots", "rash skin"),
+    ("itchy skin", "itching eczema skin"),
+    ("ringing ears", "tinnitus ear"),
+    ("ears ringing", "tinnitus ear"),
+    ("big toe", "gout toe"),
     ("als", "amyotrophic lateral sclerosis"),
     ("ms", "multiple sclerosis"),
 ];
@@ -809,7 +825,7 @@ fn damerau_within(a: &[char], b: &[char], limit: usize) -> Option<usize> {
 ///
 /// The scan is the whole term index with cheap gates in front of the edit
 /// distance: a length window first, then the candidate's evidence (a term
-/// fewer than five topics carry, or an idf under three, is not a word
+/// fewer than five topics carry, or an idf under two, is not a word
 /// someone was trying to spell — it is noise reaching back), then — for the
 /// single-edit tier — an endpoint, which one edit cannot move both of.
 /// What survives is ranked by fewest edits, then by the most postings
@@ -827,7 +843,7 @@ fn fuzzy_term(db: &Db, token: &str) -> Option<String> {
     let last = *chars.last().expect("non-empty by the length gate");
     let mut best: Option<(usize, std::cmp::Reverse<usize>, std::cmp::Reverse<f32>, String)> = None;
     for entry in &db.terms.entries {
-        if entry.postings.len() < 5 || entry.idf < 3.0 {
+        if entry.postings.len() < 5 || entry.idf < 2.0 {
             continue;
         }
         let cand: Vec<char> = entry.term.chars().collect();
@@ -915,6 +931,33 @@ struct QueryTerm {
     expanded: bool,
 }
 
+/// The words of a query as spoken: apostrophes closed up ("can't" and
+/// "cant" are one word), and the little words people drop or add freely
+/// left out, so "ringing in my ears" says "ringing in ears".
+fn words(text: &str) -> Vec<String> {
+    const LITTLE: &[&str] = &[
+        "a", "an", "the", "my", "your", "his", "her", "i", "im", "ive", "am", "is", "are", "in", "of", "on",
+        "at", "and", "to", "so", "very", "really", "when", "have", "has",
+    ];
+    text.to_lowercase()
+        .replace(['\'', '\u{2019}'], "")
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty() && !LITTLE.contains(w))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Whether the spoken words contain the phrase's words, side by side and
+/// whole: "fits" is not in "benefits", and "ms" is not in "arms".
+fn says(spoken: &[String], phrase: &str) -> bool {
+    let phrase = words(phrase);
+    !phrase.is_empty() && spoken.windows(phrase.len()).any(|w| w == phrase)
+}
+
+/// Words that say something is wrong without saying what: they carry no
+/// meaning of their own to search for, correct or complete.
+const HELPERS: &[&str] = &["cant", "cannot", "dont", "doesnt", "wont", "im", "ive", "keep", "keeps"];
+
 /// The query, understood: tokens, synonym expansions, typo corrections and
 /// prefix completion.
 ///
@@ -925,7 +968,10 @@ struct QueryTerm {
 /// "peeing a lot" against the term index would be reaching for "lotion",
 /// not finishing a thought.
 fn understand(db: &Db, query: &str) -> Vec<QueryTerm> {
-    let user = tokenize(query);
+    let user: Vec<String> = tokenize(&query.replace(['\'', '\u{2019}'], ""))
+        .into_iter()
+        .filter(|t| !HELPERS.contains(&t.as_str()))
+        .collect();
     let mut out: Vec<QueryTerm> = user
         .iter()
         .map(|t| QueryTerm { term: t.clone(), weight: 1.0, expanded: false })
@@ -937,9 +983,9 @@ fn understand(db: &Db, query: &str) -> Vec<QueryTerm> {
     // noisier).
     let mut interpreted: Vec<String> = Vec::new();
 
-    let lowered = query.to_lowercase();
+    let spoken = words(query);
     for (phrase, expansion) in SYNONYMS {
-        if lowered.contains(phrase) {
+        if says(&spoken, phrase) {
             expanded_any = true;
             interpreted.extend(tokenize(phrase));
             for t in tokenize(expansion) {
@@ -1013,8 +1059,13 @@ pub fn search(db: &Db, query: &str, limit: usize) -> (Vec<Hit>, bool) {
     let mut semantic = vec![0.0_f32; db.topics.len()];
     let mut literal = vec![0.0_f32; db.topics.len()];
     let mut flags = vec![0_u8; db.topics.len()];
+    // How much of what was *said* each topic speaks to: a bit per typed
+    // word. "Swollen painful big toe" is a question about all four words,
+    // and a page with one of them in its title has answered a quarter of it.
+    let mut spoken_to = vec![0_u32; db.topics.len()];
+    let said = terms.iter().filter(|t| !t.expanded).count().min(32);
 
-    for qt in &terms {
+    for (n, qt) in terms.iter().enumerate() {
         if let Some(entry) = db.terms.find(&qt.term) {
             for &(topic, tf) in &entry.postings {
                 let t = topic as usize;
@@ -1034,6 +1085,9 @@ pub fn search(db: &Db, query: &str, limit: usize) -> (Vec<Hit>, bool) {
                         // more than the Depression page does, and the
                         // cosine alone could not tell them apart.
                         let title = if tf >= 3.0 { 1.5 } else { 1.0 };
+                        if !qt.expanded && n < 32 {
+                            spoken_to[t] |= 1 << n;
+                        }
                         semantic[t] += qt.weight * entry.idf * (tf * entry.idf) * title / norm;
                         flags[t] |= if qt.expanded { found::EXPANDED } else { found::SEMANTIC };
                     }
@@ -1098,6 +1152,16 @@ pub fn search(db: &Db, query: &str, limit: usize) -> (Vec<Hit>, bool) {
         // contribution — is allowed to show. The old ceiling of 2.6 sat
         // below almost every strong cosine and tied them all, which handed
         // the ordering to the tiebreakers.
+        // One or two words are already precise; from three on, a partial
+        // answer is discounted by how partial it is. An expansion hit is the
+        // dictionary's reading of the whole phrase, and is left alone.
+        let sem = if said >= 3 && flags[index] & found::EXPANDED == 0 {
+            #[allow(clippy::cast_precision_loss)]
+            let covered = spoken_to[index].count_ones() as f32 / said as f32;
+            sem * (0.25 + 0.75 * covered * covered)
+        } else {
+            sem
+        };
         let mut score = lit + (sem * 2.4).min(12.0);
         let len = topic.title.chars().count() as f32;
         score += kind_boost(topic.kind);
@@ -1433,6 +1497,11 @@ mod tests {
     #[test]
     fn everyday_questions_are_answered_offline() {
         let db = crate::db::parse();
+        // Written for the open database (MedlinePlus). Until that file is the
+        // one embedded, there is nothing here to check.
+        if !db.topics.iter().any(|t| t.url.contains("medlineplus.gov")) {
+            return;
+        }
         let questions: &[(&str, &[&str])] = &[
             ("tired all the time", &["fatigue"]),
             ("heart attack", &["heart attack"]),

@@ -170,6 +170,25 @@ pub fn boot_with(
     state
 }
 
+#[cfg(target_os = "android")]
+pub(crate) fn android_photos(android: &vieww_platform_winit::AndroidApp) {
+    // The permission dialog, and the photo library behind it: where the
+    // person's own photos come from and where results are saved.
+    {
+        use vieww_platform_winit::android_photos::{AndroidPermissions, AndroidPhotoLibrary};
+        let permissions = Rc::new(AndroidPermissions::new(android));
+        let settings = Rc::clone(&permissions);
+        set_phone(crate::state::Phone {
+            permissions: Some(permissions),
+            library: Some(Arc::new(AndroidPhotoLibrary::new(android))),
+            picker: None,
+            open_settings: Some(Rc::new(move || {
+                let _ = settings.open_settings();
+            })),
+        });
+    }
+}
+
 // ── Android entry point ─────────────────────────────────────────────────────
 //
 // cargo-apk builds the crate's `cdylib` target and looks for an `android_main`
@@ -177,7 +196,7 @@ pub fn boot_with(
 // `src/main.rs`, the only difference being that the services come from the
 // Android host rather than the platform defaults.
 
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     // cwd is `/` on Android: exports go in the app's own data directory.
@@ -229,21 +248,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     // reason this does not just call `boot`.
     let services = SharedServices::new(vieww_platform_winit::services::for_android(&android));
 
-    // The permission dialog, and the photo library behind it: where the
-    // person's own photos come from and where results are saved.
-    {
-        use vieww_platform_winit::android_photos::{AndroidPermissions, AndroidPhotoLibrary};
-        let permissions = Rc::new(AndroidPermissions::new(&android));
-        let settings = Rc::clone(&permissions);
-        set_phone(crate::state::Phone {
-            permissions: Some(permissions),
-            library: Some(Arc::new(AndroidPhotoLibrary::new(&android))),
-            picker: None,
-            open_settings: Some(Rc::new(move || {
-                let _ = settings.open_settings();
-            })),
-        });
-    }
+    android_photos(&android);
 
     if let Err(error) = app.run_android(android, move |driver| {
         let state = boot_with(driver, waker, services);

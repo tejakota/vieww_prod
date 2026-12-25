@@ -10,15 +10,8 @@ fn main() {
     vieww_ui_kit::sense::set_haptics(std::rc::Rc::new(
         vieww_platform_winit::mobile_services::IosServices,
     ));
-    // iOS has no "read the whole library" to ask for here: the person hands
-    // photos over through the system picker, and they are kept in the app's
-    // own folder.
     #[cfg(target_os = "ios")]
-    snapsearch::app::set_phone(snapsearch::state::Phone {
-        picker: Some(std::rc::Rc::new(vieww_platform_winit::mobile_services::IosServices)),
-        imports: snapsearch::app::data_dir().map(|dir| dir.join("Your photos")),
-        ..snapsearch::state::Phone::default()
-    });
+    snapsearch::hosted::ios_photos();
     let (app, slot) = snapsearch::app::configure(App::new());
     let result = app.run(move |driver| snapsearch::app::build_root(driver, &slot));
     match result {

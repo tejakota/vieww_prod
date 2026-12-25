@@ -26,6 +26,11 @@ path = "src/main.rs"
 # The package name matches ci.toml's bundle_id; the portrait activity and
 # the launcher + Test Lab filters mirror vavlt and upxcale — the shell's
 # farm::from_launch path (shell.rs) needs the TEST_LOOP filter.
+[features]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
+
 [package.metadata.android]
 package = "dev.three.app"
 apk_name = "three"

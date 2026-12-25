@@ -16,6 +16,7 @@
 pub mod arkit;
 pub mod capture;
 pub mod device;
+pub mod hosted;
 pub mod kit;
 pub mod screens;
 pub mod shell;
@@ -23,7 +24,7 @@ pub mod state;
 
 /// Android calls this, not `main`: the activity loads the `cdylib` and the
 /// app runs in its window, with its store in the app's private files.
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     if let Err(e) = shell::android(android) {

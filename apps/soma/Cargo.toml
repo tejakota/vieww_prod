@@ -178,6 +178,11 @@ opt-level = 2
 # `catch_unwind` of your own — with it set, a panic ends the process.
 
 
+[features]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
+
 [package.metadata.android]
 package = "dev.soma.app"
 build_targets = ["aarch64-linux-android"]

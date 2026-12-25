@@ -503,6 +503,13 @@ mod proc_self {
     }
 }
 
+/// A bundle's scenario number as `(app index, that app's own scenario)`.
+#[cfg(any(target_os = "android", test))]
+fn among(scenario: i32, apps: usize) -> Option<(usize, i32)> {
+    let n = usize::try_from(scenario).ok()?.checked_sub(1)?;
+    (n / 2 < apps).then_some((n / 2, if n % 2 == 0 { 1 } else { 2 }))
+}
+
 /// A Game Loop launch, and the scenario it asked for.
 #[cfg(target_os = "android")]
 pub struct Farm {
@@ -535,6 +542,23 @@ impl Farm {
             app,
             sheet: None,
         })
+    }
+
+    /// A launch of a bundle holding `apps`: which one this scenario is for,
+    /// and its run. Scenarios count in pairs — 1 and 2 are the first app's
+    /// CPU and GPU runs, 3 and 4 the second's.
+    #[must_use]
+    pub fn from_launch_among(android: &crate::AndroidApp, apps: &[&'static str]) -> Option<(usize, Self)> {
+        let (index, scenario) = among(game_loop::scenario(android)?, apps.len())?;
+        Some((
+            index,
+            Self {
+                android: android.clone(),
+                scenario,
+                app: apps[index],
+                sheet: None,
+            },
+        ))
     }
 
     /// The app's sheet for the `sheet` phase: `true` opens it, `false`
@@ -708,6 +732,16 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
+
+    #[test]
+    fn a_bundles_scenarios_pair_up() {
+        assert_eq!(among(1, 6), Some((0, 1)));
+        assert_eq!(among(2, 6), Some((0, 2)));
+        assert_eq!(among(3, 6), Some((1, 1)));
+        assert_eq!(among(12, 6), Some((5, 2)));
+        assert_eq!(among(13, 6), None);
+        assert_eq!(among(0, 6), None);
+    }
 
     #[test]
     fn the_summary_is_p50_p95_p99_max() {

@@ -80,6 +80,33 @@ fn read_cache(storage: Option<&dyn Storage>) -> std::collections::HashMap<String
 /// bar, not to redraw at 60fps for no visual gain.
 const CLOCK_INTERVAL: Duration = Duration::from_millis(140);
 
+/// One frame of the app's own work, before it is drawn.
+pub(crate) fn frame(driver: &mut FrameDriver, state: &AppState, last: &mut Instant) {
+    // Files dropped on the window. The platform layer gathers them;
+    // taking them is what clears the delivery.
+    let dropped = driver.take_dropped_files();
+    if !dropped.is_empty() {
+        state.import(dropped.paths().to_vec());
+    }
+
+    // Photos finished by the workers, a few per frame.
+    state.pump_loader();
+    // Every frame: the collapsing header is a division, and a
+    // header that moves in 140ms steps reads as stutter.
+    state.sync_scroll();
+
+    // Throttled: the ambient drift and the progress bar.
+    if last.elapsed() >= CLOCK_INTERVAL {
+        *last = Instant::now();
+        state.advance_clock();
+    }
+}
+
+/// Stop what would outlive the screen: the shake sensor.
+pub(crate) fn stop() {
+    SHAKE.with(|slot| *slot.borrow_mut() = None);
+}
+
 /// Sets the window chrome and wires the `before_frame` clock. Returns the
 /// configured `App` plus the slot `build_root` will fill in once the tree
 /// exists — `before_frame` is registered on the builder *before* `run`, so
@@ -100,25 +127,7 @@ pub fn configure(app: App) -> (App, SharedState) {
                 return;
             };
 
-            // Files dropped on the window. The platform layer gathers them;
-            // taking them is what clears the delivery.
-            let dropped = driver.take_dropped_files();
-            if !dropped.is_empty() {
-                state.import(dropped.paths().to_vec());
-            }
-
-            // Photos finished by the workers, a few per frame.
-            state.pump_loader();
-            // Every frame: the collapsing header is a division, and a
-            // header that moves in 140ms steps reads as stutter.
-            state.sync_scroll();
-
-            // Throttled: the ambient drift and the progress bar.
-            let mut last = last_tick.borrow_mut();
-            if last.elapsed() >= CLOCK_INTERVAL {
-                *last = Instant::now();
-                state.advance_clock();
-            }
+            frame(driver, &state, &mut last_tick.borrow_mut());
         });
 
     (app, slot)

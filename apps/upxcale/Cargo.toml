@@ -116,6 +116,9 @@ default = []
 # feature the migrated vieww has — the old `cpu`/`gpu` pair collapsed into it
 # when vello left the tree.
 native = ["vieww/native", "vieww-paint/native"]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
 
 # `shots` needs the rasteriser. Declaring the requirement here is what
 # lets a plain `cargo test` skip the example instead of failing to compile it —

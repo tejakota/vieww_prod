@@ -44,6 +44,9 @@ native = ["vieww/native"]
 # Compile the CLIP model into a desktop build too. Phone builds always carry
 # it; see build.rs for where the weights come from.
 bundle-model = []
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
 
 # The one kernel the CLIP towers are written over (src/embed/net.rs): pure
 # Rust, NEON on a phone, AVX on a desktop, no C toolchain.

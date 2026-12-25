@@ -1,0 +1,105 @@
+# Every mobile app in one install: a home screen that opens any of the six,
+# so a device farm (or a person with one phone) can test them all in one go.
+# For testing only; each app ships from its own folder.
+[package]
+name = "bundle"
+description = "All six vieww apps in one install, for testing."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[lib]
+name = "bundle"
+crate-type = ["cdylib", "rlib"]
+
+[workspace]
+
+[dependencies]
+vieww = { path = "../../vieww_base/crates/vieww", features = ["native"] }
+vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
+vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
+snapsearch = { path = "../snapsearch", features = ["hosted"] }
+upxcale = { path = "../upxcale", features = ["hosted"] }
+soma = { path = "../soma", features = ["hosted"] }
+three-app = { path = "../three/crates/three-app", features = ["hosted"] }
+twin = { path = "../twin", features = ["hosted"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+vavlt-android = { path = "../vavlt/crates/android", features = ["hosted"] }
+android_logger = "0.14"
+log = "0.4"
+
+# The iOS host also runs on a desktop, with a picker that says it is not on a
+# phone: that is what the tests here open.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+vavlt-ios = { path = "../vavlt/crates/ios" }
+
+[package.metadata.android]
+package = "dev.vieww.bundle"
+apk_name = "bundle"
+build_targets = ["aarch64-linux-android"]
+# upxcale's sample photos, the only files any of the apps reads from the APK.
+assets = "../upxcale/assets"
+
+# What snapsearch and upxcale ask for. The other four ask for nothing.
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_MEDIA_IMAGES"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_EXTERNAL_STORAGE"
+max_sdk_version = 32
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 34
+
+[package.metadata.android.application]
+label = "vieww apps"
+theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+
+[package.metadata.android.application.activity]
+orientation = "portrait"
+config_changes = "orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout|density"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+# Firebase Test Lab's Game Loop: scenarios 1-12, a CPU and a GPU run per app.
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["com.google.intent.action.TEST_LOOP"]
+categories = ["android.intent.category.DEFAULT"]
+[[package.metadata.android.application.activity.intent_filter.data]]
+mime_type = "application/javascript"
+
+# Dependencies optimised in a debug build too, as the apps' own workspaces do.
+[profile.dev.package."*"]
+opt-level = 2
+
+# SnapSearch's photo model spends its time here.
+[profile.dist.package.matrixmultiply]
+opt-level = 3
+
+# >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = "symbols"
+
+[profile.dist.package."*"]
+opt-level = "s"
+[profile.dist.package.vieww-paint]
+opt-level = 3
+[profile.dist.package.vieww-hal]
+opt-level = 3
+[profile.dist.package.vieww-text]
+opt-level = 3
+[profile.dist.package.vieww-effects]
+opt-level = 3
+# <<< vieww app dist profile <<<
