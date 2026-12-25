@@ -1,3 +1,5 @@
+//! In the crate rather than in `tests/`, for the reason `keyboard_test` gives.
+//!
 //! UX-03: every state of the atlas fits every phone, on every tier.
 //!
 //! The body at rest, a search with results, an answer open, a second answer
@@ -25,10 +27,10 @@ const SIZES: [(f32, f32); 7] = [
 fn walk(w: f32, h: f32, quality: QualityProfile, text_scale: f32) {
     overflow::forget_reported();
     let mut driver = FrameDriver::new(Size::new(w, h));
-    driver.set_fonts(soma::fonts());
+    driver.set_fonts(crate::fonts());
     driver.set_quality(quality);
     driver.set_accessibility(Accessibility::new(false, false, text_scale));
-    let state = soma::mount(&mut driver);
+    let state = crate::mount(&mut driver);
     let mut now = Duration::ZERO;
     let mut check = |driver: &mut FrameDriver, what: &str| {
         for _ in 0..30 {
@@ -39,25 +41,25 @@ fn walk(w: f32, h: f32, quality: QualityProfile, text_scale: f32) {
     };
     check(&mut driver, "the body at rest");
 
-    soma::search_for(&state, "heart");
+    crate::search_for(&state, "heart");
     check(&mut driver, "search results");
     assert!(!state.results.peek().is_empty(), "the atlas knows the heart");
 
-    soma::select_topic(&state, 0);
+    crate::select_topic(&state, 0);
     check(&mut driver, "an answer");
     if state.results.peek().len() > 1 {
-        soma::select_topic(&state, 1);
+        crate::select_topic(&state, 1);
         check(&mut driver, "a second answer, with history");
     }
-    soma::go_back(&state);
+    crate::go_back(&state);
     check(&mut driver, "back from an answer");
 
-    soma::search_for(&state, "what is the longest and most improbable question anybody could type about a knee");
+    crate::search_for(&state, "what is the longest and most improbable question anybody could type about a knee");
     check(&mut driver, "a long query");
-    soma::clear(&state);
+    crate::clear(&state);
     check(&mut driver, "cleared");
 
-    soma::pick_body(&state, w * 0.5, h * 0.35);
+    crate::pick_body(&state, w * 0.5, h * 0.35);
     check(&mut driver, "a body part picked");
 }
 
@@ -115,14 +117,14 @@ fn the_search_field_stays_in_sight_over_the_keyboard() {
     for (w, h, keyboard) in [(320.0, 568.0, 253.0), (390.0, 844.0, 336.0)] {
         overflow::forget_reported();
         let mut driver = FrameDriver::new(Size::new(w, h));
-        driver.set_fonts(soma::fonts());
-        let state = soma::mount(&mut driver);
+        driver.set_fonts(crate::fonts());
+        let state = crate::mount(&mut driver);
         let mut now = Duration::ZERO;
         driver.draw_frame_at(now);
         let caret = caret_over_keyboard(&mut driver, &mut now, keyboard);
         assert!(caret.bottom <= h - keyboard, "{caret:?} is under the keyboard at {w}x{h}");
         assert!(caret.top >= 47.0, "{caret:?} is under the status bar at {w}x{h}");
-        soma::search_for(&state, "chest pain");
+        crate::search_for(&state, "chest pain");
         for _ in 0..90 {
             now += Duration::from_millis(16);
             driver.draw_frame_at(now);
