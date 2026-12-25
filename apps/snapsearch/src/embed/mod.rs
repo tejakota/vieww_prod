@@ -12,7 +12,7 @@
 //!
 //! # Two encoders, and the honest difference between them
 //!
-//! | | [`local::LocalEmbedder`] (default) | [`clip::ClipEmbedder`] (`--features clip`) |
+//! | | [`local::LocalEmbedder`] (default) | [`clip::ClipEmbedder`] (phone builds, or `SNAPSEARCH_CLIP_DIR`) |
 //! |---|---|---|
 //! | what it encodes | **appearance** — colour, brightness, spatial layout | **meaning** — learned image/text semantics |
 //! | "sunset over water" finds | warm-topped, blue-bottomed photos | photos that actually depict a sunset over water |
@@ -28,8 +28,11 @@
 
 pub mod local;
 
-#[cfg(feature = "clip")]
+pub mod bpe;
 pub mod clip;
+mod f16;
+pub mod net;
+pub mod pack;
 
 use std::sync::Arc;
 
@@ -239,27 +242,46 @@ impl EmbeddingIndex {
     }
 }
 
-/// The encoder this build actually uses, chosen at compile time.
+/// True on a phone with little memory to spare.
 ///
-/// With `--features clip` and a readable model directory this is real CLIP;
-/// otherwise — and if the CLIP weights fail to load — it is the local
-/// appearance encoder, which always works. The fallback is deliberate: an
-/// app whose search silently does nothing because a model file moved is
-/// worse than one that says which encoder it is running.
+/// CLIP's weights decoded to f32 are about 240 MB resident. On a 2–3 GB
+/// phone that is the difference between running and being killed in the
+/// background, so there the weights stay packed in the binary and are widened
+/// a layer at a time (`pack::Weights::Packed`): slower by roughly a fifth,
+/// and no resident cost.
+#[must_use]
+pub fn low_memory() -> bool {
+    let Ok(meminfo) = std::fs::read_to_string("/proc/meminfo") else {
+        // No `/proc` (iOS, desktop sandboxes): assume a current device.
+        return false;
+    };
+    meminfo
+        .lines()
+        .find_map(|line| line.strip_prefix("MemTotal:"))
+        .and_then(|rest| rest.trim().trim_end_matches("kB").trim().parse::<u64>().ok())
+        .is_some_and(|kb| kb < 4_500_000)
+}
+
+/// The encoder this build actually uses.
+///
+/// In order: the model compiled into the build (every phone build has one),
+/// a model directory named by `SNAPSEARCH_CLIP_DIR` (a desktop run), and
+/// last the local appearance encoder, which always works. The fallback is
+/// deliberate: an app whose search silently does nothing because a model
+/// file moved is worse than one that says which encoder it is running.
 pub fn default_embedder() -> Arc<dyn Embedder> {
-    #[cfg(feature = "clip")]
-    {
-        match clip::ClipEmbedder::from_env() {
-            Ok(embedder) => return Arc::new(embedder),
-            Err(err) => {
-                eprintln!(
-                    "snapsearch: CLIP weights unavailable ({err}); \
-                     falling back to the local appearance encoder"
-                );
-            }
+    let found = clip::ClipEmbedder::bundled(low_memory()).or_else(|bundled| {
+        clip::ClipEmbedder::from_env().map_err(|env| format!("{bundled}; {env}"))
+    });
+    match found {
+        Ok(embedder) => Arc::new(embedder),
+        Err(err) => {
+            eprintln!(
+                "snapsearch: no CLIP model ({err}); falling back to the local appearance encoder"
+            );
+            Arc::new(local::LocalEmbedder::new())
         }
     }
-    Arc::new(local::LocalEmbedder::new())
 }
 
 #[cfg(test)]

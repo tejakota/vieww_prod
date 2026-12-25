@@ -197,6 +197,11 @@ const TOAST_TICKS: u64 = 12;
 /// The most results to show.
 const MAX_RESULTS: usize = 12;
 
+/// How close to the best match a result must score to be shown, when the
+/// encoder understands meaning. Measured on the bundled model: a described
+/// picture scores about 0.30 and unrelated ones 0.15–0.22.
+const SEMANTIC_KEEP: f32 = 0.86;
+
 impl AppState {
     pub fn new(
         runtime: &Runtime,
@@ -490,10 +495,19 @@ impl AppState {
     /// Rank the library against already-encoded queries.
     fn rank(&self, queries: &[Vec<f32>]) -> Vec<Match> {
         let library = self.photos.peek();
-        self.index
-            .borrow()
-            .search_any(queries, MAX_RESULTS, self.embedder.min_similarity())
-            .into_iter()
+        let mut hits =
+            self.index
+                .borrow()
+                .search_any(queries, MAX_RESULTS, self.embedder.min_similarity());
+        // In a semantic space an absolute floor only removes the hopeless;
+        // what separates "the three photos of the dog" from nine also-rans
+        // is distance from the best match. Keep what is close to it.
+        if self.embedder.is_semantic() {
+            if let Some(best) = hits.first().map(|(_, score)| *score) {
+                hits.retain(|(_, score)| *score >= best * SEMANTIC_KEEP);
+            }
+        }
+        hits.into_iter()
             .filter_map(|(i, score)| library.get(i).map(|photo| (photo.clone(), score)))
             .collect()
     }
