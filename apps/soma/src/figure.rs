@@ -197,22 +197,26 @@ const FIBRE_SCALE: f32 = 0.011 / 0.045;
 pub fn fibre_texture() -> Image {
     const W: usize = 240;
     const H: usize = 64;
-    const BELLY: [[f32; 3]; 3] = [[176.0, 60.0, 50.0], [190.0, 72.0, 58.0], [162.0, 52.0, 48.0]];
-    const TENDON: [f32; 3] = [216.0, 196.0, 180.0];
+    // A pale figure, like a plaster study cast: the muscles are told apart
+    // by their shape, their fibres and a little shade, not by the colour of
+    // flesh. A red, skinless body is accurate and, to most people opening a
+    // health app, frightening.
+    const BELLY: [[f32; 3]; 3] = [[196.0, 199.0, 206.0], [205.0, 208.0, 214.0], [186.0, 190.0, 198.0]];
+    const TENDON: [f32; 3] = [224.0, 224.0, 222.0];
     const FLAT: [[f32; 3]; 8] = [
-        [226.0, 214.0, 200.0], // tendon
-        [226.0, 216.0, 192.0], // bone
-        [204.0, 216.0, 222.0], // cartilage
-        [242.0, 240.0, 232.0], // tooth
-        [238.0, 238.0, 234.0], // the white of the eye
-        [58.0, 44.0, 38.0],    // the iris
-        [198.0, 108.0, 108.0], // gum
-        [214.0, 156.0, 138.0], // the ear
+        [224.0, 224.0, 222.0], // tendon
+        [236.0, 234.0, 226.0], // bone
+        [222.0, 228.0, 234.0], // cartilage
+        [246.0, 246.0, 242.0], // tooth
+        [244.0, 245.0, 246.0], // the white of the eye
+        [120.0, 132.0, 150.0], // the iris
+        [214.0, 214.0, 220.0], // gum
+        [212.0, 215.0, 222.0], // the ear
     ];
     // Fibres: a fixed, irregular run of lighter and darker lines.
     let line = |y: usize| {
         let t = y as f32 / H as f32 * std::f32::consts::TAU;
-        1.0 + 0.055 * (t * 3.0).sin() + 0.04 * (t * 7.0 + 1.3).sin() + 0.02 * (t * 13.0 + 0.4).sin()
+        1.0 + 0.028 * (t * 3.0).sin() + 0.02 * (t * 7.0 + 1.3).sin() + 0.01 * (t * 13.0 + 0.4).sin()
     };
     let mut px = vec![0_u8; W * H * 4];
     for y in 0..H {
@@ -562,8 +566,9 @@ mod tests {
         let image = fibre_texture();
         let px = image.pixels();
         let at = |x: usize, y: usize| &px[(y * image.width() as usize + x) * 4..][..3];
-        assert!(at(1, 0)[0] > 150 && at(1, 0)[1] < 90, "belly is red: {:?}", at(1, 0));
-        assert!(at(38, 0)[1] > 190, "tendon is pale: {:?}", at(38, 0));
+        // Pale, and no redder than it is blue: not the colour of flesh.
+        assert!(at(1, 0).iter().all(|c| *c > 170) && at(1, 0)[0] <= at(1, 0)[2], "belly is pale: {:?}", at(1, 0));
+        assert!(at(38, 0)[1] > at(1, 0)[1], "tendon is paler still: {:?}", at(38, 0));
         assert!((0..64).any(|y| at(1, y) != at(1, 0)), "fibres vary down the texture");
         assert!((0..64).all(|y| at(150, y) == at(150, 0)), "bone is flat");
     }
