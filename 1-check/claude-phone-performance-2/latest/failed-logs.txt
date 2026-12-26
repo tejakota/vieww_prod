@@ -1,0 +1,604 @@
+===== phase-1 / vieww · framework-gate	log =====
+2026-12-26T11:24:16.6283867Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
+2026-12-26T11:24:16.6284300Z |---|---|---|---|---|---|
+2026-12-26T11:24:16.6284721Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 5.200 | +30.0% | OVER |
+2026-12-26T11:24:16.6285269Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
+2026-12-26T11:24:16.6285817Z | kabylake-linux | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok |
+2026-12-26T11:24:16.6287132Z ##[error]perf-budget: kabylake-linux gallery/editor/cpu_p50_ms: 5.200 against 4.000 (+30.0%)
+2026-12-26T11:24:16.6288302Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
+2026-12-26T11:24:16.6289036Z |---|---|---|---|---|---|
+2026-12-26T11:24:16.6289451Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 4.300 | +7.5% | ok |
+2026-12-26T11:24:16.6289999Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
+2026-12-26T11:24:16.6290546Z | kabylake-linux | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok |
+2026-12-26T11:24:16.6291207Z perf-budget: within budget
+2026-12-26T11:24:16.6291673Z perf-budget: recorded 1 metric(s) for kabylake-linux in /tmp/tmpstjbfp7v.json
+2026-12-26T11:24:16.6293693Z ##[warning]perf-budget: kabylake-linux gallery/00-layers-nested/cpu_p50_ms recorded 15.900 ms, under its known-limitation target 16.7 ms — remove the stale limitation in this commit
+2026-12-26T11:24:16.6294875Z 
+2026-12-26T11:24:16.6295121Z ==> crash symbol ids (ci/release/module_id.py reads what raw_frames writes)
+2026-12-26T11:24:16.6733678Z /home/runner/work/vieww_prod/vieww_prod/vieww_base/ci/release/test_module_id.py:28: ResourceWarning: unclosed file <_io.BufferedReader name='/usr/bin/python3'>
+2026-12-26T11:24:16.6735430Z   if not sys.executable or not open(sys.executable, "rb").read(4) == b"\x7fELF":
+2026-12-26T11:24:16.6736473Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
+2026-12-26T11:24:16.7250852Z ....
+2026-12-26T11:24:16.7251486Z ----------------------------------------------------------------------
+2026-12-26T11:24:16.7252182Z Ran 4 tests in 0.054s
+2026-12-26T11:24:16.7252483Z 
+2026-12-26T11:24:16.7252639Z OK
+2026-12-26T11:24:16.7352540Z 
+2026-12-26T11:24:16.7353174Z ==> crash symbols (a stripped release crash decoded to function and line)
+2026-12-26T11:24:25.2050994Z symbols.sh: crash_symbols (elf) id feabd4d316a97a9b38d5ebb6ec67ffa8845a6123 -> /tmp/tmp.hZ1tGjIyOJ/symbols/feabd4d316a97a9b38d5ebb6ec67ffa8845a6123.debug (2004464 bytes); shipping binary 352328 bytes
+2026-12-26T11:24:25.2742008Z ci/check/crash-symbols.sh: line 56: 76073 Aborted                 (core dumped) VIEWW_CRASH_DIR="$work/crashes" "$bin" extra 2> /dev/null
+2026-12-26T11:24:25.2781147Z message: a crash for the symbols check, at depth 3
+2026-12-26T11:24:25.2782678Z frame: #0 0x0000559fc55ae590 crash_symbols+0x51590 build-id=feabd4d316a97a9b38d5ebb6ec67ffa8845a6123
+2026-12-26T11:24:25.2784407Z frame: #1 0x0000559fc557fd93 crash_symbols+0x22d93 build-id=feabd4d316a97a9b38d5ebb6ec67ffa8845a6123
+2026-12-26T11:24:25.2786650Z frame: #2 0x0000559fc55a7df1 crash_symbols+0x4adf1 build-id=feabd4d316a97a9b38d5ebb6ec67ffa8845a6123
+2026-12-26T11:24:25.5915424Z #0   <vieww_foundation::crash::Crashes>::install::***closure#0***  crash_symbols.8296e020613d8f60-cgu.0:?  [crash_symbols+0x51590]
+2026-12-26T11:24:25.5916816Z #1   std::panicking::panic_with_hook  crash_symbols.8296e020613d8f60-cgu.0:?  [crash_symbols+0x22d93]
+2026-12-26T11:24:25.5918065Z #2   std::panicking::panic_handler::***closure#0***  crash_symbols.8296e020613d8f60-cgu.0:?  [crash_symbols+0x4adf1]
+2026-12-26T11:24:25.5920040Z #3   std::sys::backtrace::__rust_end_short_backtrace::<std::panicking::panic_handler::***closure#0***, !>  crash_symbols.8296e020613d8f60-cgu.0:?  [crash_symbols+0x4ada9]
+2026-12-26T11:24:25.5921506Z #4   __rustc::rust_begin_unwind  crash_symbols.8296e020613d8f60-cgu.0:?  [crash_symbols+0x4b28c]
+2026-12-26T11:24:25.5922611Z #5   core::panicking::panic_fmt  crash_symbols.8296e020613d8f60-cgu.0:?  [crash_symbols+0x1473b]
+2026-12-26T11:24:25.5924132Z #6   crash_symbols::inner_frame  /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation/examples/crash_symbols.rs:12  [crash_symbols+0x12022]
+2026-12-26T11:24:25.5926034Z #7   crash_symbols::outer_frame  /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation/examples/crash_symbols.rs:18  [crash_symbols+0x1203c]
+2026-12-26T11:24:25.5927871Z #8   crash_symbols::main  /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation/examples/crash_symbols.rs:25  [crash_symbols+0x12e12]
+2026-12-26T11:24:25.5930027Z #9   std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>  /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/ops/function.rs:250  [crash_symbols+0x11fd3]
+2026-12-26T11:24:25.5932045Z      __rust_begin_short_backtrace<fn(), ()>  /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/sys/backtrace.rs:166  [crash_symbols+0x11fd3]
+2026-12-26T11:24:25.5933178Z #10  main  ??:?  [crash_symbols+0x138dc]
+2026-12-26T11:24:25.5934343Z #11  libc.so.6+0x2a1ca  (no symbols for build-id 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)  [0x00007f54d322a1ca]
+2026-12-26T11:24:25.5935620Z #12  libc.so.6+0x2a28b  (no symbols for build-id 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)  [0x00007f54d322a28b]
+2026-12-26T11:24:25.5936492Z #13  _start  ??:?  [crash_symbols+0x11ee5]
+2026-12-26T11:24:25.5937033Z symbolize: 12 of 14 frame(s) resolved
+2026-12-26T11:24:25.6000450Z crash-symbols (linux): a stripped release crash decoded to function and line
+2026-12-26T11:24:25.6023261Z 
+2026-12-26T11:24:25.6023700Z ==> hot reload, end to end (builds the guest crate; slow)
+2026-12-26T11:24:25.8162203Z [1m[92m   Compiling[0m syn v3.0.6
+2026-12-26T11:24:25.8165497Z [1m[92m   Compiling[0m ttf-parser v0.25.1
+2026-12-26T11:24:25.8292236Z [1m[92m   Compiling[0m smallvec v1.16.2
+2026-12-26T11:24:25.8329250Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-26T11:24:28.5862251Z [1m[92m   Compiling[0m fontdb v0.23.0
+2026-12-26T11:24:35.5180416Z [1m[92m   Compiling[0m bytemuck_derive v1.12.1
+2026-12-26T11:24:41.5971583Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+2026-12-26T11:24:42.3764449Z [1m[92m   Compiling[0m bytemuck v1.25.2
+2026-12-26T11:24:42.5235877Z [1m[92m   Compiling[0m font-types v0.12.5
+2026-12-26T11:24:42.5237271Z [1m[92m   Compiling[0m font-types v0.11.3
+2026-12-26T11:24:42.7503838Z [1m[92m   Compiling[0m read-fonts v0.37.0
+2026-12-26T11:24:42.7680605Z [1m[92m   Compiling[0m read-fonts v0.41.0
+2026-12-26T11:24:47.4210295Z [1m[92m   Compiling[0m skrifa v0.40.0
+2026-12-26T11:24:47.4240245Z [1m[92m   Compiling[0m harfrust v0.5.2
+2026-12-26T11:25:02.9239818Z [1m[92m   Compiling[0m skrifa v0.44.0
+2026-12-26T11:25:05.5060080Z [1m[92m   Compiling[0m swash v0.2.10
+2026-12-26T11:25:11.0072997Z [1m[92m   Compiling[0m cosmic-text v0.19.0
+2026-12-26T11:25:14.6881906Z [1m[92m   Compiling[0m vieww-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
+2026-12-26T11:25:15.3493199Z [1m[92m   Compiling[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-26T11:25:18.8250434Z [1m[92m   Compiling[0m vieww-reload v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-reload)
+2026-12-26T11:25:19.7685931Z [1m[92m    Finished[0m `test` profile [unoptimized] target(s) in 54.13s
+2026-12-26T11:25:19.7762997Z [1m[92m     Running[0m tests/end_to_end.rs (target/debug/deps/end_to_end-c193484d1bd3647c)
+2026-12-26T11:25:19.7780134Z 
+2026-12-26T11:25:19.7780405Z running 3 tests
+2026-12-26T11:26:23.8507159Z test a_guest_that_panics_while_building_does_not_take_the_host_down ... ok
+2026-12-26T11:27:27.5881749Z test a_guest_whose_state_changed_shape_forces_a_restart ... ok
+2026-12-26T11:28:30.8135646Z test a_rebuilt_guest_reloads_and_the_tree_is_kept ... ok
+2026-12-26T11:28:30.8136020Z 
+2026-12-26T11:28:30.8136374Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 191.04s
+2026-12-26T11:28:30.8136798Z 
+2026-12-26T11:28:30.8287214Z 
+2026-12-26T11:28:30.8287894Z ==> packaging (layout and a preview compiled against the bundle)
+2026-12-26T11:28:30.9100599Z ==> building viewwstudio 0.1.0 (debug, linux)
+2026-12-26T11:28:31.2292593Z [1m[92m   Compiling[0m serde_core v1.0.230
+2026-12-26T11:28:31.2394068Z [1m[92m   Compiling[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-26T11:28:31.2464669Z [1m[92m   Compiling[0m zerocopy v0.8.59
+2026-12-26T11:28:31.2535240Z [1m[92m   Compiling[0m hashbrown v0.17.1
+2026-12-26T11:28:32.0588713Z [1m[92m   Compiling[0m vieww-shaders v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-shaders)
+2026-12-26T11:28:32.7738255Z [1m[92m   Compiling[0m vieww-hal v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hal)
+2026-12-26T11:28:34.0742288Z [1m[92m   Compiling[0m serde v1.0.230
+2026-12-26T11:28:34.8530313Z [1m[92m   Compiling[0m zvariant_utils v4.2.0
+2026-12-26T11:28:35.9980028Z [1m[92m   Compiling[0m enumflags2 v0.7.12
+2026-12-26T11:28:36.1535925Z [1m[92m   Compiling[0m zcheapstr v1.1.0
+2026-12-26T11:28:36.3359703Z [1m[92m   Compiling[0m zvariant v5.15.0
+2026-12-26T11:28:37.0629913Z [1m[92m   Compiling[0m uuid v1.26.1
+2026-12-26T11:28:37.7279638Z [1m[92m   Compiling[0m accesskit v0.25.1
+2026-12-26T11:28:38.8570109Z [1m[92m   Compiling[0m accesskit_consumer v0.39.1
+2026-12-26T11:28:39.7969953Z [1m[92m   Compiling[0m zbus_names v4.3.4
+2026-12-26T11:28:41.0219806Z [1m[92m   Compiling[0m zbus_xml v5.2.1
+2026-12-26T11:28:42.1849820Z [1m[92m   Compiling[0m zbus-lockstep v0.5.2
+2026-12-26T11:28:42.4360079Z [1m[92m   Compiling[0m zbus v5.19.0
+2026-12-26T11:28:43.2212169Z [1m[92m   Compiling[0m vieww-element v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+2026-12-26T11:28:45.1819832Z [1m[92m   Compiling[0m ahash v0.8.12
+2026-12-26T11:28:45.3306563Z [1m[92m   Compiling[0m vieww-render v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+2026-12-26T11:28:45.4159921Z [1m[92m   Compiling[0m winit v0.30.13
+2026-12-26T11:28:48.4671200Z [1m[92m   Compiling[0m vieww-embed v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-embed)
+2026-12-26T11:28:48.5970413Z [1m[92m   Compiling[0m vieww-effects v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-effects)
+2026-12-26T11:28:48.6320493Z [1m[92m   Compiling[0m viewwstudio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio)
+2026-12-26T11:28:48.6870999Z [1m[92m   Compiling[0m vieww-platform-web-dom v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web-dom)
+2026-12-26T11:28:49.1902050Z [1m[92m   Compiling[0m atspi-common v0.13.0
+2026-12-26T11:28:53.5701501Z [1m[92m   Compiling[0m vieww v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)
+2026-12-26T11:28:54.8550120Z [1m[92m   Compiling[0m atspi-proxies v0.13.0
+2026-12-26T11:28:57.3519904Z [1m[92m   Compiling[0m atspi v0.29.0
+2026-12-26T11:28:57.4089881Z [1m[92m   Compiling[0m accesskit_atspi_common v0.21.0
+2026-12-26T11:29:01.6039994Z [1m[92m   Compiling[0m accesskit_unix v0.24.0
+2026-12-26T11:29:07.3010308Z [1m[92m   Compiling[0m accesskit_winit v0.34.1
+2026-12-26T11:29:07.5670714Z [1m[92m   Compiling[0m vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+2026-12-26T11:29:23.2312956Z [1m[92m    Finished[0m `dev` profile [unoptimized] target(s) in 52.29s
+2026-12-26T11:29:23.2685494Z ==> drawing icons
+2026-12-26T11:29:23.5709429Z [1m[92m   Compiling[0m viewwstudio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio)
+2026-12-26T11:29:23.5713362Z [1m[92m   Compiling[0m vieww-hardware v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hardware)
+2026-12-26T11:29:23.5715940Z [1m[92m   Compiling[0m vieww-accessibility v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-accessibility)
+2026-12-26T11:29:23.5717013Z [1m[92m   Compiling[0m vieww-test-harness v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-test-harness)
+2026-12-26T11:29:31.1367197Z [1m[92m    Finished[0m `dev` profile [unoptimized] target(s) in 7.83s
+2026-12-26T11:29:31.1560150Z [1m[92m     Running[0m `target/debug/examples/icon /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/package/icons`
+2026-12-26T11:29:32.3574453Z ==> verifying the bundle compiles a preview
+2026-12-26T11:29:59.4352714Z ==> /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/package/viewwstudio-linux-x86_64.tar.gz
+2026-12-26T11:29:59.4542624Z     214M
+2026-12-26T11:29:59.6196657Z ==> /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/package/SHA256SUMS
+2026-12-26T11:29:59.6215771Z     1 asset(s)
+2026-12-26T11:29:59.6235021Z ==> /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/package/index.html
+2026-12-26T11:29:59.6245092Z     links point at github.com/tejakota/vieww_prod
+2026-12-26T11:29:59.6266824Z done
+2026-12-26T11:29:59.6901088Z 
+2026-12-26T11:29:59.6902107Z --- docs (workspace, broken intra-doc links are errors): its diagnostics ---
+2026-12-26T11:29:59.6903210Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
+2026-12-26T11:29:59.6904127Z error: public documentation for `set_crisp_text` links to private item `EDGE_CONTRAST`
+2026-12-26T11:29:59.6904911Z    --> crates/vieww-paint/src/native/glyph_raster.rs:123:46
+2026-12-26T11:29:59.6905600Z error: could not document `vieww-paint`
+2026-12-26T11:29:59.6906038Z warning: build failed, waiting for other jobs to finish...
+2026-12-26T11:29:59.6906329Z 
+2026-12-26T11:29:59.6906443Z 1 stage(s) failed:
+2026-12-26T11:29:59.6906823Z   - docs (workspace, broken intra-doc links are errors) (exit 101)
+2026-12-26T11:29:59.6922834Z ##[endgroup]
+2026-12-26T11:29:59.6935102Z ##[error]The gate failed (exit 1)
+2026-12-26T11:29:59.6937276Z ##[group]Performance budget (advisory, FW-08)
+2026-12-26T11:30:00.4140358Z perf-baseline: no previous perf-linux/perf-measured.json under ci-results/framework-checks
+2026-12-26T11:32:14.5364131Z 
+2026-12-26T11:32:14.5366951Z fixture                                 size    cmds      best     worst    us/cmd      fps  what it covers
+2026-12-26T11:32:14.5368514Z ----------------------------------------------------------------------------------------------------------------------------------------
+2026-12-26T11:32:14.5370894Z 00-fills                            840x560      384     2.80ms     3.60ms       7.3        6  384 plain fills — the control
+2026-12-26T11:32:14.5372387Z 00-fills-rounded                    840x560      384     1.75ms     1.81ms       4.6       10  the same fills, rounded — cost of curves
+2026-12-26T11:32:14.5374026Z 00-fills-gradient                   840x560      384     3.22ms     3.32ms       8.4        5  the same fills, gradient-shaded — cost of shading
+2026-12-26T11:32:14.5375472Z 00-fills-rrect-clip                 840x560      384     2.85ms     3.11ms       7.4        6  the same fills under ONE rounded clip
+2026-12-26T11:32:14.5376840Z 00-fills-nested-clips               840x560      384     2.84ms     3.49ms       7.4        6  the same fills, three clips deep
+2026-12-26T11:32:14.5378118Z 00-strokes                          840x560      384    11.35ms    11.57ms      29.6        1  stroke expansion: joins, caps
+2026-12-26T11:32:14.5379892Z 00-curves                           840x560      384     9.46ms     9.67ms      24.6        2  open cubics — the flattener's real workload
+2026-12-26T11:32:14.5381163Z 00-shadows                          840x560      768     6.36ms     6.57ms       8.3        3  384 blurred shadow masks
+2026-12-26T11:32:14.5382347Z 00-layers-flat                      840x560     1152     2.34ms     2.38ms       2.0        7  384 sibling isolated layers
+2026-12-26T11:32:14.5383849Z 00-layers-nested                    840x560       74     9.22ms    10.99ms     124.6        2  24 layers deep — compositor depth
+2026-12-26T11:32:14.5385126Z 00-blend-modes                      840x560       71     3.29ms     3.45ms      46.4        5  12 blend modes over one backdrop
+2026-12-26T11:32:14.5386347Z 00-blurs                            840x560       24     1.94ms     2.11ms      80.6        9  blur at five sigmas, incl. bounds
+2026-12-26T11:32:14.5387536Z 00-transforms                       840x560       97     1.54ms     1.67ms      15.9       11  96 rotated + scaled boxes
+2026-12-26T11:32:14.5389097Z 10-icon-grid                        840x560       46     0.87ms     0.98ms      19.0       19  120 vector icons, four sizes
+2026-12-26T11:32:14.5390334Z 10-icon-strokes                     840x560       46     2.43ms     2.48ms      52.8        7  stroked line-art icons at small sizes
+2026-12-26T11:32:14.5391625Z 11-typography                       840x560       11     0.88ms     0.97ms      79.8       19  a type scale, real glyph outlines
+2026-12-26T11:32:14.5393426Z 11-code-block                       840x560       56     0.71ms     0.81ms      12.7       23  syntax-coloured code — many small runs
+2026-12-26T11:32:14.5394765Z 12-avatar                           840x560       18     2.59ms     2.73ms     144.2        6  one complex layered vector portrait
+2026-12-26T11:32:14.5396051Z 12-avatar-wall                      840x560      362     7.16ms     8.88ms      19.8        2  24 of them, clipped to circles
+2026-12-26T11:32:14.5397310Z 20-settings                         840x560       45     1.27ms     1.45ms      28.3       13  a settings form: rows, switches, chrome
+2026-12-26T11:32:14.5415876Z 21-dashboard                        840x560       39     2.16ms     2.22ms      55.4        8  cards, charts, elevation, gradients
+2026-12-26T11:32:14.5417124Z 22-editor                          1366x679      129     2.20ms     2.46ms      17.0        8  an IDE shell: sidebar, code, panels
+2026-12-26T11:32:14.5418540Z 23-editor-glass                    1366x679      149     9.45ms     9.70ms      63.4        2  the same, with blur, shadows and overlays
+2026-12-26T11:32:14.5419844Z ----------------------------------------------------------------------------------------------------------------------------------------
+2026-12-26T11:32:14.5420788Z 23 fixtures, 88.7 ms of rendering in total
+2026-12-26T11:32:14.5421642Z drawn across the gallery: 4178 shapes, 2743 glyphs, 449 layers, 394 shadows (0 commands culled)
+2026-12-26T11:32:14.5422561Z every fixture renders inside a 60 Hz frame budget
+2026-12-26T11:32:14.5423433Z no fixture's layout overflows
+2026-12-26T11:32:14.5482719Z receipt  : /tmp/tmp.GNfn2vMqpO/receipt.json
+2026-12-26T11:32:14.5483258Z 
+2026-12-26T11:32:14.5483624Z motion                frames       mean      worst   moving   stall  what it covers
+2026-12-26T11:32:14.5484620Z ----------------------------------------------------------------------------------------------------------------------
+2026-12-26T11:32:14.9873995Z 30-fade-in                24     0.94ms     1.42ms     23/23       0  opacity 0 -> 1: the simplest reveal
+2026-12-26T11:32:15.4656641Z 31-stagger                24     1.57ms     2.77ms     15/23       0  five rows revealing in sequence
+2026-12-26T11:32:15.7582865Z 32-splash                 24     1.11ms     3.02ms     21/23       2  a launch splash: scale, rise, fade out
+2026-12-26T11:32:16.4086213Z 33-sheet                  24     4.34ms     7.02ms     14/23       0  a modal sheet over a blurred backdrop
+2026-12-26T11:32:16.8404696Z 34-spinner                24     0.70ms     1.04ms     23/23       0  a continuous sweep — transforms every frame
+2026-12-26T11:32:17.4555279Z 35-shared-element         24     4.71ms     7.16ms     23/23       0  a card expanding into a detail view — the hard transition
+2026-12-26T11:32:17.8613511Z 36-morph                  24     1.43ms     1.51ms     23/23       0  one vector path morphing into another, stroked and filled
+2026-12-26T11:32:17.8692178Z 
+2026-12-26T11:32:17.8692923Z interaction                       damage  full frame    retained  speed-up  identical?
+2026-12-26T11:32:17.8694103Z ------------------------------------------------------------------------------------------------
+2026-12-26T11:32:17.8784786Z light row 4                        8.01%      1.69ms      0.35ms      4.8x  yes
+2026-12-26T11:32:17.8873565Z move the light to row 9           16.03%      1.66ms      0.51ms      3.3x  yes
+2026-12-26T11:32:17.8961136Z clear the selection                8.01%      1.66ms      0.31ms      5.3x  yes
+2026-12-26T11:32:17.9045800Z nothing changes at all            -0.00%      1.64ms      0.14ms     11.9x  yes
+2026-12-26T11:32:17.9703314Z glass: highlight moves             0.72%      9.58ms      5.79ms      1.7x  yes  within 60Hz
+2026-12-26T11:32:18.0061814Z glass: highlight clears            0.72%      9.50ms      5.88ms      1.6x  yes  within 60Hz
+2026-12-26T11:32:18.0090842Z 
+2026-12-26T11:32:18.0091474Z wrote 23 PNGs to /tmp/tmp.GNfn2vMqpO/out
+2026-12-26T11:32:18.0435774Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
+2026-12-26T11:32:18.0436551Z |---|---|---|---|---|---|
+2026-12-26T11:32:18.0437928Z perf-budget: no budget and no previous run for class 'ubuntu-24-04-5-lts/x86-64/amd-epyc-7763-64-core-processor': not gated this time (this run is the baseline for the next)
+2026-12-26T11:32:18.0439655Z perf-budget: nothing gated
+2026-12-26T11:32:18.0477886Z ##[endgroup]
+2026-12-26T11:32:18.0488306Z ##[group]mark: upload perf-linux
+2026-12-26T11:32:18.0508936Z ##[endgroup]
+2026-12-26T11:32:18.0614092Z ##[error]Process completed with exit code 1.
+2026-12-26T11:32:18.0723597Z ##[group]Run actions/upload-artifact@v4
+2026-12-26T11:32:18.0723984Z with:
+2026-12-26T11:32:18.0724244Z   name: perf-linux
+2026-12-26T11:32:18.0724555Z   path: /home/runner/work/_temp/perf
+2026-12-26T11:32:18.0724910Z   if-no-files-found: ignore
+2026-12-26T11:32:18.0725244Z   include-hidden-files: false
+2026-12-26T11:32:18.0725570Z   compression-level: 6
+2026-12-26T11:32:18.0725857Z   overwrite: false
+2026-12-26T11:32:18.0726128Z env:
+2026-12-26T11:32:18.0726394Z   CI_INPUTS: ***
+2026-12-26T11:32:18.0726664Z   CI_MATRIX: ***
+2026-12-26T11:32:18.0727739Z   CI_JOB: ***"title": "vieww \u00b7 framework-gate", "project": "vieww", "id": "framework-gate", "file": "vieww_base/ci/jobs/framework-gate.toml", "if": "", "needs": [], "setup": [], "uploads": [***"name": "perf-linux", "path": "$*** runner.temp ***/perf", "if-no-files-found": "ignore"***], "downloads": []***
+2026-12-26T11:32:18.0729138Z   CI_PROJECT: vieww
+2026-12-26T11:32:18.0730515Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-26T11:32:18.0733886Z   CI_GITHUB_TOKEN: ***
+2026-12-26T11:32:18.0734187Z   CI_SECRET_NAMES: 
+2026-12-26T11:32:18.0734468Z   CI_HAS_AWS_ROLE: false
+2026-12-26T11:32:18.0734767Z   ANDROID_KEYSTORE: 
+2026-12-26T11:32:18.0735052Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-26T11:32:18.0735366Z   ANDROID_KEY_ALIAS: 
+2026-12-26T11:32:18.0735653Z   ANDROID_KEY_PASSWORD: 
+2026-12-26T11:32:18.0735956Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-26T11:32:18.0736257Z   APPLE_NOTARY_ISSUER: 
+2026-12-26T11:32:18.0736544Z   APPLE_NOTARY_KEY: 
+2026-12-26T11:32:18.0736819Z   APPLE_NOTARY_KEY_ID: 
+2026-12-26T11:32:18.0737106Z   APPLE_P12_PASSWORD: 
+2026-12-26T11:32:18.0737386Z   APPLE_SIGNING_IDENTITY: 
+2026-12-26T11:32:18.0737696Z   AWS_ACCESS_KEY_ID: 
+2026-12-26T11:32:18.0737972Z   AWS_ROLE_ARN: 
+2026-12-26T11:32:18.0738237Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-26T11:32:18.0738730Z   CARGO_REGISTRY_TOKEN: 
+2026-12-26T11:32:18.0739025Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-26T11:32:18.0739321Z   CLOUDFLARE_API_TOKEN: 
+2026-12-26T11:32:18.0739617Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-26T11:32:18.0739910Z   FIREBASE_PROJECT: 
+2026-12-26T11:32:18.0740191Z   FIREBASE_SA_KEY: 
+2026-12-26T11:32:18.0740453Z   IOS_CERT_P12: 
+2026-12-26T11:32:18.0740720Z   IOS_CERT_PASSWORD: 
+2026-12-26T11:32:18.0740994Z   IOS_IDENTITY: 
+2026-12-26T11:32:18.0741249Z   IOS_PROFILE: 
+2026-12-26T11:32:18.0741518Z   WINDOWS_CERT_PASSWORD: 
+2026-12-26T11:32:18.0741803Z   WINDOWS_CERT_PFX: 
+2026-12-26T11:32:18.0742094Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-26T11:32:18.0742435Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-26T11:32:18.0742776Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-26T11:32:18.0743096Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-26T11:32:18.0743450Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-26T11:32:18.0743794Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-26T11:32:18.0744118Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-26T11:32:18.0744436Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-26T11:32:18.0744785Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-26T11:32:18.0745133Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-26T11:32:18.0745504Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-26T11:32:18.0745909Z   CI_UPLOAD_0: yes
+2026-12-26T11:32:18.0746175Z ##[endgroup]
+2026-12-26T11:32:18.2497628Z (node:86326) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-26T11:32:18.2498779Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-26T11:32:18.2573853Z With the provided path, there will be 1 file uploaded
+2026-12-26T11:32:18.2578507Z Artifact name is valid!
+2026-12-26T11:32:18.2579620Z Root directory input is valid!
+2026-12-26T11:32:18.5035768Z Beginning upload of artifact content to blob storage
+2026-12-26T11:32:18.5542445Z (node:86326) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-26T11:32:18.5929548Z Uploaded bytes 557
+2026-12-26T11:32:18.6080830Z Finished uploading artifact content to blob storage!
+2026-12-26T11:32:18.6082020Z SHA256 digest of uploaded artifact zip is b99339fa67f0385504fb2354bc70413aa03253ef8a98fff0b0db7edac8b7da03
+2026-12-26T11:32:18.6084714Z Finalizing artifact upload
+2026-12-26T11:32:18.9277155Z Artifact perf-linux.zip successfully finalized. Artifact ID 17909446828
+2026-12-26T11:32:18.9278153Z Artifact perf-linux has been successfully uploaded! Final size is 557 bytes. Artifact ID is 17909446828
+2026-12-26T11:32:18.9282987Z Artifact download URL: https://github.com/tejakota/vieww_prod/actions/runs/51937593465/artifacts/17909446828
+2026-12-26T11:32:18.9558596Z Post job cleanup.
+2026-12-26T11:32:19.0442429Z [command]/usr/bin/git version
+2026-12-26T11:32:19.0496355Z git version 2.56.1
+2026-12-26T11:32:19.0544974Z Temporarily overriding HOME='/home/runner/work/_temp/b2bcc99a-62e9-4f09-a5a6-929e807bb69b' before making global git config changes
+2026-12-26T11:32:19.0546156Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T11:32:19.0554141Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-26T11:32:19.0611089Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T11:32:19.0659343Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T11:32:19.0978169Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T11:32:19.1011043Z http.https://github.com/.extraheader
+2026-12-26T11:32:19.1050431Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T11:32:19.1084756Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T11:32:19.1382448Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T11:32:19.1441705Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T11:32:19.1934460Z Cleaning up orphan processes
+2026-12-26T11:32:19.2532655Z Terminate orphan process: pid (37815) (java)
+2026-12-26T11:32:19.2666842Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
+===== phase-1 / vieww · quick	log =====
+2026-12-26T11:20:07.6652957Z test crates/vieww-widget/src/widgets/pie_chart.rs - widgets::pie_chart::PieChart (line 25) ... ignored
+2026-12-26T11:20:07.7071776Z test crates/vieww-widget/src/widgets/opacity.rs - widgets::opacity::Opacity (line 7) ... ok
+2026-12-26T11:20:07.7519257Z test crates/vieww-widget/src/widgets/painting.rs - widgets::painting::Painter (line 17) ... ok
+2026-12-26T11:20:07.7601966Z test crates/vieww-widget/src/widgets/performance_overlay.rs - widgets::performance_overlay::PerformanceOverlay (line 13) ... ok
+2026-12-26T11:20:07.8796348Z test crates/vieww-widget/src/widgets/positioned.rs - widgets::positioned::Positioned (line 163) ... ok
+2026-12-26T11:20:07.8871831Z test crates/vieww-widget/src/widgets/scatter_chart.rs - widgets::scatter_chart::ScatterChart (line 21) ... ignored
+2026-12-26T11:20:07.9121964Z test crates/vieww-widget/src/widgets/pressable.rs - widgets::pressable::Pressable (line 65) ... ok
+2026-12-26T11:20:07.9539562Z test crates/vieww-widget/src/widgets/safe_area.rs - widgets::safe_area::SafeArea (line 12) ... ok
+2026-12-26T11:20:07.9543811Z test crates/vieww-widget/src/widgets/shape_morph.rs - widgets::shape_morph::ShapeMorph (line 176) ... ignored
+2026-12-26T11:20:07.9545757Z test crates/vieww-widget/src/widgets/split_text.rs - widgets::split_text::SplitText (line 61) ... ignored
+2026-12-26T11:20:07.9750526Z test crates/vieww-widget/src/widgets/rich_text.rs - widgets::rich_text::RichText (line 141) ... ok
+2026-12-26T11:20:08.0772857Z test crates/vieww-widget/src/widgets/semantics.rs - widgets::semantics::Semantics (line 12) ... ok
+2026-12-26T11:20:08.1091954Z test crates/vieww-widget/src/widgets/sensitive.rs - widgets::sensitive::Sensitive (line 8) ... ok
+2026-12-26T11:20:08.1791832Z test crates/vieww-widget/src/widgets/svg.rs - widgets::svg::Svg (line 8) ... ok
+2026-12-26T11:20:08.2502560Z test crates/vieww-widget/src/widgets/stream_builder.rs - widgets::stream_builder::StreamBuilder (line 50) ... ok
+2026-12-26T11:20:08.2707212Z test crates/vieww-widget/src/widgets/text_field.rs - widgets::text_field::TextField (line 37) ... ok
+2026-12-26T11:20:08.2840905Z test crates/vieww-widget/src/widgets/transformed.rs - widgets::transformed::Transformed (line 7) ... ok
+2026-12-26T11:20:08.2841880Z 
+2026-12-26T11:20:08.2842486Z test result: ok. 105 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 5.44s
+2026-12-26T11:20:08.2843346Z 
+2026-12-26T11:20:08.2859146Z [1m[92m   Doc-tests[0m vieww_widget_macros
+2026-12-26T11:20:08.3115413Z 
+2026-12-26T11:20:08.3115978Z running 2 tests
+2026-12-26T11:20:08.3117093Z test crates/vieww-widget-macros/src/lib.rs - (line 33) ... ignored
+2026-12-26T11:20:08.3117945Z test crates/vieww-widget-macros/src/lib.rs - (line 9) ... ignored
+2026-12-26T11:20:08.3118324Z 
+2026-12-26T11:20:08.3118653Z test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-26T11:20:08.3119250Z 
+2026-12-26T11:20:08.3131266Z [1m[92m   Doc-tests[0m viewwsite
+2026-12-26T11:20:08.3644430Z 
+2026-12-26T11:20:08.3645005Z running 0 tests
+2026-12-26T11:20:08.3645792Z 
+2026-12-26T11:20:08.3646373Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-26T11:20:08.3647131Z 
+2026-12-26T11:20:08.3660995Z [1m[92m   Doc-tests[0m viewwstudio
+2026-12-26T11:20:08.8901493Z 
+2026-12-26T11:20:08.8902132Z running 1 test
+2026-12-26T11:20:08.9715763Z test apps/viewwstudio/src/lib.rs - (line 35) - compile ... ok
+2026-12-26T11:20:08.9716661Z 
+2026-12-26T11:20:08.9717431Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+2026-12-26T11:20:08.9718506Z 
+2026-12-26T11:20:08.9736308Z [1m[92m   Doc-tests[0m wrightsite
+2026-12-26T11:20:09.0317565Z 
+2026-12-26T11:20:09.0318200Z running 0 tests
+2026-12-26T11:20:09.0318588Z 
+2026-12-26T11:20:09.0319133Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-26T11:20:09.0319843Z 
+2026-12-26T11:20:09.0571755Z 
+2026-12-26T11:20:09.0572798Z ==> web-sys feature audit (the half of ci/check/wasm-check.sh that needs no target)
+2026-12-26T11:20:09.0644096Z ==> auditing web-sys features against the types the crate names
+2026-12-26T11:20:09.0807308Z     every web-sys type the crate names is enabled
+2026-12-26T11:20:09.1596119Z ==> installing wasm32-unknown-unknown
+2026-12-26T11:20:09.2264670Z info: downloading component rust-std
+2026-12-26T11:20:11.0078660Z ==> cargo check -p vieww-platform-web --target wasm32-unknown-unknown
+2026-12-26T11:20:11.2375307Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-12-26T11:20:11.2376263Z [1m[92m   Compiling[0m unicode-ident v1.0.26
+2026-12-26T11:20:11.2377430Z [1m[92m   Compiling[0m quote v1.0.47
+2026-12-26T11:20:11.2378188Z [1m[92m   Compiling[0m libm v0.2.16
+2026-12-26T11:20:11.3212186Z [1m[92m    Checking[0m once_cell v1.21.4
+2026-12-26T11:20:11.4136386Z [1m[92m   Compiling[0m wasm-bindgen-shared v0.2.129
+2026-12-26T11:20:11.5852043Z [1m[92m    Checking[0m unicode-segmentation v1.13.3
+2026-12-26T11:20:11.7802921Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-26T11:20:11.9522855Z [1m[92m    Checking[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+2026-12-26T11:20:12.8652054Z [1m[92m    Checking[0m core_maths v0.1.1
+2026-12-26T11:20:12.9211933Z [1m[92m   Compiling[0m slotmap v1.1.1
+2026-12-26T11:20:13.0181874Z [1m[92m   Compiling[0m syn v3.0.6
+2026-12-26T11:20:13.5462785Z [1m[92m    Checking[0m bitflags v2.13.2
+2026-12-26T11:20:13.6691684Z [1m[92m    Checking[0m cfg-if v1.0.5
+2026-12-26T11:20:13.7441899Z [1m[92m    Checking[0m ttf-parser v0.25.1
+2026-12-26T11:20:13.8855730Z [1m[92m    Checking[0m simd-adler32 v0.3.10
+2026-12-26T11:20:13.9532914Z [1m[92m   Compiling[0m rustversion v1.0.23
+2026-12-26T11:20:14.5834017Z [1m[92m    Checking[0m adler2 v2.0.1
+2026-12-26T11:20:14.5912029Z [1m[92m   Compiling[0m crc32fast v1.5.2
+2026-12-26T11:20:14.6341807Z [1m[92m    Checking[0m smallvec v1.16.2
+2026-12-26T11:20:14.7893300Z [1m[92m    Checking[0m log v0.4.34
+2026-12-26T11:20:14.9052857Z [1m[92m    Checking[0m memmap2 v0.9.11
+2026-12-26T11:20:14.9362120Z [1m[92m    Checking[0m zeno v0.3.3
+2026-12-26T11:20:14.9958343Z [1m[92m    Checking[0m tinyvec v1.13.3
+2026-12-26T11:20:15.3132166Z [1m[92m    Checking[0m yazi v0.2.1
+2026-12-26T11:20:15.8783168Z [1m[92m    Checking[0m fontdb v0.23.0
+2026-12-26T11:20:16.0961947Z [1m[92m    Checking[0m unicode-linebreak v0.1.5
+2026-12-26T11:20:16.2712029Z [1m[92m    Checking[0m unicode-script v0.5.8
+2026-12-26T11:20:16.3961687Z [1m[92m    Checking[0m unicode-bidi v0.3.18
+2026-12-26T11:20:16.5581887Z [1m[92m    Checking[0m sys-locale v0.3.2
+2026-12-26T11:20:16.5951857Z [1m[92m    Checking[0m rangemap v1.8.0
+2026-12-26T11:20:16.7310851Z [1m[92m   Compiling[0m bumpalo v3.20.3
+2026-12-26T11:20:16.8300139Z [1m[92m    Checking[0m self_cell v1.3.0
+2026-12-26T11:20:16.8801036Z [1m[92m    Checking[0m smol_str v0.3.6
+2026-12-26T11:20:16.8991942Z [1m[92m    Checking[0m rustc-hash v2.1.3
+2026-12-26T11:20:16.9528447Z [1m[92m    Checking[0m linebender_resource_handle v0.1.1
+2026-12-26T11:20:17.0114103Z [1m[92m   Compiling[0m wasm-bindgen v0.2.129
+2026-12-26T11:20:17.0241863Z [1m[92m    Checking[0m miniz_oxide v0.9.1
+2026-12-26T11:20:17.0990056Z [1m[92m    Checking[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+2026-12-26T11:20:17.2822182Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-26T11:20:17.4884748Z [1m[92m   Compiling[0m wasm-bindgen-macro-support v0.2.129
+2026-12-26T11:20:18.4260610Z [1m[92m    Checking[0m flate2 v1.1.10
+2026-12-26T11:20:18.7531718Z [1m[92m    Checking[0m miniz_oxide v0.8.9
+2026-12-26T11:20:19.1774015Z [1m[92m    Checking[0m fdeflate v0.3.7
+2026-12-26T11:20:19.4941972Z [1m[92m    Checking[0m slab v0.4.12
+2026-12-26T11:20:19.6021948Z [1m[92m    Checking[0m futures-core v0.3.34
+2026-12-26T11:20:19.6852250Z [1m[92m    Checking[0m futures-task v0.3.34
+2026-12-26T11:20:19.7742176Z [1m[92m    Checking[0m pin-project-lite v0.2.19
+2026-12-26T11:20:19.8172839Z [1m[92m    Checking[0m futures-util v0.3.34
+2026-12-26T11:20:21.5932090Z [1m[92m    Checking[0m png v0.18.1
+2026-12-26T11:20:22.4242489Z [1m[92m    Checking[0m vieww-gestures v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gestures)
+2026-12-26T11:20:22.8673926Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+2026-12-26T11:20:23.0782684Z [1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+2026-12-26T11:20:28.5430992Z [1m[92m    Checking[0m vieww-platform v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform)
+2026-12-26T11:20:39.1651892Z [1m[92m   Compiling[0m bytemuck_derive v1.12.1
+2026-12-26T11:20:43.0212649Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+2026-12-26T11:20:52.6042219Z [1m[92m    Checking[0m bytemuck v1.25.2
+2026-12-26T11:20:52.7901932Z [1m[92m    Checking[0m font-types v0.12.5
+2026-12-26T11:20:53.1131846Z [1m[92m    Checking[0m read-fonts v0.41.0
+2026-12-26T11:20:54.0224328Z [1m[92m    Checking[0m font-types v0.11.3
+2026-12-26T11:20:54.2772474Z [1m[92m    Checking[0m read-fonts v0.37.0
+2026-12-26T11:20:54.9436486Z [1m[92m   Compiling[0m wasm-bindgen-macro v0.2.129
+2026-12-26T11:20:56.7916828Z [1m[92m    Checking[0m js-sys v0.3.106
+2026-12-26T11:20:58.4245697Z [1m[92m    Checking[0m skrifa v0.44.0
+2026-12-26T11:20:59.8023607Z [1m[92m    Checking[0m harfrust v0.5.2
+2026-12-26T11:20:59.8030087Z [1m[92m    Checking[0m skrifa v0.40.0
+2026-12-26T11:21:00.0681808Z [1m[92m    Checking[0m swash v0.2.10
+2026-12-26T11:21:02.0662392Z [1m[92m    Checking[0m vieww-paint v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-paint)
+2026-12-26T11:21:02.8000960Z [1m[92m    Checking[0m cosmic-text v0.19.0
+2026-12-26T11:21:03.7265167Z [1m[92m    Checking[0m vieww-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
+2026-12-26T11:21:03.9493011Z [1m[92m    Checking[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-26T11:21:05.1483732Z [1m[92m    Checking[0m vieww-element v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+2026-12-26T11:21:05.5358384Z [1m[92m    Checking[0m vieww-render v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+2026-12-26T11:21:06.3168572Z [1m[92m    Checking[0m web-sys v0.3.106
+2026-12-26T11:21:12.2024281Z [1m[92m    Checking[0m vieww-platform-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web)
+2026-12-26T11:21:12.3484997Z [1m[92m    Finished[0m `dev` profile [unoptimized] target(s) in 1m 01s
+2026-12-26T11:21:12.3745445Z ==> cargo clippy -p vieww-platform-web --target wasm32-unknown-unknown
+2026-12-26T11:21:12.6515993Z [1m[92m    Checking[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+2026-12-26T11:21:12.6585810Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+2026-12-26T11:21:12.6632454Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+2026-12-26T11:21:12.6642231Z [1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+2026-12-26T11:21:12.7572427Z [1m[92m    Checking[0m vieww-platform v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform)
+2026-12-26T11:21:13.8807098Z [1m[92m    Checking[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+2026-12-26T11:21:13.8810342Z [1m[92m    Checking[0m vieww-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
+2026-12-26T11:21:13.8812565Z [1m[92m    Checking[0m vieww-paint v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-paint)
+2026-12-26T11:21:14.8481140Z [1m[92m    Checking[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-26T11:21:14.8485140Z [1m[92m    Checking[0m vieww-gestures v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gestures)
+2026-12-26T11:21:16.3494247Z [1m[92m    Checking[0m vieww-element v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+2026-12-26T11:21:16.7843902Z [1m[92m    Checking[0m vieww-render v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+2026-12-26T11:21:18.2046342Z [1m[92m    Checking[0m vieww-platform-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web)
+2026-12-26T11:21:18.3690539Z [1m[92m    Finished[0m `dev` profile [unoptimized] target(s) in 5.94s
+2026-12-26T11:21:18.3941207Z 
+2026-12-26T11:21:18.3942014Z vieww-platform-web compiles for wasm32-unknown-unknown.
+2026-12-26T11:21:18.3943649Z It has also *run*: examples/test-web mounts this crate's WebApp in a
+2026-12-26T11:21:18.3945213Z headless browser and compares the canvas against a native render,
+2026-12-26T11:21:18.3946095Z byte for byte. Re-certify with that example's build-web.sh + the
+2026-12-26T11:21:18.3946911Z certification runner whenever the web-facing code changes.
+2026-12-26T11:21:18.3956557Z 
+2026-12-26T11:21:18.3957274Z ==> fixture gallery (renders every screen; fails on a layout overflow)
+2026-12-26T11:21:18.6729182Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-12-26T11:21:18.6730081Z [1m[92m   Compiling[0m unicode-ident v1.0.26
+2026-12-26T11:21:18.6731457Z [1m[92m   Compiling[0m quote v1.0.47
+2026-12-26T11:21:18.6751381Z [1m[92m   Compiling[0m libm v0.2.16
+2026-12-26T11:21:18.7411769Z [1m[92m   Compiling[0m unicode-segmentation v1.13.3
+2026-12-26T11:21:18.8124922Z [1m[92m   Compiling[0m autocfg v1.5.1
+2026-12-26T11:21:19.1373217Z [1m[92m   Compiling[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+2026-12-26T11:21:19.5023416Z [1m[92m   Compiling[0m syn v3.0.6
+2026-12-26T11:21:19.5321843Z [1m[92m   Compiling[0m bitflags v2.13.2
+2026-12-26T11:21:19.8331892Z [1m[92m   Compiling[0m once_cell v1.21.4
+2026-12-26T11:21:19.9361650Z [1m[92m   Compiling[0m syn v2.0.119
+2026-12-26T11:21:20.7327414Z [1m[92m   Compiling[0m core_maths v0.1.1
+2026-12-26T11:21:20.7921926Z [1m[92m   Compiling[0m ttf-parser v0.25.1
+2026-12-26T11:21:22.1781861Z [1m[92m   Compiling[0m bytemuck_derive v1.12.1
+2026-12-26T11:21:23.3842411Z [1m[92m   Compiling[0m bytemuck v1.25.2
+2026-12-26T11:21:23.7239495Z [1m[92m   Compiling[0m font-types v0.12.5
+2026-12-26T11:21:24.1691931Z [1m[92m   Compiling[0m read-fonts v0.41.0
+2026-12-26T11:21:24.4247708Z [1m[92m   Compiling[0m simd-adler32 v0.3.10
+2026-12-26T11:21:24.6702188Z [1m[92m   Compiling[0m cfg-if v1.0.5
+2026-12-26T11:21:24.7055376Z [1m[92m   Compiling[0m adler2 v2.0.1
+2026-12-26T11:21:24.7942372Z [1m[92m   Compiling[0m crc32fast v1.5.2
+2026-12-26T11:21:25.2062802Z [1m[92m   Compiling[0m miniz_oxide v0.9.1
+2026-12-26T11:21:26.7034779Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-12-26T11:21:26.7731432Z [1m[92m   Compiling[0m libc v0.2.189
+2026-12-26T11:21:26.7880679Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-12-26T11:21:27.0241809Z [1m[92m   Compiling[0m slotmap v1.1.1
+2026-12-26T11:21:27.0902722Z [1m[92m   Compiling[0m flate2 v1.1.10
+2026-12-26T11:21:27.1063331Z [1m[92m   Compiling[0m miniz_oxide v0.8.9
+2026-12-26T11:21:27.6369534Z [1m[92m   Compiling[0m fdeflate v0.3.7
+2026-12-26T11:21:28.5201669Z [1m[92m   Compiling[0m font-types v0.11.3
+2026-12-26T11:21:28.6211883Z [1m[92m   Compiling[0m png v0.18.1
+2026-12-26T11:21:28.9121568Z [1m[92m   Compiling[0m read-fonts v0.37.0
+2026-12-26T11:21:31.2782277Z [1m[92m   Compiling[0m roxmltree v0.20.0
+2026-12-26T11:21:31.9701689Z [1m[92m   Compiling[0m memmap2 v0.9.11
+2026-12-26T11:21:32.2291722Z [1m[92m   Compiling[0m fontconfig-parser v0.5.8
+2026-12-26T11:21:33.2891842Z [1m[92m   Compiling[0m skrifa v0.44.0
+2026-12-26T11:21:34.7851864Z [1m[92m   Compiling[0m smallvec v1.16.2
+2026-12-26T11:21:34.9981682Z [1m[92m   Compiling[0m tinyvec v1.13.3
+2026-12-26T11:21:35.4497164Z [1m[92m   Compiling[0m log v0.4.34
+2026-12-26T11:21:35.6191850Z [1m[92m   Compiling[0m zeno v0.3.3
+2026-12-26T11:21:36.7579789Z [1m[92m   Compiling[0m yazi v0.2.1
+2026-12-26T11:21:38.1922738Z [1m[92m   Compiling[0m swash v0.2.10
+2026-12-26T11:21:46.8253331Z [1m[92m   Compiling[0m skrifa v0.40.0
+2026-12-26T11:21:49.2192393Z [1m[92m   Compiling[0m harfrust v0.5.2
+2026-12-26T11:21:49.9713524Z [1m[92m   Compiling[0m fontdb v0.23.0
+2026-12-26T11:21:51.6547977Z [1m[92m   Compiling[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+2026-12-26T11:21:55.2992390Z [1m[92m   Compiling[0m self_cell v1.3.0
+2026-12-26T11:21:55.3611871Z [1m[92m   Compiling[0m rangemap v1.8.0
+2026-12-26T11:21:55.6961957Z [1m[92m   Compiling[0m foldhash v0.2.0
+2026-12-26T11:21:55.7971930Z [1m[92m   Compiling[0m zerocopy v0.8.59
+2026-12-26T11:21:56.0231913Z [1m[92m   Compiling[0m smol_str v0.3.6
+2026-12-26T11:21:56.3191974Z [1m[92m   Compiling[0m unicode-linebreak v0.1.5
+2026-12-26T11:21:56.5381678Z [1m[92m   Compiling[0m sys-locale v0.3.2
+2026-12-26T11:21:56.7580874Z [1m[92m   Compiling[0m rustc-hash v2.1.3
+2026-12-26T11:21:56.8212152Z [1m[92m   Compiling[0m unicode-script v0.5.8
+2026-12-26T11:21:57.3041896Z [1m[92m   Compiling[0m unicode-bidi v0.3.18
+2026-12-26T11:21:58.4751643Z [1m[92m   Compiling[0m thiserror v2.0.21
+2026-12-26T11:21:58.6534899Z [1m[92m   Compiling[0m linebender_resource_handle v0.1.1
+2026-12-26T11:21:58.7232162Z [1m[92m   Compiling[0m cosmic-text v0.19.0
+2026-12-26T11:22:01.2561840Z [1m[92m   Compiling[0m hashbrown v0.17.1
+2026-12-26T11:22:03.1322267Z [1m[92m   Compiling[0m vieww-paint v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-paint)
+2026-12-26T11:22:03.5342018Z [1m[92m   Compiling[0m zerocopy-derive v0.8.59
+2026-12-26T11:22:04.3341910Z [1m[92m   Compiling[0m thiserror-impl v2.0.21
+2026-12-26T11:22:05.3511227Z [1m[92m   Compiling[0m cfg_aliases v0.2.2
+2026-12-26T11:22:05.3862447Z [1m[92m   Compiling[0m equivalent v1.0.2
+2026-12-26T11:22:05.4247928Z [1m[92m   Compiling[0m indexmap v2.14.2
+2026-12-26T11:22:05.5621807Z [1m[92m   Compiling[0m naga v30.0.1
+2026-12-26T11:22:06.8502330Z [1m[92m   Compiling[0m vieww-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
+2026-12-26T11:22:07.9296536Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+2026-12-26T11:22:08.1987773Z [1m[92m   Compiling[0m bit-vec v0.9.1
+2026-12-26T11:22:08.5322068Z [1m[92m   Compiling[0m unicode-width v0.2.2
+2026-12-26T11:22:08.7401965Z [1m[92m   Compiling[0m rustc-hash v1.1.0
+2026-12-26T11:22:08.7901885Z [1m[92m   Compiling[0m naga-types v30.0.1
+2026-12-26T11:22:08.8891969Z [1m[92m   Compiling[0m codespan-reporting v0.13.1
+2026-12-26T11:22:09.3272065Z [1m[92m   Compiling[0m spirv v0.4.0+sdk-1.4.341.0
+2026-12-26T11:22:09.7042146Z [1m[92m   Compiling[0m bit-set v0.10.0
+2026-12-26T11:22:09.8092662Z [1m[92m   Compiling[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-26T11:22:10.4421912Z [1m[92m   Compiling[0m half v2.7.1
+2026-12-26T11:22:10.8242427Z [1m[92m   Compiling[0m euclid v0.22.14
+2026-12-26T11:22:11.0352260Z [1m[92m   Compiling[0m arrayvec v0.7.8
+2026-12-26T11:22:11.6761774Z [1m[92m   Compiling[0m lyon_geom v1.0.19
+2026-12-26T11:22:12.1831532Z [1m[92m   Compiling[0m pxfm v0.1.30
+2026-12-26T11:22:18.6361864Z [1m[92m   Compiling[0m zune-core v0.5.3
+2026-12-26T11:22:18.8921651Z [1m[92m   Compiling[0m zune-jpeg v0.5.15
+2026-12-26T11:22:20.5511242Z [1m[92m   Compiling[0m moxcms v0.8.1
+2026-12-26T11:22:23.8422506Z [1m[92m   Compiling[0m vieww-shaders v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-shaders)
+2026-12-26T11:22:24.0059203Z [1m[92m   Compiling[0m lyon_path v1.0.19
+2026-12-26T11:22:24.1008479Z [1m[92m   Compiling[0m vieww-gestures v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gestures)
+2026-12-26T11:22:24.7325042Z [1m[92m   Compiling[0m ash v0.38.0+1.3.281
+2026-12-26T11:22:24.7972744Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+2026-12-26T11:22:24.8031360Z [1m[92m   Compiling[0m byteorder-lite v0.1.0
+2026-12-26T11:22:24.8632027Z [1m[92m   Compiling[0m float_next_after v1.0.0
+2026-12-26T11:22:24.9111912Z [1m[92m   Compiling[0m lyon_tessellation v1.0.22
+2026-12-26T11:22:25.0941461Z [1m[92m   Compiling[0m vieww-element v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+2026-12-26T11:22:25.6611960Z [1m[92m   Compiling[0m image v0.25.10
+2026-12-26T11:22:27.2902330Z [1m[92m   Compiling[0m vieww-scene v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scene)
+2026-12-26T11:22:27.6441896Z [1m[92m   Compiling[0m libloading v0.8.9
+2026-12-26T11:22:27.7972536Z [1m[92m   Compiling[0m vieww-image v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
+2026-12-26T11:22:32.5122460Z [1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+2026-12-26T11:22:34.5072098Z [1m[92m   Compiling[0m vieww-video v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-video)
+2026-12-26T11:22:40.1412448Z [1m[92m   Compiling[0m vieww-asset v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-asset)
+2026-12-26T11:22:42.7422873Z [1m[92m   Compiling[0m vieww-render-graph v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-graph)
+2026-12-26T11:22:45.2132527Z [1m[92m   Compiling[0m vieww-render v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+2026-12-26T11:22:49.6512386Z [1m[92m   Compiling[0m vieww-gpu v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gpu)
+2026-12-26T11:22:53.4392344Z [1m[92m   Compiling[0m vieww-embed v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-embed)
+2026-12-26T11:22:53.7141794Z [1m[92m   Compiling[0m vieww-effects v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-effects)
+2026-12-26T11:22:54.9833063Z [1m[92m   Compiling[0m vieww-spatial v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-spatial)
+2026-12-26T11:22:56.0722386Z [1m[92m   Compiling[0m vieww-mesh v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
+2026-12-26T11:22:57.7152329Z [1m[92m   Compiling[0m vieww-physics v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
+2026-12-26T11:22:57.7361711Z [1m[92m   Compiling[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
+2026-12-26T11:22:59.9953256Z [1m[92m   Compiling[0m fixtures v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/fixtures)
+2026-12-26T11:23:00.1542944Z [1m[92m   Compiling[0m color_quant v1.1.0
+2026-12-26T11:23:00.4051605Z [1m[92m   Compiling[0m weezl v0.1.12
+2026-12-26T11:23:01.4051980Z [1m[92m   Compiling[0m gif v0.14.2
+2026-12-26T11:23:03.1442386Z [1m[92m   Compiling[0m vieww v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)
+2026-12-26T11:23:03.1952229Z [1m[92m   Compiling[0m vieww-hal v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hal)
+2026-12-26T11:23:03.9192705Z [1m[92m   Compiling[0m vieww-render-planner v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-planner)
+2026-12-26T11:23:20.5278993Z [1m[92m    Finished[0m `release` profile [optimized] target(s) in 2m 02s
+2026-12-26T11:23:20.5397419Z [1m[92m     Running[0m `target/release/fixtures /tmp/tmp.X3IW4ex68X`
+2026-12-26T11:23:25.0825966Z 
+2026-12-26T11:23:25.0826710Z --- docs (workspace, broken intra-doc links are errors): its diagnostics ---
+2026-12-26T11:23:25.0827867Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
+2026-12-26T11:23:25.0829614Z error: public documentation for `set_crisp_text` links to private item `EDGE_CONTRAST`
+2026-12-26T11:23:25.0831376Z    --> crates/vieww-paint/src/native/glyph_raster.rs:123:46
+2026-12-26T11:23:25.0832759Z error: could not document `vieww-paint`
+2026-12-26T11:23:25.0834105Z warning: build failed, waiting for other jobs to finish...
+2026-12-26T11:23:25.0834590Z 
+2026-12-26T11:23:25.0834778Z 1 stage(s) failed:
+2026-12-26T11:23:25.0835380Z   - docs (workspace, broken intra-doc links are errors) (exit 101)
+2026-12-26T11:23:25.0852673Z ##[endgroup]
+2026-12-26T11:23:25.0877184Z ##[error]Quick checks failed (exit 1)
+2026-12-26T11:23:25.0962560Z ##[error]Process completed with exit code 1.
+2026-12-26T11:23:25.1234645Z Post job cleanup.
+2026-12-26T11:23:25.2161565Z [command]/usr/bin/git version
+2026-12-26T11:23:25.2209011Z git version 2.56.1
+2026-12-26T11:23:25.2248091Z Temporarily overriding HOME='/home/runner/work/_temp/03836b79-9c04-478c-b87d-1df61e53e003' before making global git config changes
+2026-12-26T11:23:25.2249606Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T11:23:25.2255239Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-26T11:23:25.2299137Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T11:23:25.2337995Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T11:23:25.2668032Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T11:23:25.2714920Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T11:23:25.3064018Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T11:23:25.3116016Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T11:23:25.3626893Z Cleaning up orphan processes
+2026-12-26T11:23:25.4118938Z Terminate orphan process: pid (36016) (java)
+2026-12-26T11:23:25.4228624Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
