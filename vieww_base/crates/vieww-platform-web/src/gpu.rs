@@ -19,8 +19,16 @@ use vieww_foundation::{Color, Size};
 use vieww_gpu::Planner;
 use vieww_hal::webgpu::{BringUp, ExternBridge, WebGpuDevice, WebGpuError, WebGpuSceneRenderer};
 use vieww_paint::Scene;
+use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlCanvasElement;
+
+#[wasm_bindgen(module = "vieww_gpu_web")]
+extern "C" {
+    /// The shim's switch for the per-frame readback: needed while the first
+    /// frame is being checked, pure cost once the loop only presents.
+    fn vieww_gpu_set_readback(on: bool);
+}
 
 /// The id of the canvas the GPU presents to.
 const CANVAS_ID: &str = "vieww-gpu-canvas";
@@ -150,9 +158,9 @@ impl Gpu {
     /// Advance the check. `true` on the frame it passes, so the loop can
     /// redraw — this time on the GPU.
     pub(crate) fn poll_check(&mut self) -> bool {
-        let Trust::Checking(reference, size) = &self.trust else {
+        if !matches!(self.trust, Trust::Checking(..)) {
             return false;
-        };
+        }
         if let Some(BringUp::Failed(message)) = self.device.as_ref().map(WebGpuDevice::state) {
             self.note("data-vieww-gpu-failure", &message);
             self.dead = true;
@@ -166,6 +174,12 @@ impl Gpu {
         else {
             return false;
         };
+        // The frame is back: the check ends here, one way or the other.
+        let Trust::Checking(reference, size) = std::mem::replace(&mut self.trust, Trust::Unproven)
+        else {
+            return false;
+        };
+        let (reference, size) = (&reference, &size);
         let pixels = size.0 as usize * size.1 as usize;
         let different = frame
             .as_chunks::<4>()
@@ -179,22 +193,70 @@ impl Gpu {
         } else {
             1.0
         };
-        let passed = share <= PIXEL_TOLERANCE;
+        let mut passed = share <= PIXEL_TOLERANCE;
+        let mut verdict = format!("frame {:.3}%", share * 100.0);
+        if passed {
+            // The frame is right. Now the part no readback can see: put that
+            // same frame on the GPU's canvas — still hidden — and read the
+            // *canvas* back. A present that draws nothing, or the wrong
+            // colours, fails here instead of in front of the reader.
+            let on_canvas = self.canvas_share(reference, *size);
+            verdict.push_str(&match on_canvas {
+                Some(share) => format!(", on canvas {:.3}%", share * 100.0),
+                None => ", canvas unreadable".to_owned(),
+            });
+            passed = on_canvas.is_some_and(|share| share <= PIXEL_TOLERANCE);
+        }
         self.note(
             "data-vieww-gpu-check",
             &format!(
-                "{}: {:.3}% of pixels differ from the CPU frame",
-                if passed { "passed" } else { "failed" },
-                share * 100.0
+                "{}: pixels that differ from the CPU frame: {verdict}",
+                if passed { "passed" } else { "failed" }
             ),
         );
         if passed {
             self.trust = Trust::Proven;
+            vieww_gpu_set_readback(false);
         } else {
             self.trust = Trust::Unproven;
             self.dead = true;
         }
         passed
+    }
+
+    /// Present the frame the renderer holds and read the canvas back: the
+    /// share of its pixels that differ from `reference`. `None` when the
+    /// canvas cannot be presented to or read.
+    fn canvas_share(&mut self, reference: &[u8], size: (u32, u32)) -> Option<f64> {
+        self.renderer.as_mut()?.present(CANVAS_ID).ok()?;
+        let canvas = self.canvas.as_ref()?;
+        let document = web_sys::window()?.document()?;
+        let probe: HtmlCanvasElement = document.create_element("canvas").ok()?.dyn_into().ok()?;
+        probe.set_width(size.0);
+        probe.set_height(size.1);
+        let context: web_sys::CanvasRenderingContext2d =
+            probe.get_context("2d").ok()??.dyn_into().ok()?;
+        context
+            .draw_image_with_html_canvas_element(canvas, 0.0, 0.0)
+            .ok()?;
+        let shown = context
+            .get_image_data(0.0, 0.0, f64::from(size.0), f64::from(size.1))
+            .ok()?
+            .data();
+        let pixels = size.0 as usize * size.1 as usize;
+        if shown.len() != reference.len() || pixels == 0 {
+            return None;
+        }
+        let different = shown
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(reference.as_chunks::<4>().0)
+            .filter(|(gpu, cpu)| {
+                gpu[3] < 250 || (0..3).any(|c| gpu[c].abs_diff(cpu[c]) > CHANNEL_TOLERANCE)
+            })
+            .count();
+        Some(different as f64 / pixels as f64)
     }
 
     /// Leave a note on the GPU's canvas, where a developer will look.

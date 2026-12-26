@@ -19,6 +19,19 @@
   import init from './strandcare.js';
   import * as gpu from 'vieww_gpu_web';
   const boot = document.getElementById('boot');
+  // `?stats=on` shows, in a corner, whether frames are coming from the
+  // graphics card or the processor, and why.
+  if (location.search.includes('stats=on')) {
+    const tag = document.createElement('div');
+    tag.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.75);color:#fff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;max-width:90vw';
+    document.body.appendChild(tag);
+    setInterval(() => {
+      const g = document.getElementById('vieww-gpu-canvas');
+      const live = g && g.style.display !== 'none';
+      const why = g ? (g.getAttribute('data-vieww-gpu-failure') || g.getAttribute('data-vieww-gpu-check') || 'starting') : (navigator.gpu ? 'no hardware adapter, or switched off' : 'this browser has no WebGPU');
+      tag.textContent = (live ? 'Graphics card' : 'Processor') + ' · ' + why;
+    }, 500);
+  }
   init()
     .then((wasm) => { gpu.attach(wasm); boot.remove(); })
     .catch((e) => { boot.textContent = 'The prototype could not start: ' + e; });

@@ -40,11 +40,20 @@ The page is a canvas drawn by vieww, with the browser bridge
 - **Translation:** when the browser translates the page, the canvas is
   redrawn with the translated words.
 - **Zoom:** browser zoom and pinch zoom are redrawn sharp.
-- **Speed:** frames are drawn at the resolution the device can afford while
-  things move, and at full resolution when they stop.
-- **Graphics card:** `?gpu=on` draws on WebGPU where there is a hardware
-  adapter; the first GPU frame is checked against the CPU's, and any failure
-  hands the page back to the CPU. Off unless asked for.
+- **Graphics card:** frames are drawn with WebGPU wherever the browser has
+  a hardware adapter. The first GPU frame is checked against the CPU's, both
+  as rendered and as it lands on the canvas, before it is shown; any failure
+  hands the page to the CPU rasteriser. Every frame is drawn at full
+  resolution on either path.
+
+Address-bar switches, for testing:
+
+| switch | effect |
+|---|---|
+| `?stats=on` | a corner label says whether the graphics card or the processor is drawing, and why |
+| `?gpu=off` | always draw on the processor |
+| `?gpu=software` | also accept a software WebGPU adapter |
+| `?soft=on` | on the processor, draw moving frames at reduced resolution and sharpen at rest |
 
 ## Look at it without a browser
 
@@ -77,5 +86,7 @@ cargo run --example render -- shots          # every screen as PNG, desktop and 
   are read as text.
 - Translation has been tested by rewriting the hidden text the way a
   translator does, not with a browser's own translator.
-- The WebGPU path's pixels are checked against the CPU's, but it has not been
-  seen on a real graphics card.
+- The WebGPU path has not been seen on a real graphics card by its author:
+  headless Chrome cannot show a WebGPU canvas, so there the canvas check
+  fails and the processor draws.
+- On the processor, scrolling a phone-sized screen is sharp but not smooth.

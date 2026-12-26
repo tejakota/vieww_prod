@@ -594,23 +594,26 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     use wasm_bindgen::{closure::Closure, JsCast};
     let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
     let keep = slot.clone();
-    // The graphics-card path is opt-in while it is new: `?gpu=on` uses a
-    // hardware WebGPU adapter where the browser has one, `?gpu=software`
-    // also accepts a software adapter (for testing). The GPU's first frame
-    // is checked against the CPU's before it is shown, and any failure
-    // hands the loop back to the CPU.
+    // Frames are drawn on the graphics card wherever the browser has a
+    // hardware WebGPU adapter. The first GPU frame is checked against the
+    // CPU's — both the frame and what actually lands on the canvas — before
+    // it is shown, and any failure hands the loop to the CPU rasteriser.
+    // `?gpu=off` keeps everything on the CPU; `?gpu=software` also accepts a
+    // software adapter, for testing.
     let query = web_sys::window()
         .and_then(|w| w.location().search().ok())
         .unwrap_or_default();
     let mut app = WebApp::new(surface);
-    if query.contains("gpu=on") || query.contains("gpu=software") {
+    if !query.contains("gpu=off") {
         app = app.gpu(query.contains("gpu=software"));
     }
     let app = app
         .fill_window(true)
         .background(BG)
-        // Smooth first, sharp at rest; and stay sharp under browser zoom.
-        .adaptive_resolution(true)
+        // Always sharp: no reduced-resolution frames, on the GPU or the CPU.
+        // `?soft=on` brings them back on the CPU path, to compare.
+        .adaptive_resolution(query.contains("soft=on"))
+        // Stay sharp under browser zoom.
         .max_scale(8.0)
         // Real HTML behind the canvas: selection, find, screen readers,
         // the phone keyboard, autofill, font size, translation, pinch zoom.

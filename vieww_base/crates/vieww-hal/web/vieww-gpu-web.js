@@ -1007,6 +1007,15 @@ export function vieww_gpu_clear_regions(handle, rects, count, color) {
   });
 }
 
+// Whether a submitted frame is also read back. On by default: the poll
+// protocol's `readback` is how a certification driver, and a caller checking
+// its first frame against the CPU's, gets the pixels. A page that has
+// finished checking and now only presents turns it off.
+let readbacks = true;
+export function vieww_gpu_set_readback(on) {
+  readbacks = !!on;
+}
+
 export function vieww_gpu_frame_submit(handle, target) {
   const entry = entryOf(handle);
   if (!entry || !entry.device || !entry.encoder) return;
@@ -1021,6 +1030,24 @@ export function vieww_gpu_frame_submit(handle, target) {
     entry.device.queue.submit([entry.encoder.finish()]);
     entry.encoder = null;
     record(entry, `submit of unknown texture handle ${target}`);
+    return;
+  }
+  if (!readbacks) {
+    // A loop that only presents has no use for the pixels, and copying a
+    // whole rgba16float frame into a buffer and mapping it every frame is
+    // most of what such a frame would cost. See `vieww_gpu_set_readback`.
+    entry.device.queue.submit([entry.encoder.finish()]);
+    entry.encoder = null;
+    destroyRetired(entry);
+    for (const s of staging) s.destroy();
+    if (entry.readback && entry.readback.buffer) {
+      try {
+        entry.readback.buffer.destroy();
+      } catch (_) {
+        /* already gone */
+      }
+    }
+    entry.readback = null;
     return;
   }
   // The readback: one MAP_READ buffer, rows padded to 256 bytes.
