@@ -1721,6 +1721,11 @@ impl NativeRenderer {
         // since the last frame; so does this.
         let resized =
             self.cpu.last_frame().len() != physical_width as usize * physical_height as usize * 4;
+        // A farm run that asked for a picture of the screen gets the frame
+        // the CPU rasteriser last made: one atomic read when it did not ask.
+        if !resized {
+            crate::farm::tap::offer(self.cpu.last_frame(), physical_width, physical_height);
+        }
         let mut changed = Changed::All;
 
         // **Rasterise at the device's own resolution whenever the two differ.**

@@ -1,9 +1,12 @@
 # CI-01: one mobile app's own scenario on Firebase Test Lab (free).
 #
 # The app, launched as a Game Loop test, plays vieww_platform_winit::farm's
-# scenario — cold start, scroll, open and close a sheet, 10 s idle — twice per
-# phone (scenario 1 CPU rasteriser, 2 GPU path), narrates it in Market Watch's
-# `__MW__` protocol and exits. This job turns the phones' logs into the same
+# scenario — cold start, scroll, open and close a sheet, 10 s idle — six times
+# per phone (farm::Path: 1 the CPU rasteriser, 2 the GPU path, 3 the GPU path
+# at full resolution, 4 to 6 the three launches in which the framework
+# measures both and chooses), narrates it in Market Watch's `__MW__` protocol
+# and exits. The CPU run also saves a picture of the screen, which comes back
+# with the results. This job turns the phones' logs into the same
 # report Market Watch's Firebase job writes (to_farm.py, compare_report.py) and
 # uploads `<app>-farm/compare.json`, which the results job turns into the
 # per-app scorecard (SCORE-01).
@@ -111,30 +114,47 @@ args=()
 for d in "${devices[@]}"; do args+=(--device "$d"); done
 dir="app-$APP-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}"
 set +e
-# Scenarios 1 and 2 in one launch sequence per phone: about 25 s each plus
+# Scenarios 1 to 6 in one launch sequence per phone: about 25 s each plus
 # install and cold start. --timeout is the per-phone ceiling.
 #
-# A bundle of apps (its ci.toml has `[farm] apps = [...]`) plays two scenarios
-# for each app it holds, in that order, in the same one run per phone: all
-# the apps for one of the day's five device runs.
+# A bundle of apps (its ci.toml has `[farm] apps = [...]`) plays the six
+# scenarios for each app it holds, in that order, in the same one run per
+# phone: all the apps for one of the day's five device runs.
 inside="$(python3 -c 'import sys, tomllib; print(len(tomllib.load(open(sys.argv[1], "rb")).get("farm", {}).get("apps", [])))' "$WORKDIR/ci.toml")"
-count=$(( inside > 0 ? inside * 2 : 2 ))
+per_app=6
+count=$(( inside > 0 ? inside * per_app : per_app ))
 scenarios="$(seq -s, 1 "$count")"
-minutes=$(( 2 + count ))
+minutes=$(( 4 + count ))
+# The app's own external files, where each CPU run leaves `farm/<app>.png`.
+package="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["metadata"]["android"]["package"])' "$WORKDIR/Cargo.toml" 2>/dev/null || true)"
+pull=()
+[ -n "$package" ] && pull=(--directories-to-pull "/sdcard/Android/data/$package/files/farm")
 echo "scenarios $scenarios, up to ${minutes}m a phone" | tee -a "$GITHUB_STEP_SUMMARY"
 gcloud firebase test android run --type game-loop \
   --app "$APK" --scenario-numbers "$scenarios" \
-  "${args[@]}" --timeout "${minutes}m" --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
+  "${args[@]}" "${pull[@]}" --timeout "${minutes}m" --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
 status=${PIPESTATUS[0]}
 set -e
 bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run.log" | head -1 | cut -d/ -f3)"
 [ -n "$bucket" ] || { echo "::error::could not find the results bucket in gcloud's output"; exit 1; }
 gsutil -m -q cp -r "gs://$bucket/$dir" "$OUT/results/" || gcloud storage cp -r "gs://$bucket/$dir" "$OUT/results/"
-python3 vieww_base/examples/market-watch/firebase/to_farm.py --results "$OUT/results" --out "$OUT/farm" --apk "$APK"
+python3 vieww_base/examples/market-watch/firebase/to_farm.py --results "$OUT/results" --out "$OUT/farm" --apk "$APK" --scenarios "$PUBLISH/scenarios.json"
 python3 vieww_base/examples/market-watch/compare_report.py --farm "$OUT/farm" --out "$OUT/report" \
   --header "$APP · run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} · ${GITHUB_SHA:0:10} · Firebase Test Lab (free) · phases: scroll, sheet, idle" > /dev/null
 cp "$OUT/report/COMPARE.md" "$OUT/report/compare.json" "$PUBLISH/"
-cat "$OUT/report/COMPARE.md" >> "$GITHUB_STEP_SUMMARY"
+cat "$OUT/report/COMPARE.md" "$PUBLISH/scenarios.md" >> "$GITHUB_STEP_SUMMARY"
+# The pictures of the screen the phones brought back, a folder a phone.
+shots=0
+while IFS= read -r -d '' png; do
+  # results/<run>/<phone>/artifacts/...: the phone is the second part.
+  rel="${png#"$OUT/results/"}"
+  phone="$(printf '%s' "$rel" | cut -d/ -f2 | tr -c 'A-Za-z0-9._-' '_')"
+  mkdir -p "$PUBLISH/screens/$phone"
+  cp "$png" "$PUBLISH/screens/$phone/"
+  shots=$(( shots + 1 ))
+done < <(find "$OUT/results" -type f -name '*.png' -print0)
+echo "pictures of the screen brought back: $shots" | tee -a "$GITHUB_STEP_SUMMARY"
+(cd "$OUT/results" && find . -maxdepth 5 | sed -n '1,80p') > "$PUBLISH/results-tree.txt"
 echo "gcloud exited $status (a test the app did not finish is 'failed'; the report says which)"
 '''
 

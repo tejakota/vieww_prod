@@ -248,7 +248,9 @@ impl Calibration {
     /// What this launch should do. Never fails: an unreadable or foreign file
     /// is a first launch.
     pub(crate) fn launch(&self) -> Launch {
-        if std::env::var_os("VIEWW_RENDERER_RECALIBRATE").is_some_and(|v| v == "1") {
+        if std::env::var_os("VIEWW_RENDERER_RECALIBRATE").is_some_and(|v| v == "1")
+            || RECALIBRATE.load(std::sync::atomic::Ordering::Relaxed)
+        {
             let _ = std::fs::remove_file(&self.file);
             return Launch::MeasureCpu;
         }
@@ -489,6 +491,20 @@ fn describe_cached(rasterizer: Rasterizer, record: Record) -> String {
         _ => "no numbers".to_string(),
     };
     format!("{} (calibrated earlier: {numbers})", rasterizer.name())
+}
+
+/// Set by [`recalibrate_this_launch`].
+static RECALIBRATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Forget what was measured and start again with this launch, as
+/// `VIEWW_RENDERER_RECALIBRATE=1` does: for a farm run, which has to see the
+/// measurement from its first launch and cannot set a variable.
+#[cfg_attr(
+    not(target_os = "android"),
+    allow(dead_code, reason = "the farm's Android half asks")
+)]
+pub(crate) fn recalibrate_this_launch() {
+    RECALIBRATE.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// What `App::auto_rasterizer` chose for this process, and why — `None` for an

@@ -305,7 +305,13 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
             });
             (farm.install(app), Some(index))
         }
-        None => (app, None),
+        // Not a farm run: let the framework measure this phone and choose
+        // the CPU or the GPU rasteriser (`App::auto_rasterizer`). Nothing
+        // asked for the GPU before, so every phone drew on the CPU; on a
+        // Galaxy A06 that was 15 frames a second where the GPU path held 40
+        // (soma at rest, 2026-12-26). A farm run keeps the path its scenario
+        // names.
+        None => (app.auto_rasterizer(), None),
     };
     let dir = android.internal_data_path().unwrap_or_else(|| PathBuf::from("/data/local/tmp"));
     let for_bundle = android.clone();
