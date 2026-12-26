@@ -44,8 +44,10 @@ PREFERRED = [
 
 # The same catalog ids by what the phone can do. Low: two to four gigabytes
 # and an entry-level chip. Mid: the phones between.
+# Weakest first: the Galaxy A04s and A12 (Exynos 850 / Helio P35) are a step
+# below the A06 (Helio G85), which runs 2 to 4 of 2026-12-26 measured.
 LOW = [
-    "a04e", "a05", "a06", "a12", "a13", "a14", "a15", "a16",   # Galaxy A0x/A1x
+    "a04s", "a04e", "a12", "a05", "a06", "a13", "a14", "a15", "a16",   # Galaxy A0x/A1x
     "java", "austin", "rhode", "devon", "hawao", "fogos",      # Moto G/E
     "pettyl", "a10", "a20", "a21s", "a23", "m23",
 ]
