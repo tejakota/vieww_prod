@@ -945,8 +945,42 @@ impl LayerTree {
                             re_recorded,
                             old,
                             new,
+                            window: None,
                         });
                         continue;
+                    }
+                    // **A page scrolling inside its window.** The content of a
+                    // scroll view is one layer taller than the viewport that
+                    // clips it, so it never lands inside the clip whole: some
+                    // of it leaves at one edge as more arrives at the other.
+                    // Refusing it here repainted the entire viewport on every
+                    // scrolled frame — on a phone, 2.6 million pixels for a
+                    // finger that moved eight. What can be carried is the part
+                    // that stays in the window: everything showing before
+                    // whose destination is still inside the clip. The band
+                    // that arrives is exposed, and the grant below damages it
+                    // as it does for a mover clipped by the surface's edge.
+                    //
+                    // Only while the ancestors are where they were: the clip
+                    // read here is this frame's, and it is also last frame's —
+                    // the one `old` was drawn through — only then.
+                    if let Some(clip) = self
+                        .ancestor_clip(id)
+                        .filter(|_| self.ancestors_settled(id))
+                    {
+                        let stays =
+                            old.intersect(clip.translate(Offset::new(-delta.dx, -delta.dy)));
+                        if !stays.is_empty() {
+                            movers.push(Mover {
+                                id,
+                                delta,
+                                re_recorded,
+                                old,
+                                new,
+                                window: Some(clip),
+                            });
+                            continue;
+                        }
                     }
                 }
             }
@@ -1128,20 +1162,19 @@ impl LayerTree {
                 bridged = false;
                 'attempt: for i in 0..clusters.len() {
                     for j in (i + 1)..clusters.len() {
-                        let src_i: Rect = clusters[i]
-                            .iter()
-                            .fold(Rect::ZERO, |acc, m| acc.union(m.old));
-                        let src_j: Rect = clusters[j]
-                            .iter()
-                            .fold(Rect::ZERO, |acc, m| acc.union(m.old));
+                        let src_i = carried_source(&clusters[i], delta);
+                        let src_j = carried_source(&clusters[j], delta);
                         let bridged_src = src_i.union(src_j);
                         let swept = bridged_src.union(CopyRegion::new(bridged_src, delta).dst);
-                        if self.swept_rect_is_grantable(
-                            swept,
-                            &mover_ids,
-                            &mover_extents,
-                            &qualified_all,
-                        ) {
+                        if self
+                            .swept_rect_is_grantable(
+                                swept,
+                                &mover_ids,
+                                &mover_extents,
+                                &qualified_all,
+                            )
+                            .is_some()
+                        {
                             let mut merged = clusters.swap_remove(j);
                             merged.extend(clusters.swap_remove(i));
                             clusters.push(merged);
@@ -1153,11 +1186,26 @@ impl LayerTree {
             }
 
             for cluster in clusters {
-                let src: Rect = cluster.iter().fold(Rect::ZERO, |acc, m| acc.union(m.old));
+                // What the surface showed of these movers, and the part of it
+                // the copy reads: all of it, unless a window cuts some off.
+                let shown: Rect = cluster.iter().fold(Rect::ZERO, |acc, m| acc.union(m.old));
+                let src = carried_source(&cluster, delta);
                 let dst = CopyRegion::new(src, delta).dst;
                 let swept = src.union(dst);
-                if self.swept_rect_is_grantable(swept, &mover_ids, &mover_extents, &qualified_all) {
+                let granted = if src.is_empty() {
+                    None
+                } else {
+                    self.swept_rect_is_grantable(swept, &mover_ids, &mover_extents, &qualified_all)
+                };
+                if let Some(over) = granted {
                     damage.add_copy(CopyRegion::new(src, delta));
+                    // Ink drawn over the movers: repaint where it is — the
+                    // copy put bare page there — and where the copy carried
+                    // it to.
+                    for ink in over {
+                        damage.add(ink.intersect(swept));
+                        damage.add(CopyRegion::new(ink.intersect(src), delta).dst);
+                    }
                     // The strips a translation vacates and exposes, exact: the
                     // copy already carries the interior's pixels, fringes
                     // included, so growing the strips would only repaint what is
@@ -1177,7 +1225,10 @@ impl LayerTree {
                     let surface = damage.surface();
                     let src_on = src.intersect(surface);
                     let delivered = CopyRegion::new(src_on, delta).dst.intersect(surface);
-                    for strip in rect_minus(src_on, delivered) {
+                    // Measured against everything the movers showed, not only
+                    // what was read: what a window kept the copy from reading
+                    // is vacated all the same.
+                    for strip in rect_minus(shown.intersect(surface), delivered) {
                         damage.add_strip(strip);
                     }
                     let new_on: Rect = cluster
@@ -1230,13 +1281,34 @@ impl LayerTree {
     /// where they sat, and the current recordings at where they sit now — a
     /// command seen in only one of the two walks is ink that appeared or
     /// vanished, and either refuses.
+    ///
+    /// # Ink over the movers is repaired, not refused
+    ///
+    /// A button floating over a scrolling page, a header's shadow reaching
+    /// down onto it, a bar of frosted glass: ink that stays put and is drawn
+    /// *after* the movers. The copy carries it along with the page beneath —
+    /// wrong where it lands, and where it was the page now shows without it.
+    /// Both places are known exactly, so they are returned for the caller to
+    /// repaint and the rest of the page is still carried. Refusing instead
+    /// repainted the whole window on every scrolled frame of every app with a
+    /// floating button, which on a phone is the difference between a list
+    /// that follows the finger and one that does not.
+    ///
+    /// Ink *under* the movers still has to be one flat colour: what shows
+    /// through the page's gaps travels with the copy, and only a flat ground
+    /// looks the same wherever it lands.
+    ///
+    /// `None` refuses. `Some` grants, with the bounds of the ink over the
+    /// movers that reaches `swept`.
     fn swept_rect_is_grantable(
         &self,
         swept: Rect,
         mover_ids: &[LayerId],
         mover_extents: &[Rect],
         qualified_all: &[LayerId],
-    ) -> bool {
+    ) -> Option<Vec<Rect>> {
+        // Ink that stays and is drawn over the movers, from either frame.
+        let mut over: Vec<Rect> = Vec::new();
         // Ink the surface holds.
         let mut held_fills: Vec<(Rect, Color)> = Vec::new();
         for index in 0..self.slots.len() {
@@ -1275,19 +1347,20 @@ impl LayerTree {
                 &layer.scene
             };
             let transform = layer.last_screen_transform;
-            for command in old_recording.commands() {
+            for (at, command) in old_recording.commands().iter().enumerate() {
                 let bounds = transform.apply_rect(command.bounds());
                 if bounds.is_empty() || !bounds.overlaps(swept) {
                     continue;
                 }
-                match flat_opaque_fill(command) {
-                    Some(color) => held_fills.push((bounds, color)),
-                    None => return false,
+                if self.drawn_over_all(id, at, mover_ids) {
+                    over.push(bounds);
+                    continue;
                 }
+                held_fills.push((bounds, flat_opaque_fill(command)?));
             }
         }
         if !flat_fills_span(&held_fills, swept, mover_extents) {
-            return false;
+            return None;
         }
 
         // Ink the new frame wants.
@@ -1310,29 +1383,79 @@ impl LayerTree {
                 continue;
             }
             let transform = self.screen_transform(id);
-            for command in layer.scene.commands() {
+            for (at, command) in layer.scene.commands().iter().enumerate() {
                 let bounds = transform.apply_rect(command.bounds());
                 if bounds.is_empty() || !bounds.overlaps(swept) {
                     continue;
                 }
-                match flat_opaque_fill(command) {
-                    Some(color) => wanted_fills.push((bounds, color)),
-                    None => return false,
+                if self.drawn_over_all(id, at, mover_ids) {
+                    over.push(bounds);
+                    continue;
                 }
+                wanted_fills.push((bounds, flat_opaque_fill(command)?));
             }
         }
         if !flat_fills_span(&wanted_fills, swept, mover_extents) {
-            return false;
+            return None;
         }
 
         // Ink that left with a removed subtree: the surface holds it, the new
         // frame wants nothing there, and a copy would carry it somewhere it
         // should not be.
         if self.vacated.iter().any(|rect| rect.overlaps(swept)) {
-            return false;
+            return None;
         }
 
-        true
+        Some(over)
+    }
+
+    /// Whether command `at` of `layer`'s recording is drawn after everything
+    /// each of `movers` draws: ink that lies *over* them.
+    ///
+    /// The composite splices a child into its parent's recording before the
+    /// parent's command number `slot`, and children of one slot in the order
+    /// they are held. So for a layer that is an ancestor of a mover the
+    /// answer is whether the command comes at or after the slot of the child
+    /// leading to the mover; for any other layer it is which of the two
+    /// branches under their common ancestor is spliced later. A layer inside
+    /// a mover is not over it, and neither is anything this cannot place.
+    fn drawn_over_all(&self, layer: LayerId, at: usize, movers: &[LayerId]) -> bool {
+        !movers.is_empty()
+            && movers
+                .iter()
+                .all(|&mover| self.drawn_over(layer, at, mover))
+    }
+
+    fn drawn_over(&self, layer: LayerId, at: usize, mover: LayerId) -> bool {
+        // The mover and its ancestors, nearest first.
+        let mut up = vec![mover];
+        while let Some(parent) = self.layer(*up.last().expect("the mover")).parent {
+            up.push(parent);
+        }
+        if let Some(depth) = up.iter().position(|&id| id == layer) {
+            // An ancestor: its own commands, either side of the branch.
+            return depth > 0 && at >= self.layer(up[depth - 1]).slot;
+        }
+        // Climb from `layer` to the first ancestor the mover shares.
+        let mut branch = layer;
+        while let Some(parent) = self.layer(branch).parent {
+            if let Some(depth) = up.iter().position(|&id| id == parent) {
+                if depth == 0 {
+                    // Inside the mover.
+                    return false;
+                }
+                let toward_mover = up[depth - 1];
+                let (mine, theirs) = (self.layer(branch).slot, self.layer(toward_mover).slot);
+                if mine != theirs {
+                    return mine > theirs;
+                }
+                let held = &self.layer(parent).children;
+                let place = |id: LayerId| held.iter().position(|&child| child == id);
+                return matches!((place(branch), place(toward_mover)), (Some(a), Some(b)) if a > b);
+            }
+            branch = parent;
+        }
+        false
     }
 
     /// The `LayerId` living in slot `index`, if any.
@@ -1391,6 +1514,58 @@ struct Mover {
     new: Rect,
     /// Whether the recording was replaced this frame too — a carried re-record.
     re_recorded: bool,
+    /// The ancestors' clip, for a mover that does not land inside it whole: a
+    /// scrolling page in its viewport. Only the part of `old` whose
+    /// destination is still inside the window is carried.
+    window: Option<Rect>,
+}
+
+/// What a cluster's copy reads: everything its movers showed, less what a
+/// window would cut off at the destination.
+fn carried_source(cluster: &[&Mover], delta: Offset) -> Rect {
+    let src: Rect = cluster.iter().fold(Rect::ZERO, |acc, m| acc.union(m.old));
+    if cluster.iter().all(|m| m.window.is_none()) {
+        return src;
+    }
+    let cut = cluster
+        .iter()
+        .filter_map(|m| m.window)
+        .fold(src, |src, window| {
+            src.intersect(window.translate(Offset::new(-delta.dx, -delta.dy)))
+        });
+    // Whole pixels, inward. `Damage::add_copy` rounds a source *out* to whole
+    // pixels, which is harmless for a mover with room around it and is not
+    // here: this source ends exactly where the window does, and a fraction of
+    // a pixel more is a row carried to the far side of the window's edge —
+    // two device rows of a page drawn over the header above it, on a phone.
+    // The sliver left out is repainted with the band that arrives.
+    //
+    // Only the edges the window cut. An edge that is still the movers' own
+    // has the room it always had, and pulling it in as well leaves a sliver
+    // the whole height of the page, which joins the band at the top to the
+    // band at the bottom and repaints everything between.
+    Rect::new(
+        if cut.left > src.left {
+            cut.left.ceil()
+        } else {
+            cut.left
+        },
+        if cut.top > src.top {
+            cut.top.ceil()
+        } else {
+            cut.top
+        },
+        if cut.right < src.right {
+            cut.right.floor()
+        } else {
+            cut.right
+        },
+        if cut.bottom < src.bottom {
+            cut.bottom.floor()
+        } else {
+            cut.bottom
+        },
+    )
 }
 
 /// The translation between two transforms, when that is all that differs —
@@ -2464,6 +2639,142 @@ mod tests {
         (tree, child)
     }
 
+    /// A scroll view: a flat ground, a viewport that clips, and one page
+    /// inside it taller than the window.
+    fn page_in_a_window() -> (LayerTree, LayerId, LayerId) {
+        let mut tree = LayerTree::with_root();
+        let root = tree.root().expect("root");
+        paint(&mut tree, root, SURFACE, Color::rgb(18, 18, 18));
+        let viewport = tree.insert(Some(root), Transform::IDENTITY);
+        let page = tree.insert(Some(viewport), Transform::IDENTITY);
+        tree.set_effect(
+            page,
+            LayerEffect::new(1.0).clipped_to(Rect::new(0.0, 100.0, 400.0, 700.0)),
+        );
+        // Rows from above the window to far below it.
+        {
+            let canvas = tree.begin_paint(page);
+            for row in 0..40 {
+                let top = 40.0 + row as f32 * 50.0;
+                canvas.fill_rect(
+                    Rect::new(20.0, top, 380.0, top + 40.0),
+                    Color::rgb(230, 230, 230).into(),
+                );
+            }
+        }
+        tree.end_frame();
+        (tree, viewport, page)
+    }
+
+    #[test]
+    fn a_page_scrolling_inside_its_window_is_carried_and_only_the_arriving_band_repaints() {
+        let (mut tree, _, page) = page_in_a_window();
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -40.0)));
+        let damage = tree.damage(SURFACE);
+
+        assert_eq!(damage.copies().len(), 1, "{damage}");
+        let copy = damage.copies()[0];
+        assert_eq!(copy.delta(), Offset::new(0.0, -40.0));
+        // Nothing is written outside the window, at either end.
+        assert!(
+            copy.dst.top >= 100.0 && copy.dst.bottom <= 700.0,
+            "{damage}"
+        );
+        assert!(
+            copy.src.top >= 100.0 && copy.src.bottom <= 700.0,
+            "{damage}"
+        );
+        // What arrived at the bottom is repainted, and that is all: forty
+        // of six hundred rows, not the window.
+        assert!(
+            damage.intersects(Rect::new(20.0, 665.0, 380.0, 695.0)),
+            "{damage}"
+        );
+        assert!(
+            damage.covered_area() <= 400.0 * 60.0,
+            "more than the arriving band repaints: {damage}"
+        );
+    }
+
+    #[test]
+    fn a_scroll_further_than_the_window_is_tall_carries_nothing() {
+        let (mut tree, _, page) = page_in_a_window();
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -640.0)));
+        let damage = tree.damage(SURFACE);
+        assert!(damage.copies().is_empty(), "{damage}");
+        assert!(
+            damage.intersects(Rect::new(20.0, 100.0, 380.0, 700.0)),
+            "{damage}"
+        );
+    }
+
+    #[test]
+    fn a_button_floating_over_a_scrolling_page_is_repaired_where_it_is_and_where_it_went() {
+        let (mut tree, _, page) = page_in_a_window();
+        let root = tree.root().expect("root");
+        // Painted after the page: over it. Not a flat fill the copy could
+        // pass off as ground — and it would not matter if it were.
+        let button = tree.insert(Some(root), Transform::IDENTITY);
+        tree.begin_paint(button).fill_rect(
+            Rect::new(150.0, 600.0, 250.0, 650.0),
+            Color::rgba(90, 120, 255, 200).into(),
+        );
+        tree.end_frame();
+
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -40.0)));
+        let damage = tree.damage(SURFACE);
+        assert_eq!(
+            damage.copies().len(),
+            1,
+            "the page is still carried: {damage}"
+        );
+        let repainted = |rect: Rect| {
+            damage
+                .repaint_regions()
+                .iter()
+                .any(|r| r.intersect(rect) == rect)
+        };
+        assert!(
+            repainted(Rect::new(150.0, 600.0, 250.0, 650.0)),
+            "where the button is: {damage}"
+        );
+        assert!(
+            repainted(Rect::new(150.0, 560.0, 250.0, 610.0)),
+            "where its pixels were carried: {damage}"
+        );
+        assert!(damage.covered_area() < 400.0 * 600.0 * 0.3, "{damage}");
+    }
+
+    #[test]
+    fn ink_under_a_scrolling_page_that_is_not_flat_still_refuses() {
+        let mut tree = LayerTree::with_root();
+        let root = tree.root().expect("root");
+        // A translucent wash under the page: it shows through the gaps
+        // between the rows, and carried with them it lands in the wrong place.
+        paint(&mut tree, root, SURFACE, Color::rgb(18, 18, 18));
+        tree.begin_paint(root).fill_rect(
+            Rect::new(0.0, 100.0, 400.0, 700.0),
+            Color::rgba(40, 60, 90, 120).into(),
+        );
+        let page = tree.insert(Some(root), Transform::IDENTITY);
+        tree.set_slot(page, 1);
+        tree.set_effect(
+            page,
+            LayerEffect::new(1.0).clipped_to(Rect::new(0.0, 100.0, 400.0, 700.0)),
+        );
+        paint(
+            &mut tree,
+            page,
+            Rect::new(20.0, 140.0, 380.0, 180.0),
+            Color::rgb(230, 230, 230),
+        );
+        tree.end_frame();
+
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -8.0)));
+        let damage = tree.damage(SURFACE);
+        assert!(damage.copies().is_empty(), "{damage}");
+    }
+
     #[test]
     fn a_whole_pixel_move_over_a_flat_fill_is_granted_as_a_copy() {
         let (mut tree, child) = scrolled_tree();
@@ -2515,7 +2826,7 @@ mod tests {
     }
 
     #[test]
-    fn static_ink_over_the_swept_rectangle_refuses_the_copy() {
+    fn static_ink_over_the_mover_is_repaired_and_the_rest_is_carried() {
         let (mut tree, child) = scrolled_tree();
         let root = tree.root().expect("root");
         // An overlay above the mover: static ink reaching the swept rectangle.
@@ -2534,9 +2845,29 @@ mod tests {
         tree.set_transform(child, Transform::translate(Offset::new(0.0, 8.0)));
         let damage = tree.damage(SURFACE);
 
-        // Copying would read the overlay's pixels as if they belonged to the
-        // mover and land them eight pixels from where the overlay still is.
-        assert!(damage.copies().is_empty(), "{damage}");
+        // The copy reads the overlay's pixels as if they belonged to the
+        // mover and lands them eight pixels from where the overlay still is.
+        // So the mover is carried, and both places are repainted: where the
+        // overlay is, and where its pixels were carried to.
+        assert_eq!(damage.copies().len(), 1, "{damage}");
+        let repainted = |rect: Rect| {
+            damage
+                .repaint_regions()
+                .iter()
+                .any(|r| r.intersect(rect) == rect)
+        };
+        assert!(
+            repainted(Rect::new(20.0, 120.0, 90.0, 140.0)),
+            "where the overlay is: {damage}"
+        );
+        assert!(
+            repainted(Rect::new(20.0, 128.0, 90.0, 148.0)),
+            "where it was carried to: {damage}"
+        );
+        assert!(
+            damage.covered_area() < SURFACE.area() * 0.02,
+            "and little else: {damage}"
+        );
         assert!(
             damage.intersects(Rect::new(20.0, 100.0, 280.0, 160.0)),
             "{damage}"
@@ -2602,7 +2933,7 @@ mod tests {
     }
 
     #[test]
-    fn a_move_whose_landing_leaves_the_clip_refuses() {
+    fn a_move_whose_landing_leaves_the_clip_carries_only_what_stays_inside() {
         let mut tree = LayerTree::with_root();
         let root = tree.root().expect("root");
         paint(&mut tree, root, SURFACE, Color::rgb(18, 18, 18));
@@ -2620,12 +2951,19 @@ mod tests {
         );
         tree.end_frame();
 
-        // Down by eight: the carried pixels would land past the clip's floor,
-        // and a copy writes pixels directly — no command's clip holds it back.
+        // Down by eight: carried whole, the pixels would land past the clip's
+        // floor, and a copy writes pixels directly — no command's clip holds
+        // it back. So only the part that lands inside is read.
         tree.set_transform(child, Transform::translate(Offset::new(0.0, 8.0)));
         let damage = tree.damage(SURFACE);
 
-        assert!(damage.copies().is_empty(), "{damage}");
+        assert_eq!(damage.copies().len(), 1, "{damage}");
+        let copy = damage.copies()[0];
+        assert!(
+            copy.dst.bottom <= 500.0,
+            "the copy writes below the clip: {damage}"
+        );
+        assert!(copy.src.bottom <= 492.0, "{damage}");
         assert!(
             damage.intersects(Rect::new(20.0, 460.0, 280.0, 520.0)),
             "{damage}"

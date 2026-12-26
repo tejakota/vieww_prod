@@ -25,6 +25,10 @@ soma = { path = "../soma", features = ["hosted"] }
 three-app = { path = "../three/crates/three-app", features = ["hosted"] }
 twin = { path = "../twin", features = ["hosted"] }
 
+# For `examples/phone.rs`: asks the GPU planner what it could not draw.
+[dev-dependencies]
+vieww-gpu = { path = "../../vieww_base/crates/vieww-gpu" }
+
 [target.'cfg(target_os = "android")'.dependencies]
 vavlt-android = { path = "../vavlt/crates/android", features = ["hosted"] }
 android_logger = "0.14"

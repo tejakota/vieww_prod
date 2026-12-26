@@ -308,20 +308,35 @@ fn viewport(
                     .fit(vieww::foundation::BoxFit::Fill)
                     .label("The body. Tap a region to open it; drag to turn, pinch to zoom."),
                 // A symmetric cool wash — the card can ride high or low, so
-                // both ends of the scene need somewhere to sit.
-                Container::new()
-                    .decoration(
-                        BoxDecoration::new().gradient(
-                            vieww::foundation::Gradient::vertical().with_stops(&[
-                                (0.0, Color::rgba(13, 20, 34, 150)),
-                                (0.18, Color::rgba(10, 14, 22, 0)),
-                                (0.80, Color::rgba(8, 11, 18, 0)),
-                                (1.0, Color::rgba(8, 11, 18, 170)),
-                            ]),
-                        ),
-                    )
-                    .width(vw)
-                    .height(vh),
+                // both ends of the scene need somewhere to sit. Two bands,
+                // not one sheet over the whole picture: between them the wash
+                // is fully clear, and a clear gradient still costs a blend for
+                // every pixel under it — three fifths of the screen, on every
+                // frame the body moves.
+                Positioned::new()
+                    .left(0.0)
+                    .top(0.0)
+                    .child(
+                        Container::new()
+                            .decoration(BoxDecoration::new().gradient(
+                                vieww::foundation::Gradient::vertical()
+                                    .with_stops(&[(0.0, Color::rgba(13, 20, 34, 150)), (1.0, Color::rgba(10, 14, 22, 0))]),
+                            ))
+                            .width(vw)
+                            .height(vh * 0.18),
+                    ),
+                Positioned::new()
+                    .left(0.0)
+                    .bottom(0.0)
+                    .child(
+                        Container::new()
+                            .decoration(BoxDecoration::new().gradient(
+                                vieww::foundation::Gradient::vertical()
+                                    .with_stops(&[(0.0, Color::rgba(8, 11, 18, 0)), (1.0, Color::rgba(8, 11, 18, 170))]),
+                            ))
+                            .width(vw)
+                            .height(vh * 0.20),
+                    ),
                 organ_callout(state, pose, vw, vh),
             ]))
         .into()

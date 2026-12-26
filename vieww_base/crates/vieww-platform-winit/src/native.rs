@@ -1094,6 +1094,11 @@ pub struct PlannedFrame {
     pub presented_directly: bool,
     /// Where this frame's time went. See [`FrameStages`].
     pub stages: FrameStages,
+    /// Nothing was handed to the swapchain: the picture on screen is already
+    /// this frame's. Such a frame returns at once — no vsync was waited for —
+    /// so a loop that paces itself on the present has to pace this one some
+    /// other way (`App`'s `about_to_wait`).
+    pub presented_nothing: bool,
     /// Device pixels the GPU redrew: the frame's damage when it could keep
     /// the rest of its previous frame, the whole render extent when it could
     /// not. `None` for a CPU frame.
@@ -2123,6 +2128,7 @@ impl NativeRenderer {
                 report: SceneReport::default(),
                 drawn_on_gpu: true,
                 presented_directly: true,
+                presented_nothing: true,
                 stages: self.stages,
                 gpu_redrawn: None,
             });
@@ -2277,6 +2283,7 @@ impl NativeRenderer {
                         report,
                         drawn_on_gpu: false,
                         presented_directly: false,
+                        presented_nothing: false,
                         stages: self.stages,
                         gpu_redrawn: None,
                     });
@@ -2312,6 +2319,7 @@ impl NativeRenderer {
                             report: SceneReport::default(),
                             drawn_on_gpu: true,
                             presented_directly: true,
+                            presented_nothing: true,
                             stages: self.stages,
                             gpu_redrawn: None,
                         });
@@ -2447,6 +2455,7 @@ impl NativeRenderer {
                         report: SceneReport::default(),
                         drawn_on_gpu: true,
                         presented_directly: true,
+                        presented_nothing: false,
                         stages: self.stages,
                         gpu_redrawn: Some(surface_pixels(
                             redrawn,
@@ -2488,6 +2497,7 @@ impl NativeRenderer {
                     report: SceneReport::default(),
                     drawn_on_gpu: true,
                     presented_directly: false,
+                    presented_nothing: false,
                     stages: self.stages,
                     gpu_redrawn: Some(redrawn.pixels(physical_width, physical_height)),
                 });
@@ -2532,6 +2542,7 @@ impl NativeRenderer {
             report,
             drawn_on_gpu: false,
             presented_directly: false,
+            presented_nothing: false,
             stages: self.stages,
             gpu_redrawn: None,
         })
@@ -2614,6 +2625,7 @@ impl NativeRenderer {
             report: SceneReport::default(),
             drawn_on_gpu: true,
             presented_directly: true,
+            presented_nothing: false,
             stages: self.stages,
             gpu_redrawn: Some(redrawn.pixels(width, height)),
         }))
@@ -2739,6 +2751,7 @@ impl NativeRenderer {
             report: SceneReport::default(),
             drawn_on_gpu: true,
             presented_directly: true,
+            presented_nothing: false,
             stages: self.stages,
             gpu_redrawn: Some(redrawn.pixels(width, height)),
         }))

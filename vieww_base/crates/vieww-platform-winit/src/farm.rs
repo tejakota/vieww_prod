@@ -102,6 +102,21 @@ pub fn summary(samples: &[f64]) -> (f64, f64, f64, f64) {
     (at(0.5), at(0.95), at(0.99), v[v.len() - 1])
 }
 
+/// The stages of putting a frame on screen that a phase reports, in the order
+/// `FrameStages` names them.
+const STAGES: [&str; 10] = [
+    "scale",
+    "plan",
+    "cpu_raster",
+    "gpu_upload",
+    "gpu_record",
+    "gpu_submit",
+    "gpu_wait",
+    "gpu_readback",
+    "acquire",
+    "present",
+];
+
 /// A synthetic finger: where it is and which way it is going.
 #[derive(Debug, Clone, Copy)]
 struct Stroke {
@@ -125,6 +140,15 @@ pub struct FarmRun {
     work: Vec<f64>,
     wait: Vec<f64>,
     interval: Vec<f64>,
+    /// The application's own before-frame work, per frame.
+    hook: Vec<f64>,
+    /// Where each frame's present went, by stage ([`STAGES`]), for the frames
+    /// that recorded a breakdown.
+    stages: Vec<[f64; STAGES.len()]>,
+    /// The log's count of GPU-drawn frames when the phase began.
+    gpu_frames_at_start: u64,
+    /// Frames of this phase the GPU drew.
+    gpu_frames: u64,
     last_present: Option<Instant>,
     seen_frames: u64,
     budget_ms: f64,
@@ -168,6 +192,10 @@ impl FarmRun {
             work: Vec::new(),
             wait: Vec::new(),
             interval: Vec::new(),
+            hook: Vec::new(),
+            stages: Vec::new(),
+            gpu_frames_at_start: 0,
+            gpu_frames: 0,
             last_present: None,
             seen_frames: 0,
             budget_ms: 0.0,
@@ -237,11 +265,28 @@ impl FarmRun {
             .iter()
             .filter(|&&v| budget > 0.0 && v > budget * 1.5)
             .count();
+        // Where the time went, for whoever reads the report with no phone in
+        // hand: the application's own work before each frame, and each stage
+        // of putting the frame on screen, as p50 and p95.
+        let (hm, h95, h99, hmax) = summary(&self.hook);
+        let stages = STAGES
+            .iter()
+            .enumerate()
+            .map(|(i, stage)| {
+                let column: Vec<f64> = self.stages.iter().map(|frame| frame[i]).collect();
+                let (p50, p95, _, _) = summary(&column);
+                format!("\"{stage}\":[{p50:.3},{p95:.3}]")
+            })
+            .collect::<Vec<_>>()
+            .join(",");
         let line = format!(
             "{{\"fw\":\"vieww\",\"ev\":\"stats\",\"phase\":\"{name}\",\"frames\":{},\
 \"work_ms\":[{wm:.3},{w95:.3},{w99:.3},{wmax:.3}],\"wait_ms\":[{tm:.3},{t95:.3},{t99:.3},{tmax:.3}],\
-\"interval_ms\":[{im:.3},{i95:.3},{i99:.3},{imax:.3}],\"jank\":{jank},\"budget_ms\":{budget:.2},\"t\":{:.1}}}",
+\"interval_ms\":[{im:.3},{i95:.3},{i99:.3},{imax:.3}],\"jank\":{jank},\"budget_ms\":{budget:.2},\
+\"hook_ms\":[{hm:.3},{h95:.3},{h99:.3},{hmax:.3}],\"gpu_frames\":{},\"staged_frames\":{},\"stages_ms\":{{{stages}}},\"t\":{:.1}}}",
             self.work.len(),
+            self.gpu_frames,
+            self.stages.len(),
             self.t()
         );
         self.say(&line);
@@ -261,6 +306,9 @@ impl FarmRun {
         self.work.clear();
         self.wait.clear();
         self.interval.clear();
+        self.hook.clear();
+        self.stages.clear();
+        self.gpu_frames = 0;
     }
 
     /// Before every frame: follow the clock, then apply this frame's input.
@@ -298,6 +346,7 @@ impl FarmRun {
             self.phase_started = Some(Instant::now());
             self.phase_ticks = proc_self::cpu_ticks();
             self.last_present = None;
+            self.gpu_frames = 0;
             self.sheet_closed = false;
             let phase = self.phases[target];
             let line = format!(
@@ -398,7 +447,14 @@ impl FarmRun {
             // scorecard files the run under the tier this line names.
             let line = format!(
                 "{{\"fw\":\"vieww\",\"ev\":\"quality\",\"line\":\"{}\",\"t\":{:.1}}}",
-                crate::cache_budgets_status().replace('"', "\\\""),
+                // And where the start went, by step: the total alone cannot
+                // say whether a slow start is the system's or the app's.
+                format!(
+                    "{}; startup: {}",
+                    crate::cache_budgets_status(),
+                    crate::startup::report().unwrap_or_else(|| "not recorded".to_owned())
+                )
+                .replace('"', "\\\""),
                 self.t()
             );
             self.say(&line);
@@ -410,6 +466,24 @@ impl FarmRun {
             return;
         }
         self.seen_frames = log.frames();
+        self.gpu_frames += log.gpu_frames().saturating_sub(self.gpu_frames_at_start);
+        self.gpu_frames_at_start = log.gpu_frames();
+        self.hook.push(log.hooks().as_secs_f64() * 1e3);
+        if let Some(st) = log.last_stages() {
+            let ms = |d: Duration| d.as_secs_f64() * 1e3;
+            self.stages.push([
+                ms(st.scale),
+                ms(st.plan),
+                ms(st.cpu_raster),
+                ms(st.gpu.upload),
+                ms(st.gpu.record),
+                ms(st.gpu.submit),
+                ms(st.gpu.wait),
+                ms(st.gpu.readback),
+                ms(st.acquire),
+                ms(st.present),
+            ]);
+        }
         if let Some(w) = log.work_samples().last() {
             self.work.push(w.as_secs_f64() * 1e3);
             if let Some(wait) = log.wait_samples().last() {

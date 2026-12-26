@@ -85,6 +85,8 @@ pub struct Frame {
 #[derive(Debug)]
 pub struct FrameLog {
     budget: Duration,
+    /// See [`note_hooks`](Self::note_hooks).
+    hooks: Duration,
     /// Physical pixels in the window, for stating rasterisation as a fraction.
     surface_pixels: u64,
     recent: VecDeque<Frame>,
@@ -155,6 +157,7 @@ impl FrameLog {
     pub fn new(budget: Duration, surface_pixels: u64) -> Self {
         Self {
             budget,
+            hooks: Duration::ZERO,
             surface_pixels,
             recent: VecDeque::with_capacity(WINDOW),
             frames: 0,
@@ -602,6 +605,19 @@ impl FrameLog {
             .back()
             .map(|frame| frame.stages)
             .filter(|stages| !stages.total().is_zero())
+    }
+
+    /// What the application's before-frame hooks took for the frame most
+    /// recently started.
+    pub const fn note_hooks(&mut self, took: Duration) {
+        self.hooks = took;
+    }
+
+    /// The application's own work before the last frame: see
+    /// [`note_hooks`](Self::note_hooks). Not part of `work`.
+    #[must_use]
+    pub const fn hooks(&self) -> Duration {
+        self.hooks
     }
 
     /// The per-frame budget these samples are measured against.

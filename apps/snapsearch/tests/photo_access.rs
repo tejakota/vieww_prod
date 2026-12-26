@@ -94,6 +94,14 @@ impl App {
 
     /// Let the workers finish and take what they produced.
     fn settle(&self) {
+        // The frames after start-up: a library already allowed is listed on
+        // the third, once the sample pictures are on screen.
+        let mut frames = 0;
+        while self.state.listing_is_due() {
+            self.state.list_when_due();
+            frames += 1;
+        }
+        assert!(frames == 0 || frames == 3, "listed after {frames} frames");
         for _ in 0..400 {
             self.state.pump_loader();
             if self.state.loading.peek() == 0 {

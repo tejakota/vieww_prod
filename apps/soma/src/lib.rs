@@ -600,6 +600,7 @@ pub fn root(state: &Rc<AppState>) -> WidgetNode {
 pub fn mount(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
     let runtime = driver.elements().runtime().clone();
     let state = build_state(&runtime);
+    state.rig.borrow_mut().set_sways(driver.quality().ambient_motion);
     driver.tickers().add(&state.rig);
     state.panel_scroll.attach(driver.tickers());
     state.answer_scroll.attach(driver.tickers());

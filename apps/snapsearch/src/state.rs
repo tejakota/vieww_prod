@@ -186,6 +186,9 @@ pub struct AppState {
 
     /// What stands between the app and the person's own photos right now.
     pub access: Signal<Access>,
+    /// The phone's library is readable and has not been listed yet: listed a
+    /// few frames after the first, by [`Self::list_when_due`].
+    listing_due: Rc<Cell<u8>>,
     phone: Rc<RefCell<Phone>>,
     /// Every photo already queued or shown, so a refresh adds only new ones.
     known: Rc<RefCell<std::collections::HashSet<std::path::PathBuf>>>,
@@ -326,6 +329,7 @@ impl AppState {
             sheet_drag: runtime.signal(0.0),
             scroll_band: runtime.signal(0),
             access: runtime.signal(Access::Ready),
+            listing_due: Rc::new(Cell::new(0)),
             phone: Rc::new(RefCell::new(Phone::default())),
             known: Rc::new(RefCell::new(std::collections::HashSet::new())),
         }
@@ -372,7 +376,16 @@ impl AppState {
         };
         *self.phone.borrow_mut() = phone;
         match state {
-            Some(PermissionState::Granted) => self.load_device_library(),
+            // Not now. Listing asks the system for up to two thousand
+            // photos, on this thread, and at start-up this thread has not put
+            // a frame on screen yet: two Pixels measured 4.3 to 5.3 s from
+            // launch to the first picture here, against 0.2 to 0.45 s for
+            // the five apps that ask for nothing first (2026-12-26). The
+            // sample pictures are up first; the person's own replace them.
+            Some(PermissionState::Granted) => {
+                self.access.set(Access::Ready);
+                self.listing_due.set(3);
+            }
             Some(PermissionState::Undetermined | PermissionState::Denied) => self.access.set(Access::Ask),
             Some(PermissionState::Blocked) => self.access.set(Access::Blocked),
             // Policy forbids it: nothing to offer, and no button that
@@ -388,6 +401,28 @@ impl AppState {
                 }
             }
             None => {}
+        }
+    }
+
+    /// Whether the phone's library is still waiting to be listed.
+    pub fn listing_is_due(&self) -> bool {
+        self.listing_due.get() > 0
+    }
+
+    /// Called once a frame: lists the phone's library on the third frame
+    /// after start-up found it readable. `true` when this call listed it.
+    pub fn list_when_due(&self) -> bool {
+        match self.listing_due.get() {
+            0 => false,
+            1 => {
+                self.listing_due.set(0);
+                self.load_device_library();
+                true
+            }
+            n => {
+                self.listing_due.set(n - 1);
+                false
+            }
         }
     }
 
