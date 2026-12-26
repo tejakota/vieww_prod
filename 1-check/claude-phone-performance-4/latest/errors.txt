@@ -1,0 +1,22 @@
+-----
+plan / plan	log	2026-12-26T16:42:49.9738157Z ##[endgroup]
+plan / plan	log	2026-12-26T16:42:49.9739500Z ##[group]Disabling automatic garbage collection
+plan / plan	log	2026-12-26T16:42:49.9742264Z [command]/usr/bin/git config --local gc.auto 0
+plan / plan	log	2026-12-26T16:42:49.9781000Z ##[endgroup]
+plan / plan	log	2026-12-26T16:42:49.9782151Z ##[group]Setting up auth
+plan / plan	log	2026-12-26T16:42:49.9788918Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+plan / plan	log	2026-12-26T16:42:49.9834003Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+plan / plan	log	2026-12-26T16:42:50.0271577Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+plan / plan	log	2026-12-26T16:42:50.0317123Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+plan / plan	log	2026-12-26T16:42:50.0556792Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+plan / plan	log	2026-12-26T16:42:50.0601286Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+plan / plan	log	2026-12-26T16:42:50.0843502Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+plan / plan	log	2026-12-26T16:42:50.0893818Z ##[endgroup]
+plan / plan	log	2026-12-26T16:42:50.0894728Z ##[group]Fetching the repository
+plan / plan	log	2026-12-26T16:42:50.0907172Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+plan / plan	log	2026-12-26T16:42:51.2883903Z ##[error]The operation was canceled.
+plan / plan	log	2026-12-26T16:42:51.3236569Z Post job cleanup.
+plan / plan	log	2026-12-26T16:42:51.4145104Z [command]/usr/bin/git version
+plan / plan	log	2026-12-26T16:42:51.4188534Z git version 2.56.1
+plan / plan	log	2026-12-26T16:42:51.4266434Z Temporarily overriding HOME='/home/runner/work/_temp/e97e8dac-196f-4d9c-a228-61444d591826' before making global git config changes
+plan / plan	log	2026-12-26T16:42:51.4272264Z Adding repository directory to the temporary git global config as a safe directory

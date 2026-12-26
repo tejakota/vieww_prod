@@ -1,0 +1,126 @@
+===== plan / plan	log =====
+﻿2026-12-26T16:42:48.7847774Z Current runner version: '2.338.2'
+2026-12-26T16:42:48.7872851Z ##[group]Runner Image Provisioner
+2026-12-26T16:42:48.7873855Z Hosted Compute Agent
+2026-12-26T16:42:48.7874485Z Version: 20261111.635
+2026-12-26T16:42:48.7875126Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-26T16:42:48.7875954Z Build Date: 2026-11-11T01:49:01Z
+2026-12-26T16:42:48.7876646Z Worker ID: {66477566-5f5e-49c2-8816-7021740db4ce}
+2026-12-26T16:42:48.7877421Z Region: westus
+2026-12-26T16:42:48.7877996Z Cloud: Azure
+2026-12-26T16:42:48.7878538Z ##[endgroup]
+2026-12-26T16:42:48.7880471Z ##[group]Operating System
+2026-12-26T16:42:48.7881156Z Ubuntu
+2026-12-26T16:42:48.7881673Z 24.04.5
+2026-12-26T16:42:48.7882258Z LTS
+2026-12-26T16:42:48.7882784Z ##[endgroup]
+2026-12-26T16:42:48.7883405Z ##[group]Runner Image
+2026-12-26T16:42:48.7884114Z Image: ubuntu-24.04
+2026-12-26T16:42:48.7884665Z Version: 20261129.29.1
+2026-12-26T16:42:48.7885961Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-26T16:42:48.7887595Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-26T16:42:48.7888634Z ##[endgroup]
+2026-12-26T16:42:48.7889791Z ##[group]GITHUB_TOKEN Permissions
+2026-12-26T16:42:48.7892139Z Contents: read
+2026-12-26T16:42:48.7892786Z Metadata: read
+2026-12-26T16:42:48.7893462Z ##[endgroup]
+2026-12-26T16:42:48.7895613Z Secret source: Actions
+2026-12-26T16:42:48.7897045Z Cache mode: write
+2026-12-26T16:42:48.7897820Z Prepare workflow directory
+2026-12-26T16:42:48.8245387Z Prepare all required actions
+2026-12-26T16:42:48.8317284Z Getting action download info
+2026-12-26T16:42:49.2766210Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-26T16:42:49.5359720Z Uses: tejakota/vieww_prod/.github/workflows/_plan.yml@refs/heads/claude/phone-performance-4 (531839aca217ff50e16e3583b6d8e0944e8873f2)
+2026-12-26T16:42:49.5365024Z ##[group] Inputs
+2026-12-26T16:42:49.5365735Z   workflow: check
+2026-12-26T16:42:49.5366649Z   form: {
+  "project": "What this branch changed",
+  "depth": "quick",
+  "run_on": "GitHub's machines"
+}
+2026-12-26T16:42:49.5367692Z   project: What this branch changed
+2026-12-26T16:42:49.5368337Z   depth: quick
+2026-12-26T16:42:49.5368902Z   run_on: GitHub's machines
+2026-12-26T16:42:49.5369631Z ##[endgroup]
+2026-12-26T16:42:49.5370432Z Complete job name: plan / plan
+2026-12-26T16:42:49.6332787Z ##[group]Run actions/checkout@v4
+2026-12-26T16:42:49.6333672Z with:
+2026-12-26T16:42:49.6334107Z   fetch-depth: 0
+2026-12-26T16:42:49.6334576Z   persist-credentials: false
+2026-12-26T16:42:49.6335108Z   repository: tejakota/vieww_prod
+2026-12-26T16:42:49.6339070Z   token: ***
+2026-12-26T16:42:49.6339506Z   ssh-strict: true
+2026-12-26T16:42:49.6340102Z   ssh-user: git
+2026-12-26T16:42:49.6340533Z   clean: true
+2026-12-26T16:42:49.6340986Z   sparse-checkout-cone-mode: true
+2026-12-26T16:42:49.6341522Z   fetch-tags: false
+2026-12-26T16:42:49.6341968Z   show-progress: true
+2026-12-26T16:42:49.6342439Z   lfs: false
+2026-12-26T16:42:49.6342869Z   submodules: false
+2026-12-26T16:42:49.6343414Z   set-safe-directory: true
+2026-12-26T16:42:49.6343943Z   allow-unsafe-pr-checkout: false
+2026-12-26T16:42:49.6344761Z ##[endgroup]
+2026-12-26T16:42:49.9282134Z Syncing repository: tejakota/vieww_prod
+2026-12-26T16:42:49.9284702Z ##[group]Getting Git version info
+2026-12-26T16:42:49.9286047Z Working directory is '/home/runner/work/vieww_prod/vieww_prod'
+2026-12-26T16:42:49.9287155Z [command]/usr/bin/git version
+2026-12-26T16:42:49.9380932Z git version 2.56.1
+2026-12-26T16:42:49.9413287Z ##[endgroup]
+2026-12-26T16:42:49.9427200Z Temporarily overriding HOME='/home/runner/work/_temp/893a34fc-d92d-4018-a72d-d6a517663f54' before making global git config changes
+2026-12-26T16:42:49.9429644Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T16:42:49.9433911Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-26T16:42:49.9493400Z Deleting the contents of '/home/runner/work/vieww_prod/vieww_prod'
+2026-12-26T16:42:49.9500271Z ##[group]Initializing the repository
+2026-12-26T16:42:49.9506086Z [command]/usr/bin/git init /home/runner/work/vieww_prod/vieww_prod
+2026-12-26T16:42:49.9646013Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-26T16:42:49.9647117Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-26T16:42:49.9648053Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-26T16:42:49.9648789Z hint: call:
+2026-12-26T16:42:49.9649268Z hint:
+2026-12-26T16:42:49.9649788Z hint: 	git config --global init.defaultBranch <name>
+2026-12-26T16:42:49.9650701Z hint:
+2026-12-26T16:42:49.9651276Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-26T16:42:49.9652227Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-26T16:42:49.9653206Z hint:
+2026-12-26T16:42:49.9653644Z hint: 	git branch -m <name>
+2026-12-26T16:42:49.9654254Z hint:
+2026-12-26T16:42:49.9655353Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-26T16:42:49.9658858Z Initialized empty Git repository in /home/runner/work/vieww_prod/vieww_prod/.git/
+2026-12-26T16:42:49.9671471Z [command]/usr/bin/git remote add origin https://github.com/tejakota/vieww_prod
+2026-12-26T16:42:49.9738157Z ##[endgroup]
+2026-12-26T16:42:49.9739500Z ##[group]Disabling automatic garbage collection
+2026-12-26T16:42:49.9742264Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-26T16:42:49.9781000Z ##[endgroup]
+2026-12-26T16:42:49.9782151Z ##[group]Setting up auth
+2026-12-26T16:42:49.9788918Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T16:42:49.9834003Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T16:42:50.0271577Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T16:42:50.0317123Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T16:42:50.0556792Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T16:42:50.0601286Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T16:42:50.0843502Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-26T16:42:50.0893818Z ##[endgroup]
+2026-12-26T16:42:50.0894728Z ##[group]Fetching the repository
+2026-12-26T16:42:50.0907172Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-26T16:42:51.2883903Z ##[error]The operation was canceled.
+2026-12-26T16:42:51.3236569Z Post job cleanup.
+2026-12-26T16:42:51.4145104Z [command]/usr/bin/git version
+2026-12-26T16:42:51.4188534Z git version 2.56.1
+2026-12-26T16:42:51.4266434Z Temporarily overriding HOME='/home/runner/work/_temp/e97e8dac-196f-4d9c-a228-61444d591826' before making global git config changes
+2026-12-26T16:42:51.4272264Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-26T16:42:51.4276763Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-26T16:42:51.4321521Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-26T16:42:51.4366643Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-26T16:42:51.4693117Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-26T16:42:51.4719102Z http.https://github.com/.extraheader
+2026-12-26T16:42:51.4742419Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-26T16:42:51.4804828Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-26T16:42:51.5157758Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-26T16:42:51.5214032Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-26T16:42:51.5763747Z Evaluate and set job outputs
+2026-12-26T16:42:51.5776366Z Cleaning up orphan processes
+2026-12-26T16:42:51.6500367Z Terminate orphan process: pid (2359) (git)
+2026-12-26T16:42:51.6787954Z Terminate orphan process: pid (2360) (git)
+2026-12-26T16:42:51.7079687Z Terminate orphan process: pid (2361) (git-remote-https)
+2026-12-26T16:42:51.7182676Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
