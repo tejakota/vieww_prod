@@ -581,6 +581,9 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     let app = WebApp::new(surface)
         .fill_window(true)
         .background(BG)
+        // Smooth first, sharp at rest; and stay sharp under browser zoom.
+        .adaptive_resolution(true)
+        .max_scale(8.0)
         .mount_with(move |driver| *keep.borrow_mut() = Some(mount_at(driver, 0)))
         .map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
     std::mem::forget(app);

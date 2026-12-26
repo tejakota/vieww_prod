@@ -207,6 +207,11 @@ pub struct WebSurface {
     scale: f32,
     /// The shape last written to the canvas's `cursor` style. See
     /// [`set_cursor`](Self::set_cursor).
+    /// [`WebApp::max_scale`].
+    max_scale: f32,
+    /// A second, off-page canvas: where a reduced-resolution frame lands
+    /// before the browser stretches it onto the real one.
+    scratch: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
     cursor: Cursor,
 }
 
@@ -250,6 +255,8 @@ impl WebSurface {
             logical,
             device: logical,
             scale: 1.0,
+            max_scale: 3.0,
+            scratch: None,
             cursor: Cursor::Default,
         })
     }
@@ -306,7 +313,7 @@ impl WebSurface {
             .map(|w| w.device_pixel_ratio())
             .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
             .unwrap_or(1.0) as f32;
-        let scale = ratio.clamp(1.0, 3.0);
+        let scale = ratio.clamp(1.0, self.max_scale);
         // `logical` arrives in CSS pixels — it is the window's size — and is
         // kept that way: the tree lays out in logical points, and the ratio is
         // applied to the finished scene on the way to the rasteriser. See the
@@ -383,6 +390,59 @@ impl WebSurface {
         self.context.put_image_data(&image, 0.0, 0.0)?;
         Ok(())
     }
+
+    /// Put a frame that is smaller than the canvas on screen, stretched to
+    /// fill it.
+    ///
+    /// `put_image_data` cannot scale, so the pixels go to a scratch canvas of
+    /// their own size and `drawImage` stretches that over the real one — the
+    /// browser's compositor does the stretching, not this crate.
+    ///
+    /// # Errors
+    ///
+    /// [`WebError`] if the scratch canvas cannot be made or the browser
+    /// rejects the buffer.
+    pub fn present_scaled(
+        &mut self,
+        pixels: &[u8],
+        width: u32,
+        height: u32,
+    ) -> Result<(), WebError> {
+        if self.scratch.is_none() {
+            let document = web_sys::window()
+                .and_then(|w| w.document())
+                .ok_or(WebError::NoBrowser("document"))?;
+            let canvas: HtmlCanvasElement = document
+                .create_element("canvas")?
+                .dyn_into()
+                .map_err(|_| WebError::NoCanvas("scratch".to_owned()))?;
+            let context: CanvasRenderingContext2d = canvas
+                .get_context("2d")?
+                .ok_or(WebError::NoContext)?
+                .dyn_into()
+                .map_err(|_| WebError::NoContext)?;
+            self.scratch = Some((canvas, context));
+        }
+        let Some((canvas, context)) = &self.scratch else {
+            return Err(WebError::NoContext);
+        };
+        if canvas.width() != width || canvas.height() != height {
+            canvas.set_width(width);
+            canvas.set_height(height);
+        }
+        let clamped = wasm_bindgen::Clamped(pixels);
+        let image = ImageData::new_with_u8_clamped_array_and_sh(clamped, width, height)?;
+        context.put_image_data(&image, 0.0, 0.0)?;
+        self.context
+            .draw_image_with_html_canvas_element_and_dw_and_dh(
+                canvas,
+                0.0,
+                0.0,
+                f64::from(self.device.width),
+                f64::from(self.device.height),
+            )?;
+        Ok(())
+    }
 }
 
 /// A vieww application running in a browser.
@@ -404,6 +464,7 @@ pub struct WebApp {
     surface: WebSurface,
     background: Color,
     fill_window: bool,
+    adaptive_resolution: bool,
 }
 
 /// A mounted application. Dropping it stops the frame loop.
@@ -442,6 +503,19 @@ impl Drop for WebHandle {
 }
 
 /// The per-frame state the `requestAnimationFrame` closure owns.
+/// How long a reduced-resolution frame may stand before it is redrawn sharp.
+const SETTLE_MS: f64 = 140.0;
+/// What a frame in motion may spend rasterising, leaving the rest of 16.7 ms
+/// for the build, the copy to the canvas and the browser.
+const FRAME_BUDGET_MS: f64 = 10.0;
+
+/// `performance.now()`, or 0 where there is no clock to read.
+fn now() -> f64 {
+    web_sys::window()
+        .and_then(|w| w.performance())
+        .map_or(0.0, |p| p.now())
+}
+
 struct Loop {
     driver: FrameDriver,
     renderer: NativeRenderer,
@@ -474,6 +548,15 @@ struct Loop {
     last_pointer: BTreeMap<PointerId, Offset>,
     /// Whether anything has been put on the canvas yet. See `frame`.
     presented: bool,
+    /// [`WebApp::adaptive_resolution`].
+    adaptive: bool,
+    /// The fraction of full resolution a frame in motion is drawn at; steered
+    /// frame by frame towards what fits the frame budget.
+    motion: f32,
+    /// Whether the frame on the canvas was drawn below full resolution.
+    soft: bool,
+    /// `performance.now()` when the last presented frame finished.
+    last_present_ms: f64,
     /// `FrameDriver::scene_rebuilds` at the last present, so an unchanged
     /// frame can be skipped. See `frame`.
     last_rebuild: u64,
@@ -529,10 +612,30 @@ impl Loop {
         // before "unchanged" can mean "already on screen".
         let rebuilds = self.driver.scene_rebuilds();
         if self.presented && rebuilds == self.last_rebuild && !self.driver.is_animating() {
+            // Nothing moved. If the last frame went out at reduced resolution
+            // (see `adaptive_resolution`), this is where it is redrawn sharp:
+            // once, after the motion has been still for a moment.
+            if self.soft && now_ms - self.last_present_ms > SETTLE_MS {
+                self.render(1.0, now_ms);
+            }
             return;
         }
         self.last_rebuild = rebuilds;
+        // With `adaptive_resolution`, a changed frame is drawn at the
+        // resolution this device has shown it can afford — full resolution
+        // wherever that fits the budget — and redrawn sharp above once the
+        // screen has been still for `SETTLE_MS`. So a slow device answers a
+        // tap or a scroll at once and sharpens afterwards, instead of holding
+        // the old frame while it rasterises a perfect new one.
+        self.render(if self.adaptive { self.motion } else { 1.0 }, now_ms);
+    }
 
+    /// Rasterise the current scene at `factor` of the surface's resolution
+    /// and present it. `factor` 1.0 is the plain path: one buffer the size of
+    /// the canvas, handed to `put_image_data`. Below 1.0 the scene is
+    /// rasterised into a smaller buffer and the browser stretches it over the
+    /// canvas, which costs `factor²` of the pixels.
+    fn render(&mut self, factor: f32, now_ms: f64) {
         // **The whole scene, not the damage-culled one.** `damage_culled_scene`
         // is for a backend that presents the damaged rectangle into a surface
         // it keeps; this one rasterises into a fresh buffer and hands the
@@ -558,21 +661,49 @@ impl Loop {
         // boundary records from an identity canvas and composites back through
         // an offset, so a scale above one is dropped for everything inside it.
         let device = self.surface.device_size();
-        let device_width = device.width.round().max(1.0) as u32;
-        let device_height = device.height.round().max(1.0) as u32;
-        let scene = scene.scaled(self.surface.scale());
+        let full = self.surface.scale();
+        // Never below one raster pixel per logical point: under that, text
+        // stops being legible even in motion.
+        let factor = factor.clamp((1.0 / full).min(1.0), 1.0);
+        let soft = factor < 0.999;
+        let scale = if soft { full * factor } else { full };
+        let device_width = (device.width * scale / full).round().max(1.0) as u32;
+        let device_height = (device.height * scale / full).round().max(1.0) as u32;
+        let scene = scene.scaled(scale);
+        let started = now();
 
         match self
             .renderer
             .render_to_pixels(&scene, device_width, device_height, self.background)
         {
             Ok((pixels, _report)) => {
-                if self
-                    .surface
-                    .present(pixels.data(), device_width, device_height)
-                    .is_ok()
-                {
+                let shown = if soft {
+                    self.surface
+                        .present_scaled(pixels.data(), device_width, device_height)
+                } else {
+                    self.surface
+                        .present(pixels.data(), device_width, device_height)
+                };
+                if shown.is_ok() {
                     self.presented = true;
+                    self.soft = soft;
+                    // The clock when this frame *finished*: a frame that took
+                    // 300 ms is still part of the motion the next one continues.
+                    self.last_present_ms = now().max(now_ms);
+                    if self.adaptive {
+                        // Steer the motion resolution by what this frame cost:
+                        // down quickly when a frame overran its 16.7 ms, up
+                        // slowly when there was room to spare.
+                        let cost = now() - started;
+                        let per_full = cost / f64::from(factor * factor);
+                        let affordable = (FRAME_BUDGET_MS / per_full.max(0.01)).sqrt() as f32;
+                        self.motion = if affordable < self.motion {
+                            affordable
+                        } else {
+                            self.motion + (affordable - self.motion) * 0.2
+                        }
+                        .clamp((1.0 / full).min(1.0), 1.0);
+                    }
                 }
             }
             Err(_error) => {
@@ -609,6 +740,7 @@ impl WebApp {
             surface,
             background: Color::WHITE,
             fill_window: false,
+            adaptive_resolution: false,
         }
     }
 
@@ -627,6 +759,36 @@ impl WebApp {
     }
 
     /// The colour behind everything the widget tree draws.
+    /// Draw each changed frame at whatever resolution fits the frame budget
+    /// on this device, and redraw at full resolution once the screen has been
+    /// still for a moment.
+    ///
+    /// The rasteriser's cost is the number of pixels, and a phone's canvas
+    /// has seven to nine times the pixels of its logical size. Without this a
+    /// frame that takes 100 ms is shown at full sharpness ten times a second;
+    /// with it the same phone scrolls smoothly and slightly soft, and is
+    /// pixel-exact again a moment after it comes to rest. Off by default,
+    /// because a frame at rest is the only kind the pixel-equality tests see
+    /// and they are owed the plain path.
+    #[must_use]
+    pub const fn adaptive_resolution(mut self, adaptive: bool) -> Self {
+        self.adaptive_resolution = adaptive;
+        self
+    }
+
+    /// The most raster pixels per logical point the surface will use.
+    ///
+    /// The default, 3, bounds the cost on phones that report a ratio of 4 or
+    /// more. Raise it for an application that should stay sharp when the
+    /// reader zooms the page: browser zoom raises `devicePixelRatio` and
+    /// shrinks the window by the same factor, so the canvas keeps the same
+    /// number of device pixels and only this cap makes it blur.
+    #[must_use]
+    pub fn max_scale(mut self, max: f32) -> Self {
+        self.surface.max_scale = max.max(1.0);
+        self
+    }
+
     #[must_use]
     pub const fn background(mut self, color: Color) -> Self {
         self.background = color;
@@ -683,6 +845,10 @@ impl WebApp {
             elapsed: Duration::ZERO,
             last_pointer: BTreeMap::new(),
             presented: false,
+            adaptive: self.adaptive_resolution,
+            motion: 1.0,
+            soft: false,
+            last_present_ms: 0.0,
             last_rebuild: 0,
         }));
 
