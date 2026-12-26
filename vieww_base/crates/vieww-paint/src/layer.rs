@@ -1599,7 +1599,13 @@ fn whole_pixel_delta(old: Transform, new: Transform, ratio: f32) -> Option<Offse
         return None;
     }
     let snap = |v: f32| (v * ratio).round() / ratio;
-    Some(Offset::new(snap(dx), snap(dy)))
+    let delta = Offset::new(snap(dx), snap(dy));
+    // A move too small to be a pixel is on the grid by the test above and
+    // snaps to nothing: the last frames of a slide that is settling move a
+    // layer by a thousandth of a pixel. That is not something to carry — a
+    // copy of nothing onto itself — and granting it kept whatever the layer
+    // showed last frame, while what was inside it had changed. It repaints.
+    (delta.dx != 0.0 || delta.dy != 0.0).then_some(delta)
 }
 
 /// `a` minus `b`, as at most four disjoint rectangles.
@@ -2693,6 +2699,19 @@ mod tests {
         assert!(
             damage.covered_area() <= 400.0 * 60.0,
             "more than the arriving band repaints: {damage}"
+        );
+    }
+
+    #[test]
+    fn a_move_smaller_than_a_pixel_is_repainted_not_carried() {
+        let (mut tree, child) = scrolled_tree();
+        // The tail of a slide that is settling.
+        tree.set_transform(child, Transform::translate(Offset::new(0.0, 0.0002)));
+        let damage = tree.damage(SURFACE);
+        assert!(damage.copies().is_empty(), "{damage}");
+        assert!(
+            damage.intersects(Rect::new(20.0, 100.0, 280.0, 160.0)),
+            "{damage}"
         );
     }
 
