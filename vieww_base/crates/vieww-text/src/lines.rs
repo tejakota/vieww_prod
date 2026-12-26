@@ -499,6 +499,11 @@ impl LineIndex {
         Some(Rect::new(line.left, line.top, line.right, line.bottom))
     }
 
+    /// The part of the text line `index` holds.
+    pub(crate) fn line_range(&self, index: usize) -> Option<TextRange> {
+        self.lines.get(index).map(|line| line.range)
+    }
+
     /// The baseline of line `index`.
     pub(crate) fn baseline(&self, index: usize) -> Option<f32> {
         self.lines.get(index).map(|line| line.baseline)

@@ -633,8 +633,17 @@ fn record_translation(from: &str, to: &str) {
 /// the application keeps changing.
 const BRIDGE_SYNC_MS: f64 = 120.0;
 
-/// How long a reduced-resolution frame may stand before it is redrawn sharp.
-const SETTLE_MS: f64 = 140.0;
+/// The least time a reduced-resolution frame stands before it is redrawn
+/// sharp; a device whose sharp frame is slow waits longer (see `frame`).
+const SETTLE_MS: f64 = 70.0;
+/// A changed frame within this long of the last one's end is part of a
+/// motion.
+const MOTION_GAP_MS: f64 = 50.0;
+/// The longest a full-resolution frame may take and still be drawn at once
+/// for a lone change. Past this the wait is felt more than a soft frame
+/// that sharpens; under it, a soft frame is a flicker the reader did not
+/// need to see.
+const LONE_FRAME_MS: f64 = 120.0;
 /// What a frame in motion may spend rasterising, leaving the rest of 16.7 ms
 /// for the build, the copy to the canvas and the browser.
 const FRAME_BUDGET_MS: f64 = 10.0;
@@ -696,6 +705,8 @@ struct Loop {
     motion: f32,
     /// Whether the frame on the canvas was drawn below full resolution.
     soft: bool,
+    /// What a full-resolution frame costs to rasterise here, as last measured.
+    full_cost_ms: f64,
     /// `performance.now()` when the last presented frame finished.
     last_present_ms: f64,
     /// The browser bridge, when [`WebApp::browser_bridge`] asked for it.
@@ -738,7 +749,9 @@ impl Loop {
         }
         bridge.dirty = false;
         bridge.last_sync_ms = now_ms;
-        let json = bridge.mirror.serialise(&self.driver.semantics());
+        let json = bridge
+            .mirror
+            .serialise(&self.driver.semantics(), self.driver.renders());
         bridge::vw_bridge_sync(&json);
     }
 
@@ -753,9 +766,15 @@ impl Loop {
             "input" => {
                 let Some(node) = node else { return };
                 self.driver.set_focus(Some(node));
-                self.driver.handle_key(&key(NamedKey::End));
-                self.driver
-                    .handle_key(&key(NamedKey::Home).with_modifiers(Modifiers::SHIFT));
+                // Select everything by intent, not by walking the caret:
+                // End and Home are answered from the laid-out text, which
+                // is a frame behind when two edits arrive in one frame, and
+                // a selection made from it would leave the newest character
+                // outside.
+                let platform = vieww_foundation::TargetPlatform::current();
+                self.driver.handle_key(
+                    &KeyEvent::character("a", at).with_modifiers(Modifiers::shortcut_for(platform)),
+                );
                 if text.is_empty() {
                     self.driver.handle_key(&key(NamedKey::Backspace));
                 } else {
@@ -887,7 +906,11 @@ impl Loop {
             // Nothing moved. If the last frame went out at reduced resolution
             // (see `adaptive_resolution`), this is where it is redrawn sharp:
             // once, after the motion has been still for a moment.
-            if self.soft && now_ms - self.last_present_ms > SETTLE_MS {
+            // How long to wait depends on what the sharp frame costs: where
+            // it is quick it can follow at once, and where it is slow it must
+            // not land in the pause between two movements of one gesture.
+            let settle = (self.full_cost_ms * 1.5).clamp(SETTLE_MS, 320.0);
+            if self.soft && now_ms - self.last_present_ms > settle {
                 self.render(1.0, now_ms);
             }
             return;
@@ -896,13 +919,38 @@ impl Loop {
         if let Some(bridge) = &mut self.bridge {
             bridge.dirty = true;
         }
-        // With `adaptive_resolution`, a changed frame is drawn at the
-        // resolution this device has shown it can afford — full resolution
-        // wherever that fits the budget — and redrawn sharp above once the
-        // screen has been still for `SETTLE_MS`. So a slow device answers a
-        // tap or a scroll at once and sharpens afterwards, instead of holding
-        // the old frame while it rasterises a perfect new one.
-        self.render(if self.adaptive { self.motion } else { 1.0 }, now_ms);
+        // With `adaptive_resolution`: a frame that follows the last one
+        // closely is part of a motion — a scroll, a transition, a pinch —
+        // and is drawn at the resolution this device has shown it can afford,
+        // then redrawn sharp above once the screen has been still for
+        // `SETTLE_MS`. A lone change — a tap, a resize, a zoom step — is drawn
+        // sharp straight away wherever a full frame is quick enough not to be
+        // felt, so it never passes through a soft frame it did not need.
+        let moving = self.presented && now_ms - self.last_present_ms < MOTION_GAP_MS;
+        let factor = if !self.adaptive {
+            1.0
+        } else if moving || self.full_cost_ms > LONE_FRAME_MS {
+            self.motion
+        } else {
+            1.0
+        };
+        self.render(factor, now_ms);
+    }
+
+    /// The lowest share of full resolution a frame in motion may be drawn at.
+    ///
+    /// One and a half raster pixels per logical point: on a 3x phone that is
+    /// half resolution, where moving text is soft but not smeared. Only a
+    /// device that cannot hold twenty frames a second even there goes down
+    /// to one pixel per point, below which text stops being legible.
+    fn motion_floor(&self, full: f32) -> f32 {
+        let gentle = (1.5 / full).min(1.0);
+        let cost_there = self.full_cost_ms * f64::from(gentle * gentle);
+        if cost_there > 50.0 {
+            (1.0 / full).min(1.0)
+        } else {
+            gentle
+        }
     }
 
     /// Rasterise the current scene at `factor` of the surface's resolution
@@ -947,9 +995,7 @@ impl Loop {
             Some(z) => (Size::new(z.width, z.height), Offset::new(z.left, z.top)),
             None => (self.surface.logical_size(), Offset::ZERO),
         };
-        // Never below one raster pixel per logical point: under that, text
-        // stops being legible even in motion.
-        let factor = factor.clamp((1.0 / full).min(1.0), 1.0);
+        let factor = factor.clamp(self.motion_floor(full), 1.0);
         let soft = factor < 0.999;
         let scale = if soft { full * factor } else { full };
         let out_width = (view.width * full).round().max(1.0) as u32;
@@ -1022,13 +1068,18 @@ impl Loop {
                         // slowly when there was room to spare.
                         let cost = now() - started;
                         let per_full = cost / f64::from(factor * factor);
+                        self.full_cost_ms = if self.full_cost_ms > 0.0 {
+                            self.full_cost_ms * 0.5 + per_full * 0.5
+                        } else {
+                            per_full
+                        };
                         let affordable = (FRAME_BUDGET_MS / per_full.max(0.01)).sqrt() as f32;
                         self.motion = if affordable < self.motion {
                             affordable
                         } else {
                             self.motion + (affordable - self.motion) * 0.2
                         }
-                        .clamp((1.0 / full).min(1.0), 1.0);
+                        .clamp(self.motion_floor(full), 1.0);
                     }
                 }
             }
@@ -1210,6 +1261,7 @@ impl WebApp {
             adaptive: self.adaptive_resolution,
             motion: 1.0,
             soft: false,
+            full_cost_ms: 0.0,
             last_present_ms: 0.0,
             bridge: None,
             #[cfg(feature = "webgpu")]
@@ -1386,7 +1438,7 @@ fn install_pointer_listeners(
             let on_text = pointer
                 .target()
                 .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
-                .is_some_and(|e| e.has_attribute("data-vw-text"));
+                .is_some_and(|e| matches!(e.closest("[data-vw-text]"), Ok(Some(_))));
             if kind == "pointerdown" && on_text && pointer.pointer_type() == "mouse" {
                 guard.text_press = Some((id, position, false));
             } else if let Some((pressed, origin, moved)) = guard.text_press {

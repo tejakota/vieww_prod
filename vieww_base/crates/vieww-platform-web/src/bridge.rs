@@ -23,7 +23,7 @@
 
 use std::collections::HashMap;
 
-use vieww_render::{RenderId, Role, SemanticsNode, SemanticsTree};
+use vieww_render::{RenderId, RenderText, RenderTree, Role, SemanticsNode, SemanticsTree};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(inline_js = r#"
@@ -34,8 +34,10 @@ let syncing = false, observer = null, lastScale = 0;
 const CSS = `
 #vieww-bridge{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:2;margin:0;padding:0;border:0;touch-action:pinch-zoom}
 #vieww-bridge .vw-t{position:absolute;margin:0;padding:0;color:transparent;white-space:pre-wrap;overflow:hidden;line-height:1.22;font-family:system-ui,sans-serif;font-weight:400;user-select:none;-webkit-user-select:none;pointer-events:none;cursor:inherit}
+#vieww-bridge .vw-t.vw-lines{overflow:visible}
+#vieww-bridge .vw-l{position:absolute;display:block;white-space:pre;transform-origin:0 0;margin:0;padding:0}
 @media (hover:hover) and (pointer:fine){#vieww-bridge .vw-t{pointer-events:auto;user-select:text;-webkit-user-select:text}}
-#vieww-bridge .vw-t::selection{background:rgba(40,110,235,.32);color:transparent}
+#vieww-bridge .vw-t::selection,#vieww-bridge .vw-l::selection{background:rgba(40,110,235,.32);color:transparent}
 #vieww-bridge .vw-f{position:absolute;margin:0;padding:0;border:0;outline:0;background:transparent;opacity:0;font:16px system-ui,sans-serif;pointer-events:auto;touch-action:pinch-zoom}
 #vieww-bridge .vw-c{position:absolute;margin:0;padding:0;border:0;background:transparent;opacity:0;pointer-events:none}
 #vieww-lens{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:1;transform-origin:0 0}
@@ -57,6 +59,71 @@ function fontSize(n) {
   const len = Math.max(1, (n.l || '').length);
   const fit = Math.sqrt((n.w * n.h) / (0.62 * len));
   return Math.max(6, Math.min(n.h / 1.22, fit));
+}
+
+// How wide the browser would draw `text` at `size` px in the layer's font.
+// The application draws in its own font, so each line is stretched to the
+// width the application gave it: the highlight then covers exactly the
+// words on the canvas, whatever font the page has.
+let ruler = null;
+const widths = new Map();
+function natural(text, size) {
+  const key = size + '|' + text;
+  let w = widths.get(key);
+  if (w === undefined) {
+    if (!ruler) ruler = document.createElement('canvas').getContext('2d');
+    ruler.font = '400 ' + size + 'px system-ui, sans-serif';
+    w = ruler.measureText(text).width;
+    if (widths.size > 4000) widths.clear();
+    widths.set(key, w);
+  }
+  return w;
+}
+
+// The label's words as one string: its lines joined, a space between two
+// that do not already have one.
+function wordsOf(el) {
+  const lines = el.querySelectorAll('.vw-l');
+  if (!lines.length) return el.textContent;
+  let out = '';
+  for (const line of lines) {
+    const t = line.textContent;
+    if (out && !/\s$/.test(out) && !/^\s/.test(t)) out += ' ';
+    out += t;
+  }
+  return out;
+}
+
+// One element per laid-out line, each exactly where and as wide as the
+// application drew it.
+function layLines(el, n) {
+  el.classList.add('vw-lines');
+  const fresh = el._sent !== n.l || el.childElementCount !== n.n.length || !el.querySelector('.vw-l');
+  if (fresh) {
+    // Only when the words changed: a translator's own nodes are left alone.
+    if (wordsOf(el) !== n.l || el.childElementCount !== n.n.length) {
+      el.textContent = '';
+      for (const line of n.n) {
+        const span = document.createElement('span');
+        span.className = 'vw-l';
+        span.textContent = line[4];
+        el.appendChild(span);
+      }
+      // So that copied text has each label on its own line. Not part of
+      // the label's words: `wordsOf` reads the line elements only.
+      el.appendChild(document.createTextNode('\n'));
+    }
+  }
+  const spans = el.children;
+  for (let i = 0; i < n.n.length && i < spans.length; i++) {
+    const [x, y, w, h] = n.n[i];
+    const s = spans[i].style;
+    const size = Math.max(4, Math.round(h * 0.8 * 10) / 10);
+    s.left = (x - n.x) + 'px'; s.top = (y - n.y) + 'px';
+    s.height = h + 'px'; s.lineHeight = h + 'px'; s.fontSize = size + 'px';
+    const nat = natural(spans[i].textContent, size);
+    s.transform = nat > 0.5 && w > 0.5 ? 'scaleX(' + (w / nat) + ')' : 'none';
+  }
 }
 
 function make(n) {
@@ -146,10 +213,11 @@ export function vw_bridge_init(canvasId, callback) {
   observer = new MutationObserver(() => {
     if (syncing) return;
     for (const el of root.querySelectorAll('.vw-t')) {
-      const now = el.textContent;
-      if (el._sent !== undefined && now !== el._sent && now.trim() !== '') {
+      const now = wordsOf(el);
+      if (el._shown !== undefined && now !== el._shown && now.trim() !== '') {
         send('translate', '', el._sent + '\u0001' + now, 0);
         el._sent = now;
+        el._shown = now;
       }
     }
   });
@@ -198,9 +266,15 @@ export function vw_bridge_sync(json) {
     const s = el.style;
     s.left = n.x + 'px'; s.top = n.y + 'px'; s.width = n.w + 'px'; s.height = n.h + 'px';
     if (n.r === 'label') {
-      s.fontSize = fontSize(n) + 'px';
-      if (el._sent !== n.l && el.textContent !== n.l) el.textContent = n.l;
+      if (n.n && n.n.length) {
+        layLines(el, n);
+      } else {
+        el.classList.remove('vw-lines');
+        s.fontSize = fontSize(n) + 'px';
+        if (el._sent !== n.l && el.textContent !== n.l) el.textContent = n.l;
+      }
       el._sent = n.l;
+      el._shown = wordsOf(el);
     } else if (n.r === 'field') {
       el.setAttribute('aria-label', n.l || '');
       if (n.l) el.placeholder = n.l;
@@ -268,7 +342,7 @@ impl Mirror {
     }
 
     /// The tree as the JSON the page side reads, in reading order.
-    pub(crate) fn serialise(&mut self, tree: &SemanticsTree) -> String {
+    pub(crate) fn serialise(&mut self, tree: &SemanticsTree, renders: &RenderTree) -> String {
         self.ids.clear();
         let mut out = String::with_capacity(4096);
         out.push_str("{\"nodes\":[");
@@ -293,6 +367,9 @@ impl Mirror {
             push_json(&mut out, node.label.as_deref().unwrap_or(""));
             out.push_str(",\"v\":");
             push_json(&mut out, node.value.as_deref().unwrap_or(""));
+            if node.role == Role::Label {
+                push_lines(&mut out, renders, id, b.left, b.top);
+            }
             out.push_str(&format!(
                 ",\"x\":{:.1},\"y\":{:.1},\"w\":{:.1},\"h\":{:.1},\"f\":{},\"e\":{},\"t\":{}}}",
                 b.left,
@@ -310,6 +387,54 @@ impl Mirror {
         }
         out.push_str("]}");
         out
+    }
+}
+
+/// `,"n":[[x,y,w,h,"text"],…]` — each laid-out line of the label `id`, where
+/// it is on screen and the words it holds — when `id` is a text object that
+/// has been laid out. Nothing otherwise, and the page falls back to one box.
+fn push_lines(out: &mut String, renders: &RenderTree, id: RenderId, left: f32, top: f32) {
+    let Some(text) = renders
+        .object(id)
+        .and_then(|object| (object as &dyn std::any::Any).downcast_ref::<RenderText>())
+    else {
+        return;
+    };
+    let Some(paragraph) = text.shaped() else {
+        return;
+    };
+    let shown = text.displayed();
+    let mut lines = String::new();
+    for index in 0..paragraph.line_count() {
+        let (Some(rect), Some(range)) = (paragraph.line_rect(index), paragraph.line_range(index))
+        else {
+            return;
+        };
+        // A range that does not land on this string's characters means the
+        // paragraph was shaped from other text; say nothing rather than lie.
+        let Some(words) = shown.get(range.start..range.end) else {
+            return;
+        };
+        if words.trim().is_empty() {
+            continue;
+        }
+        if !lines.is_empty() {
+            lines.push(',');
+        }
+        lines.push_str(&format!(
+            "[{:.1},{:.1},{:.1},{:.1},",
+            left + rect.left,
+            top + rect.top,
+            rect.width().max(0.0),
+            rect.height().max(0.0)
+        ));
+        push_json(&mut lines, words);
+        lines.push(']');
+    }
+    if !lines.is_empty() {
+        out.push_str(",\"n\":[");
+        out.push_str(&lines);
+        out.push(']');
     }
 }
 

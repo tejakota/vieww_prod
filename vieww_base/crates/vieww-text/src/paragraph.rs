@@ -608,6 +608,17 @@ impl Paragraph {
         self.lines.line_rect(index)
     }
 
+    /// The part of the text line `index` holds, as byte offsets into the
+    /// paragraph's text, or `None` past the end.
+    ///
+    /// With [`line_rect`](Self::line_rect) this is everything needed to lay
+    /// the same words out again somewhere else, line for line — which is what
+    /// a web backend does to give a canvas selectable text.
+    #[must_use]
+    pub fn line_range(&self, index: usize) -> Option<TextRange> {
+        self.lines.line_range(index)
+    }
+
     /// The baseline of line `index`, or `None` past the end.
     #[must_use]
     pub fn line_baseline(&self, index: usize) -> Option<f32> {
