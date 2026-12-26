@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the Strandcare prototype into a folder any static host can
-# serve: index.html, strandcare.js and strandcare_bg.wasm.
+# serve: index.html, the wasm and its loader, the WebGPU shim, and the
+# browser bridge's script under snippets/.
 #
 #   prototypes/strandcare/build-site.sh [out-dir]      # default: dist/ beside this script
 #
@@ -36,11 +37,13 @@ mkdir -p "$out"
 wasm-bindgen --target web --no-typescript --out-dir "$out" \
 	"target/$target/release/strandcare.wasm"
 cp web/index.html "$out/index.html"
+# The browser side of the WebGPU renderer; index.html maps it to `vieww_gpu_web`.
+cp ../../vieww_base/crates/vieww-hal/web/vieww-gpu-web.js "$out/vieww-gpu-web.js"
 
 raw="$(wc -c < "$out/strandcare_bg.wasm" | tr -d ' ')"
 gz="$(gzip -9 -c "$out/strandcare_bg.wasm" | wc -c | tr -d ' ')"
 echo
-echo "$out: index.html, strandcare.js, strandcare_bg.wasm"
+echo "$out:"; (cd "$out" && find . -type f | sort | sed "s#^\./#  #")
 echo "wasm: $raw bytes, $gz gzipped"
-echo "Upload the three files together to any static host (Cloudflare Pages, S3, nginx)."
+echo "Upload the whole folder, keeping its structure, to any static host (Cloudflare Pages, S3, nginx)."
 echo "The host must serve .wasm as application/wasm."

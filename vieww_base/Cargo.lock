@@ -6575,6 +6575,8 @@ dependencies = [
  "js-sys",
  "vieww-audio",
  "vieww-foundation",
+ "vieww-gpu",
+ "vieww-hal",
  "vieww-paint",
  "vieww-platform",
  "vieww-render",

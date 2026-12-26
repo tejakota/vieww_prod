@@ -108,13 +108,18 @@
 
 #![cfg(target_arch = "wasm32")]
 
+mod bridge;
+#[cfg(feature = "webgpu")]
+mod gpu;
+
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::time::Duration;
 
 use vieww_foundation::{
-    Color, Cursor, Modifiers, Offset, PointerDeviceKind, PointerEvent, PointerId, ScrollEvent, Size,
+    Color, Cursor, ImeEvent, KeyEvent, Modifiers, NamedKey, Offset, PointerDeviceKind,
+    PointerEvent, PointerId, ScrollEvent, Size, Transform,
 };
 use vieww_paint::native::NativeRenderer;
 use vieww_render::FrameDriver;
@@ -212,6 +217,9 @@ pub struct WebSurface {
     /// A second, off-page canvas: where a reduced-resolution frame lands
     /// before the browser stretches it onto the real one.
     scratch: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
+    /// The canvas the browser bridge lays over the visible part of a
+    /// pinch-zoomed page.
+    lens: Option<(HtmlCanvasElement, CanvasRenderingContext2d)>,
     cursor: Cursor,
 }
 
@@ -257,6 +265,7 @@ impl WebSurface {
             scale: 1.0,
             max_scale: 3.0,
             scratch: None,
+            lens: None,
             cursor: Cursor::Default,
         })
     }
@@ -391,6 +400,64 @@ impl WebSurface {
         Ok(())
     }
 
+    /// Put a frame on screen: `size` pixels, shown `out` pixels large, on the
+    /// main canvas or — `lens` — on the canvas the browser bridge lays over
+    /// the visible part of a zoomed page.
+    fn show(
+        &mut self,
+        pixels: &[u8],
+        size: (u32, u32),
+        out: (u32, u32),
+        lens: bool,
+    ) -> Result<(), WebError> {
+        if !lens {
+            return if size == out {
+                self.present(pixels, size.0, size.1)
+            } else {
+                self.present_scaled(pixels, size.0, size.1)
+            };
+        }
+        if self.lens.is_none() {
+            let canvas: HtmlCanvasElement = web_sys::window()
+                .and_then(|w| w.document())
+                .and_then(|d| d.get_element_by_id("vieww-lens"))
+                .ok_or_else(|| WebError::NoCanvas("vieww-lens".to_owned()))?
+                .dyn_into()
+                .map_err(|_| WebError::NoCanvas("vieww-lens".to_owned()))?;
+            let context: CanvasRenderingContext2d = canvas
+                .get_context("2d")?
+                .ok_or(WebError::NoContext)?
+                .dyn_into()
+                .map_err(|_| WebError::NoContext)?;
+            self.lens = Some((canvas, context));
+        }
+        let Some((canvas, context)) = &self.lens else {
+            return Err(WebError::NoContext);
+        };
+        // The backing store is always the size of the reduced frame; CSS,
+        // which the bridge sets, stretches it over what the reader sees.
+        if canvas.width() != size.0 || canvas.height() != size.1 {
+            canvas.set_width(size.0);
+            canvas.set_height(size.1);
+        }
+        let _ = out;
+        let clamped = wasm_bindgen::Clamped(pixels);
+        let image = ImageData::new_with_u8_clamped_array_and_sh(clamped, size.0, size.1)?;
+        context.put_image_data(&image, 0.0, 0.0)?;
+        Ok(())
+    }
+
+    /// Where a pointer event is, in the canvas's logical pixels — from the
+    /// event's client position, because with the browser bridge the event's
+    /// target may be an element lying over the canvas rather than the canvas.
+    fn local(&self, client_x: f64, client_y: f64) -> Offset {
+        let rect = self.canvas.get_bounding_client_rect();
+        Offset::new(
+            (client_x - rect.left()) as f32,
+            (client_y - rect.top()) as f32,
+        )
+    }
+
     /// Put a frame that is smaller than the canvas on screen, stretched to
     /// fill it.
     ///
@@ -465,6 +532,10 @@ pub struct WebApp {
     background: Color,
     fill_window: bool,
     adaptive_resolution: bool,
+    browser_bridge: bool,
+    /// `Some(software)` when the graphics-card path was asked for.
+    #[cfg(feature = "webgpu")]
+    gpu: Option<bool>,
 }
 
 /// A mounted application. Dropping it stops the frame loop.
@@ -502,7 +573,66 @@ impl Drop for WebHandle {
     }
 }
 
-/// The per-frame state the `requestAnimationFrame` closure owns.
+thread_local! {
+    /// What the browser's translator has turned each of the application's
+    /// strings into: original → translation. Filled by the browser bridge.
+    static TRANSLATIONS: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
+}
+
+/// `text` as the browser's page translator last rendered it, or `text`
+/// itself where it has not been translated.
+///
+/// The browser bridge ([`WebApp::browser_bridge`]) shows every label to the
+/// browser as real text. When the reader translates the page, the browser
+/// rewrites that text, the bridge reads the new words back, records them
+/// here and rebuilds the application. An application that passes its strings
+/// through this function on the way into a `Text` is therefore redrawn in
+/// the reader's language; one that does not is unaffected.
+#[must_use]
+pub fn translated(text: &str) -> String {
+    TRANSLATIONS.with(|table| {
+        table
+            .borrow()
+            .get(text)
+            .cloned()
+            .unwrap_or_else(|| text.to_owned())
+    })
+}
+
+thread_local! {
+    static TRANSLATION_LISTENERS: RefCell<Vec<Box<dyn Fn()>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Call `listener` whenever [`translated`] starts answering differently.
+///
+/// A translation changes what a string *says*, which nothing in the widget
+/// tree is subscribed to. The application says here how to rebuild — usually
+/// by bumping a signal its root reads.
+pub fn on_translated(listener: impl Fn() + 'static) {
+    TRANSLATION_LISTENERS.with(|all| all.borrow_mut().push(Box::new(listener)));
+}
+
+/// Record that the page now shows `from` as `to`. `from` may itself be a
+/// translation (the reader switched language, or switched back).
+fn record_translation(from: &str, to: &str) {
+    TRANSLATIONS.with(|table| {
+        let mut table = table.borrow_mut();
+        let original = table
+            .iter()
+            .find(|(_, shown)| shown.as_str() == from)
+            .map_or_else(|| from.to_owned(), |(original, _)| original.clone());
+        if original == to {
+            table.remove(&original);
+        } else {
+            table.insert(original, to.to_owned());
+        }
+    });
+}
+
+/// How often, at most, the page's hidden HTML is brought up to date while
+/// the application keeps changing.
+const BRIDGE_SYNC_MS: f64 = 120.0;
+
 /// How long a reduced-resolution frame may stand before it is redrawn sharp.
 const SETTLE_MS: f64 = 140.0;
 /// What a frame in motion may spend rasterising, leaving the rest of 16.7 ms
@@ -516,6 +646,17 @@ fn now() -> f64 {
         .map_or(0.0, |p| p.now())
 }
 
+/// The Rust half of the browser bridge's state.
+struct BridgeState {
+    mirror: bridge::Mirror,
+    /// Kept alive for as long as the page may call it.
+    _callback: Closure<dyn FnMut(String, String, String, f64)>,
+    /// The application changed since the page was last told.
+    dirty: bool,
+    last_sync_ms: f64,
+}
+
+/// The per-frame state the `requestAnimationFrame` closure owns.
 struct Loop {
     driver: FrameDriver,
     renderer: NativeRenderer,
@@ -557,6 +698,19 @@ struct Loop {
     soft: bool,
     /// `performance.now()` when the last presented frame finished.
     last_present_ms: f64,
+    /// The browser bridge, when [`WebApp::browser_bridge`] asked for it.
+    bridge: Option<BridgeState>,
+    /// The graphics-card path, when [`WebApp::gpu`] asked for it.
+    #[cfg(feature = "webgpu")]
+    gpu: Option<gpu::Gpu>,
+    /// Where the reader has pinch-zoomed to, if anywhere.
+    zoom: Option<bridge::Zoom>,
+    /// Draw the next frame whether or not the application changed: the
+    /// zoom did, or the text scale, or a translation arrived.
+    force: bool,
+    /// A mouse press that began on selectable text: its position, and
+    /// whether the pointer has since moved far enough to be a selection.
+    text_press: Option<(PointerId, Offset, bool)>,
     /// `FrameDriver::scene_rebuilds` at the last present, so an unchanged
     /// frame can be skipped. See `frame`.
     last_rebuild: u64,
@@ -573,6 +727,112 @@ impl Loop {
     }
 
     /// Lay out, paint, rasterize and present one frame.
+    /// Bring the page's hidden HTML up to date, if the application has
+    /// changed and it has not just been done.
+    fn sync_bridge(&mut self, now_ms: f64) {
+        let Some(bridge) = &mut self.bridge else {
+            return;
+        };
+        if !bridge.dirty || now_ms - bridge.last_sync_ms < BRIDGE_SYNC_MS {
+            return;
+        }
+        bridge.dirty = false;
+        bridge.last_sync_ms = now_ms;
+        let json = bridge.mirror.serialise(&self.driver.semantics());
+        bridge::vw_bridge_sync(&json);
+    }
+
+    /// Something happened in the page's hidden HTML.
+    fn bridge_event(&mut self, kind: &str, id: &str, text: &str, number: f64) {
+        let at = self.elapsed;
+        let node = self.bridge.as_ref().and_then(|b| b.mirror.lookup(id));
+        let key = |named: NamedKey| KeyEvent::named(named, at);
+        match kind {
+            // The real input is where the editing happens. Make the field
+            // say what the input says, with the caret where the input's is.
+            "input" => {
+                let Some(node) = node else { return };
+                self.driver.set_focus(Some(node));
+                self.driver.handle_key(&key(NamedKey::End));
+                self.driver
+                    .handle_key(&key(NamedKey::Home).with_modifiers(Modifiers::SHIFT));
+                if text.is_empty() {
+                    self.driver.handle_key(&key(NamedKey::Backspace));
+                } else {
+                    self.driver.handle_ime(&ImeEvent::commit(text));
+                }
+                self.place_caret(number, text.chars().count());
+            }
+            "caret" => {
+                let Some(node) = node else { return };
+                self.driver.set_focus(Some(node));
+                self.place_caret(number, usize::MAX);
+            }
+            "focus" => {
+                if let Some(node) = node {
+                    self.driver.set_focus(Some(node));
+                }
+            }
+            "key" => {
+                let named = if text == "Enter" {
+                    NamedKey::Enter
+                } else {
+                    NamedKey::Escape
+                };
+                self.driver.handle_key(&key(named));
+            }
+            "activate" => {
+                if let Some(node) = node {
+                    self.driver
+                        .handle_semantic_action(node, vieww_render::SemanticAction::Activate);
+                }
+            }
+            "translate" => {
+                if let Some((from, to)) = text.split_once('\u{1}') {
+                    record_translation(from, to);
+                    TRANSLATION_LISTENERS.with(|all| {
+                        for listener in all.borrow().iter() {
+                            listener();
+                        }
+                    });
+                }
+            }
+            "textscale" => {
+                let scale = number as f32;
+                if scale.is_finite() && scale > 0.0 {
+                    let mut accessibility = self.driver.accessibility();
+                    accessibility.text_scale = scale;
+                    self.driver.set_accessibility(accessibility);
+                }
+            }
+            "viewport" => {
+                self.zoom = bridge::Zoom::parse(text);
+            }
+            _ => return,
+        }
+        self.force = true;
+        if let Some(bridge) = &mut self.bridge {
+            bridge.dirty = true;
+        }
+    }
+
+    /// Put the focused field's caret `index` characters in. `len` is the
+    /// field's length when it is known, to skip the walk when the caret is
+    /// already at the end.
+    fn place_caret(&mut self, index: f64, len: usize) {
+        let index = index.max(0.0) as usize;
+        if index >= len {
+            return;
+        }
+        let at = self.elapsed;
+        self.driver.handle_key(&KeyEvent::named(NamedKey::Home, at));
+        // Bounded: a field is a line of text, not a document.
+        for _ in 0..index.min(4096) {
+            self.driver
+                .handle_key(&KeyEvent::named(NamedKey::ArrowRight, at));
+        }
+    }
+
     fn frame(&mut self, now_ms: f64) {
         let origin = *self.origin.get_or_insert(now_ms);
         let elapsed = Duration::from_secs_f64(((now_ms - origin).max(0.0)) / 1000.0);
@@ -610,8 +870,20 @@ impl Loop {
         //
         // `presented` covers the first frame, which has to reach the canvas
         // before "unchanged" can mean "already on screen".
+        self.sync_bridge(now_ms);
+
         let rebuilds = self.driver.scene_rebuilds();
-        if self.presented && rebuilds == self.last_rebuild && !self.driver.is_animating() {
+        #[cfg(feature = "webgpu")]
+        if let Some(gpu) = &mut self.gpu {
+            // The frame on screen may be incomplete (the device was lost),
+            // or the GPU has just proved itself: draw it again either way.
+            if gpu.lost() || gpu.poll_check() {
+                self.force = true;
+            }
+        }
+        let forced = std::mem::take(&mut self.force);
+        if self.presented && rebuilds == self.last_rebuild && !self.driver.is_animating() && !forced
+        {
             // Nothing moved. If the last frame went out at reduced resolution
             // (see `adaptive_resolution`), this is where it is redrawn sharp:
             // once, after the motion has been still for a moment.
@@ -621,6 +893,9 @@ impl Loop {
             return;
         }
         self.last_rebuild = rebuilds;
+        if let Some(bridge) = &mut self.bridge {
+            bridge.dirty = true;
+        }
         // With `adaptive_resolution`, a changed frame is drawn at the
         // resolution this device has shown it can afford — full resolution
         // wherever that fits the budget — and redrawn sharp above once the
@@ -660,16 +935,54 @@ impl Loop {
         // `Transformed::scale`, is the version that does not work: a repaint
         // boundary records from an identity canvas and composites back through
         // an offset, so a scale above one is dropped for everything inside it.
-        let device = self.surface.device_size();
-        let full = self.surface.scale();
+        // Zoomed in, only what the reader can see is drawn, at the zoomed
+        // resolution, into the lens canvas the bridge has laid over it. The
+        // pixel count is the screen's either way.
+        let zoom = self.zoom;
+        let full = match zoom {
+            Some(z) => (self.surface.scale() * z.scale).min(self.surface.max_scale.max(1.0)),
+            None => self.surface.scale(),
+        };
+        let (view, origin) = match zoom {
+            Some(z) => (Size::new(z.width, z.height), Offset::new(z.left, z.top)),
+            None => (self.surface.logical_size(), Offset::ZERO),
+        };
         // Never below one raster pixel per logical point: under that, text
         // stops being legible even in motion.
         let factor = factor.clamp((1.0 / full).min(1.0), 1.0);
         let soft = factor < 0.999;
         let scale = if soft { full * factor } else { full };
-        let device_width = (device.width * scale / full).round().max(1.0) as u32;
-        let device_height = (device.height * scale / full).round().max(1.0) as u32;
+        let out_width = (view.width * full).round().max(1.0) as u32;
+        let out_height = (view.height * full).round().max(1.0) as u32;
+        let device_width = (view.width * scale).round().max(1.0) as u32;
+        let device_height = (view.height * scale).round().max(1.0) as u32;
+        #[cfg(feature = "webgpu")]
+        if let Some(gpu) = &mut self.gpu {
+            // The GPU draws whole, unzoomed frames at full resolution; it
+            // has no use for the reduced resolution the CPU needs in motion.
+            if zoom.is_none() && gpu.ready() && gpu.proven() {
+                let whole = scene.scaled(full);
+                if gpu.draw(&whole, (out_width, out_height), view, self.background) {
+                    self.presented = true;
+                    self.soft = false;
+                    self.last_present_ms = now().max(now_ms);
+                    return;
+                }
+            } else {
+                gpu.hide();
+            }
+        }
         let scene = scene.scaled(scale);
+        let scene = if origin == Offset::ZERO {
+            scene
+        } else {
+            let mut shifted = vieww_paint::Scene::new();
+            shifted.append(
+                &scene,
+                Transform::translate(Offset::new(-origin.dx * scale, -origin.dy * scale)),
+            );
+            shifted
+        };
         let started = now();
 
         match self
@@ -677,13 +990,26 @@ impl Loop {
             .render_to_pixels(&scene, device_width, device_height, self.background)
         {
             Ok((pixels, _report)) => {
-                let shown = if soft {
-                    self.surface
-                        .present_scaled(pixels.data(), device_width, device_height)
-                } else {
-                    self.surface
-                        .present(pixels.data(), device_width, device_height)
-                };
+                let shown = self.surface.show(
+                    pixels.data(),
+                    (device_width, device_height),
+                    (out_width, out_height),
+                    zoom.is_some(),
+                );
+                #[cfg(feature = "webgpu")]
+                if let Some(gpu) = &mut self.gpu {
+                    // The first whole, sharp frame the CPU draws is also
+                    // drawn on the GPU, unseen, and the two are compared.
+                    if !soft && zoom.is_none() && gpu.ready() && !gpu.proven() {
+                        gpu.begin_check(
+                            &scene,
+                            (device_width, device_height),
+                            view,
+                            self.background,
+                            pixels.data(),
+                        );
+                    }
+                }
                 if shown.is_ok() {
                     self.presented = true;
                     self.soft = soft;
@@ -741,6 +1067,9 @@ impl WebApp {
             background: Color::WHITE,
             fill_window: false,
             adaptive_resolution: false,
+            browser_bridge: false,
+            #[cfg(feature = "webgpu")]
+            gpu: None,
         }
     }
 
@@ -773,6 +1102,39 @@ impl WebApp {
     #[must_use]
     pub const fn adaptive_resolution(mut self, adaptive: bool) -> Self {
         self.adaptive_resolution = adaptive;
+        self
+    }
+
+    /// Draw frames on the graphics card where the browser has WebGPU, and on
+    /// the CPU rasteriser everywhere else — decided frame by frame, so a
+    /// browser without WebGPU, a lost device, or a frame the GPU planner
+    /// cannot draw all simply get the CPU's pixels.
+    ///
+    /// `software` also accepts a software adapter (SwiftShader, llvmpipe),
+    /// which is slower than this crate's own rasteriser and is for tests.
+    ///
+    /// The page must load `vieww-hal/web/vieww-gpu-web.js` as the
+    /// `vieww_gpu_web` module and call its `attach` with the wasm exports.
+    #[cfg(feature = "webgpu")]
+    #[must_use]
+    pub const fn gpu(mut self, software: bool) -> Self {
+        self.gpu = Some(software);
+        self
+    }
+
+    /// Keep an invisible HTML document in step with the application, so the
+    /// browser's own features work on a canvas: text selection, copy, find
+    /// in page, screen readers and reader mode; the phone keyboard, IME,
+    /// paste, autofill and password managers in text fields; the reader's
+    /// default font size; page translation (see [`translated`]); and a sharp
+    /// redraw under pinch zoom.
+    ///
+    /// Off by default: it adds elements to the page, and it moves text
+    /// editing from the key events this crate translates to a real
+    /// `<input>`, which is the only thing a phone will raise a keyboard for.
+    #[must_use]
+    pub const fn browser_bridge(mut self, bridge: bool) -> Self {
+        self.browser_bridge = bridge;
         self
     }
 
@@ -849,6 +1211,12 @@ impl WebApp {
             motion: 1.0,
             soft: false,
             last_present_ms: 0.0,
+            bridge: None,
+            #[cfg(feature = "webgpu")]
+            gpu: self.gpu.map(gpu::Gpu::new),
+            zoom: None,
+            force: false,
+            text_press: None,
             last_rebuild: 0,
         }));
 
@@ -859,6 +1227,9 @@ impl WebApp {
         install_key_listeners(&inner, &window)?;
         if self.fill_window {
             install_resize_listener(&inner, &window)?;
+        }
+        if self.browser_bridge {
+            install_bridge(&inner);
         }
         schedule(&inner, &window);
         Ok(WebHandle { inner })
@@ -1002,8 +1373,42 @@ fn install_pointer_listeners(
             // is laid out in — so nothing is multiplied by the device pixel
             // ratio here. The ratio is applied to the finished scene instead;
             // see `Loop::frame`.
-            let position = Offset::new(pointer.offset_x() as f32, pointer.offset_y() as f32);
+            let position = guard
+                .surface
+                .local(f64::from(pointer.client_x()), f64::from(pointer.client_y()));
             let id = PointerId(pointer.pointer_id() as u64);
+            // A mouse press on selectable text (the browser bridge's) may be
+            // the start of a selection. The application gets the press, and
+            // then either a release where it began — a click — or a cancel:
+            // never the drag, which belongs to the browser.
+            let mut kind = kind;
+            let mut position = position;
+            let on_text = pointer
+                .target()
+                .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+                .is_some_and(|e| e.has_attribute("data-vw-text"));
+            if kind == "pointerdown" && on_text && pointer.pointer_type() == "mouse" {
+                guard.text_press = Some((id, position, false));
+            } else if let Some((pressed, origin, moved)) = guard.text_press {
+                if pressed == id {
+                    match kind {
+                        "pointermove" => {
+                            let far = (position.dx - origin.dx).abs() > 4.0
+                                || (position.dy - origin.dy).abs() > 4.0;
+                            guard.text_press = Some((pressed, origin, moved || far));
+                            return;
+                        }
+                        "pointerup" => {
+                            guard.text_press = None;
+                            position = origin;
+                            if moved {
+                                kind = "pointercancel";
+                            }
+                        }
+                        _ => guard.text_press = None,
+                    }
+                }
+            }
             let timestamp = guard.elapsed;
             // `previous` for a move: the framework computes `delta` from it,
             // and a delta measured against the wrong origin is what makes a
@@ -1150,7 +1555,9 @@ fn install_wheel_listener(
             -(wheel.delta_x() * unit.0) as f32,
             -(wheel.delta_y() * unit.1) as f32,
         );
-        let position = Offset::new(wheel.offset_x() as f32, wheel.offset_y() as f32);
+        let position = guard
+            .surface
+            .local(f64::from(wheel.client_x()), f64::from(wheel.client_y()));
         let timestamp = guard.elapsed;
         let scroll = ScrollEvent::new(position, delta, timestamp);
         // Only swallow the browser's own scrolling when the tree actually
@@ -1224,6 +1631,33 @@ fn install_resize_listener(
 }
 
 /// Keyboard events, translated into vieww's own.
+/// Start the browser bridge: build the page side and give it the callback
+/// its events come back through.
+fn install_bridge(inner: &Rc<RefCell<Loop>>) {
+    let weak = Rc::downgrade(inner);
+    let callback = Closure::<dyn FnMut(String, String, String, f64)>::new(
+        move |kind: String, id: String, text: String, number: f64| {
+            let Some(inner) = weak.upgrade() else { return };
+            // The page can call back while a frame holds the loop — a focus
+            // the sync itself caused, say. Those are echoes; drop them.
+            let Ok(mut guard) = inner.try_borrow_mut() else {
+                return;
+            };
+            guard.bridge_event(&kind, &id, &text, number);
+        },
+    );
+    let id = inner.borrow().surface.canvas.id();
+    // The page side may call back during this — the text scale, at once —
+    // so the loop must not be borrowed while it runs.
+    bridge::vw_bridge_init(&id, callback.as_ref());
+    inner.borrow_mut().bridge = Some(BridgeState {
+        mirror: bridge::Mirror::default(),
+        _callback: callback,
+        dirty: true,
+        last_sync_ms: 0.0,
+    });
+}
+
 fn install_key_listeners(
     inner: &Rc<RefCell<Loop>>,
     window: &web_sys::Window,
@@ -1235,6 +1669,16 @@ fn install_key_listeners(
             let Ok(key) = event.clone().dyn_into::<KeyboardEvent>() else {
                 return;
             };
+            // Typing into one of the browser bridge's real inputs is the
+            // input's business; what it ends up holding comes back through
+            // the bridge. Translating the keys here too would type twice.
+            if key
+                .target()
+                .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+                .is_some_and(|e| e.has_attribute("data-vw-field"))
+            {
+                return;
+            }
             let mut guard = inner.borrow_mut();
             let timestamp = guard.elapsed;
             let translated = keys::translate(&key, kind == "keydown", timestamp);

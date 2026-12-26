@@ -222,7 +222,15 @@ async function bringUp(entry) {
   const info = adapter.info || {};
   entry.adapter = adapter;
   entry.device = device;
-  entry.info = info.description || info.vendor || "WebGPU adapter";
+  // Vendor, architecture, device and description together: a software
+  // adapter names itself in `architecture` ("swiftshader") and leaves
+  // `description` empty, and a caller choosing between this backend and the
+  // CPU rasteriser needs to be able to tell.
+  entry.info =
+    [info.vendor, info.architecture, info.device, info.description]
+      .filter(Boolean)
+      .join(" ") + (info.isFallbackAdapter || adapter.isFallbackAdapter ? " (software)" : "") ||
+    "WebGPU adapter";
   entry.state = 1;
 }
 
@@ -296,6 +304,32 @@ export function vieww_gpu_target_free(handle, target) {
   }
 }
 
+// Destroy a replaced atlas texture — but not under a frame that has already
+// recorded passes against it. `destroy()` takes effect at once, and a
+// command buffer that names a destroyed texture is rejected at submit
+// ("Destroyed texture ... used in a submit"). An atlas can be replaced after
+// the frame's first passes are encoded (a mask atlas that grows mid-frame),
+// so while an encoder is open the texture waits for that frame's submit.
+function retire(entry, texture) {
+  if (entry.encoder) {
+    (entry.retired = entry.retired || []).push(texture);
+  } else {
+    texture.destroy();
+  }
+}
+
+function destroyRetired(entry) {
+  if (!entry.retired) return;
+  for (const texture of entry.retired) {
+    try {
+      texture.destroy();
+    } catch (_) {
+      /* already gone */
+    }
+  }
+  entry.retired = null;
+}
+
 export function vieww_gpu_atlas(handle, slot, width, height) {
   const entry = entryOf(handle);
   if (!entry || !entry.device) return 0;
@@ -303,7 +337,7 @@ export function vieww_gpu_atlas(handle, slot, width, height) {
   if (old) {
     const held = entry.textures.get(old);
     if (held) {
-      held.texture.destroy();
+      retire(entry, held.texture);
       entry.textures.delete(old);
     }
   }
@@ -324,6 +358,11 @@ export function vieww_gpu_atlas(handle, slot, width, height) {
   );
   entry.atlases[slot] = h;
   entry.sceneGroupKey = ""; // the scene bind group binds all four slots
+  // The post bind groups bind the mask atlas (slot 2) and are cached by
+  // their two textures alone. Without this a mask atlas that is replaced
+  // leaves every cached group pointing at the destroyed texture, and the
+  // next post pass — `present`'s copy included — is rejected at submit.
+  if (slot === 2) entry.postGroups.clear();
   return h;
 }
 
@@ -425,12 +464,17 @@ export function vieww_gpu_atlas_copy(handle, slot, width, height) {
       );
       entry.device.queue.submit([encoder.finish()]);
     }
-    oldHeld.texture.destroy();
+    retire(entry, oldHeld.texture);
     entry.textures.delete(old);
   }
   const registered = registerTexture(entry, texture, "atlas", w, h, ATLAS_BPP[slot]);
   entry.atlases[slot] = registered;
   entry.sceneGroupKey = ""; // the scene bind group binds all four slots
+  // The post bind groups bind the mask atlas (slot 2) and are cached by
+  // their two textures alone. Without this a mask atlas that is replaced
+  // leaves every cached group pointing at the destroyed texture, and the
+  // next post pass — `present`'s copy included — is rejected at submit.
+  if (slot === 2) entry.postGroups.clear();
   return registered;
 }
 
@@ -993,6 +1037,7 @@ export function vieww_gpu_frame_submit(handle, target) {
   );
   entry.device.queue.submit([entry.encoder.finish()]);
   entry.encoder = null;
+  destroyRetired(entry);
   for (const s of staging) s.destroy();
   // Drop any readback nobody took (the bring-up clears of fresh targets).
   if (entry.readback && entry.readback.buffer) {
@@ -1056,11 +1101,25 @@ export function vieww_gpu_present(handle, canvas, len, target) {
     record(entry, `present: canvas "${id}" has no webgpu context`);
     return 0;
   }
-  ctx.configure({
-    device: entry.device,
-    format: navigator.gpu.getPreferredCanvasFormat(),
-    alphaMode: "premultiplied",
-  });
+  // The canvas takes the frame targets' own format. The copy pass below
+  // draws with `postReplace`, whose one colour target is rgba16float; into
+  // a canvas configured with the browser's preferred 8-bit format that pass
+  // is rejected ("attachment state ... is not compatible") — asynchronously,
+  // so `present` still returned 1 and the canvas simply stayed empty. The
+  // frame's values are display-encoded, which is what an rgba16float canvas
+  // in the default srgb colour space shows unchanged.
+  //
+  // Configured once per device and size: configuring replaces the canvas's
+  // current texture, which a loop presenting every frame must not do.
+  const key = `${handle}:${element.width}x${element.height}`;
+  if (element.__viewwGpuConfigured !== key) {
+    ctx.configure({
+      device: entry.device,
+      format: "rgba16float",
+      alphaMode: "premultiplied",
+    });
+    element.__viewwGpuConfigured = key;
+  }
   const held = entry.textures.get(target);
   if (!held) {
     record(entry, `present: unknown texture handle ${target}`);

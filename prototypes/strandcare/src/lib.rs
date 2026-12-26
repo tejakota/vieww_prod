@@ -77,6 +77,9 @@ pub struct St {
     pub email: Signal<TextEditingValue>,
     pub pass: Signal<TextEditingValue>,
     pub nudge: Signal<i32>,
+    /// Bumped when the browser translates the page, so every string is
+    /// looked up again.
+    pub language: Signal<u32>,
 }
 
 impl std::fmt::Debug for St {
@@ -107,7 +110,18 @@ impl St {
 
 // ---------- small building blocks ----------
 pub fn txt(s: impl Into<String>, size: f32, color: Color) -> Text {
-    Text::new(s).size(size).color(color)
+    Text::new(shown(s.into())).size(size).color(color)
+}
+
+/// The string as the reader's browser has translated it, if it has.
+#[cfg(target_arch = "wasm32")]
+fn shown(s: String) -> String {
+    vieww_platform_web::translated(&s)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn shown(s: String) -> String {
+    s
 }
 
 pub fn col(children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
@@ -292,6 +306,7 @@ pub struct Shell {
 impl Shell {
     fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
         let signed = self.st.signed.get();
+        let _ = self.st.language.get();
         let screen = if signed {
             app(&self.st)
         } else {
@@ -555,6 +570,7 @@ pub fn mount_at(driver: &mut FrameDriver, page: usize) -> St {
         email: rt.signal(TextEditingValue::new("demo@strandcare.example")),
         pass: rt.signal(TextEditingValue::new("demo")),
         nudge: rt.signal(0_i32),
+        language: rt.signal(0_u32),
     };
     driver.set_root(Theme::new(theme()).child(Shell { st: st.clone() }));
     st
@@ -578,15 +594,33 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     use wasm_bindgen::{closure::Closure, JsCast};
     let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
     let keep = slot.clone();
-    let app = WebApp::new(surface)
+    // The graphics-card path is opt-in while it is new: `?gpu=on` uses a
+    // hardware WebGPU adapter where the browser has one, `?gpu=software`
+    // also accepts a software adapter (for testing). The GPU's first frame
+    // is checked against the CPU's before it is shown, and any failure
+    // hands the loop back to the CPU.
+    let query = web_sys::window()
+        .and_then(|w| w.location().search().ok())
+        .unwrap_or_default();
+    let mut app = WebApp::new(surface);
+    if query.contains("gpu=on") || query.contains("gpu=software") {
+        app = app.gpu(query.contains("gpu=software"));
+    }
+    let app = app
         .fill_window(true)
         .background(BG)
         // Smooth first, sharp at rest; and stay sharp under browser zoom.
         .adaptive_resolution(true)
         .max_scale(8.0)
+        // Real HTML behind the canvas: selection, find, screen readers,
+        // the phone keyboard, autofill, font size, translation, pinch zoom.
+        .browser_bridge(true)
         .mount_with(move |driver| *keep.borrow_mut() = Some(mount_at(driver, 0)))
         .map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
     std::mem::forget(app);
+    if let Some(st) = slot.borrow().clone() {
+        vieww_platform_web::on_translated(move || st.language.update(|n| *n += 1));
+    }
     // Advance the sign-in slideshow every five seconds. A timer, not a
     // per-frame animation: the canvas is only redrawn when a slide changes.
     if let (Some(st), Some(window)) = (slot.borrow().clone(), web_sys::window()) {
