@@ -154,6 +154,7 @@ pub struct Tag {
     pub(crate) href: Option<String>,
     pub(crate) label: Option<String>,
     pub(crate) id: Option<String>,
+    pub(crate) attrs: Vec<(&'static str, String)>,
     child: WidgetNode,
 }
 
@@ -165,6 +166,7 @@ impl Tag {
             href: None,
             label: None,
             id: None,
+            attrs: Vec::new(),
             child: child.into(),
         }
     }
@@ -178,6 +180,7 @@ impl Tag {
             href: Some(href.into()),
             label: None,
             id: None,
+            attrs: Vec::new(),
             child: child.into(),
         }
     }
@@ -186,6 +189,21 @@ impl Tag {
     #[must_use]
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// Any other attribute: an `<input>`'s `type`, `value`, `placeholder`
+    /// and `autocomplete`; a `<form>`'s `novalidate`; a `data-*` hook for the
+    /// page's own script.
+    ///
+    /// A form control is the plainest case for the DOM backend: the browser
+    /// already has the keyboard, the caret, selection, autofill and the
+    /// password manager, and an `<input>` it can see gets all of them. The
+    /// `value` attribute is the control's *initial* value, as in HTML; what
+    /// the reader types afterwards is the control's own.
+    #[must_use]
+    pub fn attr(mut self, name: &'static str, value: impl Into<String>) -> Self {
+        self.attrs.push((name, value.into()));
         self
     }
 

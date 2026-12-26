@@ -45,6 +45,8 @@ pub struct VNode {
     /// the DOM turn of an embed is a leaf with no subtree.
     pub iframe: Option<Iframe>,
     pub on_click: Option<Rc<dyn Fn()>>,
+    /// Other attributes ([`Tag::attr`]), in the order they were given.
+    pub attrs: Vec<(&'static str, String)>,
     pub children: Vec<VNode>,
 }
 
@@ -116,6 +118,9 @@ impl VNode {
         if let Some(id) = &self.id {
             attr(out, "id", id);
         }
+        for (name, value) in &self.attrs {
+            attr(out, name, value);
+        }
         if let Some(label) = &self.label {
             attr(
                 out,
@@ -178,6 +183,7 @@ impl VNode {
             canvas: None,
             iframe: None,
             on_click: None,
+            attrs: Vec::new(),
             children: Vec::new(),
         }
     }
@@ -193,6 +199,7 @@ struct Pending {
     id: Option<String>,
     label: Option<String>,
     on_click: Option<Rc<dyn Fn()>>,
+    attrs: Vec<(&'static str, String)>,
 }
 
 impl Pending {
@@ -202,6 +209,7 @@ impl Pending {
             && self.tag.is_none()
             && self.on_click.is_none()
             && self.id.is_none()
+            && self.attrs.is_empty()
     }
 
     fn spend(self, tag: &'static str) -> VNode {
@@ -216,6 +224,7 @@ impl Pending {
             canvas: None,
             iframe: None,
             on_click: self.on_click,
+            attrs: self.attrs,
             children: Vec::new(),
         }
     }
@@ -296,6 +305,7 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
                     href: tagged.href.clone(),
                     id: tagged.id.clone(),
                     label: tagged.label.clone(),
+                    attrs: tagged.attrs.clone(),
                     ..Pending::default()
                 },
             )];
@@ -304,6 +314,7 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
         pending.href = tagged.href.clone().or(pending.href);
         pending.id = tagged.id.clone().or(pending.id);
         pending.label = tagged.label.clone().or(pending.label);
+        pending.attrs.extend(tagged.attrs.iter().cloned());
         return descend(tree, only(), pending);
     }
     if let Some(embed) = widget.downcast_ref::<vieww_embed::WebView>() {

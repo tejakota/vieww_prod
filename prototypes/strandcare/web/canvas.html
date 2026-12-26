@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strandcare prototype</title>
+<meta name="claude:search" content="Strandcare, a working prototype of a home care operations suite, built with the vieww Rust UI framework and drawn on a canvas by its own renderer. You click or swipe through thirteen connected sections such as scheduling, visit verification, clinical notes, billing and workforce compliance, using sample data for a fictional Arizona agency. A light sidebar app on desktop and a swipeable single column on phones, like an agency management system demo.">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #f1f4f3; color: #16211f; font: 15px/1.5 system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: pinch-zoom; outline: none; }
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="vieww-canvas" width="1280" height="800">Strandcare prototype. This browser did not run the application.</canvas>
+<div id="boot">Loading the prototype…</div>
+<script type="importmap">{ "imports": { "vieww_gpu_web": "./vieww-gpu-web.js" } }</script>
+<script type="module">
+  import init from './strandcare.js';
+  import * as gpu from 'vieww_gpu_web';
+  const boot = document.getElementById('boot');
+  // `?stats=on` shows, in a corner, whether frames are coming from the
+  // graphics card or the processor, and why.
+  if (location.search.includes('stats=on')) {
+    const tag = document.createElement('div');
+    tag.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.75);color:#fff;font:12px/1.4 ui-monospace,monospace;pointer-events:none;max-width:90vw';
+    document.body.appendChild(tag);
+    setInterval(() => {
+      const g = document.getElementById('vieww-gpu-canvas');
+      const live = g && g.style.display !== 'none';
+      const why = g ? (g.getAttribute('data-vieww-gpu-failure') || g.getAttribute('data-vieww-gpu-check') || 'starting') : (navigator.gpu ? 'no hardware adapter, or switched off' : 'this browser has no WebGPU');
+      tag.textContent = (live ? 'Graphics card' : 'Processor') + ' · ' + why;
+    }, 500);
+  }
+  init()
+    .then((wasm) => { gpu.attach(wasm); boot.remove(); })
+    .catch((e) => { boot.textContent = 'The prototype could not start: ' + e; });
+</script>
+</body>
+</html>

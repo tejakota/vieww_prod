@@ -11,6 +11,8 @@ use vieww::foundation::{
 use vieww::prelude::*;
 use vieww::ScrollController;
 
+#[cfg(feature = "dom")]
+pub mod dom;
 mod login;
 mod model;
 mod pages;
@@ -80,6 +82,9 @@ pub struct St {
     /// Bumped when the browser translates the page, so every string is
     /// looked up again.
     pub language: Signal<u32>,
+    /// How many times the section has changed; HTML page transitions key
+    /// off it.
+    pub moves: Signal<u32>,
 }
 
 impl std::fmt::Debug for St {
@@ -102,6 +107,11 @@ impl St {
         }
         self.dir.set(if to > cur { 1.0 } else { -1.0 });
         self.page.set(to);
+        self.moves.update(|n| *n += 1);
+        #[cfg(all(target_arch = "wasm32", feature = "dom"))]
+        if let Some(window) = web_sys::window() {
+            window.scroll_to_with_x_and_y(0.0, 0.0);
+        }
         self.scroll.jump_to(0.0);
         self.strip.jump_to((to as f32 * 118.0 - 120.0).max(0.0));
         self.m.update(|m| m.msg = None);
@@ -114,12 +124,12 @@ pub fn txt(s: impl Into<String>, size: f32, color: Color) -> Text {
 }
 
 /// The string as the reader's browser has translated it, if it has.
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", not(feature = "dom")))]
 fn shown(s: String) -> String {
     vieww_platform_web::translated(&s)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(all(target_arch = "wasm32", not(feature = "dom"))))]
 fn shown(s: String) -> String {
     s
 }
@@ -137,8 +147,36 @@ pub fn row(children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
     Flex::row().spacing(gap).children(children).into()
 }
 
+#[cfg(not(feature = "dom"))]
 pub fn fill(child: impl Into<WidgetNode>) -> WidgetNode {
     Flexible::expanded(1).child(child).into()
+}
+
+/// In HTML the flexible cell is an element of its own, so that what is put
+/// in it keeps its own sizing rules.
+#[cfg(feature = "dom")]
+pub fn fill(child: impl Into<WidgetNode>) -> WidgetNode {
+    use vieww_platform_web_dom::Styled;
+    Flexible::expanded(1)
+        .child(Styled::css(
+            "min-width:0",
+            Styled::block("display:flex;flex-direction:column;min-width:0", child),
+        ))
+        .into()
+}
+
+/// A control that keeps its natural width in a row. On the canvas vieww's
+/// layout already does this; in HTML it is `flex:none`.
+#[cfg(not(feature = "dom"))]
+fn control(node: WidgetNode, _class: &'static str) -> WidgetNode {
+    node
+}
+
+#[cfg(feature = "dom")]
+fn control(node: WidgetNode, class: &'static str) -> WidgetNode {
+    vieww_platform_web_dom::Styled::css("flex:none;white-space:nowrap", node)
+        .with(class)
+        .into()
 }
 
 pub fn card(children: Vec<WidgetNode>) -> WidgetNode {
@@ -157,12 +195,13 @@ pub fn heading(s: &str) -> WidgetNode {
 
 pub fn pill(s: &str, tone: Tone) -> WidgetNode {
     let (bg, fg) = tone.colors();
-    Container::new()
+    let node: WidgetNode = Container::new()
         .color(bg)
         .radius(99.0)
         .padding(EdgeInsets::symmetric(10.0, 3.0))
         .child(txt(s, 12.0, fg).weight(FontWeight::Medium))
-        .into()
+        .into();
+    control(node, "vw-pill")
 }
 
 pub fn banner(s: &str, tone: Tone) -> WidgetNode {
@@ -177,7 +216,7 @@ pub fn banner(s: &str, tone: Tone) -> WidgetNode {
 
 pub fn btn(label: &str, primary: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
     let label = label.to_owned();
-    Pressable::new(move |p: f32| {
+    let node: WidgetNode = Pressable::new(move |p: f32| {
         let (bg, fg) = if primary {
             (ACCENT.lerp(ACCENT_DOWN, p), WHITE)
         } else {
@@ -192,12 +231,13 @@ pub fn btn(label: &str, primary: bool, on_tap: impl Fn() + 'static) -> WidgetNod
             .into()
     })
     .on_tap(on_tap)
-    .into()
+    .into();
+    control(node, "vw-btn")
 }
 
 pub fn chip(label: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
     let label = label.to_owned();
-    Pressable::new(move |p: f32| {
+    let node: WidgetNode = Pressable::new(move |p: f32| {
         Container::new()
             .color(if on { ACCENT } else { SOFT.lerp(LINE, p) })
             .radius(99.0)
@@ -208,7 +248,8 @@ pub fn chip(label: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
             .into()
     })
     .on_tap(on_tap)
-    .into()
+    .into();
+    control(node, "vw-chip")
 }
 
 /// A list row: title and detail on the left, status or actions on the right.
@@ -220,6 +261,41 @@ pub fn item(title: &str, detail: &str, trailing: Vec<WidgetNode>) -> WidgetNode 
     let mut cells = vec![fill(col(left, 2.0))];
     cells.extend(trailing);
     row(cells, 10.0)
+}
+
+/// An on/off switch, drawn from boxes: the framework's animated switch has
+/// no clock to run on in HTML.
+#[cfg(not(feature = "dom"))]
+pub fn toggle(on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+    Pressable::new(move |_p: f32| {
+        Container::new()
+            .size(46.0, 26.0)
+            .radius(13.0)
+            .color(if on { ACCENT } else { LINE })
+            .padding(EdgeInsets::all(3.0))
+            .alignment(if on {
+                Alignment::CENTER_RIGHT
+            } else {
+                Alignment::CENTER_LEFT
+            })
+            .child(Container::new().size(20.0, 20.0).radius(10.0).color(WHITE))
+            .into()
+    })
+    .on_tap(on_tap)
+    .into()
+}
+
+/// The same switch in HTML, where the knob slides with a CSS transition.
+#[cfg(feature = "dom")]
+pub fn toggle(on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+    use vieww_platform_web_dom::Styled;
+    Pressable::new(move |_p: f32| {
+        Styled::block("", Styled::empty(""))
+            .with(if on { "vw-toggle on" } else { "vw-toggle" })
+            .into()
+    })
+    .on_tap(on_tap)
+    .into()
 }
 
 /// A task row with a tick box the whole row toggles.
@@ -307,12 +383,11 @@ impl Shell {
     fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
         let signed = self.st.signed.get();
         let _ = self.st.language.get();
-        let screen = if signed {
+        if signed {
             app(&self.st)
         } else {
             login::view(&self.st)
-        };
-        screen
+        }
     }
 }
 
@@ -402,7 +477,7 @@ fn app(st: &St) -> WidgetNode {
     }
 }
 
-fn top_bar(m: &Model, st: &St, wide: bool) -> WidgetNode {
+pub(crate) fn top_bar(m: &Model, st: &St, wide: bool) -> WidgetNode {
     let waiting = m.waiting();
     let net = if m.online {
         "Online".to_owned()
@@ -432,9 +507,9 @@ fn top_bar(m: &Model, st: &St, wide: bool) -> WidgetNode {
         .into()
 }
 
-fn nav_item(st: &St, i: usize, on: bool) -> WidgetNode {
+pub(crate) fn nav_item(st: &St, i: usize, on: bool) -> WidgetNode {
     let s = st.clone();
-    Pressable::new(move |p: f32| {
+    let node: WidgetNode = Pressable::new(move |p: f32| {
         Container::new()
             .color(if on { ACCENT } else { PANEL.lerp(SOFT, p) })
             .radius(9.0)
@@ -443,10 +518,11 @@ fn nav_item(st: &St, i: usize, on: bool) -> WidgetNode {
             .into()
     })
     .on_tap(move || s.go(i))
-    .into()
+    .into();
+    control(node, if on { "vw-nav on" } else { "vw-nav" })
 }
 
-fn rail(st: &St, page: usize) -> WidgetNode {
+pub(crate) fn rail(st: &St, page: usize) -> WidgetNode {
     let mut items: Vec<WidgetNode> = Vec::new();
     for i in 0..PAGES.len() {
         if i == 11 {
@@ -551,27 +627,30 @@ pub fn theme() -> ThemeData {
     ThemeData::from_colors(colors)
 }
 
-/// Mount the app, opening on `page`.
-pub fn mount_at(driver: &mut FrameDriver, page: usize) -> St {
-    // Mounted at a page other than the first means a screenshot: skip the sign-in.
-    driver.set_fonts(fonts());
-    let rt = driver.elements().runtime().clone();
-    let scroll = ScrollController::new(&rt, ScrollPhysics::android());
-    scroll.attach(driver.tickers());
-    let strip = ScrollController::horizontal(&rt, ScrollPhysics::android());
-    strip.attach(driver.tickers());
-    let st = St {
+/// The application's state, made in `rt`, opening on `page`.
+pub fn state(rt: &vieww::Runtime, page: usize) -> St {
+    St {
         m: rt.signal(Model::seed()),
         page: rt.signal(page),
         dir: rt.signal(1.0_f32),
-        scroll,
-        strip,
+        scroll: ScrollController::new(rt, ScrollPhysics::android()),
+        strip: ScrollController::horizontal(rt, ScrollPhysics::android()),
         signed: rt.signal(false),
         email: rt.signal(TextEditingValue::new("demo@strandcare.example")),
         pass: rt.signal(TextEditingValue::new("demo")),
         nudge: rt.signal(0_i32),
         language: rt.signal(0_u32),
-    };
+        moves: rt.signal(0_u32),
+    }
+}
+
+/// Mount the canvas application, opening on `page`.
+pub fn mount_at(driver: &mut FrameDriver, page: usize) -> St {
+    driver.set_fonts(fonts());
+    let rt = driver.elements().runtime().clone();
+    let st = state(&rt, page);
+    st.scroll.attach(driver.tickers());
+    st.strip.attach(driver.tickers());
     driver.set_root(Theme::new(theme()).child(Shell { st: st.clone() }));
     st
 }
@@ -585,7 +664,7 @@ pub const fn window() -> Size {
     Size::new(1280.0, 800.0)
 }
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", not(feature = "dom")))]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     use vieww_platform_web::{WebApp, WebSurface};

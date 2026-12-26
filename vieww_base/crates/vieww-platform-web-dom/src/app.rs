@@ -66,7 +66,14 @@ struct Inner {
     shadow: Vec<VNode>,
     /// Kept alive for as long as the nodes that listen through them.
     listeners: Vec<Closure<dyn FnMut(web_sys::Event)>>,
+    /// The click handlers of the render now in the document, by the number
+    /// each element carries in `data-vw-click`.
+    handlers: Handlers,
+    /// The next number to hand out while a render is being applied.
+    next_click: u32,
 }
+
+type Handlers = Rc<RefCell<Vec<Rc<dyn Fn()>>>>;
 
 /// The entry point.
 pub struct DomApp;
@@ -79,13 +86,31 @@ impl DomApp {
     /// [`DomError`] if there is no browser, no such element, or the document
     /// refuses a node.
     pub fn mount(host_id: &str, root: impl Into<WidgetNode>) -> Result<DomHandle, DomError> {
+        Self::mount_in(host_id, vieww_element::Runtime::new(), root)
+    }
+
+    /// [`mount`](Self::mount), in a runtime the caller already has.
+    ///
+    /// An application's state is signals, and signals are made by a runtime
+    /// before there is a widget to read them. `mount` makes the runtime
+    /// itself, which leaves an application no way to make its signals first;
+    /// this takes the runtime they were made in.
+    ///
+    /// # Errors
+    ///
+    /// As [`mount`](Self::mount).
+    pub fn mount_in(
+        host_id: &str,
+        runtime: vieww_element::Runtime,
+        root: impl Into<WidgetNode>,
+    ) -> Result<DomHandle, DomError> {
         let window = web_sys::window().ok_or(DomError::NoBrowser("window"))?;
         let document = window.document().ok_or(DomError::NoBrowser("document"))?;
         let host = document
             .get_element_by_id(host_id)
             .ok_or_else(|| DomError::NoHost(host_id.to_owned()))?;
 
-        let mut tree = ElementTree::new();
+        let mut tree = ElementTree::with_runtime(runtime);
         tree.set_root(root);
 
         let inner = Rc::new(RefCell::new(Inner {
@@ -94,11 +119,15 @@ impl DomApp {
             host,
             shadow: Vec::new(),
             listeners: Vec::new(),
+            handlers: Rc::new(RefCell::new(Vec::new())),
+            next_click: 0,
         }));
+        inner.borrow_mut().delegate()?;
 
         {
             let mut guard = inner.borrow_mut();
             let next = guard.render();
+            guard.begin(&next);
             guard.replace_all(&next)?;
             guard.shadow = next;
         }
@@ -117,6 +146,7 @@ impl DomApp {
                 if guard.tree.rebuild_pending() > 0 {
                     let next = guard.render();
                     let previous = std::mem::take(&mut guard.shadow);
+                    guard.begin(&next);
                     let _ = guard.patch_root(&previous, &next);
                     guard.shadow = next;
                 }
@@ -137,6 +167,116 @@ impl DomApp {
 }
 
 impl Inner {
+    /// One click listener and one key listener on the host, for every
+    /// clickable element under it, for the life of the page.
+    ///
+    /// A listener closed over a handler is a snapshot. The patcher keeps an
+    /// element when its tag is unchanged, so a listener attached when the
+    /// element was created went on calling the handler of the render that
+    /// created it — the previous screen's button, or this screen's with last
+    /// frame's state captured in it. Here an element only carries a number,
+    /// and the number is looked up in the handlers of the *current* render.
+    fn delegate(&mut self) -> Result<(), DomError> {
+        fn handler_for(event: &web_sys::Event, handlers: &Handlers) -> Option<Rc<dyn Fn()>> {
+            let target: DomElement = event.target()?.dyn_into().ok()?;
+            let owner = target.closest("[data-vw-click]").ok()??;
+            let index: usize = owner.get_attribute("data-vw-click")?.parse().ok()?;
+            let found = handlers.borrow().get(index).cloned();
+            found
+        }
+        let handlers = self.handlers.clone();
+        let click = Closure::wrap(Box::new(move |event: web_sys::Event| {
+            // The borrow is released before the handler runs: it may set a
+            // signal, and nothing here should be held while it does.
+            if let Some(handler) = handler_for(&event, &handlers) {
+                handler();
+            }
+        }) as Box<dyn FnMut(web_sys::Event)>);
+        self.host
+            .add_event_listener_with_callback("click", click.as_ref().unchecked_ref())?;
+        self.listeners.push(click);
+
+        let handlers = self.handlers.clone();
+        let keys = Closure::wrap(Box::new(move |event: web_sys::Event| {
+            let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() else {
+                return;
+            };
+            if key.key() != "Enter" && key.key() != " " {
+                return;
+            }
+            // Only for the elements this backend made into buttons; a real
+            // `<button>`, `<a>` or `<input>` already answers the keyboard.
+            let on_button = event
+                .target()
+                .and_then(|t| t.dyn_into::<DomElement>().ok())
+                .is_some_and(|e| e.get_attribute("role").as_deref() == Some("button"));
+            if !on_button {
+                return;
+            }
+            if let Some(handler) = handler_for(&event, &handlers) {
+                event.prevent_default();
+                handler();
+            }
+        }) as Box<dyn FnMut(web_sys::Event)>);
+        self.host
+            .add_event_listener_with_callback("keydown", keys.as_ref().unchecked_ref())?;
+        self.listeners.push(keys);
+        Ok(())
+    }
+
+    /// Start applying `nodes`: their click handlers become the current
+    /// ones, numbered in the order `create` and `patch` will meet them.
+    fn begin(&mut self, nodes: &[VNode]) {
+        fn collect(nodes: &[VNode], into: &mut Vec<Rc<dyn Fn()>>) {
+            for node in nodes {
+                if let Some(handler) = &node.on_click {
+                    into.push(handler.clone());
+                }
+                collect(&node.children, into);
+            }
+        }
+        let mut all = Vec::new();
+        collect(nodes, &mut all);
+        *self.handlers.borrow_mut() = all;
+        self.next_click = 0;
+    }
+
+    /// Give `element` its click number, button semantics and attributes —
+    /// or take away the ones the previous render left on it.
+    fn dress(
+        &mut self,
+        element: &DomElement,
+        old: Option<&VNode>,
+        new: &VNode,
+    ) -> Result<(), DomError> {
+        if new.on_click.is_some() {
+            element.set_attribute("data-vw-click", &self.next_click.to_string())?;
+            self.next_click += 1;
+            if crate::tree::needs_button_semantics(new) {
+                element.set_attribute("tabindex", "0")?;
+                element.set_attribute("role", "button")?;
+            }
+        } else if old.is_some_and(|old| old.on_click.is_some()) {
+            element.remove_attribute("data-vw-click")?;
+            element.remove_attribute("tabindex")?;
+            element.remove_attribute("role")?;
+        }
+        if let Some(old) = old {
+            if old.attrs == new.attrs {
+                return Ok(());
+            }
+            for (name, _) in &old.attrs {
+                if !new.attrs.iter().any(|(n, _)| n == name) {
+                    element.remove_attribute(name)?;
+                }
+            }
+        }
+        for (name, value) in &new.attrs {
+            element.set_attribute(name, value)?;
+        }
+        Ok(())
+    }
+
     fn render(&self) -> Vec<VNode> {
         self.tree
             .root()
@@ -145,7 +285,7 @@ impl Inner {
 
     fn replace_all(&mut self, nodes: &[VNode]) -> Result<(), DomError> {
         self.host.set_inner_html("");
-        self.listeners.clear();
+        self.next_click = 0;
         let mut mounts = Vec::new();
         for node in nodes {
             let created = self.create(node, &mut mounts)?;
@@ -193,6 +333,12 @@ impl Inner {
         let Some(element) = node.dyn_ref::<DomElement>() else {
             return Ok(());
         };
+        let element = element.clone();
+        let element = &element;
+        // Where this subtree's click numbers start, in case it turns out to
+        // need rebuilding below and `create` has to hand them out again.
+        let first_click = self.next_click;
+        self.dress(element, Some(old), new)?;
         if old.css != new.css {
             element.set_attribute("style", &new.css)?;
         }
@@ -226,6 +372,7 @@ impl Inner {
             }
         }
         if old.children.len() != new.children.len() {
+            self.next_click = first_click;
             let created = self.create(new, mounts)?;
             if let Some(parent) = node.parent_node() {
                 parent.replace_child(&created, node)?;
@@ -281,34 +428,7 @@ impl Inner {
         if let Some((id, mount)) = &node.canvas {
             mounts.push((id.clone(), mount.clone()));
         }
-        if let Some(handler) = &node.on_click {
-            // A tappable box that is not a `<button>` or a link gets what a
-            // button would have had for free: a tab stop, the role a screen
-            // reader announces, and Enter/Space — without which a keyboard
-            // user can see the control and never reach it.
-            if crate::tree::needs_button_semantics(node) {
-                element.set_attribute("tabindex", "0")?;
-                element.set_attribute("role", "button")?;
-                let on_key = handler.clone();
-                let keys = Closure::wrap(Box::new(move |event: web_sys::Event| {
-                    if let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() {
-                        if key.key() == "Enter" || key.key() == " " {
-                            event.prevent_default();
-                            on_key();
-                        }
-                    }
-                }) as Box<dyn FnMut(web_sys::Event)>);
-                element
-                    .add_event_listener_with_callback("keydown", keys.as_ref().unchecked_ref())?;
-                self.listeners.push(keys);
-            }
-            let handler = handler.clone();
-            let closure = Closure::wrap(Box::new(move |_event: web_sys::Event| {
-                handler();
-            }) as Box<dyn FnMut(web_sys::Event)>);
-            element.add_event_listener_with_callback("click", closure.as_ref().unchecked_ref())?;
-            self.listeners.push(closure);
-        }
+        self.dress(&element, None, node)?;
         if let Some(text) = &node.text {
             if node.children.is_empty() {
                 element.set_text_content(Some(text));

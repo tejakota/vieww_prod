@@ -1,6 +1,6 @@
 //! The thirteen screens. Each is a function from the model to widgets.
 
-use std::rc::Rc;
+#[cfg(not(feature = "dom"))]
 use std::time::Duration;
 
 use vieww::foundation::{Color, FontWeight};
@@ -329,7 +329,11 @@ fn notes(m: &Model, st: &St) -> Vec<WidgetNode> {
     let mut out = vec![card(open)];
     if m.dictating.is_some() {
         let full = m.sample_note();
-        // The transcript writes itself out over a few seconds.
+        // The transcript writes itself out over a few seconds. In HTML there
+        // is no frame clock to animate on, so it is simply shown.
+        #[cfg(feature = "dom")]
+        let typing: WidgetNode = txt(full, 15.0, INK).into();
+        #[cfg(not(feature = "dom"))]
         let typing: WidgetNode = Animated::new(1.0)
             .from(0.0)
             .duration(Duration::from_millis(2800))
@@ -696,11 +700,9 @@ fn records(m: &Model, st: &St, wide: bool) -> Vec<WidgetNode> {
         consent.push(row(
             vec![
                 crate::fill(txt(*label, 15.0, INK)),
-                Switch::new(c.consent[k])
-                    .on_changed(Rc::new(move |on: bool| {
-                        sig.update(|m| m.set_consent(k, on))
-                    }))
-                    .into(),
+                crate::toggle(c.consent[k], move || {
+                    sig.update(|m| m.set_consent(k, !m.clients[m.sel].consent[k]))
+                }),
             ],
             12.0,
         ));

@@ -28,17 +28,36 @@ if [ "$have" != "$wanted" ]; then
 	exit 1
 fi
 
-echo "==> cargo build --release --lib --target $target"
-cargo build --release --lib --target "$target"
+# BACKEND=dom (the default) builds the website: real HTML, drawn by the
+# browser. BACKEND=canvas builds the same screens drawn on a canvas by
+# vieww's own renderer.
+backend="${BACKEND:-dom}"
+case "$backend" in
+dom) features=(--features dom) ;;
+canvas) features=() ;;
+*)
+	echo "error: BACKEND must be dom or canvas, not '$backend'." >&2
+	exit 1
+	;;
+esac
+
+echo "==> cargo build --release --lib --target $target (${backend})"
+cargo build --release --lib --target "$target" "${features[@]}"
 
 echo "==> wasm-bindgen --target web"
 rm -rf "$out"
 mkdir -p "$out"
 wasm-bindgen --target web --no-typescript --out-dir "$out" \
 	"target/$target/release/strandcare.wasm"
-cp web/index.html "$out/index.html"
-# The browser side of the WebGPU renderer; index.html maps it to `vieww_gpu_web`.
-cp ../../vieww_base/crates/vieww-hal/web/vieww-gpu-web.js "$out/vieww-gpu-web.js"
+if [ "$backend" = dom ]; then
+	cp web/index.html web/site.css "$out/"
+	mkdir -p "$out/fonts"
+	cp web/fonts/* "$out/fonts/"
+else
+	cp web/canvas.html "$out/index.html"
+	# The browser side of the WebGPU renderer; the page maps it to `vieww_gpu_web`.
+	cp ../../vieww_base/crates/vieww-hal/web/vieww-gpu-web.js "$out/vieww-gpu-web.js"
+fi
 
 raw="$(wc -c < "$out/strandcare_bg.wasm" | tr -d ' ')"
 gz="$(gzip -9 -c "$out/strandcare_bg.wasm" | wc -c | tr -d ' ')"

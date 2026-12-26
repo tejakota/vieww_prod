@@ -1,10 +1,19 @@
 # strandcare
 
 Strandcare: a home care prototype built on vieww. A sign-in screen with a
-feature slideshow, then thirteen
-connected screens (scheduling, visit verification, clinical notes, billing,
-workforce compliance and others) on sample data for a fictional agency. No
-real data, no server.
+feature slideshow, then thirteen connected screens (scheduling, visit
+verification, clinical notes, billing, workforce compliance and others) on
+sample data for a fictional agency. No real data, no server.
+
+The same screens build two ways:
+
+- **The website** (`--features dom`, the default for `build-site.sh`): real
+  HTML through vieww's DOM backend. The browser lays out and draws it, so
+  text is sharp at any zoom, scrolling is the browser's, and selection, find,
+  translation, the phone keyboard, autofill and screen readers need nothing
+  special. About 370 KB of wasm.
+- **The canvas** (`BACKEND=canvas`): every pixel drawn by vieww's own
+  renderer, as a native app would be. About 4.7 MB of wasm.
 
 ## Get the website files
 
@@ -12,54 +21,28 @@ real data, no server.
 platform web. The run's artifact `site-strandcare` is the whole site:
 
     index.html
+    site.css
     strandcare.js            the wasm loader
     strandcare_bg.wasm       the application
-    vieww-gpu-web.js         the browser side of the WebGPU renderer
-    snippets/…/inline0.js    the browser bridge's script
+    fonts/                   Geist, under the Open Font License
 
-Unzip it and upload the folder as it is, keeping `snippets/`, to Cloudflare
-Pages or any other static host.
+Unzip it and upload the folder as it is to Cloudflare Pages or any other
+static host.
 
 **Locally:**
 
 ```sh
 rustup target add wasm32-unknown-unknown
-prototypes/strandcare/build-site.sh          # -> prototypes/strandcare/dist/
+prototypes/strandcare/build-site.sh                    # the website -> dist/
+BACKEND=canvas prototypes/strandcare/build-site.sh     # the canvas build -> dist/
 ```
-
-## What the browser can do with it
-
-The page is a canvas drawn by vieww, with the browser bridge
-(`WebApp::browser_bridge`) keeping invisible HTML in step with it:
-
-- **Text:** select with the mouse, copy, find in page (the app scrolls to a
-  match that is out of view), screen readers, reader mode.
-- **Fields:** each text field has a real `<input>` over it, so the phone
-  keyboard, IME, paste, autofill and password managers work.
-- **Font size:** follows the browser's default text size.
-- **Translation:** when the browser translates the page, the canvas is
-  redrawn with the translated words.
-- **Zoom:** browser zoom and pinch zoom are redrawn sharp.
-- **Graphics card:** frames are drawn with WebGPU wherever the browser has
-  a hardware adapter. The first GPU frame is checked against the CPU's, both
-  as rendered and as it lands on the canvas, before it is shown; any failure
-  hands the page to the CPU rasteriser. Every frame is drawn at full
-  resolution on either path.
-
-Address-bar switches, for testing:
-
-| switch | effect |
-|---|---|
-| `?stats=on` | a corner label says whether the graphics card or the processor is drawing, and why |
-| `?gpu=off` | always draw on the processor |
-| `?gpu=software` | also accept a software WebGPU adapter |
-| `?soft=on` | on the processor, draw moving frames at reduced resolution and sharpen at rest |
 
 ## Look at it without a browser
 
 ```sh
 cd prototypes/strandcare
-cargo run --example render -- shots          # every screen as PNG, desktop and phone
+cargo run --features dom --example html -- out.html 0 wide   # one screen of the website as HTML
+cargo run --example render -- shots                          # every canvas screen as PNG
 ```
 
 ## Where things are
@@ -67,26 +50,19 @@ cargo run --example render -- shots          # every screen as PNG, desktop and 
 | file | what it is |
 |---|---|
 | `src/model.rs` | the sample data and every rule that connects one section to another |
-| `src/pages.rs` | the thirteen screens |
-| `src/login.rs` | the sign-in screen and feature slideshow |
-| `src/lib.rs` | the shell: navigation, page transitions, swipe and scroll, start-up |
-| `web/index.html` | the host page: one canvas, the loader, and the WebGPU shim's import map |
+| `src/pages.rs` | the thirteen screens, shared by both builds |
+| `src/dom.rs` | the website's shell, sign-in screen and start-up |
+| `src/lib.rs` | the shared building blocks, and the canvas build's shell and start-up |
+| `src/login.rs` | the canvas build's sign-in screen |
+| `web/index.html`, `web/site.css` | the website's host page and stylesheet: font, hover and focus states, motion, form controls |
+| `web/canvas.html` | the canvas build's host page |
 
 ## Known gaps
 
-- Text entry is used only on the sign-in screen (any value signs in);
-  elsewhere choices are made by tapping.
+- The sign-in accepts any value; elsewhere choices are made by tapping.
 - Voice transcription, photo search and the assistant's drafts are simulated.
 - Light theme only; state resets on reload.
-- In a field, a click puts the caret at the end; arrow keys move it from
-  there. Text selection inside a field is not drawn.
-- Selecting text by touch is not available: a touch on the canvas is the
-  app's (scroll, swipe). Zoomed in, pan with two fingers.
-- Buttons are not yet announced as buttons to screen readers; their labels
-  are read as text.
-- Translation has been tested by rewriting the hidden text the way a
-  translator does, not with a browser's own translator.
-- The WebGPU path has not been seen on a real graphics card by its author:
-  headless Chrome cannot show a WebGPU canvas, so there the canvas check
-  fails and the processor draws.
-- On the processor, scrolling a phone-sized screen is sharp but not smooth.
+- The website has been run in desktop Chrome and Chrome's phone emulation,
+  not on a real phone or in Safari or Firefox.
+- The canvas build's WebGPU path has not been seen on a real graphics card
+  by its author.

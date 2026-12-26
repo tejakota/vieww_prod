@@ -642,6 +642,7 @@ version = "0.1.0"
 dependencies = [
  "vieww",
  "vieww-platform-web",
+ "vieww-platform-web-dom",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -929,6 +930,19 @@ dependencies = [
  "vieww-platform",
  "vieww-render",
  "vieww-text",
+ "vieww-widget",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "vieww-platform-web-dom"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "vieww-element",
+ "vieww-embed",
+ "vieww-foundation",
  "vieww-widget",
  "wasm-bindgen",
  "web-sys",
