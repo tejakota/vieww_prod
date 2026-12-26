@@ -1,0 +1,16 @@
+[package]
+name = "strand-kit"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The shared shell of the Strand prototypes' websites: building blocks, sign-in screen, navigation and stylesheet, on vieww's DOM backend."
+
+[workspace]
+
+[dependencies]
+vieww = { path = "../../vieww_base/crates/vieww" }
+vieww-platform-web-dom = { path = "../../vieww_base/crates/vieww-platform-web-dom" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Window", "Event", "EventTarget"] }

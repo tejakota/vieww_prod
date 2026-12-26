@@ -49,7 +49,12 @@ impl Site {
         };
         // A grid item fills its cell both ways, so either screen is at least
         // as tall as the window.
-        Styled::block("min-height:100vh;display:grid", screen)
+        let signed = st.signed.get();
+        Styled::block("min-height:100vh;display:grid", screen).with(if signed {
+            "screen screen-app"
+        } else {
+            "screen screen-door"
+        })
     }
 }
 
@@ -98,6 +103,7 @@ fn app(st: &St, wide: bool) -> WidgetNode {
         "position:sticky;top:0;z-index:5;min-width:0;max-width:100vw",
         col(header, 0.0),
     )
+    .with("vw-header")
     .into();
     let main = col(vec![header, body], 0.0);
     if wide {
@@ -159,25 +165,34 @@ fn slideshow(st: &St, wide: bool) -> WidgetNode {
     .into();
     let dots: Vec<WidgetNode> = (0..SLIDES.len())
         .map(|i| {
-            Container::new()
-                .size(if i == index { 22.0 } else { 8.0 }, 8.0)
-                .radius(4.0)
-                .color(if i == index {
-                    WHITE
-                } else {
-                    MIST.with_alpha(110)
-                })
+            Styled::empty("")
+                .with(if i == index { "vw-dot on" } else { "vw-dot" })
                 .into()
         })
         .collect();
     let (back, next) = (st.nudge.clone(), st.nudge.clone());
-    let controls = row(
+    let controls = col(
         vec![
-            fill(Flex::row().spacing(6.0).children(dots)),
-            ghost("Previous", move || back.update(|n| *n -= 1)),
-            ghost("Next", move || next.update(|n| *n += 1)),
+            // Fills over the five seconds a slide is shown.
+            Styled::block(
+                "height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden",
+                Styled::empty("").with(if index.is_multiple_of(2) {
+                    "vw-timer vw-timer-a"
+                } else {
+                    "vw-timer vw-timer-b"
+                }),
+            )
+            .into(),
+            row(
+                vec![
+                    fill(Flex::row().spacing(6.0).children(dots)),
+                    ghost("Previous", move || back.update(|n| *n -= 1)),
+                    ghost("Next", move || next.update(|n| *n += 1)),
+                ],
+                8.0,
+            ),
         ],
-        8.0,
+        14.0,
     );
     let pad = if wide { 56.0 } else { 20.0 };
     Container::new()
@@ -282,7 +297,7 @@ fn form(st: &St) -> WidgetNode {
         .color(BG)
         .padding(EdgeInsets::symmetric(20.0, 28.0))
         .alignment(Alignment::CENTER)
-        .child(Styled::block("width:100%;max-width:340px", body))
+        .child(Styled::block("width:100%;max-width:340px", body).with("vw-form"))
         .into()
 }
 

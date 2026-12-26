@@ -179,14 +179,25 @@ fn control(node: WidgetNode, class: &'static str) -> WidgetNode {
         .into()
 }
 
+/// A class for the stylesheet's motion and states. Nothing on the canvas.
+#[cfg(not(feature = "dom"))]
+fn classed(node: impl Into<WidgetNode>, _class: &'static str) -> WidgetNode {
+    node.into()
+}
+
+#[cfg(feature = "dom")]
+fn classed(node: impl Into<WidgetNode>, class: &'static str) -> WidgetNode {
+    vieww_platform_web_dom::Styled::class(class, node).into()
+}
+
 pub fn card(children: Vec<WidgetNode>) -> WidgetNode {
-    Container::new()
+    let node = Container::new()
         .color(PANEL)
         .radius(14.0)
         .border(Border::new(LINE, 1.0))
         .padding(EdgeInsets::all(16.0))
-        .child(col(children, 12.0))
-        .into()
+        .child(col(children, 12.0));
+    classed(node, "vw-card")
 }
 
 pub fn heading(s: &str) -> WidgetNode {
@@ -206,12 +217,12 @@ pub fn pill(s: &str, tone: Tone) -> WidgetNode {
 
 pub fn banner(s: &str, tone: Tone) -> WidgetNode {
     let (bg, fg) = tone.colors();
-    Container::new()
+    let node = Container::new()
         .color(bg)
         .radius(10.0)
         .padding(EdgeInsets::symmetric(14.0, 10.0))
-        .child(txt(s, 14.0, fg))
-        .into()
+        .child(txt(s, 14.0, fg));
+    classed(node, "vw-banner")
 }
 
 pub fn btn(label: &str, primary: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
@@ -260,7 +271,7 @@ pub fn item(title: &str, detail: &str, trailing: Vec<WidgetNode>) -> WidgetNode 
     }
     let mut cells = vec![fill(col(left, 2.0))];
     cells.extend(trailing);
-    row(cells, 10.0)
+    classed(row(cells, 10.0), "vw-item")
 }
 
 /// An on/off switch, drawn from boxes: the framework's animated switch has
@@ -356,7 +367,7 @@ pub fn bar(ratio: f32, tone: Tone) -> WidgetNode {
     };
     Clip::rounded(99.0)
         .child(Flex::row().children(children![
-            Flexible::expanded(a).child(Container::new().color(fg).height(8.0)),
+            Flexible::expanded(a).child(classed(Container::new().color(fg).height(8.0), "vw-fill")),
             Flexible::expanded(b).child(Container::new().color(SOFT).height(8.0)),
         ]))
         .into()

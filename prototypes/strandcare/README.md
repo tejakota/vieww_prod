@@ -29,6 +29,9 @@ platform web. The run's artifact `site-strandcare` is the whole site:
 Unzip it and upload the folder as it is to Cloudflare Pages or any other
 static host.
 
+The stylesheet and fonts are shared with the other prototypes and live in
+`../kit/web`; the build copies them in.
+
 **Locally:**
 
 ```sh

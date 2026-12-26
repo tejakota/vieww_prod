@@ -50,9 +50,10 @@ mkdir -p "$out"
 wasm-bindgen --target web --no-typescript --out-dir "$out" \
 	"target/$target/release/strandcare.wasm"
 if [ "$backend" = dom ]; then
-	cp web/index.html web/site.css "$out/"
+	# The stylesheet and fonts are the shared kit's.
+	cp web/index.html ../kit/web/site.css "$out/"
 	mkdir -p "$out/fonts"
-	cp web/fonts/* "$out/fonts/"
+	cp ../kit/web/fonts/* "$out/fonts/"
 else
 	cp web/canvas.html "$out/index.html"
 	# The browser side of the WebGPU renderer; the page maps it to `vieww_gpu_web`.

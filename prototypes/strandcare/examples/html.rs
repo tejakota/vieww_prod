@@ -21,7 +21,7 @@ fn main() {
         .iter()
         .map(vieww_platform_web_dom::VNode::to_html)
         .collect();
-    let css = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/web/site.css"))
+    let css = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../kit/web/site.css"))
         .unwrap_or_default();
     std::fs::write(&out, format!("<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>{css}</style><div id=app>{html}</div>")).unwrap();
     println!("{out}");
