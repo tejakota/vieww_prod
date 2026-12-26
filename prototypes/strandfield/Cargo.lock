@@ -466,6 +466,7 @@ version = "0.1.0"
 dependencies = [
  "strand-kit",
  "vieww",
+ "vieww-platform-web-dom",
  "wasm-bindgen",
 ]
 

@@ -35,8 +35,8 @@ rm -rf "$out"
 mkdir -p "$out/fonts"
 wasm-bindgen --target web --no-typescript --out-dir "$out" \
 	"target/$target/release/strandfield.wasm"
-# The stylesheet and fonts are the shared kit's.
-cp web/index.html ../kit/web/site.css "$out/"
+# The stylesheets, gesture script and fonts are the shared kit's.
+cp web/index.html ../kit/web/strand.css ../kit/web/icons.css ../kit/web/strand.js ../kit/web/icons-LICENSE.txt "$out/"
 cp ../kit/web/fonts/* "$out/fonts/"
 
 raw="$(wc -c < "$out/strandfield_bg.wasm" | tr -d ' ')"

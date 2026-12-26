@@ -1,30 +1,62 @@
-//! The shared shell of the Strand prototypes' websites.
+//! The shared shell and design system of the Strand prototypes' websites.
 //!
-//! A prototype is a model and a set of screens. Everything around them is
-//! the same from one to the next and lives here: the building blocks the
-//! screens are made of, the sign-in screen with its slideshow, the sidebar
-//! and section strip, the transitions, and the start-up code. It is built on
-//! vieww's DOM backend, so the browser lays out and draws real HTML.
+//! A prototype is a model and a set of screens. Everything around them lives
+//! here: the building blocks the screens are made of (panels, pills, charts,
+//! avatars, icons, draggable and slidable pieces), the sign-in screen with
+//! its live preview, the navigation, the light and dark themes, and the
+//! start-up code. It is built on vieww's DOM backend, so the browser lays out
+//! and draws real HTML; the look is in `web/strand.css`, the pointer gestures
+//! in `web/strand.js`.
 //!
-//! A prototype supplies a [`Spec`] — its name, its sections and a function
-//! from a section to widgets — and calls [`start`].
+//! A prototype supplies a [`Spec`] and calls [`start`].
 
 use std::rc::Rc;
 
-use vieww::foundation::{Border, Color, FontWeight, Gradient};
+use vieww::foundation::{Color, FontWeight};
 use vieww::prelude::*;
 use vieww_platform_web_dom::{Styled, Tag};
 
-// ---------- palette ----------
-pub const BG: Color = Color::rgb(0xF1, 0xF4, 0xF3);
-pub const PANEL: Color = Color::rgb(0xFF, 0xFF, 0xFF);
-pub const INK: Color = Color::rgb(0x16, 0x21, 0x1F);
-pub const MUTED: Color = Color::rgb(0x5C, 0x6B, 0x68);
-pub const LINE: Color = Color::rgb(0xD9, 0xE0, 0xDE);
-pub const SOFT: Color = Color::rgb(0xE9, 0xEE, 0xED);
-pub const WHITE: Color = Color::rgb(0xFF, 0xFF, 0xFF);
+// ---------- colour tokens ----------
+// Each constant is the light theme's value. In the page every one of them is
+// written as a CSS variable (see `install_tokens`), which the stylesheet
+// redefines for the dark theme.
+pub const INK: Color = Color::rgb(0x15, 0x1B, 0x33);
+pub const MUTED: Color = Color::rgb(0x5A, 0x63, 0x82);
+pub const BRAND: Color = Color::rgb(0x33, 0x40, 0xD8);
+/// Text on the brand colour.
+pub const ON_BRAND: Color = Color::rgb(0xFF, 0xFF, 0xFF);
+pub const GOOD: Color = Color::rgb(0x1E, 0x9E, 0x62);
+pub const WARN: Color = Color::rgb(0xB8, 0x74, 0x00);
+pub const BAD: Color = Color::rgb(0xD1, 0x34, 0x45);
+/// Three category colours; a prototype decides what they stand for.
+pub const C1: Color = Color::rgb(0x2F, 0x6B, 0xEB);
+pub const C2: Color = Color::rgb(0x0E, 0x9F, 0x9A);
+pub const C3: Color = Color::rgb(0x5E, 0x8C, 0x2A);
+/// Text on the navigation rail and the sign-in stage, which stay dark in
+/// both themes.
+pub const RAIL_INK: Color = Color::rgb(0xC9, 0xCF, 0xEE);
+pub const RAIL_HI: Color = Color::rgb(0xFF, 0xFF, 0xFD);
 
-/// Status colours: (background, text).
+/// Tell the DOM backend which colours are theme variables. Call once before
+/// building any widget.
+pub fn install_tokens() {
+    vieww_platform_web_dom::set_color_tokens(&[
+        (INK, "ink"),
+        (MUTED, "muted"),
+        (BRAND, "brand"),
+        (ON_BRAND, "on-brand"),
+        (GOOD, "good"),
+        (WARN, "warn"),
+        (BAD, "bad"),
+        (C1, "c1"),
+        (C2, "c2"),
+        (C3, "c3"),
+        (RAIL_INK, "rail-ink"),
+        (RAIL_HI, "rail-hi"),
+    ]);
+}
+
+/// A status or category, as a colour pair the stylesheet defines.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
     Plain,
@@ -32,33 +64,57 @@ pub enum Tone {
     Warn,
     Bad,
     Info,
+    C1,
+    C2,
+    C3,
 }
 
 impl Tone {
     #[must_use]
-    pub const fn colors(self) -> (Color, Color) {
+    pub const fn class(self) -> &'static str {
         match self {
-            Self::Plain => (SOFT, INK),
-            Self::Good => (Color::rgb(0xDF, 0xF3, 0xE6), Color::rgb(0x1D, 0x7A, 0x46)),
-            Self::Warn => (Color::rgb(0xFD, 0xEE, 0xC8), Color::rgb(0x8A, 0x5A, 0x00)),
-            Self::Bad => (Color::rgb(0xFB, 0xDE, 0xDB), Color::rgb(0xA8, 0x26, 0x1D)),
-            Self::Info => (Color::rgb(0xDF, 0xE9, 0xF6), Color::rgb(0x28, 0x50, 0x7F)),
+            Self::Plain => "tone-plain",
+            Self::Good => "tone-good",
+            Self::Warn => "tone-warn",
+            Self::Bad => "tone-bad",
+            Self::Info => "tone-info",
+            Self::C1 => "tone-c1",
+            Self::C2 => "tone-c2",
+            Self::C3 => "tone-c3",
+        }
+    }
+
+    #[must_use]
+    pub const fn ink(self) -> Color {
+        match self {
+            Self::Plain => INK,
+            Self::Good => GOOD,
+            Self::Warn => WARN,
+            Self::Bad => BAD,
+            Self::Info => BRAND,
+            Self::C1 => C1,
+            Self::C2 => C2,
+            Self::C3 => C3,
         }
     }
 }
 
-/// A prototype's two brand colours: the accent, and the deep shade the
-/// sign-in panel's gradient ends in.
-#[derive(Clone, Copy, Debug)]
-pub struct Brand {
-    pub accent: Color,
-    pub deep: Color,
-    pub mist: Color,
-}
-
-// ---------- building blocks ----------
+// ---------- layout ----------
 pub fn txt(s: impl Into<String>, size: f32, color: Color) -> Text {
     Text::new(s).size(size).color(color)
+}
+
+/// Text in the display typeface.
+pub fn display(s: impl Into<String>, size: f32, color: Color) -> WidgetNode {
+    Styled::class("display", txt(s, size, color).weight(FontWeight::Bold)).into()
+}
+
+pub fn strong(s: impl Into<String>, size: f32) -> WidgetNode {
+    txt(s, size, INK).weight(FontWeight::Medium).into()
+}
+
+pub fn muted(s: impl Into<String>) -> WidgetNode {
+    txt(s, 13.5, MUTED).into()
 }
 
 pub fn col(children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
@@ -88,112 +144,205 @@ pub fn wrap(children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
 pub fn fill(child: impl Into<WidgetNode>) -> WidgetNode {
     Flexible::expanded(1)
         .child(Styled::css(
-            "min-width:0",
-            Styled::block("display:flex;flex-direction:column;min-width:0", child),
+            "min-width:0;display:flex;flex-direction:column",
+            Styled::block(
+                "flex:1 1 auto;display:flex;flex-direction:column;min-width:0",
+                child,
+            ),
         ))
         .into()
 }
 
-fn control(node: WidgetNode, class: &'static str) -> WidgetNode {
-    Styled::css("flex:none;white-space:nowrap", node)
-        .with(class)
-        .into()
+/// An element of its own, with a class from the stylesheet, around `child`.
+pub fn boxed(class: impl Into<String>, child: impl Into<WidgetNode>) -> WidgetNode {
+    Styled::block("", child).with(class).into()
 }
 
-pub fn card(children: Vec<WidgetNode>) -> WidgetNode {
-    Styled::class(
-        "vw-card",
-        Container::new()
-            .color(PANEL)
-            .radius(14.0)
-            .border(Border::new(LINE, 1.0))
-            .padding(EdgeInsets::all(16.0))
-            .child(col(children, 12.0)),
+/// The same, with inline declarations too (a position, a custom property).
+pub fn boxed_css(
+    class: impl Into<String>,
+    css: impl Into<String>,
+    child: impl Into<WidgetNode>,
+) -> WidgetNode {
+    Styled::block(css, child).with(class).into()
+}
+
+/// A class added to `child`'s own element.
+pub fn cls(class: impl Into<String>, child: impl Into<WidgetNode>) -> WidgetNode {
+    Styled::class(class, child).into()
+}
+
+/// An element with nothing in it: a dot, a line, a picture from the stylesheet.
+pub fn leaf(class: impl Into<String>) -> WidgetNode {
+    Styled::empty_class(class).into()
+}
+
+pub fn leaf_css(class: impl Into<String>, css: impl Into<String>) -> WidgetNode {
+    Styled::empty(css).with(class).into()
+}
+
+/// An icon from the set in `web/icons.css`, in the colour of the text around it.
+pub fn icon(name: &str) -> WidgetNode {
+    leaf(format!("ic ic-{name}"))
+}
+
+pub fn icon_sized(name: &str, px: f32, color: Color) -> WidgetNode {
+    leaf_css(
+        format!("ic ic-{name}"),
+        format!(
+            "font-size:{px}px;color:{}",
+            vieww_platform_web_dom::style::css_color(color)
+        ),
     )
-    .into()
 }
 
-pub fn heading(s: &str) -> WidgetNode {
-    txt(s, 17.0, INK).weight(FontWeight::Bold).into()
+fn control(node: WidgetNode, class: impl Into<String>) -> WidgetNode {
+    Styled::css("flex:none", node).with(class).into()
 }
 
-pub fn label(s: &str) -> WidgetNode {
-    txt(s, 13.0, MUTED).weight(FontWeight::Medium).into()
+// ---------- components ----------
+
+/// A surface that groups related content.
+pub fn panel(children: Vec<WidgetNode>) -> WidgetNode {
+    boxed("panel", col(children, 14.0))
+}
+
+/// A panel with a heading and something at the right of it.
+pub fn section(
+    title: &str,
+    trailing: Vec<WidgetNode>,
+    mut children: Vec<WidgetNode>,
+) -> WidgetNode {
+    let mut head = vec![fill(display(title, 18.0, INK))];
+    head.extend(trailing);
+    children.insert(0, row(head, 10.0));
+    panel(children)
 }
 
 pub fn pill(s: &str, tone: Tone) -> WidgetNode {
-    let (bg, fg) = tone.colors();
-    let node: WidgetNode = Container::new()
-        .color(bg)
-        .radius(99.0)
-        .padding(EdgeInsets::symmetric(10.0, 3.0))
-        .child(txt(s, 12.0, fg).weight(FontWeight::Medium))
-        .into();
-    control(node, "vw-pill")
-}
-
-pub fn banner(s: &str, tone: Tone) -> WidgetNode {
-    let (bg, fg) = tone.colors();
-    Styled::class(
-        "vw-banner",
-        Container::new()
-            .color(bg)
-            .radius(10.0)
-            .padding(EdgeInsets::symmetric(14.0, 10.0))
-            .child(txt(s, 14.0, fg)),
+    control(
+        boxed(
+            format!("pill {}", tone.class()),
+            txt(s, 12.5, tone.ink()).weight(FontWeight::Medium),
+        ),
+        "",
     )
-    .into()
 }
 
-pub fn btn(brand: Brand, text: &str, primary: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+/// A pill with a dot that pulses: something happening now.
+pub fn live_pill(s: &str, tone: Tone) -> WidgetNode {
+    control(
+        boxed(
+            format!("pill live {}", tone.class()),
+            row(
+                vec![
+                    leaf("dot"),
+                    txt(s, 12.5, tone.ink()).weight(FontWeight::Medium).into(),
+                ],
+                6.0,
+            ),
+        ),
+        "",
+    )
+}
+
+/// The result of an action, with an icon that says how it went.
+pub fn banner(s: &str, tone: Tone) -> WidgetNode {
+    let glyph = match tone {
+        Tone::Good => "circle-check",
+        Tone::Bad => "triangle-alert",
+        Tone::Warn => "clock",
+        _ => "sparkles",
+    };
+    boxed(
+        format!("banner {}", tone.class()),
+        row(
+            vec![icon_sized(glyph, 18.0, tone.ink()), fill(txt(s, 14.5, INK))],
+            10.0,
+        ),
+    )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Primary,
+    Quiet,
+}
+
+pub fn btn(
+    text: &str,
+    glyph: Option<&'static str>,
+    kind: Kind,
+    on_tap: impl Fn() + 'static,
+) -> WidgetNode {
     let text = text.to_owned();
     let node: WidgetNode = Pressable::new(move |_p: f32| {
-        let (bg, fg, edge) = if primary {
-            (brand.accent, WHITE, brand.accent)
-        } else {
-            (PANEL, INK, LINE)
-        };
-        Container::new()
-            .color(bg)
-            .radius(10.0)
-            .border(Border::new(edge, 1.0))
-            .padding(EdgeInsets::symmetric(14.0, 8.0))
-            .child(txt(text.clone(), 14.0, fg).weight(FontWeight::Medium))
-            .into()
+        let fg = if kind == Kind::Primary { ON_BRAND } else { INK };
+        let mut cells = Vec::new();
+        if let Some(g) = glyph {
+            cells.push(icon_sized(g, 16.0, fg));
+        }
+        cells.push(
+            txt(text.clone(), 14.0, fg)
+                .weight(FontWeight::Medium)
+                .into(),
+        );
+        boxed(
+            if kind == Kind::Primary {
+                "btn btn-primary"
+            } else {
+                "btn btn-quiet"
+            },
+            row(cells, 7.0),
+        )
     })
     .on_tap(on_tap)
     .into();
-    control(node, "vw-btn")
+    control(node, "press")
 }
 
-pub fn chip(brand: Brand, text: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
+pub fn chip(text: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
     let text = text.to_owned();
     let node: WidgetNode = Pressable::new(move |_p: f32| {
-        Container::new()
-            .color(if on { brand.accent } else { SOFT })
-            .radius(99.0)
-            .padding(EdgeInsets::symmetric(13.0, 7.0))
-            .child(txt(text.clone(), 13.0, if on { WHITE } else { INK }).weight(FontWeight::Medium))
-            .into()
+        boxed(
+            if on { "chip on" } else { "chip" },
+            txt(text.clone(), 13.0, if on { ON_BRAND } else { INK }).weight(FontWeight::Medium),
+        )
     })
     .on_tap(on_tap)
     .into();
-    control(node, "vw-chip")
+    control(node, "press")
 }
 
 /// A list row: title and detail on the left, status or actions on the right.
 pub fn item(title: &str, detail: &str, trailing: Vec<WidgetNode>) -> WidgetNode {
-    let mut left = vec![txt(title, 15.0, INK).weight(FontWeight::Medium).into()];
+    let mut left = vec![strong(title, 15.0)];
     if !detail.is_empty() {
-        left.push(txt(detail, 13.0, MUTED).into());
+        left.push(muted(detail));
     }
     let mut cells = vec![fill(col(left, 2.0))];
     cells.extend(trailing);
-    Styled::class("vw-item", row(cells, 10.0)).into()
+    cls("item", row(cells, 10.0))
+}
+
+/// The same with something in front: an avatar, an icon.
+pub fn item_led(
+    lead: WidgetNode,
+    title: &str,
+    detail: &str,
+    trailing: Vec<WidgetNode>,
+) -> WidgetNode {
+    let mut left = vec![strong(title, 15.0)];
+    if !detail.is_empty() {
+        left.push(muted(detail));
+    }
+    let mut cells = vec![lead, fill(col(left, 2.0))];
+    cells.extend(trailing);
+    cls("item", row(cells, 12.0))
 }
 
 pub fn divider() -> WidgetNode {
-    Styled::empty("height:1px;background:#d9e0de").into()
+    leaf("rule")
 }
 
 /// Rows of `cols` equal cells.
@@ -208,7 +357,7 @@ pub fn grid(items: Vec<WidgetNode>, cols: usize, gap: f32) -> WidgetNode {
         rows.push(
             Flex::row()
                 .spacing(gap)
-                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .cross_axis_alignment(CrossAxisAlignment::Stretch)
                 .children(cells)
                 .into(),
         );
@@ -216,31 +365,140 @@ pub fn grid(items: Vec<WidgetNode>, cols: usize, gap: f32) -> WidgetNode {
     col(rows, gap)
 }
 
-/// A big number with a caption, for the top of a dashboard.
-pub fn stat(value: &str, caption: &str) -> WidgetNode {
-    card(vec![
-        Styled::class("vw-stat", txt(value, 30.0, INK).weight(FontWeight::Bold)).into(),
-        txt(caption, 13.0, MUTED).into(),
-    ])
-}
-
-/// A usage bar: `ratio` of the width filled. The fill grows in from the left.
-pub fn bar(brand: Brand, ratio: f32, tone: Tone) -> WidgetNode {
-    let fg = if matches!(tone, Tone::Plain | Tone::Good) {
-        brand.accent
-    } else {
-        tone.colors().1
-    };
-    let width = (ratio.clamp(0.0, 1.0) * 100.0).round();
-    Styled::block(
-        "height:8px;border-radius:99px;background:#e2efec;overflow:hidden",
-        Styled::empty(format!(
-            "height:100%;width:{width}%;border-radius:99px;background:rgb({},{},{})",
-            fg.r, fg.g, fg.b
-        ))
-        .with("vw-fill"),
+/// A number in the display face. It counts up when its screen opens.
+pub fn count(value: &str, size: f32, color: Color) -> WidgetNode {
+    Styled::class(
+        "display count",
+        txt(value, size, color).weight(FontWeight::Bold),
     )
     .into()
+}
+
+/// Initials on a disc whose colour is picked from the name.
+pub fn avatar(name: &str, px: f32) -> WidgetNode {
+    let initials: String = name
+        .split(' ')
+        .filter_map(|w| w.chars().next())
+        .take(2)
+        .collect();
+    let hue = name
+        .bytes()
+        .fold(0_u32, |h, b| (h * 31 + u32::from(b)) % 360);
+    boxed_css(
+        "avatar",
+        format!("--h:{hue};width:{px}px;height:{px}px"),
+        txt(initials, px * 0.38, ON_BRAND).weight(FontWeight::Bold),
+    )
+}
+
+/// A meter: `ratio` of the width filled.
+pub fn bar(ratio: f32, tone: Tone) -> WidgetNode {
+    let width = (ratio.clamp(0.0, 1.0) * 100.0).round();
+    boxed(
+        "meter",
+        leaf_css(
+            format!("meter-fill {}", tone.class()),
+            format!("width:{width}%"),
+        ),
+    )
+}
+
+/// A ring filled to `ratio`, with something in the middle.
+pub fn ring(ratio: f32, tone: Tone, px: f32, middle: WidgetNode) -> WidgetNode {
+    boxed_css(
+        format!("ring {}", tone.class()),
+        format!(
+            "--p:{:.1};width:{px}px;height:{px}px",
+            ratio.clamp(0.0, 1.0) * 100.0
+        ),
+        boxed("ring-hole", middle),
+    )
+}
+
+/// A column chart. `highlight` is the column drawn in the brand colour.
+pub fn columns(values: &[(&str, f32)], highlight: usize, height: f32) -> WidgetNode {
+    let top = values.iter().map(|v| v.1).fold(1.0_f32, f32::max);
+    let cells: Vec<WidgetNode> = values
+        .iter()
+        .enumerate()
+        .map(|(i, (name, v))| {
+            fill(col(
+                vec![
+                    boxed_css(
+                        "col-well",
+                        format!("height:{height}px"),
+                        leaf_css(
+                            if i == highlight {
+                                "col-bar on"
+                            } else {
+                                "col-bar"
+                            },
+                            format!(
+                                "height:{:.1}%;animation-delay:{}ms",
+                                v / top * 100.0,
+                                i * 45
+                            ),
+                        ),
+                    ),
+                    cls("center", txt(*name, 12.0, MUTED)),
+                ],
+                6.0,
+            ))
+        })
+        .collect();
+    cls("columns", row(cells, 8.0))
+}
+
+/// An area chart of evenly spaced values.
+pub fn area(values: &[f32], height: f32) -> WidgetNode {
+    let top = values.iter().copied().fold(1.0_f32, f32::max) * 1.12;
+    let n = (values.len().max(2) - 1) as f32;
+    let mut poly = String::from("0% 100%");
+    for (i, v) in values.iter().enumerate() {
+        poly.push_str(&format!(
+            ", {:.2}% {:.2}%",
+            i as f32 / n * 100.0,
+            100.0 - v / top * 100.0
+        ));
+    }
+    poly.push_str(", 100% 100%");
+    boxed_css(
+        "area",
+        format!("height:{height}px"),
+        leaf_css("area-fill", format!("clip-path:polygon({poly})")),
+    )
+}
+
+/// A donut of shares, with something in the hole.
+pub fn donut(parts: &[(f32, Tone)], px: f32, middle: WidgetNode) -> WidgetNode {
+    let total: f32 = parts.iter().map(|p| p.0).sum::<f32>().max(0.001);
+    let mut at = 0.0;
+    let mut stops = Vec::new();
+    for (v, tone) in parts {
+        let to = at + v / total * 100.0;
+        let color = vieww_platform_web_dom::style::css_color(tone.ink());
+        stops.push(format!("{color} {at:.2}% {to:.2}%"));
+        at = to;
+    }
+    boxed_css(
+        "donut",
+        format!(
+            "background:conic-gradient({});width:{px}px;height:{px}px",
+            stops.join(",")
+        ),
+        boxed("ring-hole", middle),
+    )
+}
+
+/// A key for a chart: a dot of the tone's colour and a label.
+pub fn legend(label: &str, tone: Tone) -> WidgetNode {
+    row(
+        vec![
+            leaf(format!("key {}", tone.class())),
+            txt(label, 13.0, MUTED).into(),
+        ],
+        6.0,
+    )
 }
 
 /// A task row with a tick box the whole row toggles.
@@ -249,37 +507,82 @@ pub fn tick(text: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
     let node: WidgetNode = Pressable::new(move |_p: f32| {
         row(
             vec![
-                Styled::block(
-                    "",
-                    txt(if on { "✓" } else { "" }, 14.0, WHITE).weight(FontWeight::Bold),
-                )
-                .with(if on { "vw-tick on" } else { "vw-tick" })
-                .into(),
-                fill(txt(text.clone(), 15.0, INK)),
+                boxed(if on { "tick on" } else { "tick" }, icon("check")),
+                fill(cls(
+                    if on { "struck on" } else { "struck" },
+                    txt(text.clone(), 15.0, if on { MUTED } else { INK }),
+                )),
             ],
-            10.0,
+            12.0,
         )
     })
     .on_tap(on_tap)
     .into();
-    Styled::css("padding:5px 0", node).with("vw-row").into()
+    cls("tick-row press", node)
 }
 
 /// An on/off switch; the knob slides with a CSS transition.
 pub fn toggle(on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
-    Pressable::new(move |_p: f32| {
-        Styled::block("", Styled::empty(""))
-            .with(if on { "vw-toggle on" } else { "vw-toggle" })
-            .into()
-    })
-    .on_tap(on_tap)
+    Pressable::new(move |_p: f32| boxed(if on { "toggle on" } else { "toggle" }, leaf("knob")))
+        .on_tap(on_tap)
+        .into()
+}
+
+/// Something the reader can pick up and drop on a [`drop_zone`]. The page's
+/// script reports the pair to [`Spec::action`] as `("drop", id, zone)`.
+pub fn draggable(id: usize, child: impl Into<WidgetNode>) -> WidgetNode {
+    Tag::new("div", Styled::block("", child).with("draggable"))
+        .attr("data-drag", id.to_string())
+        .into()
+}
+
+pub fn drop_zone(id: usize, class: &str, child: impl Into<WidgetNode>) -> WidgetNode {
+    Tag::new(
+        "div",
+        Styled::block("", child).with(format!("drop {class}")),
+    )
+    .attr("data-drop", id.to_string())
     .into()
+}
+
+/// A track with a knob to drag to the far end; reported to [`Spec::action`]
+/// as `("slide", id, 0)`. Enter or Space on it does the same.
+pub fn slider(id: usize, text: &str) -> WidgetNode {
+    Tag::new(
+        "div",
+        Styled::block(
+            "",
+            Stack::new().children(children![
+                Styled::class(
+                    "slide-label",
+                    txt(text, 15.0, MUTED).weight(FontWeight::Medium)
+                ),
+                boxed("slide-knob", icon("arrow-right")),
+            ]),
+        )
+        .with("slide"),
+    )
+    .label(text)
+    .attr("data-slide", id.to_string())
+    .attr("tabindex", "0")
+    .attr("role", "button")
+    .into()
+}
+
+/// What an empty list says: an icon and a sentence about what fills it.
+pub fn empty(glyph: &str, text: &str) -> WidgetNode {
+    boxed(
+        "empty",
+        row(
+            vec![icon_sized(glyph, 20.0, MUTED), fill(muted(text))],
+            10.0,
+        ),
+    )
 }
 
 // ---------- navigation state ----------
 
-/// Where the reader is: signed in or not, which section, and which way they
-/// last moved.
+/// Where the reader is: signed in or not, which section, which theme.
 #[derive(Clone)]
 pub struct Nav {
     pub page: Signal<usize>,
@@ -287,10 +590,12 @@ pub struct Nav {
     /// How many times the section has changed; page transitions key off it.
     pub moves: Signal<u32>,
     pub signed: Signal<bool>,
-    /// The sign-in slideshow's position.
+    /// The sign-in preview's step.
     pub slide: Signal<i32>,
     /// Whether the window is wide enough for the sidebar layout.
     pub wide: Signal<bool>,
+    /// 0 follows the device, 1 is light, 2 is dark.
+    pub theme: Signal<u8>,
     pages: usize,
     on_leave: Rc<dyn Fn()>,
 }
@@ -317,6 +622,7 @@ impl Nav {
             signed: rt.signal(false),
             slide: rt.signal(0_i32),
             wide: rt.signal(wide),
+            theme: rt.signal(0_u8),
             pages,
             on_leave: Rc::new(on_leave),
         }
@@ -336,32 +642,67 @@ impl Nav {
             window.scroll_to_with_x_and_y(0.0, 0.0);
         }
     }
+
+    /// Switch between light and dark, starting from what is showing now.
+    pub fn flip_theme(&self) {
+        let dark_now = match self.theme.peek() {
+            1 => false,
+            2 => true,
+            _ => device_is_dark(),
+        };
+        self.theme.set(if dark_now { 1 } else { 2 });
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn device_is_dark() -> bool {
+    web_sys::window()
+        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
+        .is_some_and(|m| m.matches())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+const fn device_is_dark() -> bool {
+    false
 }
 
 // ---------- the shell ----------
 
+/// One section: its name, a line saying what it is for, and its icon.
+#[derive(Clone, Copy, Debug)]
+pub struct Page {
+    pub name: &'static str,
+    pub lede: &'static str,
+    pub icon: &'static str,
+}
+
+/// A gesture handler: the kind of gesture and the two things it joined.
+pub type Action = Rc<dyn Fn(&str, usize, usize)>;
+
 /// What makes one prototype different from another.
 #[derive(Clone)]
 pub struct Spec {
-    /// The product's name, in the top bar and on the sign-in screen.
+    /// The product's name and its mark (an icon name).
     pub name: &'static str,
-    /// The fictional customer whose data this is.
+    pub mark: &'static str,
+    /// The fictional customer whose data this is, and where they are.
     pub tenant: &'static str,
-    pub brand: Brand,
-    /// The sign-in slideshow: a headline and a sentence each.
-    pub slides: &'static [(&'static str, &'static str)],
-    /// The sections, in order: a name and a line saying what it is for.
-    pub pages: &'static [(&'static str, &'static str)],
-    /// The index of the first section listed under "Records" in the sidebar.
+    pub place: &'static str,
+    pub pages: &'static [Page],
+    /// The index of the first section below the rule in the sidebar.
     pub records_from: usize,
-    /// The demo sign-in's prefilled email.
+    /// The sign-in screen's headline and the sentence under it.
+    pub pitch: (&'static str, &'static str),
     pub demo_email: &'static str,
+    /// The sign-in screen's live preview, given its step and the layout.
+    pub preview: Rc<dyn Fn(i32, bool) -> WidgetNode>,
     /// A section's widgets, given whether the layout is wide.
     pub view: Rc<dyn Fn(usize, bool) -> Vec<WidgetNode>>,
-    /// Extra controls for the right of the top bar.
-    pub top: Rc<dyn Fn() -> Vec<WidgetNode>>,
     /// A message to show under the section's title, if there is one.
     pub message: Rc<dyn Fn() -> Option<(Tone, String)>>,
+    /// A gesture from the page's script: `("drop", what, where)` or
+    /// `("slide", what, 0)`.
+    pub action: Action,
 }
 
 /// The root widget of a prototype's website.
@@ -384,59 +725,104 @@ impl Site {
         let screen = if signed {
             self.app(wide)
         } else {
-            self.sign_in(wide)
+            self.door(wide)
         };
-        // A grid item fills its cell both ways, so either screen is at least
-        // as tall as the window. The class restarts the entrance animation
-        // when the reader signs in or out.
-        let accent = self.spec.brand.accent;
-        Styled::block(
-            format!(
-                "min-height:100vh;display:grid;--accent:rgb({},{},{})",
-                accent.r, accent.g, accent.b
-            ),
-            screen,
-        )
-        .with(if signed {
-            "screen screen-app"
-        } else {
-            "screen screen-door"
-        })
+        let theme = match self.nav.theme.get() {
+            1 => "t-light",
+            2 => "t-dark",
+            _ => "t-auto",
+        };
+        // The class restarts the entrance animation when the reader signs in
+        // or out, and carries the theme.
+        Styled::block("", screen).with(format!(
+            "strand {theme} {} {}",
+            if signed { "screen-app" } else { "screen-door" },
+            if wide { "is-wide" } else { "is-narrow" }
+        ))
     }
 }
 
 impl Site {
-    fn nav_item(&self, i: usize, on: bool) -> WidgetNode {
+    fn nav_item(&self, i: usize, on: bool, rail: bool) -> WidgetNode {
         let nav = self.nav.clone();
-        let brand = self.spec.brand;
-        let name = self.spec.pages[i].0;
+        let page = self.spec.pages[i];
         let node: WidgetNode = Pressable::new(move |_p: f32| {
-            Container::new()
-                .color(if on { brand.accent } else { PANEL })
-                .radius(9.0)
-                .padding(EdgeInsets::symmetric(12.0, 8.0))
-                .child(txt(name, 14.0, if on { WHITE } else { INK }).weight(FontWeight::Medium))
-                .into()
+            let fg = match (rail, on) {
+                (true, true) => RAIL_HI,
+                (true, false) => RAIL_INK,
+                (false, true) => ON_BRAND,
+                (false, false) => INK,
+            };
+            boxed(
+                if on { "nav on" } else { "nav" },
+                row(
+                    vec![
+                        icon(page.icon),
+                        txt(page.name, 14.0, fg)
+                            .weight(FontWeight::Medium)
+                            .max_lines(1)
+                            .into(),
+                    ],
+                    10.0,
+                ),
+            )
         })
         .on_tap(move || nav.go(i))
         .into();
-        control(node, if on { "vw-nav on" } else { "vw-nav" })
+        control(node, "press")
+    }
+
+    fn icon_button(
+        &self,
+        glyph: &'static str,
+        label: &'static str,
+        on_tap: impl Fn() + 'static,
+    ) -> WidgetNode {
+        let node: WidgetNode = Tag::new(
+            "div",
+            Pressable::new(move |_p: f32| boxed("icon-btn", icon(glyph))).on_tap(on_tap),
+        )
+        .label(label)
+        .into();
+        control(node, "press")
+    }
+
+    fn theme_button(&self) -> WidgetNode {
+        let nav = self.nav.clone();
+        // One icon for each theme; the stylesheet shows the one that applies.
+        let node: WidgetNode = Tag::new(
+            "div",
+            Pressable::new(move |_p: f32| {
+                boxed(
+                    "icon-btn theme-btn",
+                    row(vec![icon("moon"), icon("sun")], 0.0),
+                )
+            })
+            .on_tap(move || nav.flip_theme()),
+        )
+        .id("theme")
+        .label("Switch between light and dark")
+        .into();
+        control(node, "press")
     }
 
     fn app(&self, wide: bool) -> WidgetNode {
         let (spec, nav) = (&self.spec, &self.nav);
         let page = nav.page.get().min(spec.pages.len() - 1);
-        let (title, lede) = spec.pages[page];
-        let mut content: Vec<WidgetNode> = vec![
-            txt(title, 26.0, INK).weight(FontWeight::Bold).into(),
-            txt(lede, 15.0, MUTED).into(),
-        ];
+        let here = spec.pages[page];
+        let mut content: Vec<WidgetNode> = vec![col(
+            vec![
+                display(here.name, if wide { 34.0 } else { 27.0 }, INK),
+                txt(here.lede, 15.0, MUTED).into(),
+            ],
+            4.0,
+        )];
         if let Some((tone, text)) = (spec.message)() {
             content.push(banner(&text, tone));
         }
         content.extend((spec.view)(page, wide));
         // The class changes on every move between sections, which restarts
-        // the slide-in; an edit within a section leaves it alone.
+        // the entrance; an edit within a section leaves it alone.
         let class = format!(
             "page {}-{}",
             if nav.dir.get() >= 0.0 {
@@ -450,177 +836,102 @@ impl Site {
                 "b"
             }
         );
-        let pad = if wide { 24 } else { 14 };
-        let body: WidgetNode = Styled::block(
-            format!("padding:{pad}px {pad}px 64px;max-width:1040px"),
-            col(content, 16.0),
-        )
-        .with(class)
-        .into();
-
-        // Top bar.
-        let mut cells: Vec<WidgetNode> = vec![fill(
-            txt(spec.name, 18.0, INK)
-                .weight(FontWeight::Bold)
-                .max_lines(1),
-        )];
-        if wide {
-            cells.push(txt(spec.tenant, 13.0, MUTED).into());
-            cells.push(pill("Sample data", Tone::Info));
-        }
-        cells.extend((spec.top)());
+        let body = boxed(class, col(content, 18.0));
         let out = nav.signed.clone();
-        cells.push(chip(spec.brand, "Sign out", false, move || out.set(false)));
-        let top: WidgetNode = Container::new()
-            .color(PANEL)
-            .border(Border::new(LINE, 1.0))
-            .padding(EdgeInsets::symmetric(16.0, 10.0))
-            .child(row(cells, 12.0))
-            .into();
+        let sign_out = self.icon_button("log-out", "Sign out", move || out.set(false));
 
-        let mut header = vec![top];
-        if !wide {
-            let items: Vec<WidgetNode> = (0..spec.pages.len())
-                .map(|i| self.nav_item(i, i == page))
-                .collect();
-            header.push(
-                Styled::block(
-                    "overflow-x:auto;min-width:0;max-width:100vw;background:#fff;border-bottom:1px solid #d9e0de;padding:8px 10px",
-                    Flex::row().main_axis_size(MainAxisSize::Min).spacing(4.0).children(items),
-                )
-                .with("strip")
-                .into(),
-            );
-        }
-        let header: WidgetNode = Styled::block(
-            "position:sticky;top:0;z-index:5;min-width:0;max-width:100vw",
-            col(header, 0.0),
-        )
-        .with("vw-header")
-        .into();
-        let main = col(vec![header, body], 0.0);
-        if !wide {
-            return main;
-        }
-        let mut items: Vec<WidgetNode> = Vec::new();
-        for i in 0..spec.pages.len() {
-            if i == spec.records_from {
-                items.push(SizedBox::height(6.0).into());
-                items.push(txt("RECORDS", 11.0, MUTED).weight(FontWeight::Bold).into());
-            }
-            items.push(self.nav_item(i, i == page));
-        }
-        let rail: WidgetNode = Container::new()
-            .width(232.0)
-            .color(PANEL)
-            .border(Border::new(LINE, 1.0))
-            .padding(EdgeInsets::all(10.0))
-            .child(col(items, 3.0))
-            .into();
-        Flex::row()
-            .cross_axis_alignment(CrossAxisAlignment::Start)
-            .children(children![
-                Styled::css(
-                    "position:sticky;top:0;height:100vh;overflow-y:auto;flex:none",
-                    rail
-                ),
-                fill(main),
-            ])
-            .into()
-    }
-
-    fn slideshow(&self, wide: bool) -> WidgetNode {
-        let (spec, nav) = (&self.spec, &self.nav);
-        let brand = spec.brand;
-        let count = spec.slides.len().max(1);
-        let index = nav.slide.get().rem_euclid(count as i32) as usize;
-        let (title, body) = spec.slides[index];
-        let even = index.is_multiple_of(2);
-        let slide: WidgetNode = Styled::class(
-            if even {
-                "slide slide-a"
-            } else {
-                "slide slide-b"
-            },
-            col(
-                vec![
-                    txt(format!("{} of {count}", index + 1), 13.0, brand.mist)
-                        .weight(FontWeight::Medium)
-                        .into(),
-                    txt(title, if wide { 38.0 } else { 24.0 }, WHITE)
-                        .weight(FontWeight::Bold)
-                        .into(),
-                    txt(body, if wide { 18.0 } else { 15.0 }, brand.mist).into(),
-                ],
-                if wide { 14.0 } else { 8.0 },
-            ),
-        )
-        .into();
-        let dots: Vec<WidgetNode> = (0..count)
-            .map(|i| {
-                Styled::empty("")
-                    .with(if i == index { "vw-dot on" } else { "vw-dot" })
-                    .into()
-            })
-            .collect();
-        let ghost = |text: &'static str, by: i32| -> WidgetNode {
-            let slide = nav.slide.clone();
-            let node: WidgetNode = Pressable::new(move |_p: f32| {
-                Container::new()
-                    .radius(99.0)
-                    .border(Border::new(brand.mist, 1.0))
-                    .padding(EdgeInsets::symmetric(14.0, 7.0))
-                    .child(txt(text, 13.0, WHITE).weight(FontWeight::Medium))
-                    .into()
-            })
-            .on_tap(move || slide.update(|n| *n += by))
-            .into();
-            control(node, "vw-btn")
-        };
-        let controls = col(
-            vec![
-                // Fills over the five seconds a slide is shown.
-                Styled::block(
-                    "height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden",
-                    Styled::empty("").with(if even {
-                        "vw-timer vw-timer-a"
-                    } else {
-                        "vw-timer vw-timer-b"
-                    }),
-                )
-                .into(),
+        if wide {
+            let mut items: Vec<WidgetNode> = vec![
                 row(
                     vec![
-                        fill(Flex::row().spacing(6.0).children(dots)),
-                        ghost("Previous", -1),
-                        ghost("Next", 1),
+                        boxed("mark", icon(spec.mark)),
+                        display(spec.name, 21.0, RAIL_HI),
                     ],
-                    8.0,
+                    10.0,
                 ),
-            ],
-            14.0,
+                SizedBox::height(14.0).into(),
+            ];
+            for i in 0..spec.pages.len() {
+                if i == spec.records_from {
+                    items.push(leaf("rail-rule"));
+                }
+                items.push(self.nav_item(i, i == page, true));
+            }
+            items.push(Styled::empty("flex:1 1 auto;min-height:16px").into());
+            items.push(boxed(
+                "rail-foot",
+                col(
+                    vec![
+                        row(
+                            vec![
+                                avatar(spec.tenant, 34.0),
+                                fill(col(
+                                    vec![
+                                        txt(spec.tenant, 13.5, RAIL_HI)
+                                            .weight(FontWeight::Medium)
+                                            .max_lines(1)
+                                            .into(),
+                                        txt(spec.place, 12.5, RAIL_INK).max_lines(1).into(),
+                                    ],
+                                    1.0,
+                                )),
+                            ],
+                            10.0,
+                        ),
+                        row(
+                            vec![
+                                fill(txt("Sample data", 12.5, RAIL_INK)),
+                                self.theme_button(),
+                                sign_out,
+                            ],
+                            6.0,
+                        ),
+                    ],
+                    10.0,
+                ),
+            ));
+            let rail = boxed("rail", col(items, 3.0));
+            return Flex::row()
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .children(children![rail, fill(boxed("main", body))])
+                .into();
+        }
+
+        let items: Vec<WidgetNode> = (0..spec.pages.len())
+            .map(|i| self.nav_item(i, i == page, false))
+            .collect();
+        let header = boxed(
+            "topbar",
+            col(
+                vec![
+                    cls(
+                        "topbar-row",
+                        row(
+                            vec![
+                                boxed("mark", icon(spec.mark)),
+                                fill(display(spec.name, 19.0, INK)),
+                                self.theme_button(),
+                                sign_out,
+                            ],
+                            10.0,
+                        ),
+                    ),
+                    boxed(
+                        "strip",
+                        Flex::row()
+                            .main_axis_size(MainAxisSize::Min)
+                            .spacing(6.0)
+                            .children(items),
+                    ),
+                ],
+                0.0,
+            ),
         );
-        let pad = if wide { 56.0 } else { 20.0 };
-        Container::new()
-            .gradient(Gradient::vertical().with_stops(&[(0.0, brand.accent), (1.0, brand.deep)]))
-            .padding(EdgeInsets::all(pad))
-            .child(
-                Flex::column()
-                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                    .main_axis_alignment(MainAxisAlignment::SpaceBetween)
-                    .spacing(24.0)
-                    .children(children![
-                        txt(spec.name, 22.0, WHITE).weight(FontWeight::Bold),
-                        slide,
-                        controls,
-                    ]),
-            )
-            .into()
+        col(vec![header, boxed("main", body)], 0.0)
     }
 
     fn form(&self) -> WidgetNode {
         let spec = &self.spec;
-        let brand = spec.brand;
         let signed = self.nav.signed.clone();
         let input = |id: &'static str,
                      kind: &'static str,
@@ -628,7 +939,7 @@ impl Site {
                      auto: &'static str,
                      name: &'static str|
          -> WidgetNode {
-            Tag::new("input", Styled::empty_class("vw-input"))
+            Tag::new("input", Styled::empty_class("input"))
                 .id(id)
                 .label(name)
                 .attr("type", kind)
@@ -640,15 +951,20 @@ impl Site {
         let button: WidgetNode = Tag::new(
             "button",
             Styled::class(
-                "vw-btn vw-primary",
+                "press signin",
                 Pressable::new(move |_p: f32| {
-                    Container::new()
-                        .color(brand.accent)
-                        .radius(10.0)
-                        .height(44.0)
-                        .alignment(Alignment::CENTER)
-                        .child(txt("Sign in", 15.0, WHITE).weight(FontWeight::Medium))
-                        .into()
+                    boxed(
+                        "btn btn-primary btn-big",
+                        row(
+                            vec![
+                                txt("Sign in", 15.5, ON_BRAND)
+                                    .weight(FontWeight::Medium)
+                                    .into(),
+                                icon_sized("arrow-right", 17.0, ON_BRAND),
+                            ],
+                            8.0,
+                        ),
+                    )
                 })
                 .on_tap(move || signed.set(true)),
             ),
@@ -656,62 +972,100 @@ impl Site {
         .id("signin")
         .attr("type", "button")
         .into();
-        let body = col(
-            vec![
-                txt("Sign in", 28.0, INK).weight(FontWeight::Bold).into(),
-                txt(
-                    "This is a demonstration. Any email and password will sign you in.",
-                    15.0,
-                    MUTED,
-                )
-                .into(),
-                SizedBox::height(6.0).into(),
-                label("Email"),
-                input("email", "email", spec.demo_email, "username", "Email"),
-                label("Password"),
-                input(
-                    "password",
-                    "password",
-                    "demo",
-                    "current-password",
-                    "Password",
-                ),
-                SizedBox::height(6.0).into(),
-                button,
-                txt(
-                    "Sample data only. Nothing you type is stored or sent.",
-                    13.0,
-                    MUTED,
-                )
-                .into(),
-            ],
-            9.0,
-        );
-        Container::new()
-            .color(BG)
-            .padding(EdgeInsets::symmetric(20.0, 28.0))
-            .alignment(Alignment::CENTER)
-            .child(Styled::block("width:100%;max-width:340px", body).with("vw-form"))
-            .into()
+        let field = |name: &'static str, control: WidgetNode| {
+            col(
+                vec![
+                    txt(name, 13.0, MUTED).weight(FontWeight::Medium).into(),
+                    control,
+                ],
+                6.0,
+            )
+        };
+        boxed(
+            "door-form",
+            col(
+                vec![
+                    display("Sign in", 32.0, INK),
+                    txt(
+                        "This is a demonstration. Any email and password will sign you in.",
+                        15.0,
+                        MUTED,
+                    )
+                    .into(),
+                    SizedBox::height(8.0).into(),
+                    field(
+                        "Email",
+                        input("email", "email", spec.demo_email, "username", "Email"),
+                    ),
+                    field(
+                        "Password",
+                        input(
+                            "password",
+                            "password",
+                            "demo",
+                            "current-password",
+                            "Password",
+                        ),
+                    ),
+                    SizedBox::height(4.0).into(),
+                    button,
+                    row(
+                        vec![
+                            icon_sized("shield-check", 15.0, MUTED),
+                            fill(txt(
+                                "Sample data only. Nothing you type is stored or sent.",
+                                13.0,
+                                MUTED,
+                            )),
+                            self.theme_button(),
+                        ],
+                        8.0,
+                    ),
+                ],
+                12.0,
+            ),
+        )
     }
 
-    fn sign_in(&self, wide: bool) -> WidgetNode {
+    fn door(&self, wide: bool) -> WidgetNode {
+        let spec = &self.spec;
+        let step = self.nav.slide.get();
+        let stage = boxed(
+            "stage",
+            col(
+                vec![
+                    row(
+                        vec![
+                            boxed("mark", icon(spec.mark)),
+                            display(spec.name, 22.0, RAIL_HI),
+                        ],
+                        10.0,
+                    ),
+                    col(
+                        vec![
+                            display(spec.pitch.0, if wide { 44.0 } else { 27.0 }, RAIL_HI),
+                            txt(spec.pitch.1, if wide { 17.0 } else { 14.5 }, RAIL_INK).into(),
+                        ],
+                        10.0,
+                    ),
+                    (spec.preview)(step, wide),
+                ],
+                if wide { 28.0 } else { 16.0 },
+            ),
+        );
+        let form = boxed("door-side", self.form());
         if wide {
-            Flex::row()
-                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .children(children![
-                    Flexible::expanded(11).child(self.slideshow(wide)),
-                    Flexible::expanded(9).child(self.form()),
-                ])
-                .into()
+            cls(
+                "door",
+                Flex::row()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(children![
+                        Flexible::expanded(13).child(stage),
+                        Flexible::expanded(9).child(form),
+                    ]),
+            )
         } else {
-            Flex::column()
-                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .children(children![
-                    Styled::css("min-height:38vh", self.slideshow(wide)),
-                    Flexible::expanded(1).child(self.form()),
-                ])
-                .into()
+            cls("door", col(vec![stage, form], 0.0))
         }
     }
 }
@@ -720,6 +1074,7 @@ impl Site {
 /// without a browser build. `page` past the last section is the sign-in.
 #[must_use]
 pub fn render_html(runtime: vieww::Runtime, spec: Spec, nav: Nav, page: usize) -> String {
+    install_tokens();
     nav.signed.set(page < spec.pages.len());
     nav.page.set(page.min(spec.pages.len() - 1));
     let mut tree = vieww::ElementTree::with_runtime(runtime);
@@ -728,7 +1083,10 @@ pub fn render_html(runtime: vieww::Runtime, spec: Spec, nav: Nav, page: usize) -
         .iter()
         .map(vieww_platform_web_dom::VNode::to_html)
         .collect();
-    let css = include_str!("../web/site.css");
+    let css = concat!(
+        include_str!("../web/strand.css"),
+        include_str!("../web/icons.css")
+    );
     format!("<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>{css}</style><div id=app>{body}</div>")
 }
 
@@ -744,7 +1102,7 @@ mod boot {
     use super::{Nav, Site, Spec};
 
     thread_local! {
-        static NAV: RefCell<Option<Nav>> = const { RefCell::new(None) };
+        static LIVE: RefCell<Option<(Nav, Spec)>> = const { RefCell::new(None) };
     }
 
     /// Whether the window is wide enough for the sidebar layout.
@@ -753,7 +1111,7 @@ mod boot {
         web_sys::window()
             .and_then(|w| w.inner_width().ok())
             .and_then(|w| w.as_f64())
-            .is_some_and(|w| w >= 880.0)
+            .is_some_and(|w| w >= 960.0)
     }
 
     /// Mount the website in the element with id `app` and keep it running.
@@ -762,6 +1120,7 @@ mod boot {
     ///
     /// When there is no browser, no such element, or the DOM refuses.
     pub fn start(runtime: vieww::Runtime, spec: Spec, nav: Nav) -> Result<(), JsValue> {
+        super::install_tokens();
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("no window"))?;
 
         // The layout has two shapes; switch when the window crosses between.
@@ -777,7 +1136,7 @@ mod boot {
         window.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref())?;
         on_resize.forget();
 
-        // The sign-in slideshow advances every five seconds.
+        // The sign-in preview plays a step every few seconds.
         let tick = {
             let nav = nav.clone();
             Closure::<dyn FnMut()>::new(move || {
@@ -788,25 +1147,23 @@ mod boot {
         };
         window.set_interval_with_callback_and_timeout_and_arguments_0(
             tick.as_ref().unchecked_ref(),
-            5000,
+            2600,
         )?;
         tick.forget();
 
-        NAV.with(|slot| *slot.borrow_mut() = Some(nav.clone()));
+        LIVE.with(|slot| *slot.borrow_mut() = Some((nav.clone(), spec.clone())));
         vieww_platform_web_dom::DomApp::mount_in("app", runtime, Site { spec, nav })
             .map(std::mem::forget)
             .map_err(|e| JsValue::from_str(&e.to_string()))
     }
 
     /// A sideways swipe, reported by the page: `1` moves on, `-1` moves back.
-    /// Between sections when signed in, between slides when not.
     #[wasm_bindgen]
     pub fn strand_swipe(direction: i32) {
-        let Some(nav) = NAV.with(|slot| slot.borrow().clone()) else {
+        let Some((nav, _)) = LIVE.with(|slot| slot.borrow().clone()) else {
             return;
         };
         if !nav.signed.peek() {
-            nav.slide.update(|n| *n += direction.signum());
             return;
         }
         let page = nav.page.peek();
@@ -815,6 +1172,15 @@ mod boot {
         } else if direction < 0 && page > 0 {
             nav.go(page - 1);
         }
+    }
+
+    /// A drag-and-drop or a slide, reported by the page's script.
+    #[wasm_bindgen]
+    pub fn strand_action(kind: &str, a: u32, b: u32) {
+        let Some((_, spec)) = LIVE.with(|slot| slot.borrow().clone()) else {
+            return;
+        };
+        (spec.action)(kind, a as usize, b as usize);
     }
 }
 

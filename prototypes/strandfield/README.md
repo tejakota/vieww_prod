@@ -20,9 +20,19 @@ The sections share one model, so a change in one shows in the others:
 - **Dashboard** lists everything that needs attention and links to the
   section that resolves it; **Activity log** records who did what.
 
-It is real HTML through vieww's DOM backend; the shell, building blocks,
-stylesheet and fonts come from `../kit`. About 345 KB of wasm (128 KB
-gzipped).
+It is real HTML through vieww's DOM backend. The design system, shell,
+gestures, stylesheets and fonts come from `../kit`:
+
+- light and dark themes (the moon or sun button; follows the device at first);
+- a service-area map with trucks that move as jobs progress, and the day as
+  lanes per technician;
+- drag a waiting ticket onto a technician's lane to assign it;
+- a phone-framed technician app with a slide-to-complete control;
+- charts on Today, Invoices and Maintenance plans;
+- a sign-in page whose preview plays a job from waiting to invoiced.
+
+The map is a schematic drawn in CSS, not real map tiles, and the job photos
+are illustrations. About 385 KB of wasm (145 KB gzipped).
 
 ## Get the website files
 
@@ -30,7 +40,8 @@ gzipped).
 platform web. The run's artifact `site-strandfield` is the whole site:
 
     index.html
-    site.css
+    strand.css  icons.css    the design system and icons
+    strand.js                pointer gestures
     strandfield.js           the wasm loader
     strandfield_bg.wasm      the application
     fonts/

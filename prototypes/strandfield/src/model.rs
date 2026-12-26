@@ -27,6 +27,8 @@ pub struct Customer {
     pub name: &'static str,
     pub address: &'static str,
     pub equipment: &'static str,
+    /// Where they are on the service-area map, in its 160 × 100 grid.
+    pub at: (f32, f32),
     /// Maintenance plan membership.
     pub plan: Option<Plan>,
     /// Whether the customer agreed to text messages.
@@ -83,6 +85,8 @@ pub struct Job {
     pub trade: Trade,
     pub title: String,
     pub window: &'static str,
+    /// When it starts, as an hour of the day (13.5 is 1:30 pm).
+    pub start: f32,
     pub tech: Option<usize>,
     pub stage: Stage,
     pub checklist: Vec<(&'static str, bool)>,
@@ -155,6 +159,23 @@ pub struct Issue {
     pub page: usize,
     pub urgent: bool,
 }
+
+/// The yard the trucks leave from, on the map's grid.
+pub const DEPOT: (f32, f32) = (64.0, 38.0);
+/// The time the sample day is frozen at, as an hour of the day.
+pub const NOW: f32 = 8.7;
+/// Invoiced revenue for the last seven days, today last.
+pub const WEEK: [(&str, f32); 7] = [
+    ("Sun", 420.0),
+    ("Mon", 2_310.0),
+    ("Tue", 1_840.0),
+    ("Wed", 2_965.0),
+    ("Thu", 2_120.0),
+    ("Fri", 3_480.0),
+    ("Today", 1_260.0),
+];
+/// Monthly recurring plan revenue for the last six months, this month last.
+pub const PLAN_MONTHS: [f32; 6] = [96.0, 115.0, 134.0, 153.0, 187.0, 206.0];
 
 pub const LABOUR_RATE: f32 = 95.0;
 pub const PLAN_DISCOUNT: f32 = 0.15;
@@ -242,6 +263,7 @@ impl Model {
                 name: "Elena Ramirez",
                 address: "2140 E Juniper Ave, Mesa",
                 equipment: "4-ton heat pump, installed 2014",
+                at: (84.0, 24.0),
                 plan: plan(
                     "Comfort plan",
                     Trade::Hvac,
@@ -255,6 +277,7 @@ impl Model {
                 name: "Walter Nguyen",
                 address: "615 W Saguaro Dr, Chandler",
                 equipment: "15,000-gallon pool, variable-speed pump",
+                at: (50.0, 70.0),
                 plan: plan(
                     "Weekly pool care",
                     Trade::Pool,
@@ -268,6 +291,7 @@ impl Model {
                 name: "Priya Shah",
                 address: "88 N Ocotillo Ct, Gilbert",
                 equipment: "Single-storey home, block wall yard",
+                at: (92.0, 56.0),
                 plan: plan(
                     "Pest shield",
                     Trade::Pest,
@@ -281,6 +305,7 @@ impl Model {
                 name: "Desert Bloom Dental",
                 address: "3301 S Mill Ave, Tempe",
                 equipment: "Two 5-ton rooftop units",
+                at: (27.0, 44.0),
                 plan: None,
                 texts: true,
             },
@@ -288,6 +313,7 @@ impl Model {
                 name: "Marcus Bell",
                 address: "947 E Ironwood Way, Queen Creek",
                 equipment: "3.5-ton split system, installed 2009",
+                at: (124.0, 80.0),
                 plan: None,
                 texts: true,
             },
@@ -324,6 +350,13 @@ impl Model {
             trade,
             title: title.to_owned(),
             window,
+            start: match id {
+                1041 => 8.0,
+                1042 => 9.5,
+                1043 => 10.5,
+                1044 => 13.0,
+                _ => 7.0,
+            },
             tech,
             stage,
             checklist: checklist(trade),
@@ -374,7 +407,7 @@ impl Model {
                 0,
                 Trade::Hvac,
                 "Thermostat replacement",
-                "Yesterday",
+                "7:00 – 8:00",
                 Some(1),
                 Stage::Done,
             ),
@@ -596,6 +629,68 @@ impl Model {
         None
     }
 
+    /// Where a technician's truck is on the map: at a customer's when on
+    /// site, part of the way there when on the way, otherwise at the yard.
+    #[must_use]
+    pub fn truck(&self, tech: usize) -> (f32, f32) {
+        let home = (
+            DEPOT.0 + tech as f32 * 5.5 - 8.0,
+            DEPOT.1 + 6.0 - (tech % 2) as f32 * 2.5,
+        );
+        for j in &self.jobs {
+            if j.tech != Some(tech) {
+                continue;
+            }
+            let to = self.customers[j.customer].at;
+            match j.stage {
+                Stage::OnSite => return to,
+                Stage::OnTheWay => {
+                    return (
+                        home.0 + (to.0 - home.0) * 0.62,
+                        home.1 + (to.1 - home.1) * 0.62,
+                    )
+                }
+                _ => {}
+            }
+        }
+        home
+    }
+
+    /// The sign-in preview's story: the sample day after `step` actions,
+    /// and a sentence about the last one.
+    #[must_use]
+    pub fn demo(step: i32) -> (Self, &'static str) {
+        let mut m = Self::sample();
+        let step = step.rem_euclid(6);
+        let mut said = "Two jobs are waiting for a technician.";
+        if step >= 1 {
+            let _ = m.assign(2, 1);
+            said = "The dispatcher drags a job onto Devon's lane.";
+        }
+        if step >= 2 {
+            let _ = m.advance(2);
+            said = "Devon sets off, and the customer gets a text.";
+        }
+        if step >= 3 {
+            let _ = m.advance(2);
+            said = "On site. The checklist and a photo come next.";
+        }
+        if step >= 4 {
+            for i in 0..m.jobs[2].checklist.len() {
+                m.tick(2, i);
+            }
+            m.add_photo(2);
+            let _ = m.use_part(2, 0);
+            let _ = m.advance(2);
+            said = "Job completed, with the part taken off the truck.";
+        }
+        if step >= 5 {
+            let _ = m.invoice(2);
+            said = "The invoice is already written and sent.";
+        }
+        (m, said)
+    }
+
     /// How many open jobs a technician has today.
     #[must_use]
     pub fn load(&self, tech: usize) -> usize {
@@ -743,7 +838,18 @@ impl Model {
     #[must_use]
     pub fn bill(&self, job: usize) -> (Vec<(String, f32)>, f32) {
         let j = &self.jobs[job];
-        let mut lines = vec![(format!("Labour, {} hours", j.hours), j.hours * LABOUR_RATE)];
+        let mut lines = vec![(
+            format!(
+                "Labour, {} hour{}",
+                j.hours,
+                if (j.hours - 1.0).abs() < 0.01 {
+                    ""
+                } else {
+                    "s"
+                }
+            ),
+            j.hours * LABOUR_RATE,
+        )];
         for &(part, qty) in &j.parts {
             let p = &self.parts[part];
             lines.push((format!("{} ×{qty}", p.name), p.price * qty as f32));
@@ -859,6 +965,7 @@ impl Model {
             trade,
             title,
             window,
+            start: (14.0 + (id - 1045) as f32 * 0.75).min(15.5),
             tech: None,
             stage: Stage::Unassigned,
             checklist: checklist(trade),

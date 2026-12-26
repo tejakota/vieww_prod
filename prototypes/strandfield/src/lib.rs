@@ -2,84 +2,82 @@
 //! pest control companies. Twelve connected sections on sample data for a
 //! fictional company; no real data, no server.
 //!
-//! The shell around the sections — sign-in, navigation, transitions — is the
-//! shared `strand-kit`; this crate is the model ([`model`]) and the screens
-//! ([`pages`]).
+//! The shell and design system around the sections — sign-in, navigation,
+//! themes, charts, gestures — is the shared `strand-kit`; this crate is the
+//! model ([`model`]) and the screens ([`pages`]).
 
 pub mod model;
 pub mod pages;
 
 use std::rc::Rc;
 
-use strand_kit::{Brand, Nav, Spec, Tone};
-use vieww::foundation::Color;
+use strand_kit::{Nav, Page, Spec, Tone};
 use vieww::prelude::*;
 
 use model::Model;
 
-pub const BRAND: Brand = Brand {
-    accent: Color::rgb(0x2A, 0x4F, 0xA3),
-    deep: Color::rgb(0x14, 0x27, 0x5C),
-    mist: Color::rgb(0xD6, 0xE0, 0xF7),
-};
-
-/// The sections, in order: a name and a line saying what it is for.
-pub const PAGES: &[(&str, &str)] = &[
-    (
-        "Dashboard",
-        "Today at a glance, and everything that needs someone's attention.",
-    ),
-    (
-        "Requests",
-        "What customers have asked for. Answer each with a job or a quote.",
-    ),
-    (
-        "Dispatch",
-        "Today's jobs. Put a qualified technician on each one.",
-    ),
-    (
-        "Technician app",
-        "What a technician sees on their phone: their jobs, step by step.",
-    ),
-    (
-        "Quotes",
-        "Good, better, best options. An approved quote becomes a job.",
-    ),
-    (
-        "Invoices",
-        "Completed jobs turn into invoices: labour, parts and plan discounts.",
-    ),
-    (
-        "Maintenance plans",
-        "Members, what their plan includes, and the visits coming due.",
-    ),
-    (
-        "Inventory",
-        "Parts on the truck. Using a part on a job takes it from here.",
-    ),
-    (
-        "Customer messages",
-        "Texts sent to customers, and only to those who agreed to them.",
-    ),
-    (
-        "Team and licences",
-        "Who can do which work, and whose licence is about to lapse.",
-    ),
-    (
-        "Customers",
-        "Each customer's equipment, plan, history and contact preferences.",
-    ),
-    ("Activity log", "Who did what, and when."),
-];
-
-const SLIDES: &[(&str, &str)] = &[
-    ("The right technician on every job", "The board only lets you dispatch someone who is trained for the work and whose licence is current."),
-    ("A job is not done until it is done", "Technicians work through a checklist and add a photo before a job can be completed."),
-    ("Customers know when you will arrive", "An on-the-way text goes out the moment a technician sets off, to customers who agreed to texts."),
-    ("Quotes that turn into work", "Offer good, better and best. The option a customer picks lands on the dispatch board as a job."),
-    ("Invoices that write themselves", "Hours, the parts actually used and the member discount are already on the invoice when the job is finished."),
-    ("Parts counted as they are used", "Every part a technician fits comes off the truck's stock, and low stock is flagged before it runs out."),
-    ("Maintenance plans that fill the calendar", "Members' included visits come due on their own, ready to book in a tap."),
+/// The sections, in order.
+pub const PAGES: &[Page] = &[
+    Page {
+        name: "Today",
+        lede: "The day so far, and everything that needs someone's attention.",
+        icon: "layout-dashboard",
+    },
+    Page {
+        name: "Requests",
+        lede: "What customers have asked for. Answer each with a job or a quote.",
+        icon: "inbox",
+    },
+    Page {
+        name: "Dispatch",
+        lede: "Drag a waiting job onto a technician. Only qualified people can take it.",
+        icon: "map-pinned",
+    },
+    Page {
+        name: "Technician app",
+        lede: "What a technician sees on their phone, job by job.",
+        icon: "smartphone",
+    },
+    Page {
+        name: "Quotes",
+        lede: "Proposals as the customer sees them. The option they pick becomes a job.",
+        icon: "file-text",
+    },
+    Page {
+        name: "Invoices",
+        lede: "Completed jobs turn into invoices: labour, parts and plan discounts.",
+        icon: "receipt",
+    },
+    Page {
+        name: "Maintenance plans",
+        lede: "Members, what their plan includes, and the visits coming due.",
+        icon: "calendar-heart",
+    },
+    Page {
+        name: "Inventory",
+        lede: "Parts on the truck. Using a part on a job takes it from here.",
+        icon: "package",
+    },
+    Page {
+        name: "Customer messages",
+        lede: "Texts sent to customers, and only to those who agreed to them.",
+        icon: "message-square",
+    },
+    Page {
+        name: "Team and licences",
+        lede: "Who can do which work, and whose licence is about to lapse.",
+        icon: "id-card",
+    },
+    Page {
+        name: "Customers",
+        lede: "Each customer's equipment, plan, history and contact preferences.",
+        icon: "users",
+    },
+    Page {
+        name: "Activity log",
+        lede: "Who did what, and when.",
+        icon: "history",
+    },
 ];
 
 /// Everything the screens read and write.
@@ -90,6 +88,8 @@ pub struct St {
     pub flash: Signal<Option<(Tone, String)>>,
     /// Whose phone the Technician app is showing.
     pub tech: Signal<usize>,
+    /// The customer whose record is open.
+    pub open: Signal<Option<usize>>,
     pub nav: Nav,
 }
 
@@ -131,20 +131,30 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
         m: rt.signal(Model::sample()),
         flash,
         tech: rt.signal(0_usize),
+        open: rt.signal(Some(0_usize)),
         nav,
     };
-    let (view, message) = (st.clone(), st.clone());
+    let (view, message, action) = (st.clone(), st.clone(), st.clone());
     let spec = Spec {
         name: "Strandfield",
-        tenant: "Saguaro Home Services · Mesa, Arizona",
-        brand: BRAND,
-        slides: SLIDES,
+        mark: "zap",
+        tenant: "Saguaro Home Services",
+        place: "Mesa, Arizona",
         pages: PAGES,
         records_from: 10,
+        pitch: (
+            "Every job, truck and invoice on one board.",
+            "Dispatch, the technician's phone, quotes, invoices, plans and stock, all working from the same day.",
+        ),
         demo_email: "owner@saguarohome.example",
+        preview: Rc::new(pages::preview),
         view: Rc::new(move |page, wide| pages::view(&view, page, wide)),
-        top: Rc::new(Vec::new),
         message: Rc::new(move || message.flash.get()),
+        action: Rc::new(move |kind, a, b| match kind {
+            "drop" => action.act(|m| m.assign(a, b)),
+            "slide" => action.act(|m| m.advance(a)),
+            _ => {}
+        }),
     };
     (spec, st)
 }

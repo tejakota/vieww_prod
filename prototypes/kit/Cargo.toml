@@ -13,4 +13,4 @@ vieww-platform-web-dom = { path = "../../vieww_base/crates/vieww-platform-web-do
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Window", "Event", "EventTarget"] }
+web-sys = { version = "0.3", features = ["Window", "Event", "EventTarget", "MediaQueryList"] }
