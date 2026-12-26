@@ -212,7 +212,7 @@ pub struct AppState {
     pub figure_cache: RefCell<Option<(vieww::foundation::Image, screens::home::Figure)>>,
     /// How many sway frames in a row were drawn too coarse to be worth it:
     /// see `screens::home::SWAY_MIN_SCALE`.
-    pub coarse_sway_frames: Cell<u8>,
+    pub coarse_sway_frames: std::cell::Cell<u8>,
     /// The 3D quality governor's render scale, adapted to this device.
     pub quality: std::cell::Cell<f32>,
     /// The card's two springs `(panel, pill)`, apart from the camera: a memo,
@@ -281,7 +281,7 @@ pub fn build_state(runtime: &vieww::element::Runtime) -> Rc<AppState> {
         viewport: runtime.signal((SURFACE.width, SURFACE.height)),
         frame_cache: RefCell::new(None),
         figure_cache: RefCell::new(None),
-        coarse_sway_frames: Cell::new(0),
+        coarse_sway_frames: std::cell::Cell::new(0),
         quality: std::cell::Cell::new(anatomy::RENDER_SCALE),
     })
 }
