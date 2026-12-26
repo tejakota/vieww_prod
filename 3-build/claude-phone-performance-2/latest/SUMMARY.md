@@ -1,17 +1,17 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/phone-performance-2`  sha: `6161f926e0d749d8e9197efb372d3a57e6e88e15`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/51919655651
+- branch: `claude/phone-performance-2`  sha: `00d3b464def85afebd130a94b51b933bc8bb4216`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51937595949
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
 | phase-1 / bundle · android | PASS |  |
-| phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-1 / approve | skipped |  |
 | results / publish | running |  |
-| phase-3 | skipped |  |
 | phase-2 | skipped |  |
+| phase-3 | skipped |  |
 
 ## Steps
 
@@ -55,9 +55,9 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / approve — skipped
-
 ### phase-1 / matrix.title — skipped
+
+### phase-1 / approve — skipped
 
 ### results / publish — running
 - PASS: Set up job
@@ -66,8 +66,8 @@
 - running: Per-app scorecard
 - running: Write to the ci-results branch
 
-### phase-3 — skipped
-
 ### phase-2 — skipped
+
+### phase-3 — skipped
 
 - artifacts: bundle-android-apk 
