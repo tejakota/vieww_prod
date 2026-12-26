@@ -2142,10 +2142,26 @@ impl NativeRenderer {
         // Bounds first, then the mask over just the pixels this image
         // will be sampled into.
         let bounds = clip_bounds(clip, surface);
-        let dev_bounds = transform
+        let mut dev_bounds = transform
             .apply_rect(rect)
             .intersect(bounds)
             .intersect(surface);
+        // **Under a region replay, only the region is drawn** — the rule
+        // `paint_shape` already follows, for the reason given there. A picture
+        // did not: with one strip of a scrolling library to repaint, every
+        // tile the strip touched had its rounded clip rasterised over the
+        // whole tile (the clip cache lasts a frame and is keyed in device
+        // space, so a tile that moved is a miss) and was sampled top to
+        // bottom, for the write mask to throw most of it away. A sample is
+        // per pixel, so the narrower box gives the same values where it draws.
+        if let (Some((x0, y0, x1, y1)), (0, 0)) = (target.write_mask(), origin) {
+            #[expect(clippy::cast_precision_loss, reason = "surface pixel coordinates")]
+            let region = Rect::new(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+            dev_bounds = dev_bounds.intersect(region);
+        }
+        if dev_bounds.is_empty() {
+            return;
+        }
         let resolved = resolve_clip_cached(&mut self.clips, clip, transform, surface, dev_bounds);
         let x0 = dev_bounds.left.floor().max(origin.0 as f32) as i32;
         let x1 = dev_bounds.right.ceil() as i32;
@@ -2272,19 +2288,55 @@ impl NativeRenderer {
                     row[span.0..span.1].copy_from_slice(&samples[span.0..span.1]);
                     (first, last) = (span.0, span.1 - 1);
                 } else {
-                    for (i, (dst, sample)) in row
-                        .iter_mut()
-                        .zip(&samples)
-                        .enumerate()
-                        .take(span.1)
-                        .skip(span.0)
-                    {
+                    // **Most of a clipped or cut-out picture is still a copy.**
+                    // A photo in a rounded tile is clipped along four corners
+                    // and whole everywhere else; a figure on a clear ground is
+                    // solid inside its outline. Walking either a pixel at a
+                    // time — a mask lookup with four bounds checks, a scale,
+                    // a three-way blend choice — was a hundred instructions a
+                    // pixel and a quarter of everything a scrolling library
+                    // drew (callgrind, 2026-12-26). So the row is taken in
+                    // runs: where the clip covers a pixel wholly and the
+                    // sample is opaque, the sample *is* the result (scaling
+                    // by exactly one changes nothing, and an opaque source
+                    // replaces what is under it), and the run is copied. The
+                    // pixels between runs go the way they always did.
+                    let coverage = match mask {
+                        Some(mask) => mask.row_span(tx_lo + origin.0, y, samples.len()),
+                        None => None,
+                    };
+                    let whole = |i: usize| match (mask, coverage) {
+                        (None, _) => true,
+                        (Some(_), Some(row)) => row[i] == 1.0,
+                        (Some(mask), None) => {
+                            mask.coverage_at(tx_lo + i as i32 + origin.0, y) == 1.0
+                        }
+                    };
+                    let mut i = span.0;
+                    while i < span.1 {
+                        let start = i;
+                        if normal {
+                            while i < span.1 && inside[i] && samples[i].a == 1.0 && whole(i) {
+                                i += 1;
+                            }
+                        }
+                        if i > start {
+                            row[start..i].copy_from_slice(&samples[start..i]);
+                            first = first.min(start);
+                            last = i - 1;
+                            continue;
+                        }
+                        i += 1;
+                        let (i, sample) = (start, &samples[start]);
                         if !inside[i] {
                             continue;
                         }
                         let src = match mask {
                             Some(mask) => {
-                                let c = mask.coverage_at(tx_lo + i as i32 + origin.0, y);
+                                let c = match coverage {
+                                    Some(row) => row[i],
+                                    None => mask.coverage_at(tx_lo + i as i32 + origin.0, y),
+                                };
                                 if c <= 0.0 {
                                     continue;
                                 }
@@ -2293,6 +2345,7 @@ impl NativeRenderer {
                             // Coverage of exactly one: `scaled(1.0)` is the sample.
                             None => *sample,
                         };
+                        let dst = &mut row[i];
                         *dst = if normal && src.a == 1.0 {
                             src
                         } else if normal {

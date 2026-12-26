@@ -137,6 +137,24 @@ impl CoverageMask {
         }
         self.data[(dy * self.width + dx) as usize]
     }
+
+    /// The coverage of `len` pixels of row `y` starting at column `x`, as one
+    /// slice — or `None` when any of them is off the mask, where
+    /// [`coverage_at`](Self::coverage_at) answers nothing a pixel at a time.
+    /// For a caller that walks a row: one bounds decision instead of four per
+    /// pixel.
+    #[must_use]
+    pub(crate) fn row_span(&self, x: i32, y: i32, len: usize) -> Option<&[f32]> {
+        if x < self.x0 || y < self.y0 {
+            return None;
+        }
+        let (dx, dy) = ((x - self.x0) as usize, (y - self.y0) as usize);
+        if dy >= self.height as usize || dx + len > self.width as usize {
+            return None;
+        }
+        let start = dy * self.width as usize + dx;
+        self.data.get(start..start + len)
+    }
 }
 
 /// A rectangular window onto a [`CoverageMask`]'s pixels, positioned in device

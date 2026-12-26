@@ -257,7 +257,18 @@ fn viewport(
     vw: f32,
     vh: f32,
 ) -> WidgetNode {
-    let image = body_frame(state, pose, profile, vw, vh);
+    let frame = body_frame(state, pose, profile, vw, vh);
+    let figure = {
+        let mut cache = state.figure_cache.borrow_mut();
+        match &*cache {
+            Some((of, figure)) if *of == frame => figure.clone(),
+            _ => {
+                let figure = figure_of(&frame);
+                *cache = Some((frame.clone(), figure.clone()));
+                figure
+            }
+        }
+    };
 
     // A pinch reports its spread relative to its start; the rig wants the
     // change since the last update.
@@ -302,11 +313,19 @@ fn viewport(
             }
         })
         .child(Stack::new().children(children![
-                Image::new(image)
-                    .width(vw)
-                    .height(vh)
-                    .fit(vieww::foundation::BoxFit::Fill)
-                    .label("The body. Tap a region to open it; drag to turn, pinch to zoom."),
+                // The ground the figure stands on, which never changes, and
+                // over it the part of the frame the figure is in (`figure_of`).
+                Container::new().color(figure.ground).width(vw).height(vh),
+                Positioned::new()
+                    .left(figure.left * vw)
+                    .top(figure.top * vh)
+                    .child(
+                        Image::new(figure.image.clone())
+                            .width((figure.right - figure.left) * vw)
+                            .height((figure.bottom - figure.top) * vh)
+                            .fit(vieww::foundation::BoxFit::Fill)
+                            .label("The body. Tap a region to open it; drag to turn, pinch to zoom."),
+                    ),
                 // A symmetric cool wash — the card can ride high or low, so
                 // both ends of the scene need somewhere to sit. Two bands,
                 // not one sheet over the whole picture: between them the wash
@@ -371,6 +390,88 @@ pub(crate) fn observe_period(period_ms: f32, gap_ms: f32) -> f32 {
         (period_ms * 0.8 + gap_ms * 0.2).clamp(4.0, 33.4)
     } else {
         period_ms
+    }
+}
+
+/// The part of a rendered frame the figure is in.
+#[derive(Debug, Clone)]
+pub struct Figure {
+    /// The frame cut down to the figure, with a little ground around it.
+    pub image: vieww::foundation::Image,
+    /// Where that sits in the whole frame, as fractions of its width and
+    /// height.
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+    /// The flat colour everywhere else.
+    pub ground: Color,
+}
+
+/// Texels of ground kept around the figure: the picture is enlarged with a
+/// filter that reads its neighbours, and the cut edge must be ground on both
+/// sides for the seam not to show.
+const FIGURE_MARGIN: usize = 2;
+
+/// Cut a rendered frame down to the figure in it.
+///
+/// The renderer fills the frame with one flat ground and draws a standing
+/// body on it: a tall, narrow shape in a screen-shaped picture. Put on screen
+/// whole, every frame the body moved redrew the whole screen — the ground
+/// included, which had not changed — and on a phone that draws on its CPU
+/// that was most of the frame: 32 ms of drawing on a Galaxy A06 for a figure
+/// that sways (Firebase Test Lab, 2026-12-26). The ground is a colour, so it
+/// is drawn as one, once; what changes is the box the figure is in, and that
+/// is all that is enlarged, composited and presented.
+///
+/// A frame that is not flat ground at its corners, or whose figure nearly
+/// fills it (zoomed in), is returned whole.
+pub fn figure_of(frame: &vieww::foundation::Image) -> Figure {
+    let (w, h) = (frame.width() as usize, frame.height() as usize);
+    let px = frame.pixels();
+    let texel = |x: usize, y: usize| &px[(y * w + x) * 4..(y * w + x) * 4 + 4];
+    let whole = |ground: Color| Figure {
+        image: frame.clone(),
+        left: 0.0,
+        top: 0.0,
+        right: 1.0,
+        bottom: 1.0,
+        ground,
+    };
+    if w < 8 || h < 8 || px.len() < w * h * 4 {
+        return whole(Color::BLACK);
+    }
+    let corner = texel(0, 0);
+    let ground = Color::rgba(corner[0], corner[1], corner[2], corner[3]);
+    if [(w - 1, 0), (0, h - 1), (w - 1, h - 1)].iter().any(|&(x, y)| texel(x, y) != corner) {
+        return whole(ground);
+    }
+    let row_is_ground = |y: usize| px[y * w * 4..(y + 1) * w * 4].chunks_exact(4).all(|t| t == corner);
+    let Some(first) = (0..h).find(|&y| !row_is_ground(y)) else {
+        return whole(ground);
+    };
+    let last = (first..h).rev().find(|&y| !row_is_ground(y)).unwrap_or(first);
+    let column_is_ground = |x: usize| (first..=last).all(|y| texel(x, y) == corner);
+    let leftmost = (0..w).find(|&x| !column_is_ground(x)).unwrap_or(0);
+    let rightmost = (leftmost..w).rev().find(|&x| !column_is_ground(x)).unwrap_or(w - 1);
+
+    let (x0, y0) = (leftmost.saturating_sub(FIGURE_MARGIN), first.saturating_sub(FIGURE_MARGIN));
+    let (x1, y1) = ((rightmost + 1 + FIGURE_MARGIN).min(w), (last + 1 + FIGURE_MARGIN).min(h));
+    // Nothing worth a copy: the figure has the frame nearly to itself.
+    if (x1 - x0) * (y1 - y0) * 5 > w * h * 4 {
+        return whole(ground);
+    }
+    let mut cut = Vec::with_capacity((x1 - x0) * (y1 - y0) * 4);
+    for y in y0..y1 {
+        cut.extend_from_slice(&px[(y * w + x0) * 4..(y * w + x1) * 4]);
+    }
+    Figure {
+        image: vieww::foundation::Image::from_rgba8(cut, (x1 - x0) as u32, (y1 - y0) as u32),
+        left: x0 as f32 / w as f32,
+        top: y0 as f32 / h as f32,
+        right: x1 as f32 / w as f32,
+        bottom: y1 as f32 / h as f32,
+        ground,
     }
 }
 
@@ -1639,5 +1740,40 @@ mod so01_tests {
         }
         assert_eq!(BODY_SCREEN_BUILDS.with(Cell::get), screen, "the screen rebuilt");
         assert!(BODY_VIEW_BUILDS.with(Cell::get) > view, "the viewport did not");
+    }
+
+    #[test]
+    fn the_frame_is_cut_to_the_figure_and_the_cut_shows_the_same_picture() {
+        let db = crate::db::parse();
+        let frame = crate::anatomy::still(&db, 180, 400, None);
+        let figure = figure_of(&frame);
+        // A standing body in a phone-shaped frame: well under the whole of it.
+        let share = (figure.right - figure.left) * (figure.bottom - figure.top);
+        assert!(share < 0.6, "the figure's box is {share} of the frame");
+        assert!(figure.image.width() < frame.width());
+
+        // Every texel is where it was, and what was cut away was ground.
+        let (w, h) = (frame.width() as usize, frame.height() as usize);
+        let (x0, y0) = ((figure.left * w as f32).round() as usize, (figure.top * h as f32).round() as usize);
+        let (cw, ch) = (figure.image.width() as usize, figure.image.height() as usize);
+        let ground = [figure.ground.r, figure.ground.g, figure.ground.b, figure.ground.a];
+        for y in 0..h {
+            for x in 0..w {
+                let was = &frame.pixels()[(y * w + x) * 4..(y * w + x) * 4 + 4];
+                if (x0..x0 + cw).contains(&x) && (y0..y0 + ch).contains(&y) {
+                    let at = ((y - y0) * cw + (x - x0)) * 4;
+                    assert_eq!(was, &figure.image.pixels()[at..at + 4], "at ({x}, {y})");
+                } else {
+                    assert_eq!(was, ground, "({x}, {y}) was cut away and was not ground");
+                }
+            }
+        }
+
+        // A frame with no flat ground is left alone.
+        let noisy: Vec<u8> = (0..64 * 64 * 4).map(|i| (i * 37 % 251) as u8).collect();
+        let noisy = vieww::foundation::Image::from_rgba8(noisy, 64, 64);
+        let kept = figure_of(&noisy);
+        assert_eq!(kept.image, noisy);
+        assert_eq!((kept.left, kept.top, kept.right, kept.bottom), (0.0, 0.0, 1.0, 1.0));
     }
 }

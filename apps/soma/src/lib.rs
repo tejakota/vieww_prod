@@ -207,6 +207,9 @@ pub struct AppState {
     /// reuses it instead of rasterising the body again.
     #[allow(clippy::type_complexity)]
     pub frame_cache: RefCell<Option<(anatomy::Pose, Option<usize>, u32, u32, bool, vieww::foundation::Image)>>,
+    /// The frame last cut down to the figure, and what it was cut to: see
+    /// `screens::home::figure_of`.
+    pub figure_cache: RefCell<Option<(vieww::foundation::Image, screens::home::Figure)>>,
     /// The 3D quality governor's render scale, adapted to this device.
     pub quality: std::cell::Cell<f32>,
     /// The card's two springs `(panel, pill)`, apart from the camera: a memo,
@@ -274,6 +277,7 @@ pub fn build_state(runtime: &vieww::element::Runtime) -> Rc<AppState> {
         stats: Rc::new(RefCell::new(RenderStats::default())),
         viewport: runtime.signal((SURFACE.width, SURFACE.height)),
         frame_cache: RefCell::new(None),
+        figure_cache: RefCell::new(None),
         quality: std::cell::Cell::new(anatomy::RENDER_SCALE),
     })
 }
