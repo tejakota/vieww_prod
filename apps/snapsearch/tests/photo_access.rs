@@ -297,3 +297,57 @@ fn every_state_that_shows_a_card_has_words_and_a_button() {
         assert!(body.contains("phone") || body.contains("Settings"), "says where the photos stay or where to go");
     }
 }
+
+/// With a real model the sample pictures are searchable a moment after they
+/// are on screen, not before: the vectors come from a worker.
+#[test]
+fn with_a_model_the_samples_show_first_and_are_indexed_behind_them() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Says it is a model, takes its time, counts its work.
+    struct Slow(AtomicUsize);
+    impl Embedder for Slow {
+        fn dim(&self) -> usize {
+            4
+        }
+        fn name(&self) -> &'static str {
+            "slow"
+        }
+        fn is_semantic(&self) -> bool {
+            true
+        }
+        fn min_similarity(&self) -> f32 {
+            0.0
+        }
+        fn embed_image(&self, _: &snapsearch::photo::Image_) -> Vec<f32> {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            self.0.fetch_add(1, Ordering::SeqCst);
+            vec![1.0, 0.0, 0.0, 0.0]
+        }
+        fn embed_text(&self, _: &str) -> Vec<f32> {
+            vec![1.0, 0.0, 0.0, 0.0]
+        }
+    }
+
+    let runtime = vieww::element::Runtime::new();
+    let embedder: Arc<dyn Embedder> = Arc::new(Slow(AtomicUsize::new(0)));
+    let spawner: Arc<dyn vieww::foundation::task::Spawn> = Arc::new(vieww::foundation::task::Threads);
+    let loader = Loader::new(spawner.clone(), embedder.clone(), Arc::new(|_: &str| None));
+    let state = AppState::new(&runtime, embedder, spawner, loader, None);
+
+    let started = std::time::Instant::now();
+    state.fall_back_to_samples();
+    assert!(started.elapsed() < std::time::Duration::from_millis(100), "the model ran before the pictures showed");
+    assert_eq!(state.photos.peek().len(), 48, "the pictures are there at once");
+    assert!(!state.samples_are_ready());
+
+    for _ in 0..400 {
+        state.pump_loader();
+        if state.samples_are_ready() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(state.samples_are_ready(), "the vectors never arrived");
+    assert_eq!(state.index.borrow().len(), 48);
+}

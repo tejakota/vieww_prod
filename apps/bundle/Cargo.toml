@@ -82,6 +82,54 @@ mime_type = "application/javascript"
 [profile.dev.package."*"]
 opt-level = 2
 
+# **The apps themselves, at full speed.** The shared dist profile below
+# builds every dependency for size ("s") and names the four framework crates
+# that draw. That is right for an app, whose own crate is the root and gets
+# the profile's 3. Here the six apps *are* dependencies, so their own hot
+# loops — a 3D picture drawn in software, a photo model, a pixel world —
+# were all built for size: "3" spent 35 to 40 ms a frame in its own renderer
+# on a Galaxy A06 (2026-12-26).
+[profile.dist.package.snapsearch]
+opt-level = 3
+[profile.dist.package.soma]
+opt-level = 3
+[profile.dist.package.upxcale]
+opt-level = 3
+[profile.dist.package.twin]
+opt-level = 3
+[profile.dist.package.three-app]
+opt-level = 3
+[profile.dist.package.three-viewer]
+opt-level = 3
+[profile.dist.package.three-recon]
+opt-level = 3
+[profile.dist.package.three-core]
+opt-level = 3
+[profile.dist.package.three-format]
+opt-level = 3
+[profile.dist.package.three-capture]
+opt-level = 3
+[profile.dist.package.three-sim]
+opt-level = 3
+[profile.dist.package.three-social]
+opt-level = 3
+[profile.dist.package.vavlt-android]
+opt-level = 3
+[profile.dist.package.vavlt-app]
+opt-level = 3
+[profile.dist.package.vavlt-core]
+opt-level = 3
+[profile.dist.package.vavlt-engine]
+opt-level = 3
+[profile.dist.package.vavlt-codecs]
+opt-level = 3
+[profile.dist.package.vieww-3d]
+opt-level = 3
+[profile.dist.package.vieww-mesh]
+opt-level = 3
+[profile.dist.package.vieww-image]
+opt-level = 3
+
 # SnapSearch's photo model spends its time here.
 [profile.dist.package.matrixmultiply]
 opt-level = 3

@@ -238,7 +238,13 @@ pub fn android(android: vieww_platform_winit::AndroidApp) -> Result<(), String> 
     let (app, mount) = app_for(&dir)?;
     let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "three") {
         Some(farm) => farm.install(app),
-        None => app,
+        // Not a farm run: let the framework measure this phone and choose
+        // the CPU or the GPU rasteriser (`App::auto_rasterizer`). Nothing
+        // asked for the GPU before, so every phone drew on the CPU; on a
+        // Galaxy A06 that was 15 frames a second where the GPU path held 40
+        // (soma at rest, 2026-12-26). A farm run keeps the path its scenario
+        // names.
+        None => app.auto_rasterizer(),
     };
     app.run_android(android, mount)
         .map(|_| ())
