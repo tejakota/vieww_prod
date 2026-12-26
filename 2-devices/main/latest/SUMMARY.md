@@ -1,7 +1,7 @@
 # 2 · Devices — SUCCESS
 
-- branch: `main`  sha: `5813c7f70724487504996570aa0003cfc9074166`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/51973342799
+- branch: `main`  sha: `5dbbfaeb1df261f2b5367c1e24ead7a1154c3163`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51989427526
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -97,7 +97,11 @@
 ### phase-2 / matrix.title — skipped
 
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-3 — skipped
 
