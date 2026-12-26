@@ -178,33 +178,27 @@ fn app_for(
     let app = vieww_platform_winit::App::new()
         .title("3")
         .size(Size::new(W, H));
-    // Frames while something moves, and none while nothing does. The pacer
-    // wakes the loop sixteen milliseconds apart for as long as `pump` says
-    // a view is turning, a capture is running or a flick is coasting, and is
-    // parked otherwise. It used to wake the loop for ever, which is a phone
-    // drawing sixty frames a second of a screen nobody is touching.
-    let waker = app.waker();
-    let moving = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
-    let pacer = {
-        let moving = std::sync::Arc::clone(&moving);
-        std::thread::spawn(move || loop {
-            if !moving.load(std::sync::atomic::Ordering::Acquire) {
-                std::thread::park();
-                continue;
-            }
-            std::thread::sleep(Duration::from_millis(16));
-            vieww::foundation::task::FrameWaker::wake(&waker);
-        })
-    };
+    // Frames while something moves, and none while nothing does: a repeating
+    // animation nobody reads asks for them for as long as `pump` says a view
+    // is turning, a capture is running or a flick is coasting, so the loop
+    // draws on the display's own refresh. (It was a thread that slept sixteen
+    // milliseconds and woke the loop; see `hosted::Open` for what that cost.)
     let for_hook = Rc::clone(&ui);
     let for_back = Rc::clone(&ui);
+    let moving: std::cell::RefCell<Option<vieww::element::Animation<f32>>> = std::cell::RefCell::new(None);
     let app = app
-        .before_frame(move |_driver| {
+        .before_frame(move |driver| {
             if let Some(u) = for_hook.borrow().as_ref() {
                 let busy = u.tick_real();
-                moving.store(busy, std::sync::atomic::Ordering::Release);
-                if busy {
-                    pacer.thread().unpark();
+                let mut moving = moving.borrow_mut();
+                match (busy, moving.is_some()) {
+                    (true, false) => {
+                        let run = driver.animation(vieww::animation::Tween::new(0.0_f32, 1.0), Duration::from_secs(1));
+                        run.repeat(true, Duration::ZERO);
+                        *moving = Some(run);
+                    }
+                    (false, true) => *moving = None,
+                    _ => {}
                 }
             }
         })

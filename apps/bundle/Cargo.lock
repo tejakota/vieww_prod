@@ -599,6 +599,7 @@ dependencies = [
  "vavlt-android",
  "vavlt-ios",
  "vieww",
+ "vieww-gpu",
  "vieww-platform-winit",
  "vieww-ui-kit",
 ]

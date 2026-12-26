@@ -155,7 +155,11 @@ def self_test():
             mw({"fw": "vieww", "ev": "start", "path": path, "phases": 2}),
             "11-17 10:00:00.100  123  123 I vieww   : vieww: window#primary asks for 120 Hz at start; asked",
             mw({"fw": "vieww", "ev": "phase", "phase": "scroll2k", "t": 1500.0}),
+            # With the per-app scenario's extra fields (hook time, present
+            # stages): unknown keys ride along untouched.
             mw({"fw": "vieww", "ev": "stats", "phase": "scroll2k", "frames": 960, "work_ms": [3, 4, 5, 6],
+                "hook_ms": [1, 2, 3, 4], "gpu_frames": 0, "staged_frames": 960,
+                "stages_ms": {"cpu_raster": [2.0, 3.0], "present": [0.5, 0.9]},
                 "interval_ms": [8.3, 8.4, 8.6, 9.0], "jank": 2, "budget_ms": 8.33}),
             mw({"fw": "vieww", "ev": "first_frame", "since_process_ms": 412.5, "t": 300.0}),
             mw({"fw": "vieww", "ev": "proc", "phase": "scroll2k", "cpu_ticks": 400, "rss_kb": 90000,

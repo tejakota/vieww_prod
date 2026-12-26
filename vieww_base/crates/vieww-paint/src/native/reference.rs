@@ -40,7 +40,7 @@ use super::glyph_raster::GlyphRasterCache;
 use super::gradient;
 use super::image::{
     invert as invert_transform, minification_ratio, sample_device_pixel_mipped,
-    sample_device_pixel_with, MipCache,
+    sample_device_pixel_with, ImageRows, MipCache,
 };
 use super::linear::{blend_with_pipeline, ColorPipeline};
 use super::pool::{PoolStats, TargetPool};
@@ -2203,6 +2203,127 @@ impl NativeRenderer {
         // the same union today's per-pixel `set` marks would have produced,
         // so `ink` neither over- nor under-reports against the old walk.
         let mut ink: Option<(i32, i32, i32, i32)> = None;
+        // **An upright picture goes a row at a time** (`ImageRows`): the same
+        // samples, bit for bit, with the work that is the same down a column
+        // or along a row done once. That is every picture an app draws except
+        // one that has been turned, which keeps the per-pixel loop below.
+        if inverse.b == 0.0
+            && inverse.c == 0.0
+            && rect.width() > 0.0
+            && rect.height() > 0.0
+            && tx_lo < tx_hi
+            && y0 < y1
+        {
+            let mask = resolved.into_mask();
+            // `Transform::apply` adds a zero for the other axis; the same
+            // zero is added here, from a point on this draw.
+            let (px0, py0) = ((tx_lo + origin.0) as f32 + 0.5, y0 as f32 + 0.5);
+            let us: Vec<f32> = (tx_lo..tx_hi)
+                .map(|tx| {
+                    let local = inverse.apply(Offset::new((tx + origin.0) as f32 + 0.5, py0));
+                    (local.dx - rect.left) / rect.width()
+                })
+                .collect();
+            let inside: Vec<bool> = us.iter().map(|u| (0.0..1.0).contains(u)).collect();
+            // The columns that are inside the picture at all: one run, since
+            // `u` only goes one way along a row. The copy below needs every
+            // column of the run inside, so it is taken only when that is so.
+            let span = {
+                let first = inside.iter().position(|inside| *inside).unwrap_or(0);
+                let last = inside
+                    .iter()
+                    .rposition(|inside| *inside)
+                    .map_or(0, |i| i + 1);
+                if inside[first..last].iter().all(|inside| *inside) {
+                    (first, last)
+                } else {
+                    (0, inside.len())
+                }
+            };
+            let one_run = inside[span.0..span.1].iter().all(|inside| *inside);
+            let mut rows =
+                ImageRows::new(image, chain.as_ref().map(|chain| (&chain[..], ratio)), &us);
+            let mut samples = vec![Premul::TRANSPARENT; us.len()];
+            for y in y0..y1 {
+                let ty = y - origin.1;
+                if ty < 0 || ty >= th {
+                    continue;
+                }
+                let local = inverse.apply(Offset::new(px0, y as f32 + 0.5));
+                let v = (local.dy - rect.top) / rect.height();
+                if !(0.0..1.0).contains(&v) {
+                    continue;
+                }
+                rows.row(v, &mut samples);
+                let row = &mut target.pixels[ty as usize * target.width as usize..]
+                    [tx_lo as usize..tx_hi as usize];
+                let (mut first, mut last) = (usize::MAX, 0usize);
+                // **A row of an opaque picture with nothing clipping it is a
+                // copy.** Every sample replaces what is under it, so there is
+                // nothing to decide per pixel — and that is the whole of a
+                // photo, a 3D viewport or a game's room, on every frame it
+                // changes.
+                if one_run
+                    && mask.is_none()
+                    && normal
+                    && span.0 < span.1
+                    && samples[span.0..span.1].iter().all(|s| s.a == 1.0)
+                {
+                    row[span.0..span.1].copy_from_slice(&samples[span.0..span.1]);
+                    (first, last) = (span.0, span.1 - 1);
+                } else {
+                    for (i, (dst, sample)) in row
+                        .iter_mut()
+                        .zip(&samples)
+                        .enumerate()
+                        .take(span.1)
+                        .skip(span.0)
+                    {
+                        if !inside[i] {
+                            continue;
+                        }
+                        let src = match mask {
+                            Some(mask) => {
+                                let c = mask.coverage_at(tx_lo + i as i32 + origin.0, y);
+                                if c <= 0.0 {
+                                    continue;
+                                }
+                                sample.scaled(c)
+                            }
+                            // Coverage of exactly one: `scaled(1.0)` is the sample.
+                            None => *sample,
+                        };
+                        *dst = if normal && src.a == 1.0 {
+                            src
+                        } else if normal {
+                            over(src, *dst)
+                        } else {
+                            blend_with_pipeline(
+                                self.pipeline,
+                                vieww_foundation::BlendMode::Normal,
+                                src,
+                                *dst,
+                            )
+                        };
+                        first = first.min(i);
+                        last = i;
+                    }
+                }
+                if first != usize::MAX {
+                    let (left, right) = (tx_lo + first as i32, tx_lo + last as i32 + 1);
+                    ink = Some(match ink {
+                        Some((ax0, ay0, ax1, ay1)) => {
+                            (ax0.min(left), ay0.min(ty), ax1.max(right), ay1.max(ty + 1))
+                        }
+                        None => (left, ty, right, ty + 1),
+                    });
+                }
+            }
+            if let Some((x0, y0, x1, y1)) = ink {
+                target.mark_ink_box(x0, y0, x1, y1);
+            }
+            return;
+        }
         for y in y0..y1 {
             let ty = y - origin.1;
             if ty < 0 || ty >= th {

@@ -1423,6 +1423,13 @@ struct WindowState {
     /// per refresh interval (the scheduler's budget, which follows the
     /// monitor) is what the swapchain would have allowed.
     cpu_paced_until: Option<Duration>,
+    /// Whether the last `draw` handed a frame to the swapchain. A swapchain
+    /// window is paced by that hand-over blocking until vsync; a draw that
+    /// made none — the tree did not change, or the GPU path found the picture
+    /// already on screen — returns at once, and the loop has to wait out the
+    /// interval itself or it spins. Measured on two Pixels (2026-12-26): an
+    /// animation that changed nothing visible "drew" 80,000 frames a second.
+    presented_last_draw: bool,
     /// Which rate this window draws at, when its panel's can be traded for a
     /// steady 60 Hz — see `crate::cadence`. `None` for a panel at 60 Hz, an
     /// application that stated its rate, or `VIEWW_CADENCE=panel`.
@@ -1722,6 +1729,7 @@ impl WindowState {
         if !self.presented {
             crate::startup::mark("until first draw");
         }
+        self.presented_last_draw = false;
         self.recheck_display(shared);
         // Before the hooks and before the build, for the same reason
         // `notify_frame` runs there: a keyboard that came up has to be in the
@@ -1749,9 +1757,14 @@ impl WindowState {
         crate::sensors::pump();
         // And the answers to permission dialogs that have closed.
         crate::android_photos::pump();
+        let hooks = Instant::now();
         for hook in &mut shared.config.before_frame {
             hook(&mut self.driver);
         }
+        // The application's own work before the frame — a picture drawn in
+        // software, a decode — is part of what the frame cost, and the frame
+        // log's `work` starts after it.
+        self.log.note_hooks(hooks.elapsed());
         // The application's own hooks, apart from the framework's steps: on the
         // desktop example the clipboard hook's first X11 round trip was 100 ms
         // of a 150 ms start-up, which is the application's to spend.
@@ -1815,6 +1828,7 @@ impl WindowState {
         // damage computed above when they can keep their previous frame (the
         // GPU's conditions are `present_planned`'s to check).
         let mut gpu_redrawn = None;
+        let mut presented_nothing = false;
         let presented = if gpu.planned {
             gpu.renderer
                 .present_planned(
@@ -1827,6 +1841,7 @@ impl WindowState {
                 )
                 .map(|frame| {
                     gpu_redrawn = frame.gpu_redrawn;
+                    presented_nothing = frame.presented_nothing;
                     (frame.report, frame.drawn_on_gpu, frame.presented_directly)
                 })
         } else {
@@ -1844,6 +1859,7 @@ impl WindowState {
 
         match presented {
             Ok((report, drawn_on_gpu, presented_directly)) => {
+                self.presented_last_draw = !presented_nothing;
                 // A wall-clock measurement around the call, unlike
                 // `vieww_paint::gpu::GpuRenderer::present_with`'s own doc
                 // warning against exactly that: that backend's
@@ -3091,6 +3107,7 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             display: None,
             display_checked: None,
             cpu_paced_until: None,
+            presented_last_draw: false,
             cadence: None,
             pace_grid: None,
         };
@@ -4114,11 +4131,15 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                     window.cpu_paced_until = Some(next);
                     reduced_rate = true;
                     wake_at = Some(wake_at.map_or(next, |held: Duration| held.min(next)));
-                } else if window
-                    .gpu
-                    .as_ref()
-                    .is_some_and(|gpu| gpu.surface.path() == PresentPath::Cpu)
+                } else if !window.presented_last_draw
+                    || window
+                        .gpu
+                        .as_ref()
+                        .is_some_and(|gpu| gpu.surface.path() == PresentPath::Cpu)
                 {
+                    // Nothing blocked on the display: a CPU present never
+                    // does, and a swapchain draw that presented nothing did
+                    // not either (`presented_last_draw`).
                     let next = now + window.scheduler.budget();
                     window.cpu_paced_until = Some(next);
                     wake_at = Some(wake_at.map_or(next, |held: Duration| held.min(next)));

@@ -253,7 +253,14 @@ impl Widget for Scrollable {
             viewport = viewport.on_extents(Rc::clone(handler));
         }
         if let Some(child) = &self.child {
-            viewport = viewport.child(child.clone());
+            // **The content is a layer of its own.** A viewport is a repaint
+            // boundary, but its child recorded into the viewport's own layer,
+            // at the scroll offset — so every scrolled frame re-recorded the
+            // whole page and repainted the whole window, and nothing was ever
+            // carried. As its own layer the page is recorded once and scrolling
+            // only moves it: the compositor copies what stays in the window
+            // and repaints the band that arrives (`LayerTree::damage`).
+            viewport = viewport.child(crate::RepaintBoundary::new().child(child.clone()));
         }
 
         // The metrics are published *inside* the gesture detector and outside

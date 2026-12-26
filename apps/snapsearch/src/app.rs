@@ -89,6 +89,23 @@ pub(crate) fn frame(driver: &mut FrameDriver, state: &AppState, last: &mut Insta
         state.import(dropped.paths().to_vec());
     }
 
+    // The phone's own library, listed once the first pictures are up. The
+    // short animation only exists to make those frames happen: a still
+    // screen asks for none.
+    if state.listing_is_due() {
+        LISTING.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            if slot.is_none() {
+                let run = driver.animation(vieww::animation::Tween::new(0.0_f32, 1.0), Duration::from_millis(400));
+                run.repeat(true, Duration::ZERO);
+                *slot = Some(run);
+            }
+        });
+        if state.list_when_due() {
+            LISTING.with(|slot| *slot.borrow_mut() = None);
+        }
+    }
+
     // Photos finished by the workers, a few per frame.
     state.pump_loader();
     // Every frame: the collapsing header is a division, and a
@@ -102,8 +119,14 @@ pub(crate) fn frame(driver: &mut FrameDriver, state: &AppState, last: &mut Insta
     }
 }
 
+thread_local! {
+    /// Keeps frames coming until the phone's library has been listed.
+    static LISTING: RefCell<Option<vieww::element::Animation<f32>>> = const { RefCell::new(None) };
+}
+
 /// Stop what would outlive the screen: the shake sensor.
 pub(crate) fn stop() {
+    LISTING.with(|slot| *slot.borrow_mut() = None);
     SHAKE.with(|slot| *slot.borrow_mut() = None);
 }
 

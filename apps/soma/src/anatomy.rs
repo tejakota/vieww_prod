@@ -364,6 +364,11 @@ pub struct Rig {
     /// The person has taken the camera (orbit, zoom, pan). No sway while
     /// they hold it; a programmatic flight hands it back.
     user_camera: bool,
+    /// Whether the body sways at rest at all. Off where the device has no
+    /// budget for motion nobody asked for (`QualityProfile::ambient_motion`):
+    /// the sway is eight seconds of full-screen 3D frames after every touch,
+    /// and on the CPU path of a small phone that is eight seconds of one core.
+    sways: bool,
     /// Where the framed organ should sit on screen: -1 low, 0 centre, +1
     /// high — the opposite end from the answer card, so they never overlap.
     bias: SpringAnimation,
@@ -421,6 +426,7 @@ impl Rig {
             last_input: None,
             input_pending: true,
             user_camera: false,
+            sways: true,
             bias: SpringAnimation::with_spec(0.0, FLOW),
             focus_target: None,
             lean: (0.0, 0.0),
@@ -597,6 +603,11 @@ impl Rig {
         }
     }
 
+    /// Whether the body sways at rest: see the field.
+    pub fn set_sways(&mut self, sways: bool) {
+        self.sways = sways;
+    }
+
     /// Note an input: restarts the idle sway's clock.
     pub fn poke(&mut self) {
         self.input_pending = true;
@@ -615,7 +626,7 @@ impl Rig {
     /// The idle sway's strength right now, 0..=1: full for [`SWAY_SECS`]
     /// after the last input, then a one-second fade to stillness.
     fn sway_envelope(&self, t: f32) -> f32 {
-        if self.user_camera || self.selected.peek().is_some() {
+        if !self.sways || self.user_camera || self.selected.peek().is_some() {
             return 0.0;
         }
         let since = self.last_input.map_or(0.0, |d| t - d.as_secs_f32());

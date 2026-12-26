@@ -1,7 +1,5 @@
 //! 3 opened inside a bundle (`vieww_platform_winit::hosted`).
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
 use std::time::Duration;
 
 use vieww::prelude::*;
@@ -10,21 +8,31 @@ use vieww_platform_winit::hosted::{Host, Hosted};
 use crate::shell;
 use crate::state::Ui;
 
-/// Frames while something moves, as `shell::app_for` paces them, by a thread
-/// that ends with the app.
+/// Frames while something moves, at the display's own pace.
+///
+/// A repeating animation nobody reads is what asks for them: the loop then
+/// draws on its refresh, as it does for any animation. This was a thread
+/// that slept sixteen milliseconds and woke the loop, as `shell::app_for`
+/// does for the app on its own — and on two Pixels (2026-12-26) a looping
+/// post came out at 17 to 25 frames a second on the GPU path with two
+/// milliseconds of frame work: a sleep is as long as the scheduler makes it,
+/// and it starts after the frame it follows has finished.
 struct Open {
     ui: Ui,
-    moving: Arc<AtomicBool>,
-    open: Arc<AtomicBool>,
-    pacer: std::thread::Thread,
+    moving: Option<vieww::element::Animation<f32>>,
 }
 
 impl Hosted for Open {
-    fn frame(&mut self, _driver: &mut FrameDriver) {
+    fn frame(&mut self, driver: &mut FrameDriver) {
         let busy = self.ui.tick_real();
-        self.moving.store(busy, Ordering::Release);
-        if busy {
-            self.pacer.unpark();
+        match (busy, self.moving.is_some()) {
+            (true, false) => {
+                let run = driver.animation(vieww::animation::Tween::new(0.0_f32, 1.0), Duration::from_secs(1));
+                run.repeat(true, Duration::ZERO);
+                self.moving = Some(run);
+            }
+            (false, true) => self.moving = None,
+            _ => {}
         }
     }
 
@@ -35,8 +43,6 @@ impl Hosted for Open {
 
 impl Drop for Open {
     fn drop(&mut self) {
-        self.open.store(false, Ordering::Release);
-        self.pacer.unpark();
         self.ui.tilt.stop();
     }
 }
@@ -60,21 +66,6 @@ pub fn open(driver: &mut FrameDriver, host: Host) -> Box<dyn Hosted> {
     if driver.quality().ambient_motion {
         ui.tilt.listen(&*vieww_platform_winit::sensors::device());
     }
-    let (moving, open) = (Arc::new(AtomicBool::new(true)), Arc::new(AtomicBool::new(true)));
-    let pacer = {
-        let (moving, open, waker) = (moving.clone(), open.clone(), host.waker);
-        std::thread::spawn(move || {
-            while open.load(Ordering::Acquire) {
-                if moving.load(Ordering::Acquire) {
-                    std::thread::sleep(Duration::from_millis(16));
-                    waker.wake();
-                } else {
-                    std::thread::park();
-                }
-            }
-        })
-        .thread()
-        .clone()
-    };
-    Box::new(Open { ui, moving, open, pacer })
+    let _ = host.waker;
+    Box::new(Open { ui, moving: None })
 }
