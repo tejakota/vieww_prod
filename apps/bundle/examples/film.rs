@@ -14,6 +14,8 @@ const W: f32 = 390.0;
 const H: f32 = 844.0;
 
 fn main() {
+    // As a run on a phone has it: crisp text.
+    vieww::paint::native::set_crisp_text(true);
     let out = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "bundle-film".into()));
     std::fs::create_dir_all(&out).expect("out dir");
     let mut driver = FrameDriver::new(Size::new(W, H));

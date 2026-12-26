@@ -200,6 +200,15 @@ pub struct Inner {
     /// Screens appear in place rather than sliding in: for snapshots, which
     /// are of a screen and not of the way to it.
     pub instant: Cell<bool>,
+    /// How large a moving 3D frame is drawn, by how long the last ones took.
+    pub governor: Cell<crate::governor::Governor>,
+    /// Frames are timed and governed: on for a run on a device, off for a
+    /// test or a snapshot, whose pictures must not depend on the machine.
+    pub governed: Cell<bool>,
+    /// The picture on screen was drawn reduced, and is owed a full one.
+    pub reduced: Cell<bool>,
+    /// The frame being drawn is the full one owed after motion.
+    pub settling: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -267,6 +276,10 @@ impl Ui {
                 turned: Cell::new(0.0),
                 leaned: Cell::new((0.0, 0.0)),
                 instant: Cell::new(false),
+                governor: Cell::new(crate::governor::Governor::default()),
+                governed: Cell::new(false),
+                reduced: Cell::new(false),
+                settling: Cell::new(false),
             }),
         }
     }
@@ -446,6 +459,49 @@ impl Ui {
         self.render_inline();
     }
 
+    /// One 3D frame of a picture that is `full` pixels at rest. On a device
+    /// a moving frame is drawn at the size the governor has found the phone
+    /// can keep up with, and timed for the next one; see [`crate::governor`].
+    fn draw(&self, v: &mut Viewer, m: &Moment, full: (u32, u32)) -> three_core::RgbImage {
+        if !self.inner.governed.get() {
+            v.resize(full.0, full.1);
+            return v.frame(m);
+        }
+        let mut governor = self.inner.governor.get();
+        let size = if self.inner.settling.get() { full } else { governor.size(full) };
+        v.resize(size.0, size.1);
+        let started = Instant::now();
+        let image = v.frame(m);
+        if !self.inner.settling.get() {
+            governor.note(started.elapsed().as_secs_f32() * 1000.0);
+            self.inner.governor.set(governor);
+        }
+        self.inner.reduced.set(size != full);
+        image
+    }
+
+    /// The motion has stopped: draw what is on screen once more, whole.
+    fn settle(&self) {
+        if !self.inner.reduced.get() {
+            return;
+        }
+        self.inner.settling.set(true);
+        match self.top() {
+            None if self.tab.get() == Tab::Home => self.render_inline(),
+            Some(Screen::Viewer(_)) => self.render_full(),
+            Some(Screen::Compose) => {
+                let draft = self.inner.draft.borrow().as_ref().map(|d| Rc::clone(&d.1));
+                if let (Some(m), Some(v)) = (draft, self.inner.draft_view.borrow_mut().as_mut()) {
+                    let full = surface().render_size(post_w(), post_h());
+                    self.draft_img.set(Some(image_data(&self.draw(v, &m, full))));
+                }
+            }
+            _ => {}
+        }
+        self.inner.settling.set(false);
+        self.inner.reduced.set(false);
+    }
+
     pub fn render_inline(&self) {
         let mut slot = self.inner.inline.borrow_mut();
         let Some((post, v)) = slot.as_mut() else {
@@ -456,7 +512,7 @@ impl Ui {
             return;
         };
         let Some(m) = self.moment(&media) else { return };
-        let img = v.frame(&m);
+        let img = self.draw(v, &m, surface().render_size(post_w(), post_h()));
         self.inline_img.set(Some((post, image_data(&img))));
     }
 
@@ -482,7 +538,8 @@ impl Ui {
             return;
         };
         let Some(m) = self.moment(&media) else { return };
-        self.full_img.set(Some(image_data(&v.frame(&m))));
+        let img = self.draw(v, &m, surface().render_size(sw(), sh()));
+        self.full_img.set(Some(image_data(&img)));
     }
 
     pub fn with_full(&self, f: impl FnOnce(&mut Viewer)) {
@@ -867,7 +924,8 @@ impl Ui {
                     v.orbit.yaw += dt * 0.45;
                 }
                 if live || ambient {
-                    self.draft_img.set(Some(image_data(&v.frame(&m))));
+                    let full = surface().render_size(post_w(), post_h());
+                    self.draft_img.set(Some(image_data(&self.draw(v, &m, full))));
                     moving = true;
                 }
             }
@@ -883,7 +941,12 @@ impl Ui {
             .get()
             .map_or(1.0 / 60.0, |t| now.duration_since(t).as_secs_f32().min(0.1));
         self.inner.last_tick.set(Some(now));
-        self.pump(dt)
+        self.inner.governed.set(true);
+        let moving = self.pump(dt);
+        if !moving {
+            self.settle();
+        }
+        moving
     }
 }
 

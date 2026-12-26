@@ -161,6 +161,14 @@ pub struct AppState {
     layout: Rc<RefCell<LayoutCache>>,
     layout_rx: Rc<std::sync::mpsc::Receiver<(LayoutKey, SpaceLayout)>>,
     layout_tx: std::sync::mpsc::Sender<(LayoutKey, SpaceLayout)>,
+    /// The sample pictures' vectors, arriving from a worker one at a time:
+    /// which fall-back they belong to, the photo's id, the vector.
+    samples_rx: Rc<std::sync::mpsc::Receiver<(u64, String, Vec<f32>)>>,
+    samples_tx: std::sync::mpsc::Sender<(u64, String, Vec<f32>)>,
+    /// Which fall-back to samples is current, and how many of its vectors
+    /// are still to come.
+    samples_epoch: Rc<Cell<u64>>,
+    samples_pending: Rc<Cell<usize>>,
     /// True while a layout job is out. Read by the screen so it keeps asking
     /// for frames until the result can be collected.
     pub layout_pending: Signal<bool>,
@@ -268,6 +276,7 @@ impl AppState {
     ) -> Self {
         let (full_tx, full_rx) = std::sync::mpsc::channel();
         let (layout_tx, layout_rx) = std::sync::mpsc::channel();
+        let (samples_tx, samples_rx) = std::sync::mpsc::channel();
         let (search_tx, search_rx) = std::sync::mpsc::channel();
         // Opens on nothing. Either a scan fills it with real photos, or
         // `fall_back_to_samples` puts the generated set in — and the header
@@ -319,6 +328,10 @@ impl AppState {
             layout: Rc::new(RefCell::new(LayoutCache::default())),
             layout_rx: Rc::new(layout_rx),
             layout_tx,
+            samples_rx: Rc::new(samples_rx),
+            samples_tx,
+            samples_epoch: Rc::new(Cell::new(0)),
+            samples_pending: Rc::new(Cell::new(0)),
             layout_pending: runtime.signal(false),
             layout_epoch: runtime.signal(0),
             load_issues: runtime.signal((0, 0)),
@@ -578,13 +591,56 @@ impl AppState {
     }
 
     /// Nothing to read — show the generated set, and be clear about it.
+    ///
+    /// The pictures are on screen at once. What a search needs — a vector for
+    /// each — is another matter when the encoder is the real model: forty-eight
+    /// images through CLIP, on this thread, before the app had drawn anything,
+    /// was 4.3 to 5.3 s of blank screen on a Pixel 9 and 42 to 46 s on a
+    /// Galaxy A06 (2026-12-26). So with a model the vectors are made on a
+    /// worker and arrive through [`Self::pump_loader`], in the pictures' own
+    /// order; a search begun before the last one waits for it. The local
+    /// encoder is a few microseconds a picture and is run here, as before.
     pub fn fall_back_to_samples(&self) {
         let samples = photo::sample_library(48);
-        self.index
-            .replace(EmbeddingIndex::build(self.embedder.as_ref(), &samples));
+        let epoch = self.samples_epoch.get() + 1;
+        self.samples_epoch.set(epoch);
+        if self.embedder.is_semantic() {
+            self.index.replace(EmbeddingIndex::new());
+            self.samples_pending.set(samples.len());
+            let work: Vec<_> = samples.iter().map(|photo| (photo.id.clone(), photo.image.clone())).collect();
+            let (embedder, tx) = (self.embedder.clone(), self.samples_tx.clone());
+            self.spawner.spawn(Box::new(move || {
+                for (id, image) in work {
+                    if tx.send((epoch, id, embedder.embed_image(&image))).is_err() {
+                        return;
+                    }
+                }
+            }));
+        } else {
+            self.samples_pending.set(0);
+            self.index.replace(EmbeddingIndex::build(self.embedder.as_ref(), &samples));
+        }
         self.photos.set(samples);
         self.origin.set(Origin::Samples);
         self.loading.set(0);
+    }
+
+    /// Take in the sample vectors a worker has finished.
+    fn poll_samples(&self) {
+        while let Ok((epoch, id, vector)) = self.samples_rx.try_recv() {
+            // A library that replaced the samples, or a newer fall-back, has
+            // no use for them.
+            if epoch != self.samples_epoch.get() || self.origin.peek() != Origin::Samples {
+                continue;
+            }
+            self.index.borrow_mut().insert(id, vector);
+            self.samples_pending.set(self.samples_pending.get().saturating_sub(1));
+        }
+    }
+
+    /// Whether every picture on screen can be searched yet.
+    pub fn samples_are_ready(&self) -> bool {
+        self.samples_pending.get() == 0 || self.origin.peek() != Origin::Samples
     }
 
     /// Files dropped on the window join the library.
@@ -619,6 +675,7 @@ impl AppState {
     /// Called once a frame. Keeps the grid filling in while the rest of the
     /// library is still being read.
     pub fn pump_loader(&self) {
+        self.poll_samples();
         self.pump_detail();
         self.poll_layout();
         self.poll_search();
@@ -942,7 +999,7 @@ impl AppState {
         let recorded = self.progress.peek();
         match self.search_started.get() {
             Some(started) if self.searching.peek() => {
-                let done = self.search_queries.borrow().is_some();
+                let done = self.search_queries.borrow().is_some() && self.samples_are_ready();
                 search_progress(started.elapsed().as_secs_f32(), done).max(recorded)
             }
             _ => recorded,
@@ -965,8 +1022,9 @@ impl AppState {
         if self.searching.peek() {
             if let Some(started) = self.search_started.get() {
                 self.poll_search();
+                self.poll_samples();
                 let elapsed = started.elapsed().as_secs_f32();
-                let done = self.search_queries.borrow().is_some();
+                let done = self.search_queries.borrow().is_some() && self.samples_are_ready();
                 let next = search_progress(elapsed, done);
                 // Never backwards.
                 if next > self.progress.peek() {

@@ -1112,6 +1112,12 @@ impl App {
     where
         F: FnOnce(&mut FrameDriver),
     {
+        // An application's text is drawn crisp: on whole device rows, with
+        // a steeper edge. Set
+        // here, once, before any frame; a renderer made for a test is never
+        // run through this and keeps the exact placement its pictures were
+        // recorded with. See `vieww_paint::native::set_crisp_text`.
+        vieww_paint::native::set_crisp_text(true);
         // Before `config: self` moves it.
         #[cfg(target_os = "android")]
         let android = self.android.take();

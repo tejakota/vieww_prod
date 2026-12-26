@@ -215,6 +215,13 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 
+# The body is drawn in software by these two, on every frame it moves; the
+# shared profile below would build them for size.
+[profile.dist.package.vieww-3d]
+opt-level = 3
+[profile.dist.package.vieww-mesh]
+opt-level = 3
+
 # >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
 [profile.dist]
 inherits = "release"
