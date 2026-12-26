@@ -10,8 +10,8 @@
 #
 # Cost: the Spark plan allows 5 physical-device runs a day, and each phone is
 # one. The phones are the repository variable FIREBASE_APP_DEVICES
-# ("model:version,..."), else one low-end, one mid-range and one high-end
-# phone that pick_devices.py finds in the catalog (FARM_TIERS narrows that).
+# ("model:version,..."), else the low-end phone pick_devices.py finds in the
+# catalog (FARM_TIERS="low,mid,high" adds one of each of the others).
 # The same billing guard as Market Watch's job.
 
 name = "Firebase Test Lab · app scenario"
@@ -99,11 +99,12 @@ run = '''
 mkdir -p "$OUT/results" "$OUT/farm" "$PUBLISH"
 picker=vieww_base/examples/market-watch/firebase/pick_devices.py
 gcloud firebase test android models list --format=json > "$OUT/models.json"
-# One phone of each tier, the low-end one first: whether an app is usable is
-# decided on the phone with the least to give, and the two this used to pick
-# were both this year's Pixels. FIREBASE_APP_DEVICES still names them outright,
-# and FARM_TIERS narrows the tiers (each phone is one of the day's five runs).
-mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "${FARM_TIERS:-low,mid,high}" --only "$FIREBASE_APP_DEVICES" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
+# The low-end phone, and only that one unless asked: whether an app is usable
+# is decided on the phone with the least to give, each phone is one of the
+# day's five runs, and the two this used to pick were both this year's Pixels.
+# The repository variable FARM_TIERS adds tiers ("low,mid,high");
+# FIREBASE_APP_DEVICES still names the phones outright.
+mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "${FARM_TIERS:-low}" --only "$FIREBASE_APP_DEVICES" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
 [ "${#devices[@]}" -gt 0 ] || { echo "::error::no physical phone found in the Test Lab catalog"; exit 1; }
 printf '%s on phones: %s\n' "$APP" "${devices[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
 args=()
