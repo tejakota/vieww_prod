@@ -2,9 +2,9 @@
 
 | when (UTC) | workflow / branch | verdict | sha | details |
 |---|---|---|---|---|
+| 2026-12-26T16:35:53Z | 2-devices/main | SUCCESS | `5813c7f70724` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51973342799) |
 | 2026-12-26T16:08:17Z | 1-check/claude-phone-performance-3 | SUCCESS | `57ca4014e524` | [summary](1-check/claude-phone-performance-3/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51969728346) |
 | 2026-12-26T15:47:05Z | 3-build/claude-phone-performance-3 | SUCCESS | `57ca4014e524` | [summary](3-build/claude-phone-performance-3/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51969731487) |
-| 2026-12-26T12:17:52Z | 2-devices/main | SUCCESS | `a17136e245ea` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51944793378) |
 | 2026-12-26T12:01:24Z | 1-check/claude-phone-performance-2 | FAILURE | `5716201379ad` | [summary](1-check/claude-phone-performance-2/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51940889255) |
 | 2026-12-26T11:00:37Z | 3-build/claude-phone-performance-2 | SUCCESS | `00d3b464def8` | [summary](3-build/claude-phone-performance-2/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51937595949) |
 | 2026-12-26T07:34:21Z | 1-check/claude-phone-performance | SUCCESS | `900bedb6432c` | [summary](1-check/claude-phone-performance/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51913218530) |

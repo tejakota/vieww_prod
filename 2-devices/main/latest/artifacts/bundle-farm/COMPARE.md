@@ -1,6 +1,6 @@
 # Valdi vs Vieww — Market Watch
 
-bundle · run: https://github.com/tejakota/vieww_prod/actions/runs/51944793378 · a17136e245 · Firebase Test Lab (free) · phases: scroll, sheet, idle
+bundle · run: https://github.com/tejakota/vieww_prod/actions/runs/51973342799 · 5813c7f707 · Firebase Test Lab (free) · phases: scroll, sheet, idle
 
 Same screen in both frameworks (identical data generator, tick rule and schedule; `cargo test -p market-watch` checks the data matches Valdi's). Cells read **Vieww CPU / Vieww GPU / Valdi**; the clearly best of three (by 5% or more) is bold.
 
@@ -13,19 +13,19 @@ Runs — vieww-cpu: PASS, vieww-gpu: PASS
 - vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 410 ms | app setup 4.4 | event loop started 0.0 | resumed 74.8 | window created 0.0 | present ready 4.6 | accessibility and show 0.0 | tree built 113.3 | window ready 6.0 | until first draw 2.6 | app before-frame hooks 11.8 | first build and layout 38.6 | first raster and present 303.2 = 969.4 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 520 ms | app setup 3.2 | event loop started 0.0 | resumed 68.7 | window created 0.1 | present ready 5.7 | accessibility and show 0.0 | tree built 131.3 | window ready 13.5 | until first draw 2.1 | app before-frame hooks 25.3 | first build and layout 28.7 | first raster and present 259.8 = 1058.6 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **986** / 2368 / – |
-| memory after the run, PSS (MB) | 201.4 / **169.0** / – |
+| cold start (ms) | **1095** / 2032 / – |
+| memory after the run, PSS (MB) | **96.0** / 179.5 / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | **5.27** / 10.62 / – | **0.00** / 0.00 / – | 96.2 / 92.5 / – |
-| scroll | 11.4 / **25.2** / – | – / – / – | 84.5 / **58.2** / – | 134.03 / **60.52** / – | 1.10 / **0.35** / – | **161.2** / 181.6 / – |
-| sheet | 50.2 / **56.0** / – | – / – / – | **2.0** / 2.7 / – | **11.34** / 15.62 / – | **0.00** / 0.00 / – | **117.0** / 137.5 / – |
+| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 8.12 / **6.72** / – | **0.00** / 0.00 / – | 96.9 / 98.0 / – |
+| scroll | 23.8 / 24.3 / – | – / – / – | 75.3 / **60.2** / – | 92.33 / **66.01** / – | 1.02 / **0.39** / – | **161.8** / 189.3 / – |
+| sheet | 52.1 / **57.1** / – | – / – / – | **3.4** / 3.9 / – | **12.47** / 22.72 / – | **0.00** / 0.19 / – | 139.7 / 146.1 / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
@@ -38,19 +38,19 @@ Runs — vieww-cpu: PASS, vieww-gpu: PASS
 - vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 252 ms | app setup 0.3 | event loop started 0.0 | resumed 55.1 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 226.2 | window ready 1.7 | until first draw 0.2 | app before-frame hooks 5.6 | first build and layout 72.2 | first raster and present 111.8 = 725.8 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 221 ms | app setup 0.1 | event loop started 0.0 | resumed 33.9 | window created 0.0 | present ready 0.7 | accessibility and show 0.0 | tree built 155.3 | window ready 1.6 | until first draw 0.2 | app before-frame hooks 21.0 | first build and layout 59.1 | first raster and present 77.8 = 570.7 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **731** / 780 / – |
-| memory after the run, PSS (MB) | 118.0 / 113.6 / – |
+| cold start (ms) | 575 / **540** / – |
+| memory after the run, PSS (MB) | 128.0 / **110.7** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 13.8 / **40.1** / – | – / – / – | 99.3 / **1.2** / – | 83.66 / **20.78** / – | 0.50 / **0.25** / – | 74.9 / **56.1** / – |
-| scroll | 29.6 / **37.7** / – | – / – / – | 19.9 / **17.5** / – | 113.98 / **71.60** / – | 0.40 / **0.20** / – | 61.4 / **47.3** / – |
-| sheet | 9.3 / **36.1** / – | – / – / – | 97.3 / **29.2** / – | 156.87 / **62.39** / – | 0.60 / **0.23** / – | 97.4 / **80.3** / – |
+| idle | 24.9 / **40.1** / – | – / – / – | 99.6 / **0.5** / – | 29.53 / **19.09** / – | 0.47 / **0.31** / – | 77.9 / **62.2** / – |
+| scroll | 36.4 / **40.0** / – | – / – / – | 18.4 / **12.6** / – | 86.67 / **74.22** / – | 0.44 / **0.26** / – | 54.6 / **47.7** / – |
+| sheet | 13.8 / **34.2** / – | – / – / – | 98.2 / **30.1** / – | 106.95 / **67.00** / – | 0.42 / **0.28** / – | 108.4 / **84.7** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
@@ -63,19 +63,19 @@ Runs — vieww-cpu: PASS, vieww-gpu: PASS
 - vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 250 ms | app setup 0.2 | event loop started 0.0 | resumed 60.2 | window created 0.0 | present ready 1.3 | accessibility and show 0.0 | tree built 279.2 | window ready 210.8 | until first draw 0.1 | app before-frame hooks 26.4 | first build and layout 11.3 | first raster and present 53.1 = 892.8 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 235 ms | app setup 0.3 | event loop started 0.0 | resumed 41.5 | window created 0.1 | present ready 1.3 | accessibility and show 0.0 | tree built 243.9 | window ready 208.6 | until first draw 0.1 | app before-frame hooks 55.7 | first build and layout 14.8 | first raster and present 58.0 = 859.6 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **896** / 1149 / – |
-| memory after the run, PSS (MB) | 84.0 / **67.4** / – |
+| cold start (ms) | 863 / **783** / – |
+| memory after the run, PSS (MB) | 97.9 / **79.3** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 36.1 / **50.3** / – | – / – / – | 65.0 / **8.7** / – | 19.28 / **4.30** / – | 0.50 / **0.24** / – | **155.7** / 181.0 / – |
-| scroll | 29.9 / 29.2 / – | – / – / – | 71.6 / **63.4** / – | 15.02 / **10.70** / – | 0.53 / **0.29** / – | 165.7 / **149.2** / – |
-| sheet | 37.7 / **51.2** / – | – / – / – | 55.9 / **7.4** / – | 13.39 / **4.41** / – | 0.46 / **0.24** / – | **158.8** / 182.7 / – |
+| idle | 36.5 / **48.6** / – | – / – / – | 72.8 / **9.7** / – | 15.66 / **5.03** / – | 0.56 / **0.28** / – | **175.9** / 199.8 / – |
+| scroll | 28.0 / **35.1** / – | – / – / – | 77.4 / **43.0** / – | 21.43 / **6.35** / – | 0.71 / **0.29** / – | **177.4** / 194.9 / – |
+| sheet | 34.3 / **49.6** / – | – / – / – | 75.2 / **7.5** / – | 20.28 / **4.91** / – | 0.57 / **0.26** / – | **184.8** / 202.4 / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
@@ -88,19 +88,19 @@ Runs — vieww-cpu: PASS, vieww-gpu: PASS
 - vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 270 ms | app setup 0.2 | event loop started 0.0 | resumed 40.9 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 19.8 | window ready 2.5 | until first draw 0.1 | app before-frame hooks 9.7 | first build and layout 8.6 | first raster and present 55.7 = 408.5 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 243 ms | app setup 0.2 | event loop started 0.0 | resumed 41.3 | window created 0.1 | present ready 1.2 | accessibility and show 0.0 | tree built 19.7 | window ready 16.7 | until first draw 0.1 | app before-frame hooks 21.7 | first build and layout 27.5 | first raster and present 56.3 = 427.9 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **412** / 570 / – |
-| memory after the run, PSS (MB) | 52.9 / **48.5** / – |
+| cold start (ms) | **432** / 480 / – |
+| memory after the run, PSS (MB) | 64.3 / **58.6** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 59.5 / 59.5 / – | – / – / – | **0.0** / 0.0 / – | 0.52 / **0.41** / – | **0.00** / 0.00 / – | 4.4 / 4.4 / – |
-| scroll | 56.6 / 56.4 / – | – / – / – | **0.2** / 7.9 / – | **13.18** / 20.47 / – | 14.68 / **9.73** / – | 48.5 / **30.9** / – |
-| sheet | 59.6 / 58.8 / – | – / – / – | **0.0** / 0.4 / – | 4.38 / **0.46** / – | 5.49 / **0.00** / – | 8.5 / **5.3** / – |
+| idle | 59.4 / 59.4 / – | – / – / – | **0.0** / 0.0 / – | 0.54 / **0.45** / – | **0.00** / 0.00 / – | 7.1 / **6.7** / – |
+| scroll | 56.5 / 56.6 / – | – / – / – | **0.2** / 9.1 / – | **12.04** / 20.76 / – | 13.19 / **8.40** / – | 63.1 / **54.0** / – |
+| sheet | 59.4 / 60.2 / – | – / – / – | **0.0** / 2.1 / – | **6.53** / 15.89 / – | 3.62 / **0.54** / – | 16.5 / **14.0** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
@@ -113,19 +113,19 @@ Runs — vieww-cpu: PASS, vieww-gpu: PASS
 - vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 266 ms | app setup 0.2 | event loop started 0.0 | resumed 48.6 | window created 0.0 | present ready 0.7 | accessibility and show 0.0 | tree built 138.5 | window ready 2.4 | until first draw 0.1 | app before-frame hooks 4.4 | first build and layout 22.6 | first raster and present 92.1 = 575.4 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 220 ms | app setup 0.2 | event loop started 0.0 | resumed 42.0 | window created 0.1 | present ready 1.2 | accessibility and show 0.0 | tree built 121.4 | window ready 1.4 | until first draw 0.1 | app before-frame hooks 18.9 | first build and layout 12.6 | first raster and present 78.9 = 496.9 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **579** / 822 / – |
-| memory after the run, PSS (MB) | 162.5 / **146.6** / – |
+| cold start (ms) | 501 / 506 / – |
+| memory after the run, PSS (MB) | 179.0 / **94.1** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | **0.20** / 0.38 / – | **0.00** / 0.00 / – | **0.1** / 0.2 / – |
-| scroll | 39.7 / **45.4** / – | – / – / – | 44.7 / **25.5** / – | **35.72** / 40.51 / – | 5.59 / **0.76** / – | 100.8 / **77.8** / – |
-| sheet | 38.8 / 38.1 / – | – / – / – | **4.5** / 6.0 / – | **6.02** / 37.97 / – | **0.00** / 0.25 / – | 41.0 / **27.3** / – |
+| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.34 / **0.29** / – | **0.00** / 0.00 / – | 0.2 / **0.1** / – |
+| scroll | 54.3 / 55.2 / – | – / – / – | **1.8** / 13.3 / – | **21.32** / 33.36 / – | 9.95 / **0.34** / – | 102.9 / **83.3** / – |
+| sheet | 38.1 / **50.6** / – | – / – / – | **4.6** / 11.3 / – | **5.43** / 35.47 / – | **0.00** / 0.21 / – | 52.6 / **22.0** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
@@ -138,19 +138,19 @@ Runs — vieww-cpu: PASS, vieww-gpu: PASS
 - vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 379 ms | app setup 0.2 | event loop started 0.0 | resumed 67.8 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 34.7 | window ready 2.0 | until first draw 0.1 | app before-frame hooks 5.1 | first build and layout 12.0 | first raster and present 157.4 = 658.9 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 264 ms | app setup 0.5 | event loop started 0.0 | resumed 44.9 | window created 0.0 | present ready 0.7 | accessibility and show 0.0 | tree built 10.4 | window ready 12.6 | until first draw 0.2 | app before-frame hooks 21.3 | first build and layout 24.9 | first raster and present 106.5 = 486.2 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | 665 / **480** / – |
-| memory after the run, PSS (MB) | 103.1 / **72.6** / – |
+| cold start (ms) | 490 / **436** / – |
+| memory after the run, PSS (MB) | 109.3 / 112.5 / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.38 / **0.36** / – | **0.00** / 0.00 / – | **0.0** / 0.1 / – |
-| scroll | 51.2 / **60.1** / – | – / – / – | 6.1 / **0.2** / – | 31.18 / **11.47** / – | 0.43 / **0.18** / – | 26.0 / **14.0** / – |
-| sheet | 43.5 / **55.5** / – | – / – / – | 6.3 / **2.7** / – | 77.33 / **20.09** / – | 0.38 / **0.21** / – | 30.8 / **18.5** / – |
+| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.35 / **0.22** / – | **0.00** / 0.00 / – | 0.1 / **0.0** / – |
+| scroll | 54.0 / **59.9** / – | – / – / – | 5.0 / **0.2** / – | 24.30 / **11.76** / – | 0.42 / **0.31** / – | 27.3 / **19.2** / – |
+| sheet | 48.4 / **57.4** / – | – / – / – | 7.2 / **2.2** / – | 51.24 / **18.81** / – | 0.38 / **0.27** / – | 34.9 / **24.6** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |

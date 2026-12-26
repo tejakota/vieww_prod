@@ -1,4 +1,4 @@
-# Per-app scorecard — commit `a17136e245ea82bc10bf02de20d28640d59b5d4d`
+# Per-app scorecard — commit `5813c7f70724487504996570aa0003cfc9074166`
 
 Frame work is the app's own time per frame; budget is 16.7 ms at 60 Hz. A tier with no run is listed as **no run**.
 
@@ -7,17 +7,17 @@ Frame work is the app's own time per frame; budget is 16.7 ms at 60 Hz. A tier w
 | tier | device | path | cold start ms | scroll p50 / p95 ms | scroll fps | storm or sheet p50 / p95 ms | fps | jank % | PSS MB | idle frames |
 |---|---|---|---|---|---|---|---|---|---|---|
 | low | **no run** | | | | | | | | | |
-| medium | SM-A065M · snapsearch | cpu | 986 | 84.41 / 134.03 | 11.4 | 4.14 / 11.34 | 50.2 | 2.0 | 201.4 | 2 |
-| medium | SM-A065M · snapsearch | gpu | 2368 | 27.73 / 60.52 | 25.2 | 6.77 / 15.62 | 56.0 | 2.7 | 169.0 | 2 |
-| medium | SM-A065M · soma | cpu | 731 | 0.25 / 113.98 | 29.6 | 100.77 / 156.87 | 9.3 | 97.3 | 118.0 | 138 |
-| medium | SM-A065M · soma | gpu | 780 | 0.19 / 71.60 | 37.7 | 17.04 / 62.39 | 36.1 | 29.2 | 113.6 | 402 |
-| medium | SM-A065M · three | cpu | 896 | 10.26 / 15.02 | 29.9 | 10.10 / 13.39 | 37.7 | 55.9 | 84.0 | 360 |
-| medium | SM-A065M · three | gpu | 1149 | 3.77 / 10.70 | 29.2 | 2.41 / 4.41 | 51.2 | 7.4 | 67.4 | 505 |
-| medium | SM-A065M · twin | cpu | 412 | 4.61 / 13.18 | 56.6 | 0.29 / 4.38 | 59.6 | 0.0 | 52.9 | 597 |
-| medium | SM-A065M · twin | gpu | 570 | 11.16 / 20.47 | 56.4 | 0.27 / 0.46 | 58.8 | 0.4 | 48.5 | 596 |
-| medium | SM-A065M · upxcale | cpu | 579 | 23.16 / 35.72 | 39.7 | 0.45 / 6.02 | 38.8 | 4.5 | 162.5 | 2 |
-| medium | SM-A065M · upxcale | gpu | 822 | 17.49 / 40.51 | 45.4 | 0.23 / 37.97 | 38.1 | 6.0 | 146.6 | 2 |
-| medium | SM-A065M · vavlt | cpu | 665 | 0.71 / 31.18 | 51.2 | 0.36 / 77.33 | 43.5 | 6.3 | 103.1 | 2 |
-| medium | SM-A065M · vavlt | gpu | 480 | 0.68 / 11.47 | 60.1 | 0.31 / 20.09 | 55.5 | 2.7 | 72.6 | 2 |
+| medium | SM-A065M · snapsearch | cpu | 1095 | 35.91 / 92.33 | 23.8 | 6.76 / 12.47 | 52.1 | 3.4 | 96.0 | 2 |
+| medium | SM-A065M · snapsearch | gpu | 2032 | 28.83 / 66.01 | 24.3 | 6.80 / 22.72 | 57.1 | 3.9 | 179.5 | 2 |
+| medium | SM-A065M · soma | cpu | 575 | 0.45 / 86.67 | 36.4 | 68.95 / 106.95 | 13.8 | 98.2 | 128.0 | 250 |
+| medium | SM-A065M · soma | gpu | 540 | 0.33 / 74.22 | 40.0 | 17.06 / 67.00 | 34.2 | 30.1 | 110.7 | 402 |
+| medium | SM-A065M · three | cpu | 863 | 12.10 / 21.43 | 28.0 | 11.92 / 20.28 | 34.3 | 75.2 | 97.9 | 367 |
+| medium | SM-A065M · three | gpu | 783 | 4.18 / 6.35 | 35.1 | 2.79 / 4.91 | 49.6 | 7.5 | 79.3 | 487 |
+| medium | SM-A065M · twin | cpu | 432 | 6.23 / 12.04 | 56.5 | 0.43 / 6.53 | 59.4 | 0.0 | 64.3 | 596 |
+| medium | SM-A065M · twin | gpu | 480 | 11.41 / 20.76 | 56.6 | 0.35 / 15.89 | 60.2 | 2.1 | 58.6 | 595 |
+| medium | SM-A065M · upxcale | cpu | 501 | 15.24 / 21.32 | 54.3 | 0.63 / 5.43 | 38.1 | 4.6 | 179.0 | 2 |
+| medium | SM-A065M · upxcale | gpu | 506 | 16.08 / 33.36 | 55.2 | 0.39 / 35.47 | 50.6 | 11.3 | 94.1 | 2 |
+| medium | SM-A065M · vavlt | cpu | 490 | 1.29 / 24.30 | 54.0 | 0.57 / 51.24 | 48.4 | 7.2 | 109.3 | 2 |
+| medium | SM-A065M · vavlt | gpu | 436 | 1.28 / 11.76 | 59.9 | 0.45 / 18.81 | 57.4 | 2.2 | 112.5 | 2 |
 | high | **no run** | | | | | | | | | |
 
