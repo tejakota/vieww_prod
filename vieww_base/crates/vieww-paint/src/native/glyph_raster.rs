@@ -120,7 +120,8 @@ const EDGE_CONTRAST: f32 = 1.5;
 /// letter spacing even, and text under a rotation or a skew is not touched:
 /// it has no rows to sit on.
 ///
-/// **The edge of a glyph is steeper**, by [`EDGE_CONTRAST`].
+/// **The edge of a glyph is steeper**, one and a half times: the grey fringe
+/// either side of a stem is two thirds as wide, and a letter keeps its weight.
 ///
 /// It also saves work: the vertical phase is always zero, so text that
 /// scrolls finds its glyphs in this cache instead of rasterising each of
