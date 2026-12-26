@@ -1,7 +1,7 @@
-# 2 · Devices — FAILURE
+# 2 · Devices — SUCCESS
 
-- branch: `main`  sha: `fac419f647aac4b1f226795a8b7a3349db093189`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/51847892372
+- branch: `main`  sha: `c611cb3ed1e55a482d9230daaa785f746b65a6bf`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/51886279538
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -9,7 +9,7 @@
 | phase-1 / bundle · farm-apk | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| phase-2 / bundle · farm | FAIL | bundle · farm |
+| phase-2 / bundle · farm | PASS |  |
 | phase-2 / approve | skipped |  |
 | phase-2 / matrix.title | skipped |  |
 | results / publish | running |  |
@@ -61,7 +61,7 @@
 
 ### phase-1 / matrix.title — skipped
 
-### phase-2 / bundle · farm — FAIL
+### phase-2 / bundle · farm — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -79,7 +79,7 @@
 - skipped: AWS credentials (access keys)
 - PASS: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- FAIL: bundle · farm
+- PASS: bundle · farm
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -87,8 +87,8 @@
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
-- skipped: Post Python for the runner (self-host machines)
-- skipped: Post Python for the runner (GitHub's machines)
+- PASS: Post Python for the runner (self-host machines)
+- PASS: Post Python for the runner (GitHub's machines)
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
@@ -105,4 +105,5 @@
 
 ### phase-3 — skipped
 
-- artifacts: bundle-farm-apk 
+- artifacts: bundle-farm bundle-farm-apk 
+- scorecard: [SCORECARD.md](SCORECARD.md)
