@@ -132,6 +132,10 @@ fn main() {
         let mut phases: Vec<Phase> = names.iter().map(|_| Phase::default()).collect();
 
         let mut renderer = NativeRenderer::new();
+        // `PHONE_KINDS=1`: say what kind of drawing each phase's time went to.
+        let kinds_on = std::env::var_os("PHONE_KINDS").is_some();
+        renderer.profile_kinds(kinds_on);
+        let mut kinds: Vec<[f64; 7]> = Vec::new();
         let check = std::env::var_os("PHONE_CHECK").is_some();
         let mut fresh = NativeRenderer::new();
         let (mut checked, mut wrong, mut worst) = (0usize, 0usize, 0usize);
@@ -205,6 +209,9 @@ fn main() {
                     let report = renderer
                         .render_retained_in_place(&scaled, physical.damage(), pixels.0, pixels.1, bundle::home::GROUND)
                         .expect("a frame");
+                    if std::env::var_os("PHONE_DAMAGE").is_some() {
+                        println!("{:<11}DAMAGE {:?}", app.id, driver.damage());
+                    }
                     let share = f64::from(physical.damage().covered_area()) / (f64::from(pixels.0) * f64::from(pixels.1));
                     drew = Some((share, report));
                 }
@@ -269,6 +276,23 @@ fn main() {
                         *phase.gpu_missing.entry(format!("{kind:?}")).or_default() += n;
                     }
                 }
+                if let (true, Some(times)) = (drew.is_some(), renderer.last_kind_times()) {
+                    if kinds.len() <= now_phase {
+                        kinds.resize(now_phase + 1, [0.0; 7]);
+                    }
+                    let sums = &mut kinds[now_phase];
+                    for (sum, time) in sums.iter_mut().zip([
+                        times.rects,
+                        times.paths,
+                        times.text,
+                        times.images,
+                        times.shadows,
+                        times.layers,
+                        times.composite,
+                    ]) {
+                        *sum += time.as_secs_f64() * 1000.0;
+                    }
+                }
                 if let Some((share, report)) = drew {
                     phase.repainted.push(share);
                     phase.carried += report.carried_regions;
@@ -283,6 +307,12 @@ fn main() {
             std::thread::sleep(BUDGET * slots - spent);
         }
 
+        for (name, sums) in names.iter().zip(&kinds) {
+            println!(
+                "{:<11}{:<7}drawing, ms in all: rects {:.0}, paths {:.0}, text {:.0}, images {:.0}, shadows {:.0}, layers {:.0}, composite {:.0}",
+                app.id, name, sums[0], sums[1], sums[2], sums[3], sums[4], sums[5], sums[6]
+            );
+        }
         for (name, phase) in names.iter().zip(&phases) {
             let cell = |v: &[f64]| format!("{:>5.1} /{:>6.1}", at(v, 0.5), at(v, 0.95));
             println!(

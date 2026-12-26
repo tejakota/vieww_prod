@@ -158,6 +158,8 @@ pub struct FarmRun {
     stroke: Option<Stroke>,
     strokes: u32,
     done: bool,
+    /// Where to save a picture of the screen, if this run is to take one.
+    shot: Option<std::path::PathBuf>,
     emit: Box<dyn FnMut(&str)>,
     sheet: Option<Box<dyn FnMut(bool)>>,
     finish: Option<Box<dyn FnMut()>>,
@@ -205,6 +207,7 @@ impl FarmRun {
             stroke: None,
             strokes: 0,
             done: false,
+            shot: None,
             emit: Box::new(emit),
             sheet: None,
             finish: None,
@@ -215,6 +218,16 @@ impl FarmRun {
     #[must_use]
     pub fn with_sheet(mut self, sheet: impl FnMut(bool) + 'static) -> Self {
         self.sheet = Some(Box::new(sheet));
+        self
+    }
+
+    /// Save a picture of the screen to `path` once the sheet has closed and
+    /// the screen is at rest: the frame the CPU rasteriser handed to the
+    /// display, at the phone's own resolution, as a PNG. A run on the GPU
+    /// path has no such frame in memory and saves nothing.
+    #[must_use]
+    pub fn with_shot(mut self, path: std::path::PathBuf) -> Self {
+        self.shot = Some(path);
         self
     }
 
@@ -335,12 +348,41 @@ impl FarmRun {
                     self.t()
                 );
                 self.say(&line);
+                // Which rasteriser the framework chose, when it was left to
+                // choose, and how the picture of the screen went.
+                let text = |s: String| s.replace('\\', "/").replace('"', "'");
+                if let Some(choice) = crate::rasterizer_choice() {
+                    let line = format!(
+                        "{{\"fw\":\"vieww\",\"ev\":\"choice\",\"text\":\"{}\"}}",
+                        text(choice)
+                    );
+                    self.say(&line);
+                }
+                if let Some(result) = tap::result() {
+                    let line = format!(
+                        "{{\"fw\":\"vieww\",\"ev\":\"shot\",\"text\":\"{}\"}}",
+                        text(result)
+                    );
+                    self.say(&line);
+                }
                 let line = format!("{{\"fw\":\"vieww\",\"ev\":\"done\",\"t\":{:.1}}}", self.t());
                 self.say(&line);
                 if let Some(finish) = self.finish.as_mut() {
                     finish();
                 }
                 return;
+            }
+            if self.current.is_none() {
+                // Memory before anything has been asked of the app, beside
+                // the reading at the end: what the app holds having started,
+                // and what the scenario added.
+                let line = format!(
+                    "{{\"fw\":\"vieww\",\"ev\":\"mem_start\",\"pss_kb\":{},\"rss_kb\":{},\"t\":{:.1}}}",
+                    num(proc_self::rollup_kb("Pss:")),
+                    num(proc_self::rollup_kb("Rss:")),
+                    self.t()
+                );
+                self.say(&line);
             }
             self.current = Some(target);
             self.phase_started = Some(Instant::now());
@@ -374,6 +416,14 @@ impl FarmRun {
                 let half = Duration::from_secs_f32(phase.seconds / 2.0);
                 if !self.sheet_closed && self.phase_started.is_some_and(|t| t.elapsed() >= half) {
                     self.set_sheet(false);
+                }
+                // The sheet has been shut for a while and frames are still
+                // coming: the moment for the picture.
+                let settled = Duration::from_secs_f32(phase.seconds * 0.85);
+                if self.sheet_closed && self.phase_started.is_some_and(|t| t.elapsed() >= settled) {
+                    if let Some(path) = self.shot.take() {
+                        tap::arm(path);
+                    }
                 }
             }
             PhaseKind::Idle => {}
@@ -587,11 +637,123 @@ mod proc_self {
     }
 }
 
+/// How many scenarios each app plays: see [`Path::of`].
+pub const SCENARIOS: usize = 6;
+
+/// What a scenario asks of the rasteriser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Path {
+    /// The CPU rasteriser.
+    Cpu,
+    /// The GPU path, at the resolution the device's tier gives it.
+    Gpu,
+    /// The GPU path at full resolution, whatever the tier says: what sharp
+    /// text costs there.
+    GpuFull,
+    /// Left to the framework (`App::auto_rasterizer`), which measures over
+    /// launches: this is launch 1, 2 or 3 of a fresh measurement — the CPU
+    /// path measured, the GPU path measured, then the answer in use.
+    Auto(u8),
+}
+
+impl Path {
+    /// The path of an app's own scenario number: 1 CPU, 2 GPU, 3 GPU at full
+    /// resolution, 4 to 6 the three launches of the automatic choice.
+    #[must_use]
+    pub const fn of(scenario: i32) -> Option<Self> {
+        Some(match scenario {
+            1 => Self::Cpu,
+            2 => Self::Gpu,
+            3 => Self::GpuFull,
+            4 => Self::Auto(1),
+            5 => Self::Auto(2),
+            6 => Self::Auto(3),
+            _ => return None,
+        })
+    }
+
+    /// The name the report files this run under.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Cpu => "cpu",
+            Self::Gpu => "gpu",
+            Self::GpuFull => "gpu-full",
+            Self::Auto(1) => "auto-1",
+            Self::Auto(2) => "auto-2",
+            Self::Auto(_) => "auto-3",
+        }
+    }
+}
+
 /// A bundle's scenario number as `(app index, that app's own scenario)`.
 #[cfg(any(target_os = "android", test))]
 fn among(scenario: i32, apps: usize) -> Option<(usize, i32)> {
     let n = usize::try_from(scenario).ok()?.checked_sub(1)?;
-    (n / 2 < apps).then_some((n / 2, if n % 2 == 0 { 1 } else { 2 }))
+    (n / SCENARIOS < apps).then_some((n / SCENARIOS, (n % SCENARIOS) as i32 + 1))
+}
+
+/// A picture of the screen for a farm run: the frame the CPU rasteriser last
+/// made, written as a PNG off the frame thread.
+pub(crate) mod tap {
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+
+    static ARMED: AtomicBool = AtomicBool::new(false);
+    static WANTED: Mutex<Option<PathBuf>> = Mutex::new(None);
+    static RESULT: Mutex<Option<String>> = Mutex::new(None);
+
+    /// Ask for the next frame offered to be saved at `path`.
+    pub(crate) fn arm(path: PathBuf) {
+        if let Ok(mut wanted) = WANTED.lock() {
+            *wanted = Some(path);
+            ARMED.store(true, Ordering::Release);
+        }
+    }
+
+    /// The renderer's side: `frame` is `width` x `height` RGBA. Costs one
+    /// atomic read unless a picture was asked for; then one copy of the
+    /// frame, with the encoding and the write on a thread of their own.
+    pub(crate) fn offer(frame: &[u8], width: u32, height: u32) {
+        if !ARMED.swap(false, Ordering::AcqRel) {
+            return;
+        }
+        let Some(path) = WANTED.lock().ok().and_then(|mut wanted| wanted.take()) else {
+            return;
+        };
+        if frame.len() != width as usize * height as usize * 4 {
+            return;
+        }
+        let data = frame.to_vec();
+        std::thread::spawn(move || {
+            let said = (|| -> Result<String, String> {
+                let png = vieww_paint::native::Pixels::from_rgba8(data, width, height)
+                    .encode_png()
+                    .map_err(|e| format!("could not encode: {e}"))?;
+                if let Some(dir) = path.parent() {
+                    std::fs::create_dir_all(dir)
+                        .map_err(|e| format!("could not make {}: {e}", dir.display()))?;
+                }
+                std::fs::write(&path, &png)
+                    .map_err(|e| format!("could not write {}: {e}", path.display()))?;
+                Ok(format!(
+                    "saved {} ({width}x{height}, {} bytes)",
+                    path.display(),
+                    png.len()
+                ))
+            })()
+            .unwrap_or_else(|e| e);
+            if let Ok(mut result) = RESULT.lock() {
+                *result = Some(said);
+            }
+        });
+    }
+
+    /// How the picture went, once it has been written (or has failed).
+    pub(crate) fn result() -> Option<String> {
+        RESULT.lock().ok()?.clone()
+    }
 }
 
 /// A Game Loop launch, and the scenario it asked for.
@@ -629,8 +791,8 @@ impl Farm {
     }
 
     /// A launch of a bundle holding `apps`: which one this scenario is for,
-    /// and its run. Scenarios count in pairs — 1 and 2 are the first app's
-    /// CPU and GPU runs, 3 and 4 the second's.
+    /// and its run. Scenarios count in sixes ([`SCENARIOS`]) — 1 to 6 are the
+    /// first app's ([`Path::of`]), 7 to 12 the second's.
     #[must_use]
     pub fn from_launch_among(
         android: &crate::AndroidApp,
@@ -658,7 +820,7 @@ impl Farm {
     }
 
     /// Install the scenario on `app`: the hooks, the clock, the path the
-    /// scenario names (1 CPU, 2 GPU), and the exit once it is done.
+    /// scenario names ([`Path::of`]), and the exit once it is done.
     #[must_use]
     pub fn install(self, app: crate::App) -> crate::App {
         use std::cell::RefCell;
@@ -668,7 +830,7 @@ impl Farm {
         fn emit(line: &str) {
             log::info!("__MW__ {line}");
         }
-        let gpu = self.scenario == 2;
+        let path = Path::of(self.scenario).unwrap_or(Path::Cpu);
         let prop = |name: &str| {
             std::process::Command::new("/system/bin/getprop")
                 .arg(name)
@@ -695,11 +857,18 @@ impl Farm {
         emit(&format!(
             "{{\"fw\":\"vieww\",\"ev\":\"start\",\"app\":\"{}\",\"path\":\"{}\",\"phases\":{}}}",
             self.app,
-            if gpu { "gpu" } else { "cpu" },
+            path.name(),
             phases.len()
         ));
         let android = self.android.clone();
         let mut run = FarmRun::new(phases, emit).with_finish(move || game_loop::finish(&android));
+        // One picture of each app, from its CPU run: `farm/<app>.png` in the
+        // app's own external files, which Test Lab is asked to bring back.
+        if path == Path::Cpu {
+            if let Some(dir) = self.android.external_data_path() {
+                run = run.with_shot(dir.join("farm").join(format!("{}.png", self.app)));
+            }
+        }
         if let Some(sheet) = self.sheet {
             run.sheet = Some(sheet);
         }
@@ -726,10 +895,23 @@ impl Farm {
         let app = app
             .before_frame(move |driver: &mut FrameDriver| before.borrow_mut().before(driver))
             .on_frame(move |log: &FrameLog| after.borrow_mut().presented(log));
-        if gpu {
-            app.prefer_gpu()
-        } else {
-            app
+        match path {
+            Path::Cpu => app,
+            Path::Gpu => app.prefer_gpu(),
+            Path::GpuFull => {
+                crate::quality::force_gpu_scale(crate::quality::ScaleRequest::Full);
+                app.prefer_gpu()
+            }
+            Path::Auto(launch) => {
+                // A bundle keeps one measurement for all the apps in it, and
+                // an earlier run may have left one: each app's first
+                // automatic launch starts the measurement again, so the
+                // answer reported is this app's.
+                if launch == 1 {
+                    crate::rasterizer_choice::recalibrate_this_launch();
+                }
+                app.auto_rasterizer()
+            }
         }
     }
 }
@@ -823,11 +1005,20 @@ mod tests {
     #[test]
     fn a_bundles_scenarios_pair_up() {
         assert_eq!(among(1, 6), Some((0, 1)));
-        assert_eq!(among(2, 6), Some((0, 2)));
-        assert_eq!(among(3, 6), Some((1, 1)));
-        assert_eq!(among(12, 6), Some((5, 2)));
-        assert_eq!(among(13, 6), None);
+        assert_eq!(among(6, 6), Some((0, 6)));
+        assert_eq!(among(7, 6), Some((1, 1)));
+        assert_eq!(among(36, 6), Some((5, 6)));
+        assert_eq!(among(37, 6), None);
         assert_eq!(among(0, 6), None);
+        // Every scenario an app is given names a path, and no two the same.
+        let names: Vec<&str> = (1..=SCENARIOS as i32)
+            .map(|n| Path::of(n).expect("a path").name())
+            .collect();
+        assert_eq!(
+            names,
+            ["cpu", "gpu", "gpu-full", "auto-1", "auto-2", "auto-3"]
+        );
+        assert_eq!(Path::of(7), None);
     }
 
     #[test]

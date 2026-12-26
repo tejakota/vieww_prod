@@ -18,6 +18,30 @@ use vieww::prelude::*;
 use vieww::widget::{ElementState, WidgetKind};
 use vieww::foundation::Key;
 
+thread_local! {
+    /// Whether decoration is standing still for now; see [`hold`].
+    static HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Stand decoration still (`true`) or let it move again (`false`).
+///
+/// A page that is scrolling is moved on the CPU by copying the pixels it
+/// already drew, and only the strip that came into view is drawn. A tile
+/// that takes a drift step in the same frame has moved by something other
+/// than the scroll, so it cannot be copied: it is drawn again, whole, and
+/// with every tile on its own clock some tile always is. On a Galaxy A06
+/// that was 72 ms of drawing a frame and 14 frames a second while the
+/// library scrolled (Firebase Test Lab, 2026-12-26). Nobody can see a tile
+/// wander six points over a quarter of a minute while the wall under their
+/// thumb is moving by forty a frame, so while it moves the wander waits.
+///
+/// Held, a decoration's clock does not run: when it is let go it carries on
+/// from the step it stopped at instead of jumping to where it would have
+/// been. An [`Ambient::every_frame`] reports progress and is never held.
+pub fn hold(held: bool) {
+    HELD.with(|slot| slot.set(held));
+}
+
 /// One ambient step. Matches the cadence the shared clock used.
 pub const STEP: Duration = Duration::from_millis(140);
 
@@ -98,6 +122,7 @@ impl Widget for Ambient {
             interval: self.interval,
             origin: None,
             step: 0,
+            last: None,
         }))
     }
 
@@ -113,6 +138,8 @@ pub struct AmbientState {
     interval: Duration,
     origin: Option<Duration>,
     step: u64,
+    /// When this was last ticked, to know how long a hold lasted.
+    last: Option<Duration>,
 }
 
 impl AmbientState {
@@ -142,6 +169,14 @@ impl ElementState for AmbientState {
         if !self.enabled {
             return false;
         }
+        let since = now.saturating_sub(self.last.replace(now).unwrap_or(now));
+        if self.interval == STEP && HELD.with(std::cell::Cell::get) {
+            // The time spent held never happened, as far as this clock goes.
+            if let Some(origin) = &mut self.origin {
+                *origin += since;
+            }
+            return false;
+        }
         let origin = *self.origin.get_or_insert(now);
         let step = Self::step_at(origin, now, self.interval);
         if step == self.step {
@@ -167,12 +202,12 @@ mod tests {
     }
 
     fn state(enabled: bool) -> AmbientState {
-        AmbientState { enabled, interval: STEP, origin: None, step: 0 }
+        AmbientState { enabled, interval: STEP, origin: None, step: 0, last: None }
     }
 
     #[test]
     fn a_progress_ambient_steps_every_frame() {
-        let mut s = AmbientState { enabled: true, interval: FRAME, origin: None, step: 0 };
+        let mut s = AmbientState { enabled: true, interval: FRAME, origin: None, step: 0, last: None };
         assert!(!s.tick(ms(1000)));
         let rebuilds = (1..=60).filter(|f| s.tick(ms(1000 + f * 16))).count();
         assert_eq!(rebuilds, 60, "one rebuild per 16 ms frame");
@@ -206,5 +241,32 @@ mod tests {
         // One rebuild to land on the current step, not one per missed step.
         assert!(s.tick(ms(5000)));
         assert!(!s.tick(ms(5010)));
+    }
+
+    #[test]
+    fn a_held_decoration_stands_still_and_carries_on_where_it_stopped() {
+        let mut s = state(true);
+        assert!(!s.tick(ms(0)));
+        assert!(s.tick(ms(300)));
+        assert_eq!(s.step, 2);
+
+        hold(true);
+        // Two seconds of scrolling: not one step, not one rebuild.
+        for now in (316..2300).step_by(16) {
+            assert!(!s.tick(ms(now)));
+        }
+        hold(false);
+        // No jump on release: the next step comes one interval on.
+        assert!(!s.tick(ms(2310)));
+        assert_eq!(s.step, 2);
+        assert!(s.tick(ms(2300 + 140)));
+        assert_eq!(s.step, 3);
+
+        // Progress is never held.
+        let mut progress = AmbientState { enabled: true, interval: FRAME, origin: None, step: 0, last: None };
+        hold(true);
+        progress.tick(ms(0));
+        assert!(progress.tick(ms(16)));
+        hold(false);
     }
 }

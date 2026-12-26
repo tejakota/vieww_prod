@@ -556,8 +556,19 @@ impl LayerTree {
         self.layer_mut(id).bounds_damage = true;
         // The whole subtree, because a child composites *through* this layer's
         // effect: fading a parent changes every descendant's pixels while
-        // touching none of their recordings.
+        // touching none of their recordings. Their bounds, outright, for the
+        // same reason as this layer's: there is no recording diff to find.
         self.pending_subtree(id);
+        self.bounds_damage_below(id);
+    }
+
+    /// Mark everything below `id` as having changed pixels its recording does
+    /// not account for.
+    fn bounds_damage_below(&mut self, id: LayerId) {
+        for child in self.layer(id).children.clone() {
+            self.layer_mut(child).bounds_damage = true;
+            self.bounds_damage_below(child);
+        }
     }
 
     /// Add a layer and everything below it to the pending set.
@@ -576,8 +587,10 @@ impl LayerTree {
     /// when every sibling is new; a caller syncing an existing tree has to say
     /// what the order should be.
     ///
-    /// Every child joins the pending set when the order changes, because the pixels
-    /// that move are in the children's bounds and not in the parent's.
+    /// Every child joins the pending set when the order changes, and — when the
+    /// children that were on screen changed order *among themselves* — damages
+    /// its bounds, because the pixels that move are in the children's bounds and
+    /// not in the parent's.
     ///
     /// # Panics
     ///
@@ -595,9 +608,27 @@ impl LayerTree {
                     .all(|child| self.layer(id).children.contains(child)),
             "layer {id}'s new child order is not a permutation of its children"
         );
+        // **Children that only gained or lost neighbours have not moved.** A
+        // virtualised grid mounts the tiles coming into view and drops the
+        // ones that left, so its order changes on every such step — but the
+        // tiles that were on screen keep the order they had among themselves,
+        // and those are the only pixels a reorder can change. Damaging every
+        // child's bounds for it repainted the whole of a scrolling library
+        // each time a row arrived (SnapSearch, every tenth scrolled frame,
+        // 2026-12-26). A layer that has never been on screen has no pixels to
+        // reorder; what it draws is damaged as any new recording is.
+        let shown = |tree: &Self, list: &[LayerId]| -> Vec<LayerId> {
+            list.iter()
+                .copied()
+                .filter(|&child| !tree.layer(child).last_screen_bounds.is_empty())
+                .collect()
+        };
+        let reordered = shown(self, &self.layer(id).children) != shown(self, &order);
         for &child in &order {
             self.pending.insert(child);
-            self.layer_mut(child).bounds_damage = true;
+            if reordered {
+                self.layer_mut(child).bounds_damage = true;
+            }
         }
         self.pending.insert(id);
         self.layer_mut(id).children = order;
@@ -961,12 +992,16 @@ impl LayerTree {
                     // that arrives is exposed, and the grant below damages it
                     // as it does for a mover clipped by the surface's edge.
                     //
-                    // Only while the ancestors are where they were: the clip
-                    // read here is this frame's, and it is also last frame's —
-                    // the one `old` was drawn through — only then.
+                    // Only while the clip is where it was: the one read here
+                    // is this frame's, and it is also last frame's — the one
+                    // `old` was drawn through — only then. That is a statement
+                    // about the layers that *declare* a clip, not about every
+                    // ancestor: a tile that is a layer of its own inside the
+                    // page moves because the page did, under a viewport that
+                    // has not stirred.
                     if let Some(clip) = self
                         .ancestor_clip(id)
-                        .filter(|_| self.ancestors_settled(id))
+                        .filter(|_| self.ancestor_clip_settled(id))
                     {
                         let stays =
                             old.intersect(clip.translate(Offset::new(-delta.dx, -delta.dy)));
@@ -1007,18 +1042,51 @@ impl LayerTree {
                 //
                 // Where it sits now is held to the clip as it is now. Where
                 // it sat is held to it only while that clip is known to be
-                // where it was — no ancestor moved or changed its effect.
+                // where it was (`ancestor_clip_settled`).
                 let clip = self.ancestor_clip(id);
                 let held = |rect: Rect| clip.map_or(rect, |clip| rect.intersect(clip));
-                if self.ancestors_settled(id) {
+                // **And where a copy took it.** A layer inside a page that
+                // was carried has had its old pixels moved, with the page's,
+                // to somewhere that is neither of its own two places when it
+                // also moved a little by itself — a tile that takes a
+                // third-of-a-pixel step of its own wander on a frame the wall
+                // scrolls by forty. Its new bounds start a fraction below the
+                // copied ones, and the row between kept the old edge: one
+                // stale row across a tile, about one scroll in eight
+                // (SnapSearch on a Pixel-sized screen, 2026-12-26).
+                let was = layer.last_screen_bounds;
+                let carried: Vec<Rect> = damage
+                    .copies()
+                    .iter()
+                    .filter_map(|copy| {
+                        let taken = was.intersect(copy.src);
+                        (!taken.is_empty()).then(|| {
+                            let landed = CopyRegion::new(taken, copy.delta()).dst;
+                            Rect::new(
+                                landed.left.floor() - 1.0,
+                                landed.top.floor() - 1.0,
+                                landed.right.ceil() + 1.0,
+                                landed.bottom.ceil() + 1.0,
+                            )
+                        })
+                    })
+                    .collect();
+                for rect in carried {
+                    damage.add(held(rect));
+                }
+                if self.ancestor_clip_settled(id) {
                     damage.add(held(layer.last_screen_bounds));
                 } else {
                     damage.add(layer.last_screen_bounds);
                 }
                 damage.add(held(self.screen_bounds(id)));
-            } else {
+            } else if layer.paint_count != layer.settled_paint_count {
                 damage.add_between(&layer.previous, &layer.scene, transform);
             }
+            // Otherwise it is pending and nothing about it changed — a child
+            // whose siblings came and went. `previous` is the recording before
+            // the last re-record, whenever that was, so diffing against it
+            // here would report a change from some earlier frame.
         }
         damage
     }
@@ -1063,6 +1131,45 @@ impl LayerTree {
             let layer = self.layer(parent);
             if layer.bounds_damage || self.screen_transform(parent) != layer.last_screen_transform {
                 return false;
+            }
+            current = layer.parent;
+        }
+        true
+    }
+
+    /// Whether [`ancestor_clip`](Self::ancestor_clip) is also the clip the
+    /// *previous* frame drew `id` through, though ancestors may have moved.
+    ///
+    /// [`ancestors_settled`](Self::ancestors_settled) asks that nothing above
+    /// `id` moved at all, which is more than the question needs and refuses
+    /// the commonest case there is: a grid whose tiles are layers of their own
+    /// (each keeps its recording) inside a scrolled page. The page moved, so
+    /// no tile's ancestors are "settled" — and every tile the viewport's edge
+    /// cut was repainted whole on every scrolled frame, a third to a half of a
+    /// phone's screen (SnapSearch on a Galaxy A06, 72 ms a frame, 2026-12-26).
+    ///
+    /// A clip is declared in the space of the layer *enclosing* the one that
+    /// declares it. So it is where it was exactly when, for every layer in the
+    /// chain that declares one, the declaration is unchanged and the enclosing
+    /// layer's transform to the screen is unchanged. A changed declaration, an
+    /// effect that changed strength, or a reorder all set `bounds_damage`, and
+    /// any of those on an ancestor refuses outright: the pixels `old` holds
+    /// were composited through something that is no longer true.
+    fn ancestor_clip_settled(&self, id: LayerId) -> bool {
+        let mut current = Some(id);
+        while let Some(layer_id) = current {
+            let layer = self.layer(layer_id);
+            if layer_id != id && layer.bounds_damage {
+                return false;
+            }
+            if layer.effect.clip.is_some() {
+                if let Some(enclosing) = layer.parent {
+                    if self.screen_transform(enclosing)
+                        != self.layer(enclosing).last_screen_transform
+                    {
+                        return false;
+                    }
+                }
             }
             current = layer.parent;
         }
@@ -2585,6 +2692,64 @@ mod tests {
     }
 
     #[test]
+    fn a_new_child_placed_among_the_others_damages_itself_and_not_them() {
+        let mut tree = LayerTree::with_root();
+        let root = tree.root().expect("root");
+        let a = tree.insert(Some(root), Transform::IDENTITY);
+        let b = tree.insert(Some(root), Transform::IDENTITY);
+        paint(
+            &mut tree,
+            a,
+            Rect::new(0.0, 0.0, 100.0, 100.0),
+            Color::rgb(200, 0, 0),
+        );
+        paint(
+            &mut tree,
+            b,
+            Rect::new(0.0, 200.0, 100.0, 300.0),
+            Color::rgb(0, 200, 0),
+        );
+        tree.end_frame();
+
+        // A third arrives and is put first: the two that were there are still
+        // one before the other.
+        let c = tree.insert(Some(root), Transform::IDENTITY);
+        paint(
+            &mut tree,
+            c,
+            Rect::new(0.0, 400.0, 100.0, 500.0),
+            Color::rgb(0, 0, 200),
+        );
+        tree.set_child_order(root, vec![c, a, b]);
+        let damage = tree.damage(SURFACE);
+        assert!(
+            damage.intersects(Rect::new(0.0, 400.0, 100.0, 500.0)),
+            "{damage}"
+        );
+        assert!(
+            !damage.intersects(Rect::new(0.0, 0.0, 100.0, 100.0)),
+            "{damage}"
+        );
+        assert!(
+            !damage.intersects(Rect::new(0.0, 200.0, 100.0, 300.0)),
+            "{damage}"
+        );
+        tree.end_frame();
+
+        // Swapping two that are on screen is a reorder, and damages both.
+        tree.set_child_order(root, vec![c, b, a]);
+        let damage = tree.damage(SURFACE);
+        assert!(
+            damage.intersects(Rect::new(0.0, 0.0, 100.0, 100.0)),
+            "{damage}"
+        );
+        assert!(
+            damage.intersects(Rect::new(0.0, 200.0, 100.0, 300.0)),
+            "{damage}"
+        );
+    }
+
+    #[test]
     fn setting_the_same_child_order_marks_nothing_pending() {
         let mut tree = LayerTree::with_root();
         let root = tree.root().expect("root");
@@ -2699,6 +2864,102 @@ mod tests {
         assert!(
             damage.covered_area() <= 400.0 * 60.0,
             "more than the arriving band repaints: {damage}"
+        );
+    }
+
+    /// A grid: the page of [`page_in_a_window`] with nothing of its own, and
+    /// a layer per tile — two columns, the tiles cut by the window's top and
+    /// bottom among them.
+    fn tiles_in_a_window() -> (LayerTree, LayerId, LayerId) {
+        let mut tree = LayerTree::with_root();
+        let root = tree.root().expect("root");
+        paint(&mut tree, root, SURFACE, Color::rgb(18, 18, 18));
+        let viewport = tree.insert(Some(root), Transform::IDENTITY);
+        let page = tree.insert(Some(viewport), Transform::IDENTITY);
+        tree.set_effect(
+            page,
+            LayerEffect::new(1.0).clipped_to(Rect::new(0.0, 100.0, 400.0, 700.0)),
+        );
+        for row in 0..8 {
+            for column in 0..2 {
+                let tile = tree.insert(
+                    Some(page),
+                    Transform::translate(Offset::new(
+                        20.0 + column as f32 * 190.0,
+                        row as f32 * 180.0,
+                    )),
+                );
+                paint(
+                    &mut tree,
+                    tile,
+                    Rect::new(0.0, 0.0, 170.0, 160.0),
+                    Color::rgb(90, 140, 200),
+                );
+            }
+        }
+        tree.end_frame();
+        (tree, viewport, page)
+    }
+
+    #[test]
+    fn tiles_that_are_layers_of_their_own_ride_the_scrolling_page_even_where_the_window_cuts_them()
+    {
+        let (mut tree, viewport, page) = tiles_in_a_window();
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -40.0)));
+        let damage = tree.damage(SURFACE);
+        assert!(!damage.copies().is_empty(), "{damage}");
+        for copy in damage.copies() {
+            assert_eq!(copy.delta(), Offset::new(0.0, -40.0));
+            assert!(
+                copy.dst.top >= 100.0 && copy.dst.bottom <= 700.0,
+                "{damage}"
+            );
+            assert!(
+                copy.src.top >= 100.0 && copy.src.bottom <= 700.0,
+                "{damage}"
+            );
+        }
+        // The band that arrived, and no tile besides: before, the four tiles
+        // the window cut were each repainted whole.
+        assert!(
+            damage.covered_area() <= 400.0 * 60.0,
+            "more than the arriving band repaints: {damage}"
+        );
+
+        // A window that itself moved is another matter: the clip the tiles
+        // were drawn through is not the one they are read through now.
+        let (mut tree, viewport_again, page) = tiles_in_a_window();
+        let _ = viewport;
+        tree.set_transform(viewport_again, Transform::translate(Offset::new(0.0, 8.0)));
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -40.0)));
+        let damage = tree.damage(SURFACE);
+        for copy in damage.copies() {
+            assert!(
+                copy.src.top >= 179.0,
+                "a cut tile was carried through a clip that moved: {copy:?} in {damage}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_tile_that_also_moved_by_itself_is_repainted_where_the_pages_copy_left_it() {
+        let (mut tree, _, page) = tiles_in_a_window();
+        // The second row's left tile: 20..190 across, 180..340 down the page.
+        let tile = tree.layer(page).children()[2];
+        // It has wandered to just above a row boundary…
+        tree.set_transform(tile, Transform::translate(Offset::new(20.0, 180.9)));
+        let _ = tree.damage(SURFACE);
+        tree.end_frame();
+        // …and takes a step across it on a frame the page scrolls.
+        tree.set_transform(page, Transform::translate(Offset::new(0.0, -40.0)));
+        tree.set_transform(tile, Transform::translate(Offset::new(20.0, 181.1)));
+        let damage = tree.damage(SURFACE);
+        assert!(!damage.copies().is_empty(), "{damage}");
+        // The copy put the tile's old pixels at 140.9, in row 140; the tile
+        // now starts at 141.1. Row 140 is in neither of its own two places.
+        assert!(
+            damage.intersects(Rect::new(30.0, 140.1, 180.0, 140.8)),
+            "the row the copy left behind is not repainted: {damage}"
         );
     }
 

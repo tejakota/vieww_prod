@@ -88,10 +88,30 @@ pub(crate) fn resolve_scale(request: ScaleRequest, profile: QualityProfile) -> O
 /// it. Read once, before any thread that could set the environment races it.
 pub(crate) fn gpu_scale() -> Option<f32> {
     static SCALE: OnceLock<Option<f32>> = OnceLock::new();
-    *SCALE.get_or_init(|| {
-        let request = parse_scale_request(std::env::var("VIEWW_GPU_SCALE").ok().as_deref());
-        resolve_scale(request, default_quality_profile())
-    })
+    *SCALE.get_or_init(|| resolve_scale(scale_request(), default_quality_profile()))
+}
+
+/// A scale asked for from inside the process, ahead of the environment: a
+/// farm scenario that measures the GPU path at full resolution cannot set a
+/// variable for a launch Test Lab makes.
+static FORCED_SCALE: OnceLock<ScaleRequest> = OnceLock::new();
+
+/// Ask for `request` whatever `VIEWW_GPU_SCALE` says. Only before the first
+/// frame — the scale is read once — and only the first call counts.
+#[cfg_attr(
+    not(target_os = "android"),
+    allow(dead_code, reason = "the farm's Android half asks")
+)]
+pub(crate) fn force_gpu_scale(request: ScaleRequest) {
+    let _ = FORCED_SCALE.set(request);
+}
+
+/// What decides the scale: the process's own request, else the variable.
+fn scale_request() -> ScaleRequest {
+    FORCED_SCALE
+        .get()
+        .copied()
+        .unwrap_or_else(|| parse_scale_request(std::env::var("VIEWW_GPU_SCALE").ok().as_deref()))
 }
 
 /// The GPU scale line the on-device suite observes as `gpu_scale` — `None`

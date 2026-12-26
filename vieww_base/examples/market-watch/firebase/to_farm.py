@@ -26,7 +26,13 @@ import pathlib
 import re
 import sys
 
-PATHS = {"cpu": "vieww-cpu", "gpu": "vieww-gpu"}
+# The two runs the comparison report reads, and the rest of an app's own
+# scenario (vieww_platform_winit::farm::Path): the GPU path at full resolution
+# and the three launches of the automatic choice. Those are filed beside the
+# first two and summarised in scenarios.json (`scenario_rows`), which
+# scenario_table.py turns into a table; the comparison report ignores them.
+PATHS = {"cpu": "vieww-cpu", "gpu": "vieww-gpu", "gpu-full": "vieww-gpufull",
+         "auto-1": "vieww-auto1", "auto-2": "vieww-auto2", "auto-3": "vieww-auto3"}
 
 
 def launches(text):
@@ -45,6 +51,100 @@ def launches(text):
         elif "vieww: " in line and out:
             out[-1][1].append(line)
     return out
+
+
+def scenario_rows(results):
+    """Every launch of every phone's log, as plain rows: which app, which
+    path, start-up, memory at the start and at the end, what the framework
+    chose, where the picture went, and each phase's frame numbers."""
+    rows = []
+    for log in sorted(p for p in results.rglob("logcat*") if p.is_file()):
+        runs = launches(log.read_text(errors="replace"))
+        # The phone says who it is before each launch's `start`, which is
+        # where a launch is cut: one answer for the whole log.
+        device = next((e for events, _ in runs for e in events if e.get("ev") == "device"), {})
+        for events, _ in runs:
+            start = next((e for e in events if e.get("ev") == "start"), None)
+            if not start:
+                continue
+            first = lambda name: next((e for e in events if e.get("ev") == name), {})  # noqa: E731
+            row = {
+                "model": device.get("model") or log.parent.name,
+                "soc": device.get("soc", ""),
+                "android": device.get("android", ""),
+                "app": start.get("app", ""),
+                "path": start.get("path", ""),
+                "finished": any(e.get("ev") == "done" for e in events),
+                "cold_start_ms": first("first_frame").get("since_process_ms"),
+                "pss_start_kb": first("mem_start").get("pss_kb"),
+                "pss_end_kb": first("mem").get("pss_kb"),
+                "choice": first("choice").get("text"),
+                "shot": first("shot").get("text"),
+                "quality": first("quality").get("text") or first("quality").get("line"),
+                "phases": {},
+            }
+            marks = [(e["phase"], e["t"]) for e in events if e.get("ev") == "phase" and "t" in e]
+            end = next((e["t"] for e in events if e.get("ev") == "done" and "t" in e), None)
+            wall = {name: (marks[i + 1][1] if i + 1 < len(marks) else end) for i, (name, _) in enumerate(marks)}
+            began = dict(marks)
+            for e in events:
+                if e.get("ev") != "stats" or "phase" not in e:
+                    continue
+                name = e["phase"]
+                seconds = None
+                if wall.get(name) is not None and name in began:
+                    seconds = (wall[name] - began[name]) / 1000.0
+                frames = e.get("frames") or 0
+                stages = e.get("stages_ms") or {}
+                row["phases"][name] = {
+                    "frames": frames,
+                    "seconds": round(seconds, 2) if seconds else None,
+                    "fps": round(frames / seconds, 1) if seconds else None,
+                    "work_ms": (e.get("work_ms") or [None])[0],
+                    "work_p95_ms": (e.get("work_ms") or [None, None])[1],
+                    "hook_ms": (e.get("hook_ms") or [None])[0],
+                    "cpu_raster_ms": (stages.get("cpu_raster") or [None])[0],
+                    "gpu_frames": e.get("gpu_frames"),
+                    "jank": e.get("jank"),
+                }
+            rows.append(row)
+    return rows
+
+
+def scenario_table(rows):
+    """`scenario_rows` as Markdown: one line per launch."""
+    def mb(kb):
+        return "–" if kb is None else f"{float(kb) / 1024:.0f}"
+
+    def cell(phase):
+        if not phase or phase.get("fps") is None:
+            return "–"
+        work = phase.get("work_ms")
+        return f"{phase['fps']:.0f} fps" + ("" if work is None else f" ({work:.1f} ms)")
+
+    names = []
+    for row in rows:
+        for name in row["phases"]:
+            if name not in names:
+                names.append(name)
+    head = ["phone", "app", "path", "finished", "cold start (ms)", "PSS at start / end (MB)"] + names + ["GPU frames", "chose", "picture"]
+    md = ["## Every scenario", "",
+          "Frames a second are frames presented over the phase's length; in brackets, the median work of a frame.",
+          "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for row in rows:
+        cold = row.get("cold_start_ms")
+        gpu = sum((p.get("gpu_frames") or 0) for p in row["phases"].values())
+        frames = sum((p.get("frames") or 0) for p in row["phases"].values())
+        md.append("| " + " | ".join([
+            row["model"], row["app"], row["path"], "yes" if row["finished"] else "**no**",
+            "–" if cold is None else f"{float(cold):.0f}",
+            f"{mb(row.get('pss_start_kb'))} / {mb(row.get('pss_end_kb'))}",
+            *[cell(row["phases"].get(name)) for name in names],
+            f"{gpu} of {frames}",
+            row.get("choice") or "–",
+            row.get("shot") or "–",
+        ]) + " |")
+    return "\n".join(md) + "\n"
 
 
 def safe(name):
@@ -210,6 +310,35 @@ def self_test():
     out2 = tmp / "farm2"
     assert convert(tmp / "results", out2) == ["Pixel 8 · soma", "Pixel 8 · twin"]
     assert len(list(out2.rglob("events.jsonl"))) == 4
+    # The rest of an app's scenario: filed, and summarised a launch a row.
+    more = []
+    for path, extra in (("cpu", [mw({"fw": "vieww", "ev": "shot", "text": "saved /x/farm/soma.png (720x1600, 9 bytes)"})]),
+                        ("gpu-full", []),
+                        ("auto-3", [mw({"fw": "vieww", "ev": "choice", "text": "gpu (calibrated earlier: cpu 30.00 ms, gpu 9.00 ms)"})])):
+        more += [mw({"fw": "vieww", "ev": "device", "app": "soma", "model": "SM-A065M", "android": "15", "soc": "MT6769V"}),
+                 mw({"fw": "vieww", "ev": "start", "app": "soma", "path": path, "phases": 1}),
+                 mw({"fw": "vieww", "ev": "first_frame", "since_process_ms": 600.0, "t": 300.0}),
+                 mw({"fw": "vieww", "ev": "mem_start", "pss_kb": 51200, "rss_kb": 70000, "t": 1500.0}),
+                 mw({"fw": "vieww", "ev": "phase", "phase": "idle", "t": 1500.0}),
+                 mw({"fw": "vieww", "ev": "stats", "phase": "idle", "frames": 300, "work_ms": [12.5, 14, 15, 16],
+                     "hook_ms": [0.1, 0.2, 0.3, 0.4], "gpu_frames": 0 if path == "cpu" else 300,
+                     "stages_ms": {"cpu_raster": [7.0, 9.0]}, "jank": 3, "budget_ms": 16.67}),
+                 mw({"fw": "vieww", "ev": "mem", "pss_kb": 102400, "rss_kb": 150000, "t": 11500.0}),
+                 *extra,
+                 mw({"fw": "vieww", "ev": "done", "t": 11500.0})]
+    log.write_text("\n".join(more) + "\n")
+    out3 = tmp / "farm3"
+    assert convert(tmp / "results", out3) == ["SM-A065M"]
+    assert sorted(p.parent.name for p in out3.rglob("events.jsonl")) == ["vieww-auto3", "vieww-cpu", "vieww-gpufull"]
+    rows = scenario_rows(tmp / "results")
+    assert [r["path"] for r in rows] == ["cpu", "gpu-full", "auto-3"], rows
+    assert rows[0]["phases"]["idle"] == {"frames": 300, "seconds": 10.0, "fps": 30.0, "work_ms": 12.5,
+                                         "work_p95_ms": 14, "hook_ms": 0.1, "cpu_raster_ms": 7.0,
+                                         "gpu_frames": 0, "jank": 3}, rows[0]
+    assert rows[0]["pss_start_kb"] == 51200 and rows[0]["pss_end_kb"] == 102400 and rows[0]["finished"], rows[0]
+    assert rows[2]["choice"].startswith("gpu (calibrated") and rows[0]["shot"].startswith("saved "), rows
+    table = scenario_table(rows)
+    assert "| SM-A065M | soma | auto-3 | yes | 600 | 50 / 100 | 30 fps (12.5 ms) | 300 of 300 | gpu (calibrated earlier: cpu 30.00 ms, gpu 9.00 ms) | – |" in table, table
     print("to_farm self-test: ok")
 
 
@@ -218,6 +347,8 @@ def main(argv=None):
     ap.add_argument("--results", type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path)
     ap.add_argument("--apk", type=pathlib.Path, help="the APK that was tested, for the report's APK row")
+    ap.add_argument("--scenarios", type=pathlib.Path,
+                    help="write every launch's numbers here as JSON, and as a Markdown table beside it (.md)")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args(argv)
     if a.self_test:
@@ -226,6 +357,11 @@ def main(argv=None):
     if not a.results or not a.out:
         ap.error("--results and --out are required")
     phones = convert(a.results, a.out, a.apk)
+    if a.scenarios:
+        rows = scenario_rows(a.results)
+        a.scenarios.parent.mkdir(parents=True, exist_ok=True)
+        a.scenarios.write_text(json.dumps(rows, indent=1) + "\n")
+        a.scenarios.with_suffix(".md").write_text(scenario_table(rows))
     print(f"to_farm: {len(phones)} phone(s): {', '.join(phones) or 'none'}")
     return 0 if phones else 1
 

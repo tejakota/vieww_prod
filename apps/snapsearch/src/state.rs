@@ -7,7 +7,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use vieww::element::{ScrollController, ScrollTimeline, TimelinePlayer};
 use vieww::gestures::ScrollPhysics;
@@ -169,6 +169,10 @@ pub struct AppState {
     /// are still to come.
     samples_epoch: Rc<Cell<u64>>,
     samples_pending: Rc<Cell<usize>>,
+    /// Where the library was scrolled to when last looked at, and when it
+    /// last moved.
+    scrolled_from: Rc<Cell<f32>>,
+    scrolled_at: Rc<Cell<Option<Instant>>>,
     /// True while a layout job is out. Read by the screen so it keeps asking
     /// for frames until the result can be collected.
     pub layout_pending: Signal<bool>,
@@ -332,6 +336,8 @@ impl AppState {
             samples_tx,
             samples_epoch: Rc::new(Cell::new(0)),
             samples_pending: Rc::new(Cell::new(0)),
+            scrolled_from: Rc::new(Cell::new(0.0)),
+            scrolled_at: Rc::new(Cell::new(None)),
             layout_pending: runtime.signal(false),
             layout_epoch: runtime.signal(0),
             load_issues: runtime.signal((0, 0)),
@@ -983,11 +989,21 @@ impl AppState {
     }
 
     pub fn sync_scroll(&self) {
+        let offset = self.scroll.offset();
+        if (offset - self.scrolled_from.get()).abs() > 0.01 {
+            self.scrolled_from.set(offset);
+            self.scrolled_at.set(Some(Instant::now()));
+        }
         self.header.update(self.scroll.offset());
         let band = band_of(self.scroll.offset(), self.viewport());
         if self.scroll_band.peek() != band {
             self.scroll_band.set(band);
         }
+    }
+
+    /// Whether the library moved in the last quarter of a second.
+    pub fn is_scrolling(&self) -> bool {
+        self.scrolled_at.get().is_some_and(|at| at.elapsed() < Duration::from_millis(250))
     }
 
     /// The progress the search card shows *now*: the same curve

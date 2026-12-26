@@ -14,7 +14,7 @@ ios = { package = "bundle", bundle_id = "dev.vieww.bundle", binary = "bundle" }
 args = "--workspace"
 
 # The apps inside, in the order the home screen shows them. On Firebase each
-# is two scenarios of one launch: 1 and 2 are the first app's CPU and GPU
-# runs, 3 and 4 the second's. `src/lib.rs`'s APPS is checked against this.
+# plays six scenarios (vieww_platform_winit::farm::Path): 1 to 6 are the
+# first app's, 7 to 12 the second's. `src/lib.rs`'s APPS is checked against this.
 [farm]
 apps = ["snapsearch", "upxcale", "soma", "three", "twin", "vavlt"]

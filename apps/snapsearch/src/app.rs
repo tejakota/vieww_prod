@@ -111,6 +111,9 @@ pub(crate) fn frame(driver: &mut FrameDriver, state: &AppState, last: &mut Insta
     // Every frame: the collapsing header is a division, and a
     // header that moves in 140ms steps reads as stutter.
     state.sync_scroll();
+    // While the wall is moving under a thumb, and for a moment after, its
+    // tiles do not also wander: see `ambient::hold`.
+    crate::widgets::ambient::hold(state.is_scrolling());
 
     // Throttled: the ambient drift and the progress bar.
     if last.elapsed() >= CLOCK_INTERVAL {
