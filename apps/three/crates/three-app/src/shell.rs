@@ -13,15 +13,41 @@ use crate::kit::*;
 use crate::screens;
 use crate::state::*;
 
-pub fn root(ui: &Ui) -> WidgetNode {
-    let ui = ui.clone();
-    Live::new("root", move || {
-        let tab = ui.tab.get();
-        let page: WidgetNode = match tab {
-            Tab::Home | Tab::Create => screens::home(&ui),
-            Tab::Explore => screens::explore(&ui),
-            Tab::Activity => screens::activity(&ui),
-            Tab::Profile => screens::profile(&ui, ui.me, true),
+/// The root: the tab's page and the tab bar, and every pushed screen as a
+/// layer that slides in over them and away again.
+struct Root {
+    ui: Ui,
+}
+
+impl std::fmt::Debug for Root {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Root")
+    }
+}
+
+impl Widget for Root {
+    fn debug_name(&self) -> &'static str {
+        "root"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, ctx: &vieww::widget::BuildContext) -> WidgetNode {
+        use vieww_ui_kit::flow::{Swipe, Toward};
+        let ui = &self.ui;
+        // The surface first: everything below is laid out for it.
+        ui.set_surface(Surface::from(
+            &ctx.inherit_or(vieww::ViewMetrics::default()),
+            &ctx.inherit_or(vieww::foundation::QualityProfile::HIGH),
+            vieww::widget::AccessibilityOf::of(ctx).reduce_motion,
+        ));
+        let page: WidgetNode = match ui.tab.get() {
+            Tab::Home | Tab::Create => screens::home(ui),
+            Tab::Explore => screens::explore(ui),
+            Tab::Activity => screens::activity(ui),
+            Tab::Profile => screens::profile(ui, ui.me, true),
         };
         let base: WidgetNode = Container::new()
             .color(pal::GROUND)
@@ -30,33 +56,51 @@ pub fn root(ui: &Ui) -> WidgetNode {
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
                     .children(vec![
                         expanded(Clip::rect().child(page)),
-                        screens::tab_bar(&ui),
+                        screens::tab_bar(ui),
                     ]),
             )
             .into();
         let mut layers = vec![base];
-        if let Some(top) = ui.top() {
-            let screen: WidgetNode = match top {
-                Screen::Viewer(p) => screens::viewer(&ui, p),
-                Screen::Comments(p) => screens::comments(&ui, p),
-                Screen::Profile(u) => Container::new()
-                    .color(pal::GROUND)
-                    .child(
-                        Flex::column()
-                            .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                            .children(vec![
-                                expanded(screens::profile(&ui, u, false)),
-                                screens::tab_bar(&ui),
-                            ]),
-                    )
+        // Every screen on the stack stays mounted under the one on top, so
+        // going back uncovers it as it was left rather than building it anew.
+        let stack = ui.stack.get();
+        let closing = ui.closing.get();
+        let instant = ui.inner.instant.get();
+        for (depth, screen) in stack.iter().enumerate() {
+            let on_top = depth + 1 == stack.len();
+            let body: WidgetNode = match screen.clone() {
+                Screen::Viewer(p) => screens::viewer(ui, p),
+                Screen::Comments(p) => screens::comments(ui, p),
+                Screen::Profile(u) => Flex::column()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(vec![
+                        expanded(screens::profile(ui, u, false)),
+                        screens::tab_bar(ui),
+                    ])
                     .into(),
-                Screen::Capture => screens::capture(&ui),
-                Screen::Processing => screens::processing(&ui),
-                Screen::Compose => screens::compose(&ui),
+                Screen::Capture => screens::capture(ui),
+                Screen::Processing => screens::processing(ui),
+                Screen::Compose => screens::compose(ui),
             };
+            // A page is pushed from the right and swiped back; the create
+            // flow rises from the bottom. The viewer keeps every drag for
+            // turning the model, so it leaves by its button and by Back.
+            let (toward, draggable) = match screen {
+                Screen::Viewer(_) => (Toward::Right, false),
+                Screen::Comments(_) | Screen::Profile(_) => (Toward::Right, true),
+                Screen::Capture | Screen::Processing | Screen::Compose => (Toward::Down, false),
+            };
+            let gone = ui.clone();
             layers.push(
                 Positioned::fill()
-                    .child(Container::new().color(pal::GROUND).child(screen))
+                    .key(format!("{depth}:{screen:?}"))
+                    .child(
+                        Swipe::new(toward, Container::new().color(pal::GROUND).child(body))
+                            .draggable(draggable)
+                            .enter(!instant)
+                            .closing(on_top && closing)
+                            .on_dismiss(move || gone.pop_now()),
+                    )
                     .into(),
             );
         }
@@ -64,13 +108,34 @@ pub fn root(ui: &Ui) -> WidgetNode {
             Positioned::new()
                 .left(16.0)
                 .right(16.0)
-                .bottom(TAB_BAR + 16.0)
-                .child(Center::new().child(screens::toast(&ui)))
+                .bottom(TAB_BAR + surface().bottom + 16.0)
+                .child(Center::new().child(screens::toast(ui)))
                 .into(),
         );
         Stack::new().fit(StackFit::Expand).children(layers).into()
-    })
-    .into()
+    }
+}
+
+vieww::widget::widget_node_from!(Root);
+
+pub fn root(ui: &Ui) -> WidgetNode {
+    Root { ui: ui.clone() }.into()
+}
+
+/// Have the frame loop run the scrolling and the tilt.
+fn attach(driver: &mut FrameDriver, ui: &Ui) {
+    ui.feed_scroll.attach(driver.tickers());
+    ui.page_scroll.attach(driver.tickers());
+    ui.tilt.attach(driver.tickers());
+}
+
+/// The app on `driver`, signed in as `me`: what a window gets, and what a
+/// test drives.
+pub fn mount(driver: &mut FrameDriver, store: Store, me: UserId) -> Ui {
+    let ui = Ui::new(driver.elements().runtime(), store, me);
+    attach(driver, &ui);
+    driver.set_root(root(&ui));
+    ui
 }
 
 /// Sign in as the store's owner: the demo store's first account, or — in a
@@ -113,31 +178,47 @@ fn app_for(
     let app = vieww_platform_winit::App::new()
         .title("3")
         .size(Size::new(W, H));
-    let waker = app.waker();
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_millis(16));
-        vieww::foundation::task::FrameWaker::wake(&waker);
-    });
+    // Frames while something moves, and none while nothing does: a repeating
+    // animation nobody reads asks for them for as long as `pump` says a view
+    // is turning, a capture is running or a flick is coasting, so the loop
+    // draws on the display's own refresh. (It was a thread that slept sixteen
+    // milliseconds and woke the loop; see `hosted::Open` for what that cost.)
     let for_hook = Rc::clone(&ui);
-    let app = app.before_frame(move |_driver| {
-        if let Some(u) = for_hook.borrow().as_ref() {
-            u.tick_real();
-        }
-    });
+    let for_back = Rc::clone(&ui);
+    let moving: std::cell::RefCell<Option<vieww::element::Animation<f32>>> = std::cell::RefCell::new(None);
+    let app = app
+        .before_frame(move |driver| {
+            if let Some(u) = for_hook.borrow().as_ref() {
+                let busy = u.tick_real();
+                let mut moving = moving.borrow_mut();
+                match (busy, moving.is_some()) {
+                    (true, false) => {
+                        let run = driver.animation(vieww::animation::Tween::new(0.0_f32, 1.0), Duration::from_secs(1));
+                        run.repeat(true, Duration::ZERO);
+                        *moving = Some(run);
+                    }
+                    (false, true) => *moving = None,
+                    _ => {}
+                }
+            }
+        })
+        .on_back(move |_driver| for_back.borrow().as_ref().is_some_and(Ui::back));
     let mount = move |driver: &mut FrameDriver| {
-        let u = Ui::new(
-            driver.elements().runtime(),
-            store.borrow_mut().take().expect("one window"),
-            me,
-        );
-        *ui.borrow_mut() = Some(u.clone());
-        driver.set_root(root(&u));
+        let u = mount(driver, store.borrow_mut().take().expect("one window"), me);
+        u.start_sample();
+        // The accelerometer only where idle motion is in the device's budget.
+        if driver.quality().ambient_motion {
+            u.tilt.listen(&*vieww_platform_winit::sensors::device());
+        }
+        *ui.borrow_mut() = Some(u);
     };
     Ok((app, mount))
 }
 
 /// The desktop window.
 pub fn window(store_dir: &Path) -> Result<(), String> {
+    #[cfg(target_os = "ios")]
+    vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::IosServices));
     let (app, mount) = app_for(store_dir)?;
     app.run(mount).map(|_| ()).map_err(|e| {
         format!("could not open a window ({e}); try `three-app <store> --snapshot <dir>`")
@@ -147,6 +228,9 @@ pub fn window(store_dir: &Path) -> Result<(), String> {
 /// The phone: the store lives in the app's private files directory.
 #[cfg(target_os = "android")]
 pub fn android(android: vieww_platform_winit::AndroidApp) -> Result<(), String> {
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
     let dir = android
         .internal_data_path()
         .ok_or("no private files directory")?
@@ -179,6 +263,9 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
     let (store, me) = open(store_dir)?;
     let mut driver = FrameDriver::new(Size::new(W, H));
     let ui = Ui::new(driver.elements().runtime(), store, me);
+    // A snapshot is of a screen, not of the slide that brings it in.
+    ui.inner.instant.set(true);
+    attach(&mut driver, &ui);
     driver.set_root(root(&ui));
     let mut renderer = NativeRenderer::new();
     let mut clock = 0u64;
@@ -212,10 +299,10 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
         v.orbit.zoom(2.4, (W * 0.5, H * 0.3), W, H);
     });
     shot(&mut driver, &ui, "06-viewer-zoomed", 2)?;
-    ui.pop();
+    ui.pop_now();
     ui.push(Screen::Comments(first));
     shot(&mut driver, &ui, "07-comments", 3)?;
-    ui.pop();
+    ui.pop_now();
     ui.go_tab(Tab::Explore);
     shot(&mut driver, &ui, "08-explore", 3)?;
     ui.search
@@ -226,7 +313,7 @@ pub fn snapshots(store_dir: &Path, out: &Path) -> Result<usize, String> {
     if let Some(m) = maya {
         ui.push(Screen::Profile(m));
         shot(&mut driver, &ui, "10-profile-other", 3)?;
-        ui.pop();
+        ui.pop_now();
     }
     ui.go_tab(Tab::Profile);
     shot(&mut driver, &ui, "11-profile-own", 3)?;

@@ -99,6 +99,257 @@ fn texel(image: &Image, x: u32, y: u32) -> Premul {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Rows: the same samples, a row at a time
+// ─────────────────────────────────────────────────────────────────────────
+//
+// [`sample_device_pixel_with`] is right and slow: for every destination pixel
+// it maps the pixel back into the image, fetches four texels, converts each
+// from bytes to premultiplied floats (seven divisions and three multiplies a
+// texel) and blends them. On a phone that is the whole frame: a Pixel 9 has
+// 2.6 million pixels, a picture that fills the screen pays that for each of
+// them, and six apps measured on two of them (2026-12-26) spent 23 to 147 ms
+// a frame there on the CPU path — every app that shows a photo, a 3D
+// viewport or a pixel-art room.
+//
+// Nearly all of that is the same work done again. A picture drawn upright —
+// scaled and moved, not turned — maps every pixel of a destination column to
+// the same source column, and every pixel of a row to the same source row.
+// So the horizontal half of the filter is worked out once per column
+// ([`Columns`]), a source row is converted and blended horizontally once
+// ([`RowSampler::across`]) however many destination rows read it, and what is
+// left per pixel is one blend.
+//
+// **The result is the same bits.** Every value below is produced by the same
+// operations on the same operands in the same order as the per-pixel path;
+// only when they are done changes. `rows_are_the_per_pixel_samples_exactly`
+// holds the two against each other, and that is what keeps every golden
+// image valid.
+
+/// `byte / 255.0` for every byte: what [`texel`] computes, looked up.
+fn unit(byte: u8) -> f32 {
+    static UNIT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
+    UNIT.get_or_init(|| {
+        let mut table = [0.0f32; 256];
+        for (i, slot) in table.iter_mut().enumerate() {
+            *slot = i as f32 / 255.0;
+        }
+        table
+    })[byte as usize]
+}
+
+/// The horizontal half of the bilinear filter for one image, per destination
+/// column: the two source columns and the weight between them.
+#[derive(Debug, Default)]
+struct Columns {
+    left: Vec<u32>,
+    right: Vec<u32>,
+    weight: Vec<f32>,
+    /// The source columns any destination column reads, inclusive.
+    span: (u32, u32),
+}
+
+impl Columns {
+    /// For destination columns whose image-space `u` is `us`, as
+    /// [`sample_device_pixel_with`] derives it.
+    fn new(image: &Image, us: &[f32]) -> Self {
+        let width = image.width() as f32;
+        let last = width - 1.0;
+        let mut columns = Self {
+            left: Vec::with_capacity(us.len()),
+            right: Vec::with_capacity(us.len()),
+            weight: Vec::with_capacity(us.len()),
+            span: (u32::MAX, 0),
+        };
+        for &u in us {
+            let sx = u * width - 0.5;
+            let x0 = sx.floor();
+            let left = x0.clamp(0.0, last) as u32;
+            let right = (x0 + 1.0).clamp(0.0, last) as u32;
+            columns.left.push(left);
+            columns.right.push(right);
+            columns.weight.push(sx - x0);
+            columns.span = (columns.span.0.min(left), columns.span.1.max(right));
+        }
+        columns
+    }
+}
+
+/// One image, sampled a destination row at a time.
+#[derive(Debug)]
+pub(crate) struct RowSampler<'a> {
+    image: &'a Image,
+    columns: Columns,
+    /// One source row's texels over `columns.span`, premultiplied.
+    texels: Vec<Premul>,
+    /// The two source rows last blended across, by row number: a destination
+    /// row reads two neighbours, and the next one usually reads the same two
+    /// or moves down by one.
+    kept: [(Option<u32>, Vec<Premul>); 2],
+}
+
+impl<'a> RowSampler<'a> {
+    pub(crate) fn new(image: &'a Image, us: &[f32]) -> Self {
+        Self {
+            image,
+            columns: Columns::new(image, us),
+            texels: Vec::new(),
+            kept: [(None, Vec::new()), (None, Vec::new())],
+        }
+    }
+
+    /// Source row `row` blended across for every destination column, into
+    /// slot `slot`.
+    fn across(&mut self, row: u32, slot: usize) {
+        let (first, last) = self.columns.span;
+        if first > last {
+            return;
+        }
+        let data = self.image.pixels();
+        let start = ((row * self.image.width() + first) * 4) as usize;
+        let count = (last - first + 1) as usize;
+        self.texels.clear();
+        self.texels.extend(
+            data[start..start + count * 4]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|t| {
+                    let a = unit(t[3]);
+                    Premul {
+                        r: unit(t[0]) * a,
+                        g: unit(t[1]) * a,
+                        b: unit(t[2]) * a,
+                        a,
+                    }
+                }),
+        );
+        let texels = &self.texels;
+        let columns = &self.columns;
+        let out = &mut self.kept[slot].1;
+        out.clear();
+        out.extend((0..columns.left.len()).map(|i| {
+            let a = texels[(columns.left[i] - first) as usize];
+            let b = texels[(columns.right[i] - first) as usize];
+            let t = columns.weight[i];
+            Premul {
+                r: a.r + (b.r - a.r) * t,
+                g: a.g + (b.g - a.g) * t,
+                b: a.b + (b.b - a.b) * t,
+                a: a.a + (b.a - a.a) * t,
+            }
+        }));
+        self.kept[slot].0 = Some(row);
+    }
+
+    /// The slot holding source row `row`, blending it across if neither does.
+    /// `spare` is the slot the other row of this pair is in, which must not
+    /// be overwritten.
+    fn slot_of(&mut self, row: u32, spare: Option<usize>) -> usize {
+        if let Some(slot) = self.kept.iter().position(|(held, _)| *held == Some(row)) {
+            return slot;
+        }
+        let slot = match spare {
+            Some(spare) => 1 - spare,
+            None => 0,
+        };
+        self.across(row, slot);
+        slot
+    }
+
+    /// The destination row whose image-space `v` is `v`, written to `out`
+    /// (one sample per column this was built for).
+    pub(crate) fn row(&mut self, v: f32, out: &mut [Premul]) {
+        let height = self.image.height() as f32;
+        let last = height - 1.0;
+        let sy = v * height - 0.5;
+        let y0 = sy.floor();
+        let t = sy - y0;
+        let top = y0.clamp(0.0, last) as u32;
+        let bottom = (y0 + 1.0).clamp(0.0, last) as u32;
+        let top_slot = self.slot_of(top, None);
+        let bottom_slot = if bottom == top {
+            top_slot
+        } else {
+            self.slot_of(bottom, Some(top_slot))
+        };
+        let (above, below) = (&self.kept[top_slot].1, &self.kept[bottom_slot].1);
+        for ((out, a), b) in out.iter_mut().zip(above).zip(below) {
+            *out = Premul {
+                r: a.r + (b.r - a.r) * t,
+                g: a.g + (b.g - a.g) * t,
+                b: a.b + (b.b - a.b) * t,
+                a: a.a + (b.a - a.a) * t,
+            };
+        }
+    }
+}
+
+/// An upright picture's samples, a destination row at a time: the base image
+/// alone, or the two pyramid levels [`sample_device_pixel_mipped`] blends.
+#[derive(Debug)]
+pub(crate) struct ImageRows<'a> {
+    lower: RowSampler<'a>,
+    /// The level above and the weight toward it, when the draw falls between
+    /// two levels.
+    upper: Option<(RowSampler<'a>, f32)>,
+    scratch: Vec<Premul>,
+}
+
+impl<'a> ImageRows<'a> {
+    /// For destination columns whose image-space `u` is `us`. `chain` and
+    /// `ratio` are what the caller would hand [`sample_device_pixel_mipped`];
+    /// `None` is the plain bilinear draw.
+    pub(crate) fn new(base: &'a Image, chain: Option<(&'a [Image], f32)>, us: &[f32]) -> Self {
+        let plain = |image| Self {
+            lower: RowSampler::new(image, us),
+            upper: None,
+            scratch: Vec::new(),
+        };
+        let Some((chain, ratio)) = chain else {
+            return plain(base);
+        };
+        if chain.is_empty() {
+            return plain(base);
+        }
+        let max_level = chain.len() as f32;
+        let level = (ratio.log2().clamp(0.0, max_level)).min(max_level);
+        let lower = level.floor();
+        let frac = level - lower;
+        let lower_image = if lower == 0.0 {
+            base
+        } else {
+            &chain[(lower as usize) - 1]
+        };
+        if frac <= 0.0 {
+            return plain(lower_image);
+        }
+        let upper_image = &chain[(lower as usize).min(chain.len() - 1)];
+        Self {
+            lower: RowSampler::new(lower_image, us),
+            upper: Some((RowSampler::new(upper_image, us), frac)),
+            scratch: Vec::new(),
+        }
+    }
+
+    pub(crate) fn row(&mut self, v: f32, out: &mut [Premul]) {
+        self.lower.row(v, out);
+        if let Some((upper, frac)) = &mut self.upper {
+            self.scratch.resize(out.len(), Premul::TRANSPARENT);
+            upper.row(v, &mut self.scratch);
+            let frac = *frac;
+            for (low, high) in out.iter_mut().zip(&self.scratch) {
+                *low = Premul {
+                    r: low.r + (high.r - low.r) * frac,
+                    g: low.g + (high.g - low.g) * frac,
+                    b: low.b + (high.b - low.b) * frac,
+                    a: low.a + (high.a - low.a) * frac,
+                };
+            }
+        }
+    }
+}
+
 pub(crate) fn invert(t: Transform) -> Option<Transform> {
     let det = t.a * t.d - t.b * t.c;
     if det.abs() < 1e-9 {
@@ -387,6 +638,80 @@ pub(crate) fn sample_device_pixel_mipped(
 #[cfg(test)]
 mod mip_tests {
     use super::*;
+
+    /// The row sampler against the per-pixel one, bit for bit: enlarged,
+    /// shrunk a little, shrunk into the pyramid, off the grid, with
+    /// transparency, and at a picture's own size.
+    #[test]
+    fn rows_are_the_per_pixel_samples_exactly() {
+        let image = image_of(37, 23, |x, y| {
+            let a = if (x + y) % 5 == 0 { 96 } else { 255 };
+            [
+                (x * 7 % 256) as u8,
+                (y * 11 % 256) as u8,
+                ((x * y) % 256) as u8,
+                a,
+            ]
+        });
+        let mut cache = MipCache::default();
+        let chain = cache.chain(&image);
+        let cases: [(Rect, Transform); 6] = [
+            (Rect::new(0.0, 0.0, 37.0, 23.0), Transform::IDENTITY),
+            (Rect::new(3.25, 1.5, 300.4, 190.7), Transform::IDENTITY),
+            (
+                Rect::new(0.0, 0.0, 37.0, 23.0),
+                Transform::scale(2.625, 2.625),
+            ),
+            (
+                Rect::new(-4.0, 2.0, 21.3, 15.1),
+                Transform::translate(Offset::new(5.5, -3.25)),
+            ),
+            (Rect::new(0.0, 0.0, 9.0, 6.0), Transform::IDENTITY),
+            (Rect::new(1.0, 1.0, 14.5, 9.5), Transform::scale(1.7, 0.9)),
+        ];
+        for (rect, transform) in cases {
+            let inverse = invert(transform).expect("an upright transform");
+            let ratio = minification_ratio(&image, rect, &inverse);
+            let mipped = ratio >= 2.0;
+            let (width, height) = (340i32, 220i32);
+            let us: Vec<f32> = (0..width)
+                .map(|x| {
+                    (inverse.apply(Offset::new(x as f32 + 0.5, 0.5)).dx - rect.left) / rect.width()
+                })
+                .collect();
+            let mut rows = ImageRows::new(&image, mipped.then_some((&chain[..], ratio)), &us);
+            let mut out = vec![Premul::TRANSPARENT; us.len()];
+            let mut compared = 0;
+            for y in -3..height {
+                let at = inverse.apply(Offset::new(0.5, y as f32 + 0.5));
+                let v = (at.dy - rect.top) / rect.height();
+                if !(0.0..1.0).contains(&v) {
+                    continue;
+                }
+                rows.row(v, &mut out);
+                for x in 0..width {
+                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                    let expected = if mipped {
+                        sample_device_pixel_mipped(&chain, &image, rect, inverse, px, py, ratio)
+                    } else {
+                        sample_device_pixel_with(&image, rect, inverse, px, py)
+                    };
+                    let Some(expected) = expected else { continue };
+                    let got = out[x as usize];
+                    assert_eq!(
+                        [got.r.to_bits(), got.g.to_bits(), got.b.to_bits(), got.a.to_bits()],
+                        [expected.r.to_bits(), expected.g.to_bits(), expected.b.to_bits(), expected.a.to_bits()],
+                        "pixel ({x}, {y}) of {rect:?} through {transform:?}: {got:?} is not {expected:?}"
+                    );
+                    compared += 1;
+                }
+            }
+            assert!(
+                compared > 20,
+                "{rect:?} through {transform:?} compared only {compared} pixels"
+            );
+        }
+    }
 
     fn image_of(w: u32, h: u32, fill: impl Fn(u32, u32) -> [u8; 4]) -> Image {
         let mut pixels = Vec::with_capacity((w * h * 4) as usize);

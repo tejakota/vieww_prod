@@ -1,13 +1,17 @@
-//! The pixel layer: the twin's sprite, the morse strip, the room and the
-//! world. Everything is a filled rectangle on the [`PX`] grid.
+//! The pixel layer: the twin's sprite, baked to an image whose every cell is
+//! a whole number of device pixels, and the morse strip as filled rectangles. The room and the world are in
+//! [`scene`](crate::scene).
 
 use std::any::Any;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
-use vieww::foundation::{Color, Rect, Size};
+use vieww::foundation::{Color, Offset, Rect, Size, ViewMetrics};
 use vieww::prelude::*;
+use vieww::ImageData;
 use vieww::widget::{CustomPaint, CustomPainter, DrawInstruction};
 
-use crate::{AMBER, EDGE, GROUND, MINT, PX};
+use crate::{AMBER, MINT};
 
 fn rect(x: f32, y: f32, w: f32, h: f32, color: Color) -> DrawInstruction {
     DrawInstruction::FillRect {
@@ -18,42 +22,91 @@ fn rect(x: f32, y: f32, w: f32, h: f32, color: Color) -> DrawInstruction {
 
 // ---- the twin ---------------------------------------------------------------
 
-/// The 10×16 sprite. `.` is empty; letters index [`Avatar::colors`].
-const SPRITE: [&str; 16] = [
-    "...hhhh...",
-    "..hhhhhh..",
-    ".hhhhhhhh.",
-    ".hssssssh.",
-    ".hsessess.",
-    "..ssssss..",
-    "...ssss...",
-    "..cccccc..",
-    ".tttttttt.",
-    ".tttbbttt.",
-    ".stttttts.",
-    ".sttttttss",
-    "..pp..pp..",
-    "..pp..pp..",
-    "..pp..pp..",
-    "..ff..ff..",
+/// The sprite: 20 cells wide, 32 tall. `.` is empty; a capital is a part's
+/// own colour, the small letter beside it its shade or highlight, so one
+/// setting (a shirt colour) brings its light and dark with it.
+///
+/// `H h d` hair, light, dark · `S s r m` skin, shade, blush, mouth ·
+/// `E w` eye, glint · `C c` collar and the gaps that make it morse ·
+/// `T t u` shirt, shade, light · `B b` badge · `P p` trousers · `F f` shoes.
+const SPRITE: [&str; ROWS] = [
+    "......HHHHHHHH......",
+    "....HHhhhhHHHHHH....",
+    "...HhhhhhHHHHHHHH...",
+    "..HHhhHHHHHHHHHHHd..",
+    "..HHHHHHHHHHHHHHHd..",
+    "..HHHHHSSSHHHSSSdd..",
+    "..HHHSSSSSSHSSSSSd..",
+    "..HHSSSSSSSSSSSSSs..",
+    "..HdSddSSSSSSddSSs..",
+    ".sHSSSSSSSSSSSSSSss.",
+    ".sSSwEESSSSSSwEESss.",
+    ".sSSEEESSSSSSEEESss.",
+    "..SSSSSSSssSSSSSSs..",
+    "..SrrSSSSSSSSSSrrs..",
+    "...SSSSSmmmmSSSSs...",
+    "....SSSSSSSSSSss....",
+    ".......SSSSss.......",
+    "....CCcCCCcCcCCC....",
+    "...TTCCCCCCCCCCtt...",
+    "..TTTTTTTTTTTTTTtt..",
+    "..TTuTTTTBBBTTTTtt..",
+    ".TTTuTTTTBbBTTTTttt.",
+    ".SSTTTTTTTTTTTTTtss.",
+    ".SSTTTTTTTTTTTTTtss.",
+    ".SS.TTTTTTTTTTTt.sSS",
+    "....FFFFFFFFFFFF....",
+    "....PPPPPppPPPPp....",
+    "....PPPPp..PPPPp....",
+    "....PPPPp..PPPPp....",
+    "....PPPPp..PPPPp....",
+    "....PPPPp..PPPPp....",
+    "...fFFFFF..fFFFFF...",
 ];
 
+const COLS: usize = 20;
+const ROWS: usize = 32;
+/// The head and shoulders: the rows a portrait keeps.
+const BUST_ROWS: usize = 20;
+/// The two rows the eyes are on.
+const EYE_ROWS: (usize, usize) = (10, 11);
+
+/// `a` moved `t` of the way to `b`.
+fn mix(a: Color, b: Color, t: f32) -> Color {
+    let lerp = |x: u8, y: u8| {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let v = (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
+        v
+    };
+    Color::rgb(lerp(a.r, b.r), lerp(a.g, b.g), lerp(a.b, b.b))
+}
+
+const WHITE: Color = Color::rgb(0xFF, 0xFF, 0xFF);
+const BLACK: Color = Color::rgb(0x00, 0x00, 0x00);
+
 /// The pixel twin. Its colours are settings on the part (DESIGN: hair, skin,
-/// shirt, trousers, collar); the collar and badge carry the morse identity.
+/// shirt, trousers, collar); each brings its own shade and highlight. The
+/// collar and badge carry the morse identity.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Avatar {
+    /// Logical px per two sprite cells: the twin paints `10 × 16` of these,
+    /// so an even scale keeps every cell on whole pixels.
     pub scale: f32,
     pub hair: Color,
     pub skin: Color,
     pub shirt: Color,
     pub trousers: Color,
     pub collar: Color,
-    /// Rows the sprite is lifted by (the idle sway), 0 when motion is gated.
+    /// Cells the sprite is lifted by (the idle bob), 0 when motion is gated.
     pub lift: i32,
+    /// Eyes closed: one frame of a blink.
+    pub blink: bool,
+    /// Head and shoulders only: the portrait a list or a header shows.
+    pub bust: bool,
 }
 
 impl Avatar {
-    /// The default twin, drawn at `scale` logical px per sprite pixel.
+    /// The default twin, drawn at `scale` logical px per two sprite cells.
     #[must_use]
     pub fn new(scale: f32) -> Self {
         Self {
@@ -64,57 +117,185 @@ impl Avatar {
             trousers: Color::rgb(0x1C, 0x24, 0x38),
             collar: MINT,
             lift: 0,
+            blink: false,
+            bust: false,
         }
+    }
+
+    /// The same twin as a portrait: head and shoulders.
+    #[must_use]
+    pub fn portrait(scale: f32) -> Self {
+        Self { bust: true, ..Self::new(scale) }
+    }
+
+    fn rows(&self) -> usize {
+        if self.bust { BUST_ROWS } else { ROWS }
+    }
+
+    /// One cell, in logical px.
+    fn cell(&self) -> f32 {
+        self.scale / 2.0
     }
 
     /// The size it paints at.
     #[must_use]
     pub fn size(&self) -> Size {
-        Size::new(10.0 * self.scale, 16.0 * self.scale)
+        #[allow(clippy::cast_precision_loss)]
+        Size::new(COLS as f32 * self.cell(), self.rows() as f32 * self.cell())
     }
 
     fn color(&self, c: char) -> Option<Color> {
+        let warm = Color::rgb(0x8A, 0x4A, 0x3A);
         Some(match c {
-            'h' => self.hair,
-            's' => self.skin,
-            'e' => Color::rgb(0x10, 0x12, 0x10),
-            'c' => self.collar,
-            't' => self.shirt,
-            'b' => AMBER,
-            'p' => self.trousers,
-            'f' => Color::rgb(0x05, 0x06, 0x05),
+            'H' => self.hair,
+            'h' => mix(self.hair, WHITE, 0.22),
+            'd' => mix(self.hair, BLACK, 0.35),
+            'S' => self.skin,
+            's' => mix(self.skin, warm, 0.32),
+            'r' => mix(self.skin, Color::rgb(0xF0, 0x6A, 0x6A), 0.35),
+            'm' => mix(self.skin, Color::rgb(0x7A, 0x2A, 0x2A), 0.6),
+            'E' => Color::rgb(0x14, 0x16, 0x1C),
+            'w' => Color::rgb(0xF4, 0xF6, 0xFA),
+            'C' => self.collar,
+            'c' => mix(self.collar, BLACK, 0.45),
+            'T' => self.shirt,
+            't' => mix(self.shirt, BLACK, 0.3),
+            'u' => mix(self.shirt, WHITE, 0.16),
+            'B' => AMBER,
+            'b' => mix(AMBER, BLACK, 0.35),
+            'P' => self.trousers,
+            'p' => mix(self.trousers, BLACK, 0.35),
+            'F' => Color::rgb(0x0A, 0x0C, 0x10),
+            'f' => Color::rgb(0x2A, 0x30, 0x3C),
             _ => return None,
         })
+    }
+
+    /// The cell at `(row, x)`, with a blink's closed eyes drawn in.
+    fn cell_at(&self, row: usize, c: char) -> char {
+        if self.blink && matches!(c, 'E' | 'w') {
+            // The upper row closes to skin, the lower to a lash line.
+            return if row == EYE_ROWS.0 { 'S' } else { 'd' };
+        }
+        c
+    }
+
+    /// The colour of every cell, `None` where the sprite is empty.
+    fn cells(&self) -> Vec<Vec<Option<Color>>> {
+        SPRITE
+            .iter()
+            .take(self.rows())
+            .enumerate()
+            .map(|(row, line)| line.chars().map(|c| self.color(self.cell_at(row, c))).collect())
+            .collect()
+    }
+
+    /// The sprite as RGBA, each cell `k` pixels square, clear where empty.
+    fn bake(&self, k: u32) -> ImageData {
+        let cells = self.cells();
+        #[allow(clippy::cast_possible_truncation)]
+        let (w, h) = (COLS as u32 * k, cells.len() as u32 * k);
+        let mut out = Vec::with_capacity((w * h * 4) as usize);
+        for line in &cells {
+            let start = out.len();
+            for cell in line {
+                let px = cell.map_or([0, 0, 0, 0], |c| [c.r, c.g, c.b, 255]);
+                for _ in 0..k {
+                    out.extend_from_slice(&px);
+                }
+            }
+            let row = out[start..].to_vec();
+            for _ in 1..k {
+                out.extend_from_slice(&row);
+            }
+        }
+        ImageData::from_rgba8(out, w, h)
+    }
+
+    /// What tells one baked twin from another: its look, not where it stands.
+    fn look(&self) -> [u32; 6] {
+        let pack = |c: Color| u32::from_be_bytes([c.r, c.g, c.b, c.a]);
+        [
+            pack(self.hair),
+            pack(self.skin),
+            pack(self.shirt),
+            pack(self.trousers),
+            pack(self.collar),
+            u32::from(self.blink) | u32::from(self.bust) << 1,
+        ]
     }
 
     /// As a widget.
     #[must_use]
     pub fn widget(self) -> WidgetNode {
-        let size = self.size();
-        CustomPaint::sized(size, self).into()
+        WidgetNode::new(self)
     }
 }
 
+thread_local! {
+    /// Baked twins, by look and pixels per cell. A few dozen at most: each
+    /// twin on screen, eyes open and shut.
+    static BAKED: RefCell<HashMap<([u32; 6], u32), ImageData>> = RefCell::new(HashMap::new());
+}
+
+/// One picture rather than a hundred rectangles: rows of rectangles leave
+/// hairline seams between them wherever the twin lands off the pixel grid,
+/// and an image has no seams to show.
+impl Widget for Avatar {
+    fn debug_name(&self) -> &'static str {
+        "Avatar"
+    }
+
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let ratio = ctx.inherit_or(ViewMetrics::default()).device_pixel_ratio;
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let k = ((self.cell() * ratio).round() as u32).clamp(1, 32);
+        let image = BAKED.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            if cache.len() > 48 {
+                cache.clear();
+            }
+            cache.entry((self.look(), k)).or_insert_with(|| self.bake(k)).clone()
+        });
+        let picture: WidgetNode = SizedBox::from_size(self.size())
+            .child(Image::new(image).fit(BoxFit::Fill))
+            .into();
+        if self.lift == 0 {
+            return picture;
+        }
+        #[allow(clippy::cast_precision_loss)]
+        let up = -(self.lift as f32) * self.cell();
+        Transformed::translate(Offset::new(0.0, up)).child(picture).into()
+    }
+}
+
+/// The sprite as rectangles: what a test can count, and any caller that
+/// wants the twin inside a painting of its own.
 impl CustomPainter for Avatar {
     fn paint(&self, _size: Size) -> Vec<DrawInstruction> {
         let mut out = Vec::new();
-        let dy = -(self.lift as f32) * self.scale;
-        for (row, line) in SPRITE.iter().enumerate() {
-            // Merge runs of one colour so a row is a few rects, not ten.
-            let cells: Vec<char> = line.chars().collect();
+        let cell = self.cell();
+        #[allow(clippy::cast_precision_loss)]
+        let dy = -(self.lift as f32) * cell;
+        for (row, line) in self.cells().iter().enumerate() {
+            // Merge runs of one colour so a row is a few rects, not twenty.
             let mut x = 0;
-            while x < cells.len() {
-                let c = cells[x];
+            while x < line.len() {
                 let mut end = x + 1;
-                while end < cells.len() && cells[end] == c {
+                while end < line.len() && line[end] == line[x] {
                     end += 1;
                 }
-                if let Some(color) = self.color(c) {
+                if let Some(color) = line[x] {
+                    #[allow(clippy::cast_precision_loss)]
                     out.push(rect(
-                        x as f32 * self.scale,
-                        row as f32 * self.scale + dy,
-                        (end - x) as f32 * self.scale,
-                        self.scale,
+                        x as f32 * cell,
+                        row as f32 * cell + dy,
+                        (end - x) as f32 * cell,
+                        cell,
                         color,
                     ));
                 }
@@ -128,6 +309,58 @@ impl CustomPainter for Avatar {
     }
     fn should_repaint(&self, previous: &dyn CustomPainter) -> bool {
         previous.as_any().downcast_ref::<Self>() != Some(self)
+    }
+}
+
+#[cfg(test)]
+mod sprite_tests {
+    use super::*;
+
+    #[test]
+    fn the_sprite_is_a_full_grid_of_known_cells() {
+        let twin = Avatar::new(10.0);
+        for (row, line) in SPRITE.iter().enumerate() {
+            assert_eq!(line.chars().count(), COLS, "row {row}");
+            for c in line.chars().filter(|c| *c != '.') {
+                assert!(twin.color(c).is_some(), "row {row}: no colour for {c:?}");
+            }
+        }
+        for row in [EYE_ROWS.0, EYE_ROWS.1] {
+            assert!(SPRITE[row].contains('E'), "the eyes moved off row {row}");
+        }
+    }
+
+    #[test]
+    fn it_paints_at_the_size_it_always_did_and_a_portrait_is_square() {
+        assert_eq!(Avatar::new(10.0).size(), Size::new(100.0, 160.0));
+        assert_eq!(Avatar::portrait(4.0).size(), Size::new(40.0, 40.0));
+    }
+
+    #[test]
+    fn the_baked_twin_is_whole_pixels_and_clear_around_the_figure() {
+        let image = Avatar::new(10.0).bake(5);
+        assert_eq!((image.width(), image.height()), (100, 160));
+        let data = image.pixels();
+        assert_eq!(data[3], 0, "the corner is empty");
+        let mid = ((60 * 100 + 50) * 4) as usize;
+        assert_eq!(data[mid + 3], 255, "the face is solid");
+        // Every cell is one flat colour: no seam inside it.
+        assert_eq!(data[mid..mid + 4], data[mid + 4..mid + 8]);
+    }
+
+    #[test]
+    fn a_blink_closes_both_eyes_and_changes_nothing_else() {
+        let open = Avatar::new(10.0);
+        let shut = Avatar { blink: true, ..Avatar::new(10.0) };
+        let eye = open.color('E').expect("eyes");
+        let count = |a: &Avatar| {
+            a.paint(a.size())
+                .iter()
+                .filter(|d| matches!(d, DrawInstruction::FillRect { color, .. } if *color == eye))
+                .count()
+        };
+        assert!(count(&open) >= 2);
+        assert_eq!(count(&shut), 0);
     }
 }
 
@@ -145,6 +378,12 @@ fn code(c: char) -> &'static str {
         '7' => "--...", '8' => "---..", '9' => "----.",
         _ => "",
     }
+}
+
+/// The letter a run of `.` and `-` spells, if it spells one.
+#[must_use]
+pub fn letter_of(marks: &str) -> Option<char> {
+    ('a'..='z').chain('0'..='9').find(|c| code(*c) == marks)
 }
 
 /// The on/off timeline of `text` in morse units: dot 1u, dash 3u, 1u between
@@ -223,119 +462,3 @@ impl CustomPainter for Morse {
         previous.as_any().downcast_ref::<Self>() != Some(self)
     }
 }
-
-// ---- scenes -----------------------------------------------------------------
-
-/// Which scene a [`Scene`] paints.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Place {
-    /// The twin's room: window, picture, shelf, floor.
-    Room,
-    /// The shared world: dithered night sky, moon, trees, lamp, cobbles.
-    World,
-}
-
-/// A pixel scene on the [`PX`] grid.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Scene {
-    pub place: Place,
-}
-
-impl Scene {
-    #[must_use]
-    pub fn widget(self, size: Size) -> WidgetNode {
-        CustomPaint::sized(size, self).into()
-    }
-}
-
-/// Snap to the grid.
-fn g(v: f32) -> f32 {
-    (v / PX).floor() * PX
-}
-
-impl CustomPainter for Scene {
-    fn paint(&self, size: Size) -> Vec<DrawInstruction> {
-        let mut out = Vec::new();
-        let (w, h) = (g(size.width), g(size.height));
-        match self.place {
-            Place::Room => {
-                out.push(rect(0.0, 0.0, w, h, Color::rgb(0x0E, 0x12, 0x14)));
-                // The window: four panes of night, with stars.
-                for (i, (px, py)) in [(8.0, 14.0), (8.0, 32.0), (14.0, 14.0), (14.0, 32.0)].iter().enumerate() {
-                    out.push(rect(g(px * PX), g(py * PX), 17.0 * PX, 8.0 * PX, Color::rgb(0x12, 0x1A, 0x2A)));
-                    if i % 2 == 0 {
-                        out.push(rect(g(px * PX + 18.0), g(py * PX + 12.0), PX, PX, Color::rgb(0xC8, 0xD6, 0xF0)));
-                    }
-                }
-                // A picture on the wall.
-                out.push(rect(g(w * 0.42), g(h * 0.14), 18.0 * PX, 14.0 * PX, EDGE));
-                out.push(rect(g(w * 0.42) + 2.0 * PX, g(h * 0.14) + 3.0 * PX, 5.0 * PX, 6.0 * PX, BLUEISH));
-                out.push(rect(g(w * 0.42) + 9.0 * PX, g(h * 0.14) + 6.0 * PX, 5.0 * PX, 5.0 * PX, MINT));
-                // The shelf and its books.
-                let shelf_y = g(h * 0.36);
-                for (i, c) in [Color::rgb(0xFF, 0x7A, 0x8C), BLUEISH, AMBER, MINT].iter().enumerate() {
-                    out.push(rect(g(w * 0.64) + i as f32 * 4.0 * PX, shelf_y - 9.0 * PX, 3.0 * PX, 9.0 * PX, *c));
-                }
-                out.push(rect(g(w * 0.63), shelf_y, g(w * 0.33), PX, EDGE));
-                // A chair and the floor line.
-                out.push(rect(g(w * 0.77), g(h * 0.60), 16.0 * PX, 14.0 * PX, Color::rgb(0x1A, 0x22, 0x2E)));
-                out.push(rect(0.0, g(h * 0.88), w, PX, EDGE));
-            }
-            Place::World => {
-                out.push(rect(0.0, 0.0, w, h, GROUND));
-                // Dithered sky: a checker that thins towards the horizon.
-                let horizon = g(h * 0.55);
-                let mut y = 0.0;
-                let mut row = 0;
-                while y < horizon {
-                    let density = 1.0 - y / horizon; // fewer cells lower down
-                    let mut x = if row % 2 == 0 { 0.0 } else { PX };
-                    while x < w {
-                        if ((x / PX) as i32 % 7) as f32 / 7.0 < density * 0.5 {
-                            out.push(rect(x, y, PX, PX, Color::rgb(0x14, 0x1E, 0x2C)));
-                        }
-                        x += 2.0 * PX;
-                    }
-                    y += PX;
-                    row += 1;
-                }
-                // The moon, with a dithered glow.
-                let (mx, my) = (g(w * 0.78), g(h * 0.10));
-                out.push(rect(mx - 3.0 * PX, my - 3.0 * PX, 11.0 * PX, 11.0 * PX, Color::rgb(0x16, 0x22, 0x30)));
-                out.push(rect(mx, my, 5.0 * PX, 5.0 * PX, Color::rgb(0xF2, 0xF0, 0xD8)));
-                // Ground, then cobblestones.
-                out.push(rect(0.0, horizon, w, h - horizon, Color::rgb(0x0F, 0x15, 0x10)));
-                let path_y = g(h * 0.78);
-                let mut x = 0.0;
-                let mut i = 0;
-                while x < w {
-                    let y = path_y + if i % 2 == 0 { 0.0 } else { 2.0 * PX };
-                    out.push(rect(x, y, 5.0 * PX, 2.0 * PX, Color::rgb(0x2A, 0x33, 0x2C)));
-                    x += 6.0 * PX;
-                    i += 1;
-                }
-                // Trees: a trunk, a shaded crown.
-                for tx in [0.12_f32, 0.34, 0.9] {
-                    let (x, base) = (g(w * tx), horizon + 6.0 * PX);
-                    out.push(rect(x + 3.0 * PX, base - 6.0 * PX, 2.0 * PX, 6.0 * PX, Color::rgb(0x4A, 0x36, 0x28)));
-                    out.push(rect(x, base - 14.0 * PX, 8.0 * PX, 8.0 * PX, Color::rgb(0x1E, 0x5A, 0x3A)));
-                    out.push(rect(x, base - 14.0 * PX, 4.0 * PX, 8.0 * PX, Color::rgb(0x28, 0x74, 0x4A)));
-                }
-                // The north-gate lamp: a post and a warm glow.
-                let (lx, ly) = (g(w * 0.62), horizon - 4.0 * PX);
-                out.push(rect(lx, ly, PX, 14.0 * PX, EDGE));
-                out.push(rect(lx - PX, ly - 3.0 * PX, 3.0 * PX, 3.0 * PX, AMBER));
-                out.push(rect(lx - 3.0 * PX, ly - 5.0 * PX, 7.0 * PX, 7.0 * PX, Color::rgba(0xF6, 0xB9, 0x5A, 40)));
-            }
-        }
-        out
-    }
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-    fn should_repaint(&self, previous: &dyn CustomPainter) -> bool {
-        previous.as_any().downcast_ref::<Self>() != Some(self)
-    }
-}
-
-const BLUEISH: Color = Color::rgb(0x6C, 0x92, 0xE0);

@@ -286,3 +286,34 @@ fn the_baseline_cache_keeps_to_its_tier_budget() {
     // Results are the user's work and are never evicted.
     assert!(photos::by_id("a1").is_some_and(|p| state.library.is_upscaled(p)));
 }
+
+// ── UX-03: Back, and leaning the phone ───────────────────────────────────
+
+#[test]
+fn back_closes_what_is_on_top_and_leaves_from_the_grid() {
+    let (_tree, state) = app();
+    assert!(!state.back(), "on the grid, Back leaves the app");
+    let depth = state.nav.depth();
+    state.nav.push(upxcale::screens::landing::picker_route(state.clone()));
+    assert_eq!(state.nav.depth(), depth + 1);
+    assert!(state.back(), "Back closes the picker");
+    assert_eq!(state.nav.depth(), depth);
+    assert!(!state.back());
+}
+
+#[test]
+fn leaning_the_phone_slides_the_compare_divider_and_only_there() {
+    let (_tree, state) = app();
+    // Not comparing: a lean moves nothing.
+    state.lean_divider(0.5);
+    assert!((state.divider.peek() - 0.5).abs() < f32::EPSILON);
+
+    state.open_compare(photos::CATALOGUE[0].id);
+    state.lean_divider(0.5);
+    assert!((state.divider.peek() - 0.7).abs() < 1e-5, "{}", state.divider.peek());
+    // A hand's tremor is not a lean, and the divider stays on the stage.
+    state.lean_divider(0.0005);
+    assert!((state.divider.peek() - 0.7).abs() < 1e-5);
+    state.lean_divider(5.0);
+    assert!((state.divider.peek() - 1.0).abs() < f32::EPSILON);
+}

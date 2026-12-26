@@ -14,8 +14,9 @@ use vieww::prelude::*;
 use vieww::widget::Handler;
 
 use crate::photo::Photo;
-use crate::state::{AppState, LibraryView, Match, SearchMode, SpaceStatus};
+use crate::state::{Access, AppState, LibraryView, Match, SearchMode, SpaceStatus};
 use crate::theme::FluidTokens;
+use vieww_ui_kit::flow::{Swipe, Toward};
 use crate::widgets::Ambient;
 use crate::widgets::icons as app_icons;
 use crate::widgets::{Masonry, SpaceMap};
@@ -65,6 +66,7 @@ impl Widget for LibraryScreen {
         let header_t = state.header.progress().get();
         // Known before the content is built, because the frosting wraps it.
         let origin = state.origin.get();
+        let access = state.access.get();
         let loading = state.loading.get();
         let issues = state.load_issues.get();
         let layout_pending = state.layout_pending.get();
@@ -148,8 +150,15 @@ impl Widget for LibraryScreen {
                 frosted(
                     dim,
                     &theme,
-                    header(&state, &theme, results.as_deref(), header_t, &origin, loading, issues),
+                    header(&state, &theme, results.as_deref(), header_t, &origin, loading, issues, access),
                 ),
+                // The way to the person's own photos, while the pictures
+                // on screen are still the built-in ones.
+                if access != Access::Ready && origin == Origin::Samples && results.is_none() {
+                    frosted(dim, &theme, access_card(&state, &theme, &tokens, access))
+                } else {
+                    SizedBox::shrink().into()
+                },
                 // The Space view's one line of instruction — the grid needs
                 // none, its gesture is universal; a map does.
                 if view == LibraryView::Space && has_tiles {
@@ -191,6 +200,12 @@ impl Widget for LibraryScreen {
         // ---- the search sheet -------------------------------------------
         // Read here, in `build`, so dragging the grip re-places the sheet.
         let sheet_drag = state.sheet_drag.get();
+        // The sheet holds the text field, so it stands on the keyboard while
+        // one is up, and clear of the gesture bar while one is not.
+        let metrics = ctx.inherit_or(vieww::ViewMetrics::default());
+        let under = metrics.view_insets.bottom;
+        let typing = metrics.keyboard_is_visible();
+        let gesture_bar = metrics.padding().bottom;
         let sheet = Animated::new(if sheet_open { 1.0 } else { 0.0 })
             .duration(theme.motion.duration_long)
             .curve(theme.motion.curve_emphasized)
@@ -201,7 +216,7 @@ impl Widget for LibraryScreen {
                     Positioned::new()
                         .left(0.0)
                         .right(0.0)
-                        .bottom(-SHEET_TRAVEL * (1.0 - t) - sheet_drag)
+                        .bottom(-SHEET_TRAVEL * (1.0 - t) - sheet_drag + under * t)
                         .child(search_sheet(
                             &state,
                             &theme,
@@ -209,6 +224,8 @@ impl Widget for LibraryScreen {
                             mode,
                             &text_query,
                             ref_photo.clone(),
+                            typing,
+                            gesture_bar,
                         ))
                         .into()
                 }
@@ -333,22 +350,28 @@ impl Widget for LibraryScreen {
                 toast_bar,
                 // Above everything, including the sheet — it is the most
                 // modal thing on the screen.
-                Animated::new(if detail.is_some() { 1.0 } else { 0.0 })
-                    .duration(theme.motion.duration_medium)
-                    .curve(theme.motion.curve_emphasized)
-                    .build({
-                        let state = state.clone();
-                        move |t| match (&detail, t) {
-                            (Some(photo), t) if t > 0.001 => DetailView {
-                                state: state.clone(),
-                                photo: photo.clone(),
-                                full: detail_full.clone(),
-                                progress: t,
-                            }
-                            .into(),
-                            _ => SizedBox::shrink().into(),
-                        }
-                    }),
+                // It comes up from below, follows a finger down, and a flick
+                // sends it away: the way every photo viewer on a phone is left.
+                match &detail {
+                    Some(photo) => {
+                        let gone = state.clone();
+                        Positioned::fill()
+                            .key(photo.id.clone())
+                            .child(
+                                Swipe::new(Toward::Down, DetailView {
+                                    state: state.clone(),
+                                    photo: photo.clone(),
+                                    full: detail_full.clone(),
+                                    progress: 1.0,
+                                })
+                                .scrim(Color::rgba(0x06, 0x05, 0x0c, 0xc0))
+                                .closing(state.detail_closing.get())
+                                .on_dismiss(move || gone.close_detail()),
+                            )
+                            .into()
+                    }
+                    None => WidgetNode::from(SizedBox::shrink()),
+                },
             ]))
             .into()
     }
@@ -423,6 +446,7 @@ pub fn issue_note((skipped, failed): (usize, usize)) -> Option<String> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn header(
     state: &AppState,
     theme: &Rc<ThemeData>,
@@ -431,6 +455,7 @@ fn header(
     origin: &Origin,
     loading: usize,
     issues: (usize, usize),
+    access: Access,
 ) -> WidgetNode {
     let headline = match results {
         Some(matches) if matches.is_empty() => "No matches".to_string(),
@@ -467,6 +492,9 @@ fn header(
                         None => name,
                     }
                 }
+                // Samples because nothing has been allowed yet is a
+                // different fact from samples because nothing was found.
+                Origin::Samples if access != Access::Ready => "SAMPLE PICTURES".to_string(),
                 Origin::Samples => "SAMPLE SET · NO PHOTOS FOUND".to_string(),
             }
         };
@@ -530,6 +558,17 @@ fn header(
             .into(),
     );
 
+    // With a picked library on screen, the way to add to it.
+    if access == Access::Add && *origin != Origin::Samples && results.is_none() {
+        let add = state.clone();
+        row.push(
+            Button::new("Add")
+                .style(ButtonStyle::Text)
+                .on_pressed(move || add.request_photos())
+                .into(),
+        );
+    }
+
     if results.is_some() {
         let clear = state.clone();
         row.push(
@@ -551,6 +590,85 @@ fn header(
             .main_axis_alignment(MainAxisAlignment::SpaceBetween)
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .children(row),
+    )
+    .into()
+}
+
+/// What the access card says for each state — one place, so the words and
+/// the button always agree. `(title, body, button)`.
+#[must_use]
+pub fn access_copy(access: Access) -> Option<(&'static str, &'static str, &'static str)> {
+    match access {
+        Access::Ready => None,
+        Access::Ask => Some((
+            "Search your own photos",
+            "Allow access and SnapSearch reads your library here, on this phone. Nothing is uploaded.",
+            "Allow access",
+        )),
+        Access::Blocked => Some((
+            "Photo access is off",
+            "Turn on Photos for SnapSearch in Settings, then come back — it picks up from there.",
+            "Open Settings",
+        )),
+        Access::Add => Some((
+            "Search your own photos",
+            "Choose the photos to search. They are kept on this phone and never uploaded.",
+            "Choose photos",
+        )),
+    }
+}
+
+/// The card that leads from the sample pictures to the person's own.
+fn access_card(
+    state: &AppState,
+    theme: &Rc<ThemeData>,
+    tokens: &FluidTokens,
+    access: Access,
+) -> WidgetNode {
+    let Some((title, body, action)) = access_copy(access) else {
+        return SizedBox::shrink().into();
+    };
+    let ask = state.clone();
+    Padding::new(EdgeInsets::only(
+        theme.metrics.gap * 2.0,
+        0.0,
+        theme.metrics.gap * 2.0,
+        theme.metrics.gap * 1.5,
+    ))
+    .child(
+        Container::new()
+            .color(theme.colors.surface)
+            .radius(theme.metrics.corner * 1.2)
+            .padding(EdgeInsets::all(theme.metrics.gap * 2.0))
+            .child(
+                Flex::row()
+                    .cross_axis_alignment(CrossAxisAlignment::Center)
+                    .spacing(theme.metrics.gap * 1.5)
+                    .children(children![
+                        Container::new()
+                            .size(40.0, 40.0)
+                            .radius(f32::MAX)
+                            .gradient(tokens.fluid_gradient()),
+                        Flexible::expanded(1).child(
+                            Flex::column()
+                                .main_axis_size(MainAxisSize::Min)
+                                .cross_axis_alignment(CrossAxisAlignment::Start)
+                                .spacing(theme.metrics.gap * 0.5)
+                                .children(children![
+                                    Text::new(title)
+                                        .color(theme.colors.on_surface)
+                                        .size(theme.text.title.size)
+                                        .bold(),
+                                    Text::new(body)
+                                        .color(theme.colors.on_surface_variant)
+                                        .size(theme.text.label.size),
+                                    Button::new(action)
+                                        .style(ButtonStyle::Filled)
+                                        .on_pressed(move || ask.request_photos()),
+                                ]),
+                        ),
+                    ]),
+            ),
     )
     .into()
 }
@@ -850,6 +968,7 @@ pub fn should_dismiss_sheet(drag: f32, velocity: f32) -> bool {
     drag >= SHEET_DISMISS_PX || velocity >= SHEET_FLING_PX_PER_S
 }
 
+#[allow(clippy::too_many_arguments)]
 fn search_sheet(
     state: &AppState,
     theme: &Rc<ThemeData>,
@@ -857,6 +976,8 @@ fn search_sheet(
     mode: SearchMode,
     text_query: &str,
     ref_photo: Option<Photo>,
+    typing: bool,
+    gesture_bar: f32,
 ) -> WidgetNode {
     let close_state = state.clone();
     let cancel_state = state.clone();
@@ -883,7 +1004,7 @@ fn search_sheet(
                     ))
                     .child(
                         TextField::text(text_query)
-                            .placeholder("sunset over water, a walk in the forest…")
+                            .placeholder("Describe a photo — “dog on the sofa”")
                             .placeholder_color(theme.colors.on_surface_variant)
                             .color(theme.colors.on_surface)
                             .cursor(theme.colors.primary, 2.0)
@@ -893,7 +1014,10 @@ fn search_sheet(
                             }))
                             .on_submit(Rc::new(move |_: String| submit_state.run_search())),
                     ),
-                encoder_note(state, theme),
+                // While somebody types, the keyboard has half the screen: the
+                // field and the Search button get the rest.
+                if typing { SizedBox::shrink().into() } else { suggestions(state, theme) },
+                if typing { SizedBox::shrink().into() } else { encoder_note(state, theme) },
             ])
             .into(),
 
@@ -932,7 +1056,7 @@ fn search_sheet(
             theme.metrics.gap * 2.5,
             theme.metrics.gap * 1.5,
             theme.metrics.gap * 2.5,
-            theme.metrics.gap * 4.0,
+            if typing { theme.metrics.gap * 1.5 } else { theme.metrics.gap * 4.0 + gesture_bar },
         ))
         .child(
             Flex::column()
@@ -999,6 +1123,96 @@ fn search_sheet(
         .into()
 }
 
+/// Things to try, by encoder.
+///
+/// With a model that understands meaning these are ordinary descriptions —
+/// the point is that anything works, so they vary in kind. Without one, only
+/// the built-in colour concepts match at all, and offering exactly those is
+/// the difference between a search that seems broken and one that is honest
+/// about its range.
+#[must_use]
+pub fn suggestions_for(semantic: bool) -> Vec<&'static str> {
+    if semantic {
+        vec!["a dog", "food on a table", "sunset at the beach", "people laughing", "a screenshot", "city at night", "mountains", "a receipt"]
+    } else {
+        crate::concept::CONCEPTS.iter().map(|c| c.name).collect()
+    }
+}
+
+/// Rows of tappable suggestions that fill the field and search at once —
+/// on a phone, a tap is the cheapest query there is.
+fn suggestions(state: &AppState, theme: &Rc<ThemeData>) -> WidgetNode {
+    let colors = &theme.colors;
+    let skin = vieww_ui_kit::Skin::base(
+        colors.surface,
+        colors.surface_variant,
+        colors.outline,
+        colors.primary,
+        colors.on_surface,
+        colors.on_surface_variant,
+    );
+    let words = suggestions_for(state.embedder.is_semantic());
+    let gap = theme.metrics.gap;
+    let size = theme.text.label.size;
+    let fill = colors.surface_variant;
+    let state = state.clone();
+    LayoutBuilder::new(move |c| {
+        // There is no wrapping row in the toolkit, so the rows are packed
+        // here: an estimate of each chip's width (generous, so a row never
+        // overflows) against the width on offer.
+        let mut rows: Vec<Vec<&'static str>> = vec![Vec::new()];
+        let mut used = 0.0f32;
+        for word in &words {
+            let width = word.chars().count() as f32 * size * 0.62 + 34.0;
+            if used + width > c.max_width && rows.last().is_some_and(|r| !r.is_empty()) {
+                // Two rows are a hint; more would push the button off a
+                // small screen.
+                if rows.len() == 2 {
+                    break;
+                }
+                rows.push(Vec::new());
+                used = 0.0;
+            }
+            used += width + gap;
+            if let Some(row) = rows.last_mut() {
+                row.push(word);
+            }
+        }
+        Flex::column()
+            .main_axis_size(MainAxisSize::Min)
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .spacing(gap)
+            .children(
+                rows.into_iter()
+                    .map(|row| {
+                        Flex::row()
+                            .main_axis_size(MainAxisSize::Min)
+                            .spacing(gap)
+                            .children(
+                                row.into_iter()
+                                    .map(|word| {
+                                        let state = state.clone();
+                                        vieww_ui_kit::chip(
+                                            &skin,
+                                            word,
+                                            fill,
+                                            Rc::new(move || {
+                                                state.text_query.set(word.to_string());
+                                                state.run_search();
+                                            }),
+                                        )
+                                    })
+                                    .collect::<Vec<WidgetNode>>(),
+                            )
+                            .into()
+                    })
+                    .collect::<Vec<WidgetNode>>(),
+            )
+            .into()
+    })
+    .into()
+}
+
 /// Which encoder is live, said plainly.
 ///
 /// The two backends answer very differently — one understands subjects, the
@@ -1035,8 +1249,8 @@ fn reference_picker(
     tokens: &FluidTokens,
     selected: &Option<Photo>,
 ) -> WidgetNode {
-    // There is no system photo picker to open — `vieww` has no such
-    // service — so the reference is chosen from the library itself.
+    // The most recent photos, as a quick pick. Any other photo becomes the
+    // reference from its own detail view ("More like this").
     let library = state.photos.peek();
     let thumbs: Vec<WidgetNode> = library
         .iter()
@@ -1053,7 +1267,6 @@ fn reference_picker(
             Pressable::new(move |press| {
                 let ring = if is_selected { 3.0 } else { 0.0 };
                 Container::new()
-                    .size(PICKER_THUMB, PICKER_THUMB)
                     .radius(curve)
                     .color(if is_selected {
                         primary
@@ -1074,21 +1287,35 @@ fn reference_picker(
         })
         .collect();
 
-    let rows: Vec<WidgetNode> = thumbs
-        .chunks(PICKER_COLUMNS)
-        .map(|row| {
-            Flex::row()
-                .main_axis_alignment(MainAxisAlignment::SpaceBetween)
-                .children(row.to_vec())
-                .into()
-        })
-        .collect();
-
-    Flex::column()
-        .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .spacing(theme.metrics.gap)
-        .children(rows)
-        .into()
+    // Sized to the sheet, not to a constant: five 58-pixel thumbs do not
+    // fit a 280-pixel phone, and on a tablet they should not be stranded at
+    // the edges either.
+    let gap = theme.metrics.gap;
+    LayoutBuilder::new(move |c| {
+        let columns = PICKER_COLUMNS as f32;
+        let side = ((c.max_width - gap * (columns - 1.0)) / columns).clamp(24.0, PICKER_THUMB * 1.4).floor();
+        let rows: Vec<WidgetNode> = thumbs
+            .chunks(PICKER_COLUMNS)
+            .map(|row| {
+                Flex::row()
+                    .main_axis_size(MainAxisSize::Min)
+                    .spacing(gap)
+                    .children(
+                        row.iter()
+                            .map(|thumb| SizedBox::from_size(Size::new(side, side)).child(thumb.clone()).into())
+                            .collect::<Vec<WidgetNode>>(),
+                    )
+                    .into()
+            })
+            .collect();
+        Flex::column()
+            .main_axis_size(MainAxisSize::Min)
+            .cross_axis_alignment(CrossAxisAlignment::Start)
+            .spacing(gap)
+            .children(rows)
+            .into()
+    })
+    .into()
 }
 
 fn progress_dialog(
@@ -1212,6 +1439,11 @@ fn theme_track() -> Color {
 }
 
 fn toast_pill(theme: &Rc<ThemeData>, message: String) -> WidgetNode {
+    let theme = theme.clone();
+    // As wide as reads well, and never wider than the phone.
+    LayoutBuilder::new(move |c| {
+    // (`toast_max_width` bounds the text; the pill adds its padding.)
+    let max_width = (c.max_width - theme.metrics.gap * 9.0).clamp(120.0, 310.0);
     // The shared kit's toast (UX-01): a pill hugging its text, wrapping a long
     // query echo into a lozenge. This app's numbers ride in its skin.
     let colors = &theme.colors;
@@ -1220,7 +1452,7 @@ fn toast_pill(theme: &Rc<ThemeData>, message: String) -> WidgetNode {
         toast_ink: colors.on_surface,
         toast_pad: (theme.metrics.gap * 2.5, theme.metrics.gap * 1.5),
         toast_text: (theme.text.body.size, vieww::foundation::FontWeight::Regular),
-        toast_max_width: 310.0,
+        toast_max_width: max_width,
         toast_shadow: Some(Shadow {
             color: Color::rgba(0, 0, 0, 0x66),
             offset: Offset::new(0.0, 6.0),
@@ -1238,6 +1470,8 @@ fn toast_pill(theme: &Rc<ThemeData>, message: String) -> WidgetNode {
         )
     };
     vieww_ui_kit::toast(&skin, &message)
+    })
+    .into()
 }
 
 fn empty_state(theme: &Rc<ThemeData>, tokens: &FluidTokens) -> WidgetNode {

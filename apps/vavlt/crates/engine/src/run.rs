@@ -1,9 +1,13 @@
-//! Encode, prove, report.
+//! Encode, prove, keep.
 //!
-//! Nothing is written and nothing is deleted: the vavlt store is build-order
-//! step 4 and does not exist yet, so this run measures on the real files and
-//! leaves every original exactly where it was. The UI says so rather than
-//! rounding it up to "reclaimed".
+//! A file that gets smaller goes into the vault, checked on the disk (see
+//! [`Store`]). One that does not — already efficient, protected, or failed —
+//! is left alone and not copied: a second copy of something no smaller is
+//! space spent, not saved.
+//!
+//! Originals are never written to and never deleted, by anything here. The
+//! space comes back when the person removes them in their own gallery, and the
+//! screens say exactly that.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,6 +18,7 @@ use vavlt_core::{classify_bytes, AssetClass, Tier};
 
 use crate::item::{Item, Outcome, Proof};
 use crate::source::Source;
+use crate::store::Store;
 
 /// What a run tells whoever is watching it.
 ///
@@ -67,6 +72,7 @@ fn skip_reason(class: AssetClass) -> &'static str {
 /// second.
 pub fn run(
     source: Arc<dyn Source>,
+    store: &Store,
     items: Vec<Item>,
     tier: Tier,
     cancel: Arc<AtomicBool>,
@@ -82,7 +88,7 @@ pub fn run(
             return;
         }
 
-        let outcome = process(source.as_ref(), item, tier);
+        let outcome = process(source.as_ref(), store, item, tier);
         log::debug!(
             "{}: {} {} -> {} ({})",
             item.name,
@@ -102,7 +108,7 @@ pub fn run(
     emit(Event::Finished { cancelled: false });
 }
 
-fn process(source: &dyn Source, item: &Item, tier: Tier) -> Outcome {
+fn process(source: &dyn Source, store: &Store, item: &Item, tier: Tier) -> Outcome {
     let bytes = match source.read(&item.handle) {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -117,6 +123,7 @@ fn process(source: &dyn Source, item: &Item, tier: Tier) -> Outcome {
                 proof: Proof::Failed,
                 note: error.to_string(),
                 fell_back: false,
+                kept: false,
             };
         }
     };
@@ -134,6 +141,7 @@ fn process(source: &dyn Source, item: &Item, tier: Tier) -> Outcome {
             proof: Proof::Skipped,
             note: skip_reason(sniffed).into(),
             fell_back: false,
+            kept: false,
         };
     };
 
@@ -170,7 +178,7 @@ fn process(source: &dyn Source, item: &Item, tier: Tier) -> Outcome {
                 );
             }
 
-            Outcome {
+            let mut outcome = Outcome {
                 name: item.name.clone(),
                 codec: codec.name().into(),
                 before: bytes.len() as u64,
@@ -178,7 +186,27 @@ fn process(source: &dyn Source, item: &Item, tier: Tier) -> Outcome {
                 proof,
                 note,
                 fell_back,
+                kept: false,
+            };
+            if proof.countable() && out.out_bytes < bytes.len() as u64 {
+                match store.keep(&item.name, codec.name(), &bytes, &out.packed) {
+                    Ok(kept) => {
+                        outcome.kept = true;
+                        outcome.after = kept.stored;
+                    }
+                    Err(error) => {
+                        log::error!("{}: not kept: {error:#}", item.name);
+                        outcome.proof = Proof::Failed;
+                        outcome.after = outcome.before;
+                        outcome.note = format!("{error:#}");
+                    }
+                }
+            } else if proof.countable() {
+                outcome.after = outcome.before;
+                outcome.proof = Proof::Skipped;
+                outcome.note = "already as small as it gets — left alone".into();
             }
+            outcome
         }
         Err(error) => {
             log::warn!("{}: {} failed: {error:#}", item.name, codec.name());
@@ -190,6 +218,7 @@ fn process(source: &dyn Source, item: &Item, tier: Tier) -> Outcome {
                 proof: Proof::Failed,
                 note: error.to_string(),
                 fell_back: false,
+                kept: false,
             }
         }
     }

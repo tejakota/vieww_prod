@@ -63,6 +63,24 @@ def convert(results, out, apk=None):
             continue
         device = next((e for ev, _ in runs for e in ev if e.get("ev") == "device"), {})
         model = device.get("model") or log.parent.name
+        # A bundle of apps launches each in turn: one report row per app.
+        apps = []
+        for events, _ in runs:
+            app = next((e.get("app") for e in events if e.get("ev") == "start"), None)
+            if app and app not in apps:
+                apps.append(app)
+        if len(apps) > 1:
+            for app in apps:
+                mine = [r for r in runs if next((e.get("app") for e in r[0] if e.get("ev") == "start"), None) == app]
+                phones.append(write_phone(out, log, mine, device, f"{model} · {app}", apk))
+            continue
+        phones.append(write_phone(out, log, runs, device, model, apk))
+    return phones
+
+
+def write_phone(out, log, runs, device, model, apk):
+    """One phone's launches (of one app) as the files the report reads."""
+    if True:
         mw = out / safe(f"{model}-{log.parent.name}") / "mw"
         info = {
             "device_name": model,
@@ -118,8 +136,7 @@ def convert(results, out, apk=None):
         info["status"] = overall
         mw.mkdir(parents=True, exist_ok=True)
         (mw / "result.txt").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
-        phones.append(model)
-    return phones
+    return model
 
 
 def self_test():
@@ -138,7 +155,11 @@ def self_test():
             mw({"fw": "vieww", "ev": "start", "path": path, "phases": 2}),
             "11-17 10:00:00.100  123  123 I vieww   : vieww: window#primary asks for 120 Hz at start; asked",
             mw({"fw": "vieww", "ev": "phase", "phase": "scroll2k", "t": 1500.0}),
+            # With the per-app scenario's extra fields (hook time, present
+            # stages): unknown keys ride along untouched.
             mw({"fw": "vieww", "ev": "stats", "phase": "scroll2k", "frames": 960, "work_ms": [3, 4, 5, 6],
+                "hook_ms": [1, 2, 3, 4], "gpu_frames": 0, "staged_frames": 960,
+                "stages_ms": {"cpu_raster": [2.0, 3.0], "present": [0.5, 0.9]},
                 "interval_ms": [8.3, 8.4, 8.6, 9.0], "jank": 2, "budget_ms": 8.33}),
             mw({"fw": "vieww", "ev": "first_frame", "since_process_ms": 412.5, "t": 300.0}),
             mw({"fw": "vieww", "ev": "proc", "phase": "scroll2k", "cpu_ticks": 400, "rss_kb": 90000,
@@ -177,6 +198,18 @@ def self_test():
     assert "| memory after the run, PSS (MB) | 80.0 / 80.0 / – |" in md, md
     assert "| APK (MB) | 3.0 / 3.0 / – |" in md, md
     assert scroll["cpu_pct"] == 50.0, scroll  # 400 ticks = 4000 ms over 8000 ms
+    # A bundle: two apps in one log are two rows, each with its own two paths.
+    both = []
+    for app in ("soma", "twin"):
+        for path in ("cpu", "gpu"):
+            both += [mw({"fw": "vieww", "ev": "device", "app": app, "model": "Pixel 8", "android": "14"}),
+                     mw({"fw": "vieww", "ev": "start", "app": app, "path": path, "phases": 1}),
+                     mw({"fw": "vieww", "ev": "phase", "phase": "scroll", "t": 1500.0}),
+                     mw({"fw": "vieww", "ev": "done", "t": 7500.0})]
+    log.write_text("\n".join(both) + "\n")
+    out2 = tmp / "farm2"
+    assert convert(tmp / "results", out2) == ["Pixel 8 · soma", "Pixel 8 · twin"]
+    assert len(list(out2.rglob("events.jsonl"))) == 4
     print("to_farm self-test: ok")
 
 

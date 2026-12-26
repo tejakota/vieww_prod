@@ -40,16 +40,9 @@ vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
 # the image scales up — that is what keeps the software path smooth.
 vieww-3d = { path = "../../vieww_base/crates/vieww-3d" }
 
-# The body itself is built from a picture: `vieww_mesh::relief` grows a
-# watertight solid from the base illustration's alpha silhouette, sculpted
-# by its shading into a bas-relief (the framework's image-to-3D layer,
-# delivered with this app as `vieww-image-to-3d.patch`).
+# The body's meshes (`src/figure.rs`): read from `assets/figure/figure.bin`,
+# and two small organs modelled as implicit surfaces.
 vieww-mesh = { path = "../../vieww_base/crates/vieww-mesh" }
-
-# Decoding for that picture (PNG) and for the Cleveland Clinic organ
-# illustrations (JPEG) — the framework's own codecs, so nothing new links
-# into the APK.
-vieww-image = { path = "../../vieww_base/crates/vieww-image" }
 
 # The paint crate with the native rasterizer, matching the studio's own
 # dependency graph — the preview links the project's rlib into the studio's
@@ -177,6 +170,11 @@ opt-level = 2
 # Building for iOS or Android? Keep `panic = "abort"` in mind if you add a
 # `catch_unwind` of your own — with it set, a panic ends the process.
 
+
+[features]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
 
 [package.metadata.android]
 package = "dev.soma.app"

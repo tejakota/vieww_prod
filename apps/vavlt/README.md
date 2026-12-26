@@ -2,9 +2,19 @@
 
 Rust engine for a consent-first photo/video vault. See [SPEC.md](SPEC.md).
 
-This repo currently contains the **desktop measurement harness** — the engine core
-with no UI and no platform encoders, so codec ratios can be measured on a laptop
-against a real photo folder before any mobile build exists.
+Hand the app some photos: it keeps a smaller copy of each, reads every copy back
+from the disk and undoes it to check, and puts them back in the library on request
+(`crates/engine/src/store.rs`; `crates/app/tests/vault.rs` runs that promise end to
+end on real image files). It never deletes an original. Files that would not get
+smaller are left alone and not copied.
+
+What it does not do yet: encrypt the vault, score lossy photos (so Deep Move keeps
+photos losslessly and says so), re-encode video, or run on a phone anybody has
+checked — the Android and iOS hosts build in CI and restore through `MediaStore` and
+`PHPhotoLibrary`, unproven on a device.
+
+The repo also contains the **desktop measurement harness**, so codec ratios can be
+measured on a laptop against a real photo folder.
 
 ## Build
 

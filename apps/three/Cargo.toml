@@ -49,6 +49,8 @@ vieww-3d = { path = "../../vieww_base/crates/vieww-3d" }
 vieww-mesh = { path = "../../vieww_base/crates/vieww-mesh" }
 vieww-foundation = { path = "../../vieww_base/crates/vieww-foundation" }
 vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
+# Motion, gestures, haptics and tilt, shared with the other apps (UX-03).
+vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
 vieww-test-harness = { path = "../../vieww_base/crates/vieww-test-harness" }
 
 jpeg-encoder = "0.6"

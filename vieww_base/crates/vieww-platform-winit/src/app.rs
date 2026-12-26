@@ -246,6 +246,9 @@ type FrameHook = Box<dyn FnMut(&FrameLog)>;
 /// business to guess.
 type AfterFrameHook = Box<dyn FnMut(&FrameDriver)>;
 
+/// What [`App::on_back`] stores.
+type BackHook = Box<dyn FnMut(&mut FrameDriver) -> bool>;
+
 /// What [`App::before_frame`] stores.
 ///
 /// The only hook that takes the driver **mutably**, because it is the only one
@@ -425,6 +428,8 @@ pub struct App {
     android: Option<AndroidApp>,
     /// Asked before a window closes. See [`App::on_close_request`].
     on_close: Option<CloseHook>,
+    /// Asked when the system Back button is pressed. See [`App::on_back`].
+    on_back: Option<BackHook>,
     /// Told about trackpad pinches. See [`App::on_pinch`].
     on_pinch: Option<PinchHook>,
     /// Told about displays being added, removed, or rescaled. See
@@ -503,6 +508,7 @@ impl App {
             android: None,
             before_frame: Vec::new(),
             on_close: None,
+            on_back: None,
             on_pinch: None,
             on_monitors: None,
             runtime,
@@ -893,6 +899,24 @@ impl App {
         self
     }
 
+    /// Answer the system Back button: Android's, or a keyboard's Back key.
+    ///
+    /// Return `true` when the app went back (a sheet closed, a screen popped),
+    /// which asks for a frame. Return `false` when there is nowhere to go back
+    /// to: on Android the app then closes, as every other app does.
+    ///
+    /// Without this hook Back did nothing at all on a phone. winit marks the
+    /// key handled, so Android never applied its own default, and no app could
+    /// be left with it.
+    #[must_use]
+    pub fn on_back<H>(mut self, hook: H) -> Self
+    where
+        H: FnMut(&mut FrameDriver) -> bool + 'static,
+    {
+        self.on_back = Some(Box::new(hook));
+        self
+    }
+
     /// Answer a two-finger pinch on a trackpad (see [`Pinch`]).
     ///
     /// Return `true` when the pinch changed something, which asks for a
@@ -1122,6 +1146,7 @@ impl App {
         // loop. Anything it spawned in the meantime woke nothing, which is
         // correct — there was no frame to ask for.
         self.waker.attach(event_loop.create_proxy());
+        crate::sensors::set_waker(self.waker.clone());
 
         // Out before `config: self` moves it. Both are handles: the runtime is
         // the graph every window's driver will share, and the requests are the
@@ -1398,6 +1423,13 @@ struct WindowState {
     /// per refresh interval (the scheduler's budget, which follows the
     /// monitor) is what the swapchain would have allowed.
     cpu_paced_until: Option<Duration>,
+    /// Whether the last `draw` handed a frame to the swapchain. A swapchain
+    /// window is paced by that hand-over blocking until vsync; a draw that
+    /// made none — the tree did not change, or the GPU path found the picture
+    /// already on screen — returns at once, and the loop has to wait out the
+    /// interval itself or it spins. Measured on two Pixels (2026-12-26): an
+    /// animation that changed nothing visible "drew" 80,000 frames a second.
+    presented_last_draw: bool,
     /// Which rate this window draws at, when its panel's can be traded for a
     /// steady 60 Hz — see `crate::cadence`. `None` for a panel at 60 Hz, an
     /// application that stated its rate, or `VIEWW_CADENCE=panel`.
@@ -1697,6 +1729,7 @@ impl WindowState {
         if !self.presented {
             crate::startup::mark("until first draw");
         }
+        self.presented_last_draw = false;
         self.recheck_display(shared);
         // Before the hooks and before the build, for the same reason
         // `notify_frame` runs there: a keyboard that came up has to be in the
@@ -1720,9 +1753,18 @@ impl WindowState {
         // the tree this frame shows. After the present it would leave the
         // previous build on screen until something else asked for a frame — on
         // an idle screen, indefinitely.
+        // Sensor readings first, so a hook sees this frame's tilt.
+        crate::sensors::pump();
+        // And the answers to permission dialogs that have closed.
+        crate::android_photos::pump();
+        let hooks = Instant::now();
         for hook in &mut shared.config.before_frame {
             hook(&mut self.driver);
         }
+        // The application's own work before the frame — a picture drawn in
+        // software, a decode — is part of what the frame cost, and the frame
+        // log's `work` starts after it.
+        self.log.note_hooks(hooks.elapsed());
         // The application's own hooks, apart from the framework's steps: on the
         // desktop example the clipboard hook's first X11 round trip was 100 ms
         // of a 150 ms start-up, which is the application's to spend.
@@ -1786,6 +1828,7 @@ impl WindowState {
         // damage computed above when they can keep their previous frame (the
         // GPU's conditions are `present_planned`'s to check).
         let mut gpu_redrawn = None;
+        let mut presented_nothing = false;
         let presented = if gpu.planned {
             gpu.renderer
                 .present_planned(
@@ -1798,6 +1841,7 @@ impl WindowState {
                 )
                 .map(|frame| {
                     gpu_redrawn = frame.gpu_redrawn;
+                    presented_nothing = frame.presented_nothing;
                     (frame.report, frame.drawn_on_gpu, frame.presented_directly)
                 })
         } else {
@@ -1815,6 +1859,7 @@ impl WindowState {
 
         match presented {
             Ok((report, drawn_on_gpu, presented_directly)) => {
+                self.presented_last_draw = !presented_nothing;
                 // A wall-clock measurement around the call, unlike
                 // `vieww_paint::gpu::GpuRenderer::present_with`'s own doc
                 // warning against exactly that: that backend's
@@ -3062,6 +3107,7 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             display: None,
             display_checked: None,
             cpu_paced_until: None,
+            presented_last_draw: false,
             cadence: None,
             pace_grid: None,
         };
@@ -3354,12 +3400,16 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
         // is the baseline read that tells an `on_monitor_change` hook what the
         // machine has at all.
         self.monitors_may_have_changed(event_loop);
+        crate::sensors::set_paused(false);
+        crate::android_photos::focus_changed(true);
         if let Some(context) = &self.shared.crash_context {
             context.set("lifecycle", "resumed");
         }
     }
 
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        crate::sensors::set_paused(true);
+        crate::android_photos::focus_changed(false);
         // In this order: the pointers have to be cancelled while the tree can
         // still receive them, and the surface has to go before the platform
         // reclaims it underneath us.
@@ -3673,6 +3723,7 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                 }
             }
             WindowEvent::Focused(focused) => {
+                crate::android_photos::focus_changed(focused);
                 let shared = &self.shared;
                 let window = &mut self.windows[index];
                 window.set_lifecycle(window.lifecycle.focused(focused));
@@ -3873,6 +3924,27 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
             // against winit 0.30 on X11 on 2026-08-16 by logging both arms: the
             // press arrived carrying `text: Some("a")` while `Ime::Enabled` had
             // been delivered and no `Preedit` ever was.
+            // The system Back button. Never forwarded as a key: it is a
+            // navigation request, and [`App::on_back`] answers it.
+            WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key
+                    == winit::keyboard::Key::Named(winit::keyboard::NamedKey::BrowserBack) =>
+            {
+                if event.state.is_pressed() && !event.repeat {
+                    let window = &mut self.windows[index];
+                    let went_back = self
+                        .shared
+                        .config
+                        .on_back
+                        .as_mut()
+                        .is_some_and(|hook| hook(&mut window.driver));
+                    if went_back {
+                        window.scheduler.request_frame();
+                    } else if cfg!(target_os = "android") {
+                        event_loop.exit();
+                    }
+                }
+            }
             WindowEvent::KeyboardInput { event, .. }
                 if !self.windows[index].ime_composing || !event.state.is_pressed() =>
             {
@@ -4059,11 +4131,15 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                     window.cpu_paced_until = Some(next);
                     reduced_rate = true;
                     wake_at = Some(wake_at.map_or(next, |held: Duration| held.min(next)));
-                } else if window
-                    .gpu
-                    .as_ref()
-                    .is_some_and(|gpu| gpu.surface.path() == PresentPath::Cpu)
+                } else if !window.presented_last_draw
+                    || window
+                        .gpu
+                        .as_ref()
+                        .is_some_and(|gpu| gpu.surface.path() == PresentPath::Cpu)
                 {
+                    // Nothing blocked on the display: a CPU present never
+                    // does, and a swapchain draw that presented nothing did
+                    // not either (`presented_last_draw`).
                     let next = now + window.scheduler.budget();
                     window.cpu_paced_until = Some(next);
                     wake_at = Some(wake_at.map_or(next, |held: Duration| held.min(next)));

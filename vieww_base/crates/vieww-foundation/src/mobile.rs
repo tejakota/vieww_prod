@@ -449,6 +449,76 @@ pub trait PhotoPicker: 'static {
     );
 }
 
+/// The permission that stands in front of [`PhotoLibrary`].
+pub const PHOTOS: Permission = Permission::new("photos");
+
+/// One photo in the device's library, without its pixels.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LibraryPhoto {
+    /// What to hand back to [`PhotoLibrary::read`] — a `content://` URI on
+    /// Android. Opaque: do not parse it.
+    pub uri: String,
+    /// The file name the library shows (`IMG_0042.JPG`).
+    pub name: String,
+    /// Last modified, seconds since the Unix epoch.
+    pub modified_secs: u64,
+    /// Size of the encoded file.
+    pub bytes: u64,
+    /// Pixel size as the library records it, before any EXIF rotation.
+    /// `(0, 0)` when the library does not know.
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The device's whole photo library: list it, read from it, add to it.
+///
+/// This is the capability [`PhotoPicker`] deliberately is not. A picker hands
+/// over what the person tapped and needs no permission; this sees everything,
+/// so it is [`Guarded`] by [`PHOTOS`] and the person must agree first. Use
+/// the picker to choose a photo; use this when the library itself is the
+/// subject — search, backup, a gallery.
+///
+/// `Send + Sync` because reading and decoding photos belongs on worker
+/// threads, never the frame thread.
+pub trait PhotoLibrary: Send + Sync + 'static {
+    /// Up to `limit` photos, newest first.
+    ///
+    /// # Errors
+    ///
+    /// [`ServiceError::Failed`] when the permission has not been granted or
+    /// the library cannot be queried.
+    fn list(&self, limit: usize) -> Result<Vec<LibraryPhoto>, ServiceError>;
+
+    /// The encoded bytes of one photo, exactly as stored.
+    ///
+    /// # Errors
+    ///
+    /// [`ServiceError::Failed`] when the photo is gone or access has lapsed.
+    fn read(&self, uri: &str) -> Result<Vec<u8>, ServiceError>;
+
+    /// Add an encoded image to the library, in an album named `album`.
+    ///
+    /// Needs no permission where the platform lets an app add its own
+    /// pictures (Android 10 and later).
+    ///
+    /// # Errors
+    ///
+    /// [`ServiceError::Unsupported`] where the platform cannot do this
+    /// without more than this trait asks for; [`ServiceError::Failed`] when
+    /// the write fails.
+    fn save_image(
+        &self,
+        album: &str,
+        name: &str,
+        mime: &str,
+        bytes: &[u8],
+    ) -> Result<(), ServiceError>;
+}
+
+impl Guarded for dyn PhotoLibrary {
+    const PERMISSION: Permission = PHOTOS;
+}
+
 /// What to hand to the platform share sheet.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ShareItem {

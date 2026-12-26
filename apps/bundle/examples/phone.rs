@@ -1,0 +1,325 @@
+//! The device farm's scenario, on this machine, at a phone's pixel count:
+//! `-- [APP] [low|medium|high] [OUT_DIR]`.
+//!
+//! A phone run costs one of five a day and says only how long a frame took.
+//! This plays the same thing — `vieww_platform_winit::farm`'s scroll, sheet
+//! and idle — against each app as the bundle hosts it, at a Pixel's 1080 x
+//! 2424 and 2.625 pixels a point, through the CPU rasteriser with the same
+//! damage the window path gives it, and says *where* each frame's time went:
+//!
+//! - `hook`: the app's own work before the frame (a 3D picture drawn in
+//!   software, a search, a decode);
+//! - `build`: the framework building, laying out and painting the tree;
+//! - `raster`: turning the scene into pixels.
+//!
+//! The numbers are this machine's, not a phone's; what carries over is which
+//! of the three is large, in which phase, and whether a change moved it.
+//! With OUT_DIR, the last frame of each phase is written there as a PNG.
+//!
+//! `PHONE_CHECK=1` checks every frame instead of timing it: the picture the
+//! damage-driven path left on the surface against the same scene drawn from
+//! nothing. They must agree to within one level a channel — a scroll that
+//! is carried, or a region left unrepainted, that leaves one stale pixel
+//! shows up here.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use vieww::foundation::task::FrameWaker;
+use vieww::foundation::{DeviceClass, DeviceTier, QualityProfile};
+use vieww::paint::native::NativeRenderer;
+use vieww::prelude::*;
+use vieww_platform_winit::farm::{app_schedule, FarmRun};
+use vieww_platform_winit::{Physical, Scale};
+
+const PHYSICAL: (u32, u32) = (1080, 2424);
+const RATIO: f32 = 2.625;
+/// A 120 Hz panel, as both phones of the first run had.
+const BUDGET: Duration = Duration::from_micros(8333);
+
+struct Asked(AtomicBool);
+
+impl FrameWaker for Asked {
+    fn wake(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+
+#[derive(Default)]
+struct Phase {
+    hook: Vec<f64>,
+    build: Vec<f64>,
+    raster: Vec<f64>,
+    total: Vec<f64>,
+    seconds: f64,
+    /// Of the frames that drew: the share of the screen repainted, regions
+    /// carried by copying, and what the scene held.
+    repainted: Vec<f64>,
+    carried: usize,
+    held: [usize; 5],
+    /// Frames the GPU planner could draw whole, and what it could not draw
+    /// in the others: those frames fall back to the CPU, all of them.
+    gpu_whole: usize,
+    /// What planning the frame for the GPU cost on this thread.
+    gpu_plan: Vec<f64>,
+    gpu_missing: std::collections::BTreeMap<String, usize>,
+}
+
+fn at(samples: &[f64], p: f64) -> f64 {
+    if samples.is_empty() {
+        return 0.0;
+    }
+    let mut sorted = samples.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    sorted[((sorted.len() - 1) as f64 * p).round() as usize]
+}
+
+fn ms(d: Duration) -> f64 {
+    d.as_secs_f64() * 1e3
+}
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let only = args.next().filter(|a| a != "all");
+    let tier = match args.next().as_deref() {
+        Some("low") => DeviceTier::Low,
+        Some("medium") => DeviceTier::Medium,
+        _ => DeviceTier::High,
+    };
+    let out = args.next().map(std::path::PathBuf::from);
+    if let Some(out) = &out {
+        std::fs::create_dir_all(out).expect("the output folder");
+    }
+    println!("{tier:?} tier, {} x {} at {RATIO}, CPU rasteriser; ms as p50 / p95", PHYSICAL.0, PHYSICAL.1);
+    println!("{:<11}{:<7}{:>6}{:>7}  {:>13}  {:>13}  {:>13}  {:>13}", "app", "phase", "fps", "frames", "hook", "build", "raster", "frame");
+
+    for (index, app) in bundle::APPS.iter().enumerate() {
+        if only.as_deref().is_some_and(|only| only != app.id) {
+            continue;
+        }
+        let logical = Size::new(PHYSICAL.0 as f32 / RATIO, PHYSICAL.1 as f32 / RATIO);
+        let mut driver = FrameDriver::new(logical);
+        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: RATIO, ..ViewMetrics::default() });
+        driver.set_quality(QualityProfile::for_device(tier, DeviceClass::Handheld));
+        let dir = std::env::temp_dir().join(format!("vieww-bundle-phone-{}", std::process::id()));
+        let asked = Arc::new(Asked(AtomicBool::new(true)));
+        let bundle = bundle::Bundle::new(driver.elements().runtime(), dir.clone(), asked.clone());
+        let opening = Instant::now();
+        bundle.show(&mut driver, index, false);
+        let opened = ms(opening.elapsed());
+
+        let for_sheet = bundle.clone();
+        let mut run = FarmRun::new(app_schedule(), |_| {}).with_sheet(move |open| for_sheet.sheet(open));
+        let clock = run.clock();
+        let seconds = run.seconds();
+        let names: Vec<&str> = app_schedule().iter().map(|p| p.name).collect();
+        let mut phases: Vec<Phase> = names.iter().map(|_| Phase::default()).collect();
+
+        let mut renderer = NativeRenderer::new();
+        let check = std::env::var_os("PHONE_CHECK").is_some();
+        let mut fresh = NativeRenderer::new();
+        let (mut checked, mut wrong, mut worst) = (0usize, 0usize, 0usize);
+        let mut planner = vieww_gpu::scene::Planner::new();
+        let scale = Scale::new(f64::from(RATIO));
+        let surface = Rect::new(0.0, 0.0, PHYSICAL.0 as f32, PHYSICAL.1 as f32);
+        let start = Instant::now();
+        let mut first = true;
+        let mut now_phase = 0usize;
+        let mut phase_started = Instant::now();
+        // Two seconds to settle before the first phase, as the farm gives.
+        let settle = Duration::from_secs(2);
+        loop {
+            let since = start.elapsed();
+            let target = if since < settle {
+                usize::MAX
+            } else {
+                let mut left = (since - settle).as_secs_f32();
+                let mut i = 0;
+                while i < seconds.len() && left >= seconds[i] {
+                    left -= seconds[i];
+                    i += 1;
+                }
+                i
+            };
+            if target != usize::MAX && target != now_phase {
+                phases[now_phase].seconds = phase_started.elapsed().as_secs_f64();
+                if let Some(out) = &out {
+                    let (png, _) = renderer
+                        .render_to_png(&driver.scene().scaled(RATIO), PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND)
+                        .expect("a picture");
+                    std::fs::write(out.join(format!("{}-{}.png", app.id, names[now_phase])), png).expect("write");
+                }
+                now_phase = target;
+                phase_started = Instant::now();
+            }
+            if target != usize::MAX {
+                clock.store(target, Ordering::Release);
+            }
+            if target != usize::MAX && target >= seconds.len() {
+                run.before(&mut driver);
+                break;
+            }
+
+            let frame_started = Instant::now();
+            if target != usize::MAX {
+                run.before(&mut driver);
+            }
+            // The loop draws when something asked: an animation, a finger, a
+            // worker thread's wake. Otherwise it sleeps.
+            let woken = asked.0.swap(false, Ordering::AcqRel);
+            if !(first || woken || driver.needs_frame()) {
+                std::thread::sleep(Duration::from_millis(2));
+                continue;
+            }
+            let hooking = Instant::now();
+            bundle.frame(&mut driver);
+            let hook = hooking.elapsed();
+            let building = Instant::now();
+            driver.draw_frame_at(start.elapsed());
+            let build = building.elapsed();
+            let rasterising = Instant::now();
+            let damaged = !driver.damage().is_clean();
+            let mut drew = None;
+            if first || damaged {
+                let scaled = driver.scene().scaled(RATIO);
+                if first {
+                    renderer.render_in_place(&scaled, PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND).expect("a frame");
+                } else {
+                    let physical = Physical::new(driver.scene(), driver.damage(), scale, surface);
+                    let report = renderer
+                        .render_retained_in_place(&scaled, physical.damage(), PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND)
+                        .expect("a frame");
+                    let share = f64::from(physical.damage().covered_area()) / (f64::from(PHYSICAL.0) * f64::from(PHYSICAL.1));
+                    drew = Some((share, report));
+                }
+            }
+            let raster = rasterising.elapsed();
+            if check && drew.is_some() {
+                let scaled = driver.scene().scaled(RATIO);
+                fresh.render_in_place(&scaled, PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND).expect("a frame");
+                let differing = renderer
+                    .last_frame()
+                    .chunks_exact(4)
+                    .zip(fresh.last_frame().chunks_exact(4))
+                    // A carried picture was sampled where it used to be, and
+                    // the same picture sampled eight pixels lower can round a
+                    // channel the other way: one level of 255 is not a stale
+                    // pixel. More than that is.
+                    .filter(|(a, b)| a.iter().zip(b.iter()).any(|(a, b)| a.abs_diff(*b) > 1))
+                    .count();
+                checked += 1;
+                if differing > 0 && wrong < 3 {
+                    let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0u32, 0u32);
+                    for (i, (a, b)) in renderer.last_frame().chunks_exact(4).zip(fresh.last_frame().chunks_exact(4)).enumerate() {
+                        if a.iter().zip(b.iter()).any(|(a, b)| a.abs_diff(*b) > 1) {
+                            let (x, y) = (i as u32 % PHYSICAL.0, i as u32 / PHYSICAL.0);
+                            (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+                        }
+                    }
+                    for y in y0.saturating_sub(2)..=(y1 + 2).min(PHYSICAL.1 - 1) {
+                        let at = ((y * PHYSICAL.0 + (x0 + x1) / 2) * 4) as usize;
+                        println!("    row {y}: kept {:?} fresh {:?}", &renderer.last_frame()[at..at + 4], &fresh.last_frame()[at..at + 4]);
+                    }
+                    println!("{:<11}CHECK frame {checked}: {differing} pixels differ inside ({x0}, {y0})-({x1}, {y1}) of the device; damage was {}", app.id, driver.damage());
+                }
+                if differing > 0 {
+                    wrong += 1;
+                    if differing > worst {
+                        worst = differing;
+                        if let Some(out) = &out {
+                            let side = |bytes: &[u8]| vieww::foundation::Image::from_rgba8(bytes.to_vec(), PHYSICAL.0, PHYSICAL.1);
+                            let _ = (side(renderer.last_frame()), side(fresh.last_frame()));
+                            std::fs::write(out.join(format!("{}-wrong-kept.rgba", app.id)), renderer.last_frame()).expect("write");
+                            std::fs::write(out.join(format!("{}-wrong-fresh.rgba", app.id)), fresh.last_frame()).expect("write");
+                        }
+                    }
+                }
+            }
+            first = false;
+            if target != usize::MAX {
+                let phase = &mut phases[target];
+                phase.hook.push(ms(hook));
+                phase.build.push(ms(build));
+                phase.raster.push(ms(raster));
+                phase.total.push(ms(frame_started.elapsed()));
+                if damaged {
+                    let planning = Instant::now();
+                    let plan = planner.plan(driver.scene(), logical.width, logical.height);
+                    phase.gpu_plan.push(ms(planning.elapsed()));
+                    if plan.is_complete() {
+                        phase.gpu_whole += 1;
+                    }
+                    for (kind, n) in &plan.unsupported {
+                        *phase.gpu_missing.entry(format!("{kind:?}")).or_default() += n;
+                    }
+                }
+                if let Some((share, report)) = drew {
+                    phase.repainted.push(share);
+                    phase.carried += report.carried_regions;
+                    for (slot, n) in phase.held.iter_mut().zip([report.images, report.layers, report.filtered_layers, report.shadows, report.shapes]) {
+                        *slot = (*slot).max(n);
+                    }
+                }
+            }
+            // The display's pace: the next refresh after this frame's work.
+            let spent = frame_started.elapsed();
+            let slots = (spent.as_nanos() / BUDGET.as_nanos()) as u32 + 1;
+            std::thread::sleep(BUDGET * slots - spent);
+        }
+
+        for (name, phase) in names.iter().zip(&phases) {
+            let cell = |v: &[f64]| format!("{:>5.1} /{:>6.1}", at(v, 0.5), at(v, 0.95));
+            println!(
+                "{:<11}{:<7}{:>6.0}{:>7}  {}  {}  {}  {}",
+                app.id,
+                name,
+                phase.total.len() as f64 / phase.seconds.max(0.001),
+                phase.total.len(),
+                cell(&phase.hook),
+                cell(&phase.build),
+                cell(&phase.raster),
+                cell(&phase.total),
+            );
+        }
+        for (name, phase) in names.iter().zip(&phases) {
+            if phase.repainted.is_empty() {
+                continue;
+            }
+            println!(
+                "{:<11}{:<7}repaints {:.0}% of the screen (p50), {:.0}% (p95); {} carried; most in one frame: {} images, {} layers ({} filtered), {} shadows, {} shapes",
+                app.id,
+                name,
+                at(&phase.repainted, 0.5) * 100.0,
+                at(&phase.repainted, 0.95) * 100.0,
+                phase.carried,
+                phase.held[0],
+                phase.held[1],
+                phase.held[2],
+                phase.held[3],
+                phase.held[4],
+            );
+            println!(
+                "{:<11}{:<7}GPU could draw {} of {} frames whole (planning {:.1} / {:.1} ms); could not draw: {:?}",
+                app.id,
+                name,
+                phase.gpu_whole,
+                phase.gpu_plan.len(),
+                at(&phase.gpu_plan, 0.5),
+                at(&phase.gpu_plan, 0.95),
+                phase.gpu_missing,
+            );
+        }
+        if check {
+            println!(
+                "{:<11}CHECK {} of {checked} damage-driven frames differ from a fresh draw (worst: {worst} pixels)",
+                app.id, wrong
+            );
+        }
+        println!("{:<11}opened in {opened:.0} ms", app.id);
+        drop(run);
+        bundle.go_home();
+        bundle.frame(&mut driver);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

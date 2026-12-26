@@ -23,23 +23,42 @@ use crate::theme::build_theme;
 
 pub type SharedState = Rc<RefCell<Option<AppState>>>;
 
-/// The platform's key/value store, if it has one.
-fn platform_storage() -> Option<Rc<dyn Storage>> {
+thread_local! {
+    /// The shake subscription: dropping it would stop the sensor.
+    static SHAKE: RefCell<Option<vieww::foundation::capability::SensorSubscription>> =
+        const { RefCell::new(None) };
+}
+
+thread_local! {
+    static PHONE: RefCell<Option<crate::state::Phone>> = const { RefCell::new(None) };
+}
+
+/// Hand over the platform's photo services before the app starts. The entry
+/// point knows the platform; [`build_root`] does not.
+pub fn set_phone(phone: crate::state::Phone) {
+    PHONE.with(|slot| *slot.borrow_mut() = Some(phone));
+}
+
+/// Where this app keeps its own files: the activity's private directory on
+/// Android, the platform data directory elsewhere.
+#[must_use]
+pub fn data_dir() -> Option<std::path::PathBuf> {
     #[cfg(not(target_os = "android"))]
     {
-        Some(Rc::new(vieww_platform_winit::storage::FileStorage::platform()))
+        Some(vieww_platform_winit::storage::data_dir().join("snapsearch"))
     }
-    // On Android the cache lives in the app's private `filesDir`, which
-    // `android_main` records before the tree is built. `None` only if the
-    // platform had not supplied one yet, in which case the app re-embeds.
     #[cfg(target_os = "android")]
     {
-        crate::workers::android_data_dir()
-            .map(|dir| Rc::new(vieww_platform_winit::storage::FileStorage::at(dir)) as Rc<dyn Storage>)
+        crate::workers::android_data_dir().map(std::path::Path::to_path_buf)
     }
 }
 
-/// The whole cache, read once, as plain data the workers can share.
+/// The vector cache: an append-only log, so a camera roll's worth of new
+/// vectors costs a camera roll's worth of short appends (see `cache.rs`).
+fn platform_storage() -> Option<Rc<dyn Storage>> {
+    data_dir().map(|dir| Rc::new(crate::cache::VectorLog::open(&dir)) as Rc<dyn Storage>)
+}
+
 fn read_cache(storage: Option<&dyn Storage>) -> std::collections::HashMap<String, String> {
     let mut out = std::collections::HashMap::new();
     let Some(storage) = storage else {
@@ -61,6 +80,56 @@ fn read_cache(storage: Option<&dyn Storage>) -> std::collections::HashMap<String
 /// bar, not to redraw at 60fps for no visual gain.
 const CLOCK_INTERVAL: Duration = Duration::from_millis(140);
 
+/// One frame of the app's own work, before it is drawn.
+pub(crate) fn frame(driver: &mut FrameDriver, state: &AppState, last: &mut Instant) {
+    // Files dropped on the window. The platform layer gathers them;
+    // taking them is what clears the delivery.
+    let dropped = driver.take_dropped_files();
+    if !dropped.is_empty() {
+        state.import(dropped.paths().to_vec());
+    }
+
+    // The phone's own library, listed once the first pictures are up. The
+    // short animation only exists to make those frames happen: a still
+    // screen asks for none.
+    if state.listing_is_due() {
+        LISTING.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            if slot.is_none() {
+                let run = driver.animation(vieww::animation::Tween::new(0.0_f32, 1.0), Duration::from_millis(400));
+                run.repeat(true, Duration::ZERO);
+                *slot = Some(run);
+            }
+        });
+        if state.list_when_due() {
+            LISTING.with(|slot| *slot.borrow_mut() = None);
+        }
+    }
+
+    // Photos finished by the workers, a few per frame.
+    state.pump_loader();
+    // Every frame: the collapsing header is a division, and a
+    // header that moves in 140ms steps reads as stutter.
+    state.sync_scroll();
+
+    // Throttled: the ambient drift and the progress bar.
+    if last.elapsed() >= CLOCK_INTERVAL {
+        *last = Instant::now();
+        state.advance_clock();
+    }
+}
+
+thread_local! {
+    /// Keeps frames coming until the phone's library has been listed.
+    static LISTING: RefCell<Option<vieww::element::Animation<f32>>> = const { RefCell::new(None) };
+}
+
+/// Stop what would outlive the screen: the shake sensor.
+pub(crate) fn stop() {
+    LISTING.with(|slot| *slot.borrow_mut() = None);
+    SHAKE.with(|slot| *slot.borrow_mut() = None);
+}
+
 /// Sets the window chrome and wires the `before_frame` clock. Returns the
 /// configured `App` plus the slot `build_root` will fill in once the tree
 /// exists — `before_frame` is registered on the builder *before* `run`, so
@@ -70,34 +139,18 @@ pub fn configure(app: App) -> (App, SharedState) {
     let slot: SharedState = Rc::new(RefCell::new(None));
     let last_tick = Rc::new(RefCell::new(Instant::now()));
     let slot_for_frame = slot.clone();
+    let slot_for_back = slot.clone();
 
     let app = app
         .title("SnapSearch")
         .background(Color::rgb(0x12, 0x10, 0x20))
+        .on_back(move |_driver| slot_for_back.borrow().as_ref().is_some_and(AppState::back))
         .before_frame(move |driver| {
             let Some(state) = slot_for_frame.borrow().clone() else {
                 return;
             };
 
-            // Files dropped on the window. The platform layer gathers them;
-            // taking them is what clears the delivery.
-            let dropped = driver.take_dropped_files();
-            if !dropped.is_empty() {
-                state.import(dropped.paths().to_vec());
-            }
-
-            // Photos finished by the workers, a few per frame.
-            state.pump_loader();
-            // Every frame: the collapsing header is a division, and a
-            // header that moves in 140ms steps reads as stutter.
-            state.sync_scroll();
-
-            // Throttled: the ambient drift and the progress bar.
-            let mut last = last_tick.borrow_mut();
-            if last.elapsed() >= CLOCK_INTERVAL {
-                *last = Instant::now();
-                state.advance_clock();
-            }
+            frame(driver, &state, &mut last_tick.borrow_mut());
         });
 
     (app, slot)
@@ -138,6 +191,12 @@ pub fn build_root(driver: &mut FrameDriver, slot: &SharedState) {
         Some(dir) => state.scan_directory(&dir),
         None => state.fall_back_to_samples(),
     }
+    // On a phone the library is behind a permission or a picker: start on
+    // the sample pictures, and let `connect_phone` replace them the moment
+    // the person's own photos can be read.
+    if let Some(phone) = PHONE.with(|slot| slot.borrow_mut().take()) {
+        state.connect_phone(phone);
+    }
     // The sample tiles turn over to generated stand-ins; build those now,
     // not inside a build, where the published quality profile lets the grid
     // move at all (SS-03) — the same profile the grid itself reads.
@@ -168,6 +227,17 @@ pub fn build_root(driver: &mut FrameDriver, slot: &SharedState) {
         })
         .build();
     *state.reveal_player.borrow_mut() = Some(timeline.attach(driver.tickers()));
+
+    // Shake the phone to clear a search. Kept for the life of the app; the
+    // sensor itself stops whenever the app is in the background.
+    let shaken = state.clone();
+    let shake = vieww_ui_kit::sense::ShakeDetector::listen(
+        &*vieww_platform_winit::sensors::device(),
+        move || {
+            shaken.shaken();
+        },
+    );
+    SHAKE.with(|slot| *slot.borrow_mut() = shake);
 
     *slot.borrow_mut() = Some(state.clone());
 

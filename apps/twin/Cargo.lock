@@ -3020,6 +3020,7 @@ dependencies = [
  "libloading",
  "log",
  "ndk",
+ "ndk-sys",
  "objc2 0.5.3",
  "objc2-foundation 0.2.2",
  "objc2-ui-kit",
@@ -3107,6 +3108,8 @@ dependencies = [
 name = "vieww-ui-kit"
 version = "0.1.0"
 dependencies = [
+ "vieww-animation",
+ "vieww-element",
  "vieww-foundation",
  "vieww-widget",
 ]

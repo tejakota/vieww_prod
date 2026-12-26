@@ -261,8 +261,13 @@ impl SpringAnimation {
     /// like: a slider thumb following a finger retargets sixty times a
     /// second and the spring just keeps following.
     pub fn retarget(&mut self, target: f32) {
+        // A spring at rest has a stale clock: re-derive dt from the next tick.
+        // One in flight keeps it, or a target that moves every frame (a finger,
+        // a tilt sensor) would leave the spring without a dt for ever.
+        if !self.is_animating() {
+            self.last_tick = None;
+        }
         self.target = target;
-        self.last_tick = None; // Re-derive dt from the next tick.
     }
 
     /// Override the tuning mid-flight.
@@ -456,6 +461,25 @@ mod tests {
     use super::*;
 
     const SIXTY_FPS: Duration = Duration::from_millis(16);
+
+    /// The documented use: a thumb (or a tilt sensor) moving the target on
+    /// every frame. Each `retarget` used to forget the last tick, so the spring
+    /// never saw a `dt` and stood still for as long as the target kept moving.
+    #[test]
+    fn a_spring_retargeted_every_frame_follows_its_target() {
+        let mut spring = SpringAnimation::new(0.0, SpringPreset::Standard);
+        let mut t = Duration::ZERO;
+        for frame in 0..60_u16 {
+            t += SIXTY_FPS;
+            spring.retarget(f32::from(frame) * 2.0);
+            spring.tick(t);
+        }
+        assert!(
+            spring.value() > 60.0,
+            "the spring stood still at {}",
+            spring.value()
+        );
+    }
 
     /// Run a spring to completion, returning the settled value.
     fn settle(spring: &mut SpringAnimation, frames: usize) -> f32 {

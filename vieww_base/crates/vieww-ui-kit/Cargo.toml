@@ -1,6 +1,6 @@
 [package]
 name = "vieww-ui-kit"
-description = "Shared semantic tokens and components (button, chip, card, badge, toast, section label) with a per-app skin."
+description = "Shared semantic tokens and components (button, chip, card, badge, toast, section label) with a per-app skin, and the shared motion, gesture and sensor layer."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,6 +9,8 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
+vieww-animation.workspace = true
+vieww-element.workspace = true
 vieww-foundation.workspace = true
 vieww-widget.workspace = true
 

@@ -59,7 +59,7 @@ pub fn decode(bytes: &[u8]) -> Result<(Image, ImageFormat), AssetError> {
     let format = image::guess_format(bytes)
         .map_err(|error| AssetError::Decode(format!("unrecognised image: {error}")))?;
 
-    let decoded = image::load_from_memory(bytes).map_err(|error| {
+    let decoded = load_upright(bytes, None).map_err(|error| {
         AssetError::Decode(format!(
             "decoding {format:?}: {error} — if this format is behind a \
              `vieww-asset` feature, it may simply not be enabled in this build"
@@ -72,6 +72,55 @@ pub fn decode(bytes: &[u8]) -> Result<(Image, ImageFormat), AssetError> {
         Image::from_rgba8(rgba.into_raw(), width, height),
         ImageFormat::of(format),
     ))
+}
+
+/// Decode, optionally shrink to fit a box, and turn the picture the way it
+/// was taken.
+///
+/// A phone camera does not rotate pixels: it writes the sensor's rows as they
+/// came and records "this is on its side" in the EXIF orientation tag. A
+/// decoder that ignores the tag shows every portrait photograph lying down —
+/// which is most of a camera roll. The tag is applied here, once, so nothing
+/// above this crate ever sees a sideways image.
+///
+/// The box is applied **before** turning (with its sides swapped when the
+/// turn is a quarter one), so a 48-megapixel original is rotated at thumbnail
+/// size rather than at full size.
+fn load_upright(bytes: &[u8], fit: Option<(u32, u32)>) -> image::ImageResult<image::DynamicImage> {
+    use image::metadata::Orientation;
+    use image::ImageDecoder as _;
+
+    let mut decoder = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()?
+        .into_decoder()?;
+    // A missing or malformed tag means "as stored", not "undecodable".
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut decoded = image::DynamicImage::from_decoder(decoder)?;
+
+    if let Some((max_width, max_height)) = fit {
+        let quarter_turn = matches!(
+            orientation,
+            Orientation::Rotate90
+                | Orientation::Rotate270
+                | Orientation::Rotate90FlipH
+                | Orientation::Rotate270FlipH
+        );
+        let (w, h) = if quarter_turn {
+            (max_height, max_width)
+        } else {
+            (max_width, max_height)
+        };
+        if decoded.width() > w || decoded.height() > h {
+            // `thumbnail` rather than `resize`: it is a box filter with a
+            // nearest-neighbour prepass, which is several times faster and visually
+            // indistinguishable at the sizes a thumbnail is displayed at. A
+            // full-quality Lanczos here would be paying for detail the destination
+            // rectangle cannot show.
+            decoded = decoded.thumbnail(w, h);
+        }
+    }
+    decoded.apply_orientation(orientation);
+    Ok(decoded)
 }
 
 /// Decode, and scale down to fit within `max_width` x `max_height`.
@@ -97,19 +146,8 @@ pub fn decode_sized(
 ) -> Result<(Image, ImageFormat), AssetError> {
     let format = image::guess_format(bytes)
         .map_err(|error| AssetError::Decode(format!("unrecognised image: {error}")))?;
-    let decoded = image::load_from_memory(bytes)
+    let scaled = load_upright(bytes, Some((max_width.max(1), max_height.max(1))))
         .map_err(|error| AssetError::Decode(format!("decoding {format:?}: {error}")))?;
-
-    let scaled = if decoded.width() > max_width.max(1) || decoded.height() > max_height.max(1) {
-        // `thumbnail` rather than `resize`: it is a box filter with a
-        // nearest-neighbour prepass, which is several times faster and visually
-        // indistinguishable at the sizes a thumbnail is displayed at. A
-        // full-quality Lanczos here would be paying for detail the destination
-        // rectangle cannot show.
-        decoded.thumbnail(max_width.max(1), max_height.max(1))
-    } else {
-        decoded
-    };
 
     let rgba = scaled.to_rgba8();
     let (width, height) = (rgba.width(), rgba.height());
@@ -144,6 +182,57 @@ pub fn dimensions(bytes: &[u8]) -> Result<(u32, u32), AssetError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A JPEG the way a phone held upright writes it: pixels stored on their
+    /// side, and an EXIF tag (orientation 6) saying "turn me a quarter
+    /// clockwise".
+    fn sideways_jpeg(width: u32, height: u32) -> Vec<u8> {
+        // Left half white, right half black — as stored.
+        let mut pixels = Vec::new();
+        for _ in 0..height {
+            for x in 0..width {
+                let v = if x < width / 2 { 255 } else { 0 };
+                pixels.extend_from_slice(&[v, v, v]);
+            }
+        }
+        let mut jpeg = std::io::Cursor::new(Vec::new());
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95)
+            .encode(&pixels, width, height, image::ExtendedColorType::Rgb8)
+            .expect("encoding the fixture");
+        let jpeg = jpeg.into_inner();
+        // APP1: "Exif\0\0", a little-endian TIFF header, one IFD entry —
+        // tag 0x0112 (orientation), SHORT, count 1, value 6.
+        let mut exif: Vec<u8> = b"Exif\0\0II*\0".to_vec();
+        exif.extend_from_slice(&8u32.to_le_bytes());
+        exif.extend_from_slice(&1u16.to_le_bytes());
+        exif.extend_from_slice(&[0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0]);
+        exif.extend_from_slice(&0u32.to_le_bytes());
+        let mut out = jpeg[..2].to_vec();
+        out.extend_from_slice(&[0xff, 0xe1]);
+        out.extend_from_slice(&((exif.len() + 2) as u16).to_be_bytes());
+        out.extend_from_slice(&exif);
+        out.extend_from_slice(&jpeg[2..]);
+        out
+    }
+
+    #[test]
+    fn a_photo_taken_in_portrait_is_decoded_standing_up() {
+        // Stored 64 wide by 32 tall; taken 32 wide by 64 tall.
+        let (image, _) = decode(&sideways_jpeg(64, 32)).expect("decodes");
+        assert_eq!((image.width(), image.height()), (32, 64));
+        // The stored left edge (white) is the top once turned clockwise.
+        let at = |x: u32, y: u32| image.pixels()[((y * 32 + x) * 4) as usize];
+        assert!(at(16, 4) > 200, "top is the stored left half");
+        assert!(at(16, 60) < 50, "bottom is the stored right half");
+    }
+
+    #[test]
+    fn a_portrait_thumbnail_fits_its_box_after_turning() {
+        let (image, _) = decode_sized(&sideways_jpeg(640, 320), 100, 100).expect("decodes");
+        assert_eq!((image.width(), image.height()), (50, 100));
+        let at = |x: u32, y: u32| image.pixels()[((y * 50 + x) * 4) as usize];
+        assert!(at(25, 5) > 200 && at(25, 95) < 50);
+    }
 
     /// A 2x2 PNG: red, green / blue, transparent.
     ///

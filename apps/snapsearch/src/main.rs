@@ -6,6 +6,12 @@
 use vieww_platform_winit::App;
 
 fn main() {
+    #[cfg(target_os = "ios")]
+    vieww_ui_kit::sense::set_haptics(std::rc::Rc::new(
+        vieww_platform_winit::mobile_services::IosServices,
+    ));
+    #[cfg(target_os = "ios")]
+    snapsearch::hosted::ios_photos();
     let (app, slot) = snapsearch::app::configure(App::new());
     let result = app.run(move |driver| snapsearch::app::build_root(driver, &slot));
     match result {

@@ -194,6 +194,8 @@ winit = { version = "0.30", features = ["android-native-activity"] }
 # `ANativeWindow` for the CPU present (`src/native_android.rs`). The same 0.9
 # winit's Android backend already links.
 ndk = "0.9"
+# The sensor manager (`sensors.rs`), which the safe `ndk` crate does not wrap.
+ndk-sys = "0.6"
 
 # Android discards stdout and stderr. Without a logger a panic is an app that
 # vanishes leaving an empty logcat, which is the single most expensive way to

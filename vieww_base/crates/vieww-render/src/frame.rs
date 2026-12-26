@@ -171,6 +171,15 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     )
 }
 
+/// What a host wraps every root in ([`FrameDriver::set_around`]).
+struct Around(std::rc::Rc<dyn Fn(WidgetNode) -> WidgetNode>);
+
+impl std::fmt::Debug for Around {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Around")
+    }
+}
+
 #[derive(Debug)]
 pub struct FrameDriver {
     elements: ElementTree,
@@ -307,6 +316,8 @@ pub struct FrameDriver {
     /// Kept so that a notch, a rotation or a keyboard can re-publish without the
     /// application being asked to hand its tree over again.
     root: Option<WidgetNode>,
+    /// What a host puts around whatever root the application sets.
+    around: Option<Around>,
     /// Consecutive frames that ended with something pending.
     ///
     /// Layout is the only phase that can pending an element after the build has
@@ -428,6 +439,7 @@ impl FrameDriver {
             dropped: DroppedFiles::default(),
             announced: SemanticsTree::default(),
             root: None,
+            around: None,
             layout_pending_streak: 0,
         }
     }
@@ -666,8 +678,21 @@ impl FrameDriver {
         // automatic `clear` that used to be the caller's job to remember.
         self.pointers.clear();
         self.hovered.clear();
-        self.root = Some(root.into());
+        let root = root.into();
+        self.root = Some(match &self.around {
+            Some(around) => (around.0)(root),
+            None => root,
+        });
         self.republish();
+    }
+
+    /// Put `around` around every root set from now on, or stop doing so.
+    ///
+    /// For a program that hosts another application's tree — a bundle of
+    /// apps, a preview — and needs something of its own over it: the hosted
+    /// application calls [`set_root`](Self::set_root) as it always does.
+    pub fn set_around(&mut self, around: Option<std::rc::Rc<dyn Fn(WidgetNode) -> WidgetNode>>) {
+        self.around = around.map(Around);
     }
 
     /// Throw the tree away and mount `root` fresh.

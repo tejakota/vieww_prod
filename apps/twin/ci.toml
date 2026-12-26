@@ -1,13 +1,15 @@
 # CI manifest: what this project is and what CI runs for it.
-# twin has no phone host crates yet (TW-01 delivers the screens, headless);
-# until android/ios hosts exist it is a Linux-tested app only.
+# twin is one crate: the screens, `android_main` (a cdylib) and the binary iOS
+# links. The phone builds are the mobile-app kind's, as upxcale's.
 
 name = "twin"
 kind = "mobile-app"
-platforms = []
+platforms = ["android", "ios"]
 uses = ["vieww"]
 
 [build]
+android = { package = "twin", apk = "twin" }
+ios = { package = "twin", bundle_id = "dev.twin.app", binary = "twin" }
 
 [test]
 args = ""

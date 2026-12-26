@@ -6,7 +6,7 @@ license.workspace = true
 
 [lib]
 name = "vavlt_android"
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [features]
 # The old backend trio (`hybrid`/`gpu`/`cpu`) collapsed into `native` when
@@ -14,6 +14,9 @@ crate-type = ["cdylib"]
 # muscle memory that type `--features backend-native` keep working.
 default = ["backend-native"]
 backend-native = []
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
 
 [dependencies]
 vavlt-app.workspace = true

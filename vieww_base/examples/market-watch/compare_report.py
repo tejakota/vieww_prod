@@ -379,7 +379,13 @@ def render(farm, meta):
         md.append("")
         md.append("| phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |")
         md.append("|---|---|---|---|---|---|---|")
-        for name in CONTINUOUS:
+        # Market Watch's own phases, then whatever else the run played: a
+        # per-app scenario (scroll, sheet, idle) has none of the names above,
+        # and its table came out with a header and no rows.
+        played = [name for c in CONFIGS for name in cfg.get(c, {}).get("phases", {})]
+        extra = [name for i, name in enumerate(played)
+                 if name not in CONTINUOUS and name not in EVENTS and name not in played[:i]]
+        for name in CONTINUOUS + extra:
             p = {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in CONFIGS}
             if not any(p.values()):
                 continue

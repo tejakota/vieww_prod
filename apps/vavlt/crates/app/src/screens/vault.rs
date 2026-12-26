@@ -10,6 +10,8 @@ use std::rc::Rc;
 use vieww::element::ScrollController;
 use vieww::prelude::*;
 
+use vavlt_engine::fmt_bytes;
+
 use crate::model::Screen;
 use crate::state::VavltState;
 use crate::theme::VavltTheme;
@@ -19,23 +21,26 @@ pub fn vault(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControll
     let colors = theme.colors;
     let has_run = state.has_run.get();
     let picking = state.picking.get();
+    let held = state.holdings.get();
     let height = ui::Height::Home.for_form(theme.form);
 
     let hero = state.photos.with(|photos| {
         let art = state.billboard_pick.get().and_then(|i| photos.get(i)).cloned();
-        let lower = if has_run {
-            let result = state.result.get();
+        let lower = if held.files > 0 {
+            let share = held.saved() as f32 / held.before.max(1) as f32;
             children![
-                ui::eyebrow(theme, "proven saving", None),
-                ui::figure(theme, state.lifetime_saved.get(), 58.0, colors.fg),
-                ui::meter(theme, result.pct, false),
+                ui::eyebrow(theme, "smaller, and checked", None),
+                ui::figure(theme, fmt_bytes(held.saved()), 58.0, colors.fg),
+                ui::meter(theme, share, false),
                 ui::lede(
                     theme,
                     format!(
-                        "{:.0}% of the {} you handed over · {} files · your originals are still on this device",
-                        result.pct * 100.0,
-                        result.before_label,
-                        state.lifetime_files.get()
+                        "{} {} that took {} now take {} here. The space is yours when you \
+                         delete the originals from your gallery.",
+                        held.files,
+                        if held.files == 1 { "file" } else { "files" },
+                        fmt_bytes(held.before),
+                        fmt_bytes(held.stored),
                     )
                 ),
             ]
@@ -150,12 +155,35 @@ pub fn vault(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControll
         "vavlt declares no media permission and no network permission, on any platform. It \
          cannot see a photo you did not hand it, and it cannot send one anywhere.",
     ));
-    body.push(note(
-        theme,
-        ui::icons::info(),
-        "This build measures and verifies but does not store yet: nothing is written, moved or \
-         deleted. Every saving shown was proven by encoding your file and decoding it back.",
-    ));
+    if held.files > 0 {
+        let restore = state.clone();
+        let restoring = state.restoring.get();
+        body.push(note(
+            theme,
+            ui::icons::warn(),
+            "The copies live inside this app. Uninstalling vavlt deletes them — put everything \
+             back first. Until you have tried that once, keep your originals.",
+        ));
+        body.push(
+            Padding::new(EdgeInsets::only(theme.metrics.gutter, 12.0, theme.metrics.gutter, 0.0))
+                .child(ui::button_with(
+                    theme,
+                    if restoring { "Putting them back…" } else { "Put everything back" },
+                    (!restoring).then(ui::icons::restore),
+                    ui::ButtonKind::Regular,
+                    !restoring,
+                    move || restore.restore_all(),
+                ))
+                .into(),
+        );
+    } else {
+        body.push(note(
+            theme,
+            ui::icons::info(),
+            "vavlt makes smaller copies and checks each one by undoing it. It never deletes an \
+             original: you do that, in your gallery, once you trust it.",
+        ));
+    }
     body.push(ui::gap(110.0));
 
     ui::bleed_body(theme, scroll, body)

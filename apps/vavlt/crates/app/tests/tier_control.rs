@@ -23,6 +23,10 @@ const GUTTER: f32 = 20.0;
 
 /// The control, inset by a gutter the way every screen insets it.
 fn drive(tier: Tier) -> FrameDriver {
+    drive_with(tier, "32.9 MB", "58.7 MB")
+}
+
+fn drive_with(tier: Tier, move_figure: &'static str, deep_figure: &'static str) -> FrameDriver {
     let theme = vavlt_app::theme::VavltTheme::new(true, vavlt_app::FormFactor::Phone);
     let mut driver = FrameDriver::new(Size::new(WIDTH, 900.0));
     driver.set_root(
@@ -33,8 +37,8 @@ fn drive(tier: Tier) -> FrameDriver {
                 .children(children![vavlt_app::ui::tier_control(
                     &theme,
                     tier,
-                    "32.9 MB",
-                    "58.7 MB",
+                    move_figure,
+                    deep_figure,
                     |_| {},
                 )]),
         ),
@@ -128,5 +132,32 @@ fn the_selection_is_on_the_half_that_was_chosen() {
             "{name}: the selection's centre is at {thumb_middle} and the \
              track's is at {middle}"
         );
+    }
+}
+
+/// Reported from a phone: "Move and Deep Move are not centred in the button,
+/// they are on the top." Before an estimate exists the figures under the
+/// names are empty, and an empty second line still took its height — so the
+/// name sat in the upper half over nothing. With or without figures, what is
+/// written in a segment is centred in the track.
+#[test]
+fn the_names_are_centred_with_and_without_figures() {
+    for (move_figure, deep_figure) in [("", ""), ("32.9 MB", "58.7 MB")] {
+        let driver = drive_with(Tier::Move, move_figure, deep_figure);
+        let track = track(&fills(&driver));
+        let text: Vec<Rect> = driver
+            .scene()
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                Command::DrawGlyphs { run, transform, .. } => Some(transform.apply_rect(run.bounds())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(text.len(), if move_figure.is_empty() { 2 } else { 4 }, "{text:?}");
+        let top = text.iter().map(|r| r.top).fold(f32::MAX, f32::min);
+        let bottom = text.iter().map(|r| r.bottom).fold(f32::MIN, f32::max);
+        let off = (top + bottom) / 2.0 - (track.top + track.bottom) / 2.0;
+        assert!(off.abs() <= 2.0, "figures {move_figure:?}: the writing is {off:+.1} pt off the middle of the track");
     }
 }

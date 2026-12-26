@@ -24,7 +24,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
 use vavlt_core::{estimate_library, Tier};
-use vavlt_engine::{fmt_bytes, fmt_time, manifest_hash, Audit, Item, Outcome, Proof};
+use vavlt_engine::{Holdings, Store, fmt_bytes, fmt_time, manifest_hash, Audit, Item, Outcome, Proof};
 use vieww::element::{Runtime, Signal};
 use vieww::foundation::task::FrameWaker;
 
@@ -32,11 +32,6 @@ use crate::model::{
     AuditKind, AuditRow, Estimate, Photo, PhotoState, RunResult, Screen, Tab, Thumb,
 };
 use crate::platform::Platform;
-
-/// SPEC §3. Deep Move keeps originals for this long before they become
-/// eligible for deletion; the number appears on three screens, so it lives in
-/// one place.
-pub const RETENTION_DAYS: u32 = 14;
 
 /// The picker's cap. High enough to be useful, low enough that a mis-tap does
 /// not hand over an entire camera roll.
@@ -73,6 +68,11 @@ pub enum Message {
     },
     RunFinished {
         cancelled: bool,
+    },
+    /// Files went back to the person's library.
+    Restored {
+        done: usize,
+        failed: Vec<String>,
     },
 }
 
@@ -146,9 +146,6 @@ pub struct VavltState {
     pub tier: Signal<Tier>,
     pub estimate: Signal<Estimate>,
     pub manifest: Signal<String>,
-    /// The only switch in the app. Off, and the only other decision besides the
-    /// tier — Access was granted by the picker and Transform is the button.
-    pub grant_delete: Signal<bool>,
 
     // --- the run ----------------------------------------------------------
     pub running: Signal<bool>,
@@ -165,6 +162,11 @@ pub struct VavltState {
     // --- lifetime ---------------------------------------------------------
     pub lifetime_saved: Signal<String>,
     pub lifetime_files: Signal<usize>,
+    /// What the vault holds, on this phone, now.
+    pub holdings: Signal<Holdings>,
+    pub restoring: Signal<bool>,
+    /// The first of the two taps that empty the vault.
+    pub emptying: Signal<bool>,
 
     // --- the log ----------------------------------------------------------
     pub audit_rows: Signal<Vec<AuditRow>>,
@@ -181,6 +183,7 @@ pub struct VavltState {
     /// quietly make the total disagree with the rows it is a total of.
     outcomes: RefCell<Vec<Option<Outcome>>>,
     audit: RefCell<Audit>,
+    store: Store,
     cancel: RefCell<Arc<AtomicBool>>,
     outbox: Sender<Message>,
     inbox: Receiver<Message>,
@@ -208,6 +211,7 @@ impl VavltState {
     ) -> Rc<Self> {
         let (outbox, inbox) = channel();
         let audit = Audit::open(&platform.data_dir());
+        let store = Store::in_data_dir(&platform.data_dir());
 
         let state = Rc::new(Self {
             screen: runtime.signal(Screen::Root),
@@ -223,7 +227,6 @@ impl VavltState {
             tier: runtime.signal(Tier::Move),
             estimate: runtime.signal(Estimate::default()),
             manifest: runtime.signal(String::new()),
-            grant_delete: runtime.signal(false),
 
             running: runtime.signal(false),
             progress: runtime.signal(0.0),
@@ -236,12 +239,16 @@ impl VavltState {
 
             lifetime_saved: runtime.signal(fmt_bytes(0)),
             lifetime_files: runtime.signal(0),
+            holdings: runtime.signal(store.holdings()),
+            restoring: runtime.signal(false),
+            emptying: runtime.signal(false),
 
             audit_rows: runtime.signal(Vec::new()),
 
             items: RefCell::new(Vec::new()),
             outcomes: RefCell::new(Vec::new()),
             audit: RefCell::new(audit),
+            store,
             cancel: RefCell::new(Arc::new(AtomicBool::new(false))),
             outbox,
             inbox,
@@ -273,7 +280,26 @@ impl VavltState {
         self.go(self.screen.peek().back());
     }
 
+    /// The system Back button, as the OS needs it answered: `true` when the
+    /// app used it (went back a screen, or refused to mid-run), `false` at the
+    /// root, where a back gesture belongs to the OS and leaves the app.
+    ///
+    /// On a tab other than the first, Back returns to the first: the same
+    /// rule every tabbed Android app follows.
+    pub fn system_back(&self) -> bool {
+        if self.screen.peek() != Screen::Root {
+            self.back();
+            return true;
+        }
+        if self.tab.peek() != Tab::Vavlt {
+            self.set_tab(Tab::Vavlt);
+            return true;
+        }
+        false
+    }
+
     pub fn set_tab(&self, tab: Tab) {
+        self.emptying.set(false);
         self.tab.set(tab);
     }
 
@@ -326,22 +352,6 @@ impl VavltState {
         self.reprice();
     }
 
-    pub fn set_grant_delete(&self, granted: bool) {
-        // The one place a delete grant can be set, and it logs — which is what
-        // makes the consent flow checkable rather than merely described.
-        log::info!("grant: delete-originals = {granted}");
-        self.grant_delete.set(granted);
-        self.record(
-            "grant",
-            if granted {
-                "Delete-original granted"
-            } else {
-                "Delete-original withdrawn"
-            },
-            format!("Eligible after {RETENTION_DAYS} days. Nothing is deleted by a run."),
-        );
-    }
-
     /// Give the files back. Ends the Access grant this app can end.
     pub fn revoke_access(&self) {
         log::info!("access revoked: dropping the selection");
@@ -349,7 +359,6 @@ impl VavltState {
         self.outcomes.borrow_mut().clear();
         self.billboard_pick.set(None);
         self.photos.set(Vec::new());
-        self.grant_delete.set(false);
         self.reprice();
         self.go(Screen::Root);
         self.record(
@@ -416,11 +425,12 @@ impl VavltState {
         // excluded. Resolved here, on the UI thread, where both lists exist.
         let positions = self.included_positions();
         let source = self.platform.source();
+        let store = self.store.clone();
         let outbox = self.outbox.clone();
         let waker = self.waker.clone();
 
         self.platform.spawn(Box::new(move || {
-            vavlt_engine::run(source, items, tier, cancel, |event| {
+            vavlt_engine::run(source, &store, items, tier, cancel, |event| {
                 let message = match event {
                     vavlt_engine::Event::Started => Message::RunStarted,
                     vavlt_engine::Event::File { index, outcome, .. } => Message::RunFile {
@@ -450,20 +460,75 @@ impl VavltState {
         self.go(Screen::Photo);
     }
 
-    /// The 14-day safety net's real button (SPEC §1.6).
+    /// Put every file in the vault back in the person's library.
     ///
-    /// This build writes nothing, so there is nothing to put back — and it says
-    /// so rather than pretending to succeed. The entry is still logged, because
-    /// a restore that did nothing is exactly the kind of thing a user needs to
-    /// find in the log later.
+    /// The vault keeps its copies: a restore that was also a removal would be
+    /// one failure away from neither place having the photo.
     pub fn restore_all(&self) {
-        log::info!("restore-all requested");
-        self.record(
-            "restore",
-            "Restore requested",
-            "Nothing to restore: this build writes no vavlt copies, so every original is \
-             already the only copy and is untouched.",
-        );
+        if self.restoring.peek() {
+            return;
+        }
+        let held = self.store.list();
+        if held.is_empty() {
+            self.record("restore", "Restore requested", "The vault is empty: there is nothing to put back.");
+            return;
+        }
+        self.restoring.set(true);
+        let (store, give) = (self.store.clone(), self.platform.give_back());
+        let (outbox, waker) = (self.outbox.clone(), self.waker.clone());
+        self.platform.spawn(Box::new(move || {
+            let mut done = 0;
+            let mut failed = Vec::new();
+            for kept in held {
+                let back = store.restore(&kept.id).map_err(|e| format!("{e:#}"));
+                match back.and_then(|bytes| give(&kept.name, &bytes)) {
+                    Ok(()) => done += 1,
+                    Err(error) => {
+                        log::error!("restore: {}: {error}", kept.name);
+                        failed.push(format!("{}: {error}", kept.name));
+                    }
+                }
+            }
+            if outbox.send(Message::Restored { done, failed }).is_ok() {
+                waker.wake();
+            }
+        }));
+    }
+
+    fn on_restored(&self, done: usize, failed: &[String]) {
+        self.restoring.set(false);
+        self.platform.haptic();
+        let title = if failed.is_empty() {
+            format!("Put back {done} {}", if done == 1 { "file" } else { "files" })
+        } else {
+            format!("Put back {done}, could not put back {}", failed.len())
+        };
+        let detail = if failed.is_empty() {
+            "They are in your library again. The vault still has its copies.".to_string()
+        } else {
+            failed.join(" · ")
+        };
+        self.pick_error.set(if failed.is_empty() { String::new() } else { detail.clone() });
+        self.record("restore", title, detail);
+    }
+
+    /// Empty the vault: asked for once, done the second time. The copies are
+    /// gone after this, so anything already removed from the gallery is too.
+    pub fn empty_vault(&self) {
+        if !self.emptying.peek() {
+            self.emptying.set(true);
+            return;
+        }
+        self.emptying.set(false);
+        let mut gone = 0;
+        for kept in self.store.list() {
+            match self.store.forget(&kept.id) {
+                Ok(()) => gone += 1,
+                Err(error) => log::error!("vault: {}: {error:#}", kept.name),
+            }
+        }
+        self.holdings.set(self.store.holdings());
+        self.record("restore", "Vault emptied", format!("{gone} copies removed from this phone."));
     }
 
     pub fn export_audit(&self) {
@@ -581,6 +646,7 @@ impl VavltState {
             }
             Message::RunFile { index, outcome } => self.on_file(index, outcome),
             Message::RunFinished { cancelled } => self.on_finished(cancelled),
+            Message::Restored { done, failed } => self.on_restored(done, &failed),
         }
     }
 
@@ -724,6 +790,7 @@ impl VavltState {
         self.running.set(false);
         self.current_file.set(String::new());
         self.tally();
+        self.holdings.set(self.store.holdings());
 
         let result = self.result.peek();
         self.record(
@@ -762,7 +829,9 @@ impl VavltState {
             match outcome.proof {
                 Proof::Proven | Proof::PixelLossless => {
                     proven += 1;
-                    countable += 1;
+                    // A kept file's `after` is everything it takes on the
+                    // disk, so there is no further overhead to charge it.
+                    countable += usize::from(!outcome.kept);
                     before += outcome.before;
                     after += outcome.after;
                 }
@@ -923,6 +992,7 @@ mod tests {
             proof: Proof::Proven,
             note: String::new(),
             fell_back: false,
+            kept: false,
         };
         let unqualified = Outcome {
             before: 8_000_000,

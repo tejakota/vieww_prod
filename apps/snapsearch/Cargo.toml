@@ -2,6 +2,7 @@
 name = "snapsearch"
 version = "0.1.0"
 edition = "2021"
+build = "build.rs"
 # Honest figure: the framework this app builds on requires 1.89, and the
 # app itself uses `as_chunks` (1.88).
 rust-version = "1.89"
@@ -40,38 +41,28 @@ default = []
 # feature the migrated vieww has — the old `cpu`/`gpu` pair collapsed into it
 # when vello left the tree.
 native = ["vieww/native"]
-# The real semantic encoder. Off by default: it pulls in candle and needs
-# ~600MB of CLIP weights on disk, neither of which a UI build should carry
-# by default. See src/embed/clip.rs for where to put the weights.
-clip = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:tokenizers", "dep:image"]
+# Compile the CLIP model into a desktop build too. Phone builds always carry
+# it; see build.rs for where the weights come from.
+bundle-model = []
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
+
+# The one kernel the CLIP towers are written over (src/embed/net.rs): pure
+# Rust, NEON on a phone, AVX on a desktop, no C toolchain.
+[dependencies.matrixmultiply]
+version = "0.3"
+default-features = false
+features = ["std"]
+
+# build.rs reads and rewrites the weight file's JSON header.
+[build-dependencies]
+vieww-foundation = { path = "../../vieww_base/crates/vieww-foundation" }
 
 # Only for the integration tests, which write real PNG files to disk so the
 # decoder is exercised for real rather than mocked.
 [dev-dependencies]
 png = "0.17"
-
-[dependencies.candle-core]
-version = "0.9"
-optional = true
-
-[dependencies.candle-nn]
-version = "0.9"
-optional = true
-
-[dependencies.candle-transformers]
-version = "0.9"
-optional = true
-
-[dependencies.tokenizers]
-version = "0.21"
-optional = true
-default-features = false
-features = ["onig"]
-
-[dependencies.image]
-version = "0.25"
-optional = true
-default-features = false
 
 [target.'cfg(target_os = "android")'.dependencies]
 vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit", features = [] }
@@ -80,6 +71,17 @@ vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit", 
 package = "dev.snapsearch.app"
 build_targets = ["aarch64-linux-android"]
 apk_name = "snapsearch"
+
+# Reading the person's photo library — the point of the app. Android 13 split
+# the old storage permission; Android 14 added "only the photos I select".
+# Asked for at run time, when the person taps "Allow access", never at launch.
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_MEDIA_IMAGES"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+[[package.metadata.android.uses_permission]]
+name = "android.permission.READ_EXTERNAL_STORAGE"
+max_sdk_version = 32
 
 [package.metadata.android.sdk]
 min_sdk_version = 24
@@ -115,6 +117,12 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 2
+
+# SnapSearch's own addition to the shared profile below: the CLIP model's inner
+# loop (src/embed/net.rs). At the profile's size-first "s" it costs roughly a
+# third of indexing speed.
+[profile.dist.package.matrixmultiply]
+opt-level = 3
 
 # >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
 [profile.dist]

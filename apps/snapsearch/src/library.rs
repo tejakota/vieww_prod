@@ -99,22 +99,73 @@ pub fn photo_dir() -> Option<PathBuf> {
     default_pictures_dir().filter(|dir| dir.is_dir())
 }
 
-/// The platform's pictures folder.
+/// The platform's pictures folder, where there is one to read directly.
 ///
-/// Android's is `DCIM` under external storage, which an app can only read
-/// once `READ_MEDIA_IMAGES` has been granted — `vieww` has no permission
-/// service, so on a phone this will usually come back empty and the app will
-/// fall back to samples. That is a real gap, and it is written down in the
-/// README rather than papered over.
+/// A desktop has `~/Pictures`. A phone does not hand its photos out as a
+/// folder: Android's library is `MediaStore` behind a permission, iOS's is
+/// behind the system picker — both arrive through `AppState::connect_phone`,
+/// so there is nothing to return here.
 fn default_pictures_dir() -> Option<PathBuf> {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     {
-        return Some(PathBuf::from("/sdcard/DCIM"));
+        None
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
         Some(PathBuf::from(home).join("Pictures"))
+    }
+}
+
+/// Reads a photo the device's library handed out by URI rather than by path.
+pub type ContentReader = Arc<dyn Fn(&str) -> std::io::Result<Vec<u8>> + Send + Sync>;
+
+static CONTENT_READER: std::sync::OnceLock<ContentReader> = std::sync::OnceLock::new();
+
+/// Install the reader for `content://` photos. Once, at startup.
+pub fn set_content_reader(reader: ContentReader) {
+    let _ = CONTENT_READER.set(reader);
+}
+
+/// A library photo as the path-shaped value the rest of the app passes
+/// around: `content://…/123#<modified>-<bytes>/IMG_0042.JPG`.
+///
+/// On a phone a photo is not a file the app may open by path; it is a URI the
+/// photo library resolves. Folding it into a `PathBuf` lets the loader, the
+/// cache and the detail view treat both the same: the file name is the
+/// photo's real name (so labels read right), and the fragment carries the
+/// modification time and size, so the cache key changes when the photo does —
+/// the job `fs::metadata` does for a real file.
+#[must_use]
+pub fn content_path(uri: &str, name: &str, modified_secs: u64, bytes: u64) -> PathBuf {
+    let name = name.replace(['/', '#'], "_");
+    PathBuf::from(format!("{uri}#{modified_secs}-{bytes}/{name}"))
+}
+
+/// The URI inside a [`content_path`], or `None` for an ordinary file path.
+#[must_use]
+pub fn content_uri(path: &Path) -> Option<&str> {
+    let text = path.to_str()?;
+    text.starts_with("content://")
+        .then(|| text.split_once('#').map_or(text, |(uri, _)| uri))
+}
+
+/// The encoded bytes of a photo, wherever it lives.
+///
+/// # Errors
+///
+/// The underlying read's error; `Unsupported` for a `content://` photo when
+/// no reader was installed.
+pub fn read_source(path: &Path) -> std::io::Result<Vec<u8>> {
+    match content_uri(path) {
+        Some(uri) => match CONTENT_READER.get() {
+            Some(read) => read(uri),
+            None => Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "no photo-library reader on this platform",
+            )),
+        },
+        None => std::fs::read(path),
     }
 }
 
@@ -322,7 +373,7 @@ fn load_one(
         }))
     };
 
-    let bytes = match std::fs::read(path) {
+    let bytes = match read_source(path) {
         Ok(bytes) => bytes,
         Err(error) => return fail(format!("reading: {error}")),
     };
@@ -402,6 +453,17 @@ mod tests {
             cache_key(path, "CLIP ViT-B/32"),
             "one encoder's vectors are meaningless to another"
         );
+    }
+
+    #[test]
+    fn a_library_photo_travels_as_a_path_and_comes_back_as_its_uri() {
+        let path = content_path("content://media/external/images/media/42", "IMG/00#1.JPG", 1700, 9);
+        assert_eq!(content_uri(&path), Some("content://media/external/images/media/42"));
+        assert_eq!(path.file_name().unwrap(), "IMG_00_1.JPG");
+        assert_eq!(content_uri(Path::new("/sdcard/DCIM/a.jpg")), None);
+        // The cache key follows the photo's own modification time and size.
+        let edited = content_path("content://media/external/images/media/42", "IMG/00#1.JPG", 1701, 9);
+        assert_ne!(cache_key(&path, "m"), cache_key(&edited, "m"));
     }
 
     #[test]

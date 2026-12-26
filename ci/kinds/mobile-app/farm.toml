@@ -10,9 +10,9 @@
 #
 # Cost: the Spark plan allows 5 physical-device runs a day, and each phone is
 # one. The phones are the repository variable FIREBASE_APP_DEVICES
-# ("model:version,..." — name one low, one mid and one high phone to fill the
-# scorecard's three tiers), else the first FARM_PHONES (default 2) phones
-# pick_devices.py prefers. The same billing guard as Market Watch's job.
+# ("model:version,..."), else the low-end phone pick_devices.py finds in the
+# catalog (FARM_TIERS="low,mid,high" adds one of each of the others).
+# The same billing guard as Market Watch's job.
 
 name = "Firebase Test Lab · app scenario"
 
@@ -25,9 +25,10 @@ FIREBASE_PROJECT = "${{ secrets.FIREBASE_PROJECT }}"
 FIREBASE_SA_KEY = "${{ secrets.FIREBASE_SA_KEY }}"
 FIREBASE_APP_DEVICES = "${{ vars.FIREBASE_APP_DEVICES }}"
 FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
-FARM_PHONES = "${{ vars.FARM_PHONES }}"
+FARM_TIERS = "${{ vars.FARM_TIERS }}"
 APP = "${{ matrix.app }}"
 APK = "dist/${{ matrix.apk_name }}.apk"
+WORKDIR = "${{ matrix.workdir }}"
 OUT = "${{ runner.temp }}/farm"
 PUBLISH = "${{ runner.temp }}/${{ matrix.app }}-farm"
 
@@ -36,6 +37,29 @@ name = "Check the secrets and the APK are there"
 run = '''
 [ -n "$FIREBASE_PROJECT" ] || { echo "::error::secret FIREBASE_PROJECT is not set (see vieww_base/examples/market-watch/firebase/README.md)"; exit 1; }
 [ -n "$FIREBASE_SA_KEY" ] || { echo "::error::secret FIREBASE_SA_KEY is not set (see vieww_base/examples/market-watch/firebase/README.md)"; exit 1; }
+ls -l "$APK"
+'''
+
+[[step]]
+name = "Give the APK the code Test Lab insists on"
+# The apps are all Rust behind NativeActivity, so cargo-apk builds them with
+# `hasCode="false"` and no classes.dex. That installs and runs on any phone,
+# but Test Lab refuses it before a phone is picked: "NO_CODE_APK: APK contains
+# no code". apk-add-code.sh adds one empty class, flips hasCode, re-aligns and
+# re-signs — what Market Watch's Test Lab job has always done to its APK.
+#
+# Re-signed with a key made here and thrown away: this copy goes to Test Lab's
+# phones and nowhere else, so it has no need of the release key, and this job
+# then needs no signing secret.
+run = '''
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+ks="$RUNNER_TEMP/farm.keystore"
+keytool -genkeypair -keystore "$ks" -storepass android -keypass android -alias farm \
+  -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Test Lab copy" >/dev/null 2>&1
+export CARGO_APK_RELEASE_KEYSTORE="$ks" CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
+vieww_base/ci/mobile/apk-add-code.sh "$APK" "$RUNNER_TEMP/with-code.apk"
+mv "$RUNNER_TEMP/with-code.apk" "$APK"
+rm -f "$ks"
 ls -l "$APK"
 '''
 
@@ -75,7 +99,12 @@ run = '''
 mkdir -p "$OUT/results" "$OUT/farm" "$PUBLISH"
 picker=vieww_base/examples/market-watch/firebase/pick_devices.py
 gcloud firebase test android models list --format=json > "$OUT/models.json"
-mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --count "${FARM_PHONES:-2}" --only "$FIREBASE_APP_DEVICES")
+# The low-end phone, and only that one unless asked: whether an app is usable
+# is decided on the phone with the least to give, each phone is one of the
+# day's five runs, and the two this used to pick were both this year's Pixels.
+# The repository variable FARM_TIERS adds tiers ("low,mid,high");
+# FIREBASE_APP_DEVICES still names the phones outright.
+mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "${FARM_TIERS:-low}" --only "$FIREBASE_APP_DEVICES" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
 [ "${#devices[@]}" -gt 0 ] || { echo "::error::no physical phone found in the Test Lab catalog"; exit 1; }
 printf '%s on phones: %s\n' "$APP" "${devices[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
 args=()
@@ -84,9 +113,18 @@ dir="app-$APP-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}"
 set +e
 # Scenarios 1 and 2 in one launch sequence per phone: about 25 s each plus
 # install and cold start. --timeout is the per-phone ceiling.
+#
+# A bundle of apps (its ci.toml has `[farm] apps = [...]`) plays two scenarios
+# for each app it holds, in that order, in the same one run per phone: all
+# the apps for one of the day's five device runs.
+inside="$(python3 -c 'import sys, tomllib; print(len(tomllib.load(open(sys.argv[1], "rb")).get("farm", {}).get("apps", [])))' "$WORKDIR/ci.toml")"
+count=$(( inside > 0 ? inside * 2 : 2 ))
+scenarios="$(seq -s, 1 "$count")"
+minutes=$(( 2 + count ))
+echo "scenarios $scenarios, up to ${minutes}m a phone" | tee -a "$GITHUB_STEP_SUMMARY"
 gcloud firebase test android run --type game-loop \
-  --app "$APK" --scenario-numbers 1,2 \
-  "${args[@]}" --timeout 4m --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
+  --app "$APK" --scenario-numbers "$scenarios" \
+  "${args[@]}" --timeout "${minutes}m" --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
 status=${PIPESTATUS[0]}
 set -e
 bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run.log" | head -1 | cut -d/ -f3)"

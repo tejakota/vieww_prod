@@ -13,6 +13,8 @@ use vieww::element::{ScrollController, ScrollTimeline, TimelinePlayer};
 use vieww::gestures::ScrollPhysics;
 use vieww::prelude::*;
 
+use vieww::foundation::mobile::{PhotoLibrary, PhotoPicker, PHOTOS};
+use vieww::foundation::permission::{PermissionState, Permissions};
 use vieww::foundation::Storage;
 
 use crate::embed::{Embedder, EmbeddingIndex};
@@ -106,6 +108,8 @@ pub struct AppState {
 
     /// The photo open full-screen, if any.
     pub detail: Signal<Option<Photo>>,
+    /// The open photo is on its way out.
+    pub detail_closing: Signal<bool>,
 
     /// The full-resolution decode of [`Self::detail`], once a worker has
     /// finished it. `None` means "still showing the thumbnail".
@@ -179,7 +183,59 @@ pub struct AppState {
     /// How far the library is scrolled and how tall its viewport is,
     /// quantised to bands so the grid rebuilds once per band, not per frame.
     pub scroll_band: Signal<i64>,
+
+    /// What stands between the app and the person's own photos right now.
+    pub access: Signal<Access>,
+    /// The phone's library is readable and has not been listed yet: listed a
+    /// few frames after the first, by [`Self::list_when_due`].
+    listing_due: Rc<Cell<u8>>,
+    phone: Rc<RefCell<Phone>>,
+    /// Every photo already queued or shown, so a refresh adds only new ones.
+    known: Rc<RefCell<std::collections::HashSet<std::path::PathBuf>>>,
 }
+
+/// Where the app stands with the person's photo library.
+///
+/// Each state is a different thing to say on screen, which is why this is
+/// not a `bool`: "allow access" to somebody who already refused for good
+/// opens a dialog that never appears.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    /// Nothing to ask: the library is loaded, or this platform has none to
+    /// offer and the pictures on screen are all there is.
+    Ready,
+    /// The library can be asked for. Explain, then ask.
+    Ask,
+    /// Refused for good; only the system Settings can change it.
+    Blocked,
+    /// No permission here — the person hands photos over through the system
+    /// picker (iOS).
+    Add,
+}
+
+/// The phone's side of photo access: whichever of these the platform has.
+///
+/// All optional, so a desktop run and the tests simply leave them out.
+#[derive(Default)]
+pub struct Phone {
+    /// The permission dialog (Android).
+    pub permissions: Option<Rc<dyn Permissions>>,
+    /// The whole library, once permitted (Android).
+    pub library: Option<Arc<dyn PhotoLibrary>>,
+    /// The system photo picker (iOS).
+    pub picker: Option<Rc<dyn PhotoPicker>>,
+    /// Opens this app's page in the system Settings.
+    pub open_settings: Option<Rc<dyn Fn()>>,
+    /// Where photos handed over through the picker are kept.
+    pub imports: Option<std::path::PathBuf>,
+}
+
+/// The most photos one trip to the picker may bring back.
+pub const PICK_LIMIT: usize = 100;
+
+/// How often, in clock ticks, the device library is looked at again for
+/// photos taken since (about every half minute).
+const REFRESH_TICKS: u64 = 220;
 
 /// How far the library scrolls before the header is fully collapsed.
 pub const HEADER_RANGE: f32 = 150.0;
@@ -196,6 +252,11 @@ const TOAST_TICKS: u64 = 12;
 
 /// The most results to show.
 const MAX_RESULTS: usize = 12;
+
+/// How close to the best match a result must score to be shown, when the
+/// encoder understands meaning. Measured on the bundled model: a described
+/// picture scores about 0.30 and unrelated ones 0.15–0.22.
+const SEMANTIC_KEEP: f32 = 0.86;
 
 impl AppState {
     pub fn new(
@@ -230,6 +291,7 @@ impl AppState {
             loader: Rc::new(RefCell::new(loader)),
             loading: runtime.signal(0),
             detail: runtime.signal(None),
+            detail_closing: runtime.signal(false),
             detail_full: runtime.signal(None),
             spawner,
             full_rx: Rc::new(full_rx),
@@ -266,6 +328,10 @@ impl AppState {
             search_queries: Rc::new(RefCell::new(None)),
             sheet_drag: runtime.signal(0.0),
             scroll_band: runtime.signal(0),
+            access: runtime.signal(Access::Ready),
+            listing_due: Rc::new(Cell::new(0)),
+            phone: Rc::new(RefCell::new(Phone::default())),
+            known: Rc::new(RefCell::new(std::collections::HashSet::new())),
         }
     }
 
@@ -276,11 +342,17 @@ impl AppState {
             self.fall_back_to_samples();
             return;
         }
+        self.begin_library(dir.to_path_buf(), paths, skipped);
+    }
 
-        self.origin.set(Origin::Directory(dir.to_path_buf()));
+    /// Replace whatever is on screen with a real library and start reading
+    /// it in. `origin` is how the header names it.
+    fn begin_library(&self, origin: std::path::PathBuf, paths: Vec<std::path::PathBuf>, skipped: usize) {
+        self.origin.set(Origin::Directory(origin));
         self.photos.set(Rc::new(Vec::new()));
         self.index.borrow_mut().clear();
         self.results.set(None);
+        *self.known.borrow_mut() = paths.iter().cloned().collect();
 
         let mut loader = self.loader.borrow_mut();
         loader.skipped = skipped;
@@ -288,6 +360,221 @@ impl AppState {
         loader.enqueue(paths);
         self.loading.set(loader.outstanding());
         self.load_issues.set((loader.skipped, 0));
+    }
+
+    // -------------------------------------------------- the phone's photos
+
+    /// Hand over the platform's photo services and work out where things
+    /// stand. Never shows a dialog: asking is [`Self::request_photos`], and
+    /// only happens when the person taps the button that says so.
+    pub fn connect_phone(&self, phone: Phone) {
+        let imports = phone.imports.clone();
+        let has_picker = phone.picker.is_some();
+        let state = match (&phone.permissions, &phone.library) {
+            (Some(permissions), Some(_)) => Some(permissions.state(PHOTOS)),
+            _ => None,
+        };
+        *self.phone.borrow_mut() = phone;
+        match state {
+            // Not now. Listing asks the system for up to two thousand
+            // photos, on this thread, and at start-up this thread has not put
+            // a frame on screen yet: two Pixels measured 4.3 to 5.3 s from
+            // launch to the first picture here, against 0.2 to 0.45 s for
+            // the five apps that ask for nothing first (2026-12-26). The
+            // sample pictures are up first; the person's own replace them.
+            Some(PermissionState::Granted) => {
+                self.access.set(Access::Ready);
+                self.listing_due.set(3);
+            }
+            Some(PermissionState::Undetermined | PermissionState::Denied) => self.access.set(Access::Ask),
+            Some(PermissionState::Blocked) => self.access.set(Access::Blocked),
+            // Policy forbids it: nothing to offer, and no button that
+            // leads nowhere.
+            Some(PermissionState::Restricted) => self.access.set(Access::Ready),
+            None if has_picker => {
+                self.access.set(Access::Add);
+                if let Some(dir) = imports {
+                    let (paths, skipped) = library::scan(&dir, library::SCAN_LIMIT);
+                    if !paths.is_empty() {
+                        self.begin_library("Photos".into(), paths, skipped);
+                    }
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// Whether the phone's library is still waiting to be listed.
+    pub fn listing_is_due(&self) -> bool {
+        self.listing_due.get() > 0
+    }
+
+    /// Called once a frame: lists the phone's library on the third frame
+    /// after start-up found it readable. `true` when this call listed it.
+    pub fn list_when_due(&self) -> bool {
+        match self.listing_due.get() {
+            0 => false,
+            1 => {
+                self.listing_due.set(0);
+                self.load_device_library();
+                true
+            }
+            n => {
+                self.listing_due.set(n - 1);
+                false
+            }
+        }
+    }
+
+    /// The button on the access card: ask, open Settings, or open the
+    /// picker — whichever [`Access`] calls for.
+    pub fn request_photos(&self) {
+        match self.access.peek() {
+            Access::Ready => {}
+            Access::Ask => {
+                let permissions = self.phone.borrow().permissions.clone();
+                if let Some(permissions) = permissions {
+                    let me = self.clone();
+                    permissions.request(PHOTOS, Rc::new(move |answer| me.photos_answered(answer)));
+                }
+            }
+            Access::Blocked => {
+                let open = self.phone.borrow().open_settings.clone();
+                if let Some(open) = open {
+                    open();
+                }
+            }
+            Access::Add => {
+                let picker = self.phone.borrow().picker.clone();
+                if let Some(picker) = picker {
+                    let me = self.clone();
+                    picker.pick_photos(
+                        PICK_LIMIT,
+                        Box::new(move |picked| me.photos_picked(picked.unwrap_or_default())),
+                    );
+                }
+            }
+        }
+    }
+
+    fn photos_answered(&self, answer: PermissionState) {
+        match answer {
+            PermissionState::Granted => self.load_device_library(),
+            PermissionState::Blocked => {
+                self.access.set(Access::Blocked);
+                self.show_toast("Photo access is off — turn it on in Settings");
+            }
+            PermissionState::Restricted => self.access.set(Access::Ready),
+            PermissionState::Undetermined | PermissionState::Denied => {
+                self.access.set(Access::Ask);
+                self.show_toast("No photos read. You can allow it any time.");
+            }
+        }
+    }
+
+    /// Read the device's library in — every photo, newest first.
+    fn load_device_library(&self) {
+        let Some(device) = self.phone.borrow().library.clone() else {
+            return;
+        };
+        self.access.set(Access::Ready);
+        match device.list(library::SCAN_LIMIT) {
+            Ok(found) if !found.is_empty() => {
+                let paths = found
+                    .iter()
+                    .map(|p| library::content_path(&p.uri, &p.name, p.modified_secs, p.bytes))
+                    .collect();
+                self.begin_library("Your photos".into(), paths, 0);
+            }
+            Ok(_) => self.show_toast("No photos on this phone yet"),
+            Err(error) => self.show_toast(format!("Could not read your photos: {error}")),
+        }
+    }
+
+    /// Look at the device library again and queue what is new — a photo
+    /// taken a minute ago should be findable without restarting the app.
+    fn refresh_device_library(&self) {
+        let Some(device) = self.phone.borrow().library.clone() else {
+            return;
+        };
+        if self.origin.peek() == Origin::Samples {
+            // Nothing was there last time; now there might be.
+            if device.list(1).is_ok_and(|found| !found.is_empty()) {
+                self.load_device_library();
+            }
+            return;
+        }
+        let Ok(found) = device.list(library::SCAN_LIMIT) else {
+            return;
+        };
+        let fresh: Vec<std::path::PathBuf> = {
+            let mut known = self.known.borrow_mut();
+            found
+                .iter()
+                .map(|p| library::content_path(&p.uri, &p.name, p.modified_secs, p.bytes))
+                .filter(|path| known.insert(path.clone()))
+                .collect()
+        };
+        if !fresh.is_empty() {
+            let mut loader = self.loader.borrow_mut();
+            loader.enqueue(fresh);
+            self.loading.set(loader.outstanding());
+        }
+    }
+
+    /// Photos handed over through the system picker: keep them in the app's
+    /// own folder, so they are still there next launch, and read them in.
+    fn photos_picked(&self, picked: Vec<vieww::foundation::mobile::PickedPhoto>) {
+        if picked.is_empty() {
+            return;
+        }
+        let Some(dir) = self.phone.borrow().imports.clone() else {
+            return;
+        };
+        if std::fs::create_dir_all(&dir).is_err() {
+            self.show_toast("Could not keep those photos");
+            return;
+        }
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis());
+        let mut paths = Vec::new();
+        for (i, photo) in picked.into_iter().enumerate() {
+            // The picker reports names like `IMG_0042`; the bytes say what
+            // they are.
+            let ext = if photo.bytes.starts_with(&[0x89, b'P', b'N', b'G']) { "png" } else { "jpg" };
+            let stem: String = std::path::Path::new(&photo.name)
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("photo")
+                .chars()
+                .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+                .collect();
+            let path = dir.join(format!("{stamp}-{i:03}-{stem}.{ext}"));
+            if std::fs::write(&path, &photo.bytes).is_ok() {
+                paths.push(path);
+            }
+        }
+        self.import(paths);
+    }
+
+    /// Called from the slow clock: notice a permission granted from the
+    /// system Settings, and photos taken since the last look.
+    fn watch_photos(&self) {
+        match self.access.peek() {
+            Access::Ask | Access::Blocked => {
+                let permissions = self.phone.borrow().permissions.clone();
+                if permissions.is_some_and(|p| p.state(PHOTOS) == PermissionState::Granted) {
+                    self.load_device_library();
+                }
+            }
+            Access::Ready => {
+                if self.tick.peek().is_multiple_of(REFRESH_TICKS) && self.loader.borrow().is_idle() {
+                    self.refresh_device_library();
+                }
+            }
+            Access::Add => {}
+        }
     }
 
     /// Nothing to read — show the generated set, and be clear about it.
@@ -321,6 +608,7 @@ impl AppState {
             paths.len(),
             if paths.len() == 1 { "" } else { "s" }
         ));
+        self.known.borrow_mut().extend(paths.iter().cloned());
         let mut loader = self.loader.borrow_mut();
         loader.enqueue(paths);
         self.loading.set(loader.outstanding());
@@ -379,6 +667,7 @@ impl AppState {
 
     /// Open a photo full screen, and start decoding it properly.
     pub fn open_detail(&self, photo: Photo) {
+        self.detail_closing.set(false);
         self.detail_full.set(None);
 
         // Only a real file has a full resolution to go and get; a generated
@@ -387,7 +676,7 @@ impl AppState {
             let id = photo.id.clone();
             let tx = self.full_tx.clone();
             self.spawner.spawn(Box::new(move || {
-                if let Ok(bytes) = std::fs::read(&path) {
+                if let Ok(bytes) = library::read_source(&path) {
                     // Bounded rather than truly full: a 48-megapixel photo
                     // decoded at native size is ~190MB of RGBA, and nothing
                     // on a phone screen can show it. 2048 is past what any
@@ -402,9 +691,25 @@ impl AppState {
         self.detail.set(Some(photo));
     }
 
+    /// Slide the open photo away; [`Self::close_detail`] follows when it has
+    /// left the screen.
+    pub fn dismiss_detail(&self) {
+        self.detail_closing.set(true);
+    }
+
     pub fn close_detail(&self) {
+        self.detail_closing.set(false);
         self.detail.set(None);
         self.detail_full.set(None);
+    }
+
+    /// Search the library for photos like this one — from the detail view,
+    /// so any photo can be the query.
+    pub fn find_similar(&self, photo: Photo) {
+        self.close_detail();
+        self.mode.set(SearchMode::Photo);
+        self.ref_photo.set(Some(photo));
+        self.run_search();
     }
 
     /// Take a finished full-resolution decode, if it belongs to what is
@@ -490,16 +795,61 @@ impl AppState {
     /// Rank the library against already-encoded queries.
     fn rank(&self, queries: &[Vec<f32>]) -> Vec<Match> {
         let library = self.photos.peek();
-        self.index
-            .borrow()
-            .search_any(queries, MAX_RESULTS, self.embedder.min_similarity())
-            .into_iter()
+        // One more than is shown, because in a search by photo the photo
+        // itself comes back first — a perfect score for a result nobody
+        // needs — and is dropped.
+        let reference = match self.mode.peek() {
+            SearchMode::Photo => self.ref_photo.peek().map(|p| p.id),
+            SearchMode::Text => None,
+        };
+        let mut hits =
+            self.index
+                .borrow()
+                .search_any(queries, MAX_RESULTS + 1, self.embedder.min_similarity());
+        hits.retain(|(i, _)| library.get(*i).is_some_and(|p| Some(&p.id) != reference.as_ref()));
+        hits.truncate(MAX_RESULTS);
+        // In a semantic space an absolute floor only removes the hopeless;
+        // what separates "the three photos of the dog" from nine also-rans
+        // is distance from the best match. Keep what is close to it.
+        if self.embedder.is_semantic() {
+            if let Some(best) = hits.first().map(|(_, score)| *score) {
+                hits.retain(|(_, score)| *score >= best * SEMANTIC_KEEP);
+            }
+        }
+        hits.into_iter()
             .filter_map(|(i, score)| library.get(i).map(|photo| (photo.clone(), score)))
             .collect()
     }
 
     pub fn clear_search(&self) {
         self.results.set(None);
+    }
+
+    /// The system Back button, one step at a time: the photo on screen, then
+    /// the search sheet, then the search itself. `false` on the plain
+    /// library, where Back leaves the app.
+    pub fn back(&self) -> bool {
+        if self.detail.peek().is_some() {
+            self.dismiss_detail();
+        } else if self.sheet_open.peek() {
+            self.close_sheet();
+        } else if self.results.peek().is_some() {
+            self.clear_search();
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The phone was shaken: clear the search, the way a shake undoes typing.
+    /// `false` when there was no search to clear, so nothing is announced.
+    pub fn shaken(&self) -> bool {
+        if self.results.peek().is_none() || self.detail.peek().is_some() {
+            return false;
+        }
+        self.clear_search();
+        self.show_toast("Search cleared");
+        true
     }
 
     /// Switch the library between the grid and the Space map.
@@ -536,6 +886,15 @@ impl AppState {
         let count = matches.len();
         self.results.set(Some(Rc::new(matches)));
         self.searching.set(false);
+        // Felt as well as seen: found, or nothing close.
+        {
+            use vieww::foundation::mobile::HapticPattern;
+            vieww_ui_kit::sense::buzz(if count > 0 {
+                HapticPattern::Success
+            } else {
+                HapticPattern::Warning
+            });
+        }
 
         // Replay the staggered entrance. Every `Action` carries its own
         // `from`, so this always runs 0→1 — the current value is ignored and
@@ -595,6 +954,7 @@ impl AppState {
     /// drives the search's progress against real elapsed time.
     pub fn advance_clock(&self) {
         self.tick.update(|t| *t = t.wrapping_add(1));
+        self.watch_photos();
 
         if self.toast.peek().is_some()
             && self.tick.peek().saturating_sub(self.toast_shown_at.get()) > TOAST_TICKS
@@ -754,6 +1114,42 @@ mod tests {
         // set — deterministic, and present without touching the filesystem.
         state.fall_back_to_samples();
         (runtime, state)
+    }
+
+    #[test]
+    fn back_steps_out_of_the_photo_the_sheet_and_the_search_in_that_order() {
+        let (_rt, state) = state();
+        assert!(!state.back(), "on the library, Back leaves the app");
+
+        state.text_query.set("sunset".to_string());
+        state.results.set(Some(Rc::new(state.matches_for_query())));
+        state.open_sheet();
+        let photo = state.photos.peek()[0].clone();
+        state.detail.set(Some(photo));
+
+        assert!(state.back());
+        assert!(state.detail_closing.peek(), "the photo goes first");
+        state.close_detail(); // what the screen does once it has slid away
+        assert!(state.sheet_open.peek());
+        assert!(state.back());
+        assert!(!state.sheet_open.peek(), "then the sheet");
+        assert!(state.results.peek().is_some());
+        assert!(state.back());
+        assert!(state.results.peek().is_none(), "then the search");
+        assert!(!state.back());
+    }
+
+    #[test]
+    fn a_shake_clears_a_search_and_does_nothing_without_one() {
+        let (_rt, state) = state();
+        assert!(!state.shaken(), "nothing to clear");
+        assert!(state.toast.peek().is_none(), "and nothing announced");
+
+        state.text_query.set("the ocean".to_string());
+        state.results.set(Some(Rc::new(state.matches_for_query())));
+        assert!(state.shaken());
+        assert!(state.results.peek().is_none());
+        assert_eq!(state.toast.peek().as_deref(), Some("Search cleared"));
     }
 
     #[test]

@@ -1,5 +1,39 @@
 # Three implementation tracker
 
+## 2026-12-25 — any phone, and motion
+
+Status: implemented and verified headless (`crates/three-app/tests/app.rs`:
+six sizes on the low and high tiers, gestures, frame pacing).
+
+- Layout reads the surface (size, safe area, tier) instead of one 414 × 896
+  phone. Two overflows found by the size test and fixed: the create intro on
+  a 4-inch phone, the profile counts on a 280-wide one.
+- Pushed screens slide in and are swiped back; scrolling is flung and no
+  longer rebuilds the feed per frame; haptics; the system Back button.
+- Leaning the phone turns the post in focus (the accelerometer).
+- The frame pacer is parked unless something moves, and the feed's turntable
+  makes one turn and rests. It used to draw sixty frames a second for ever.
+
+- **The iPhone camera** (`src/arkit.rs`, `src/device.rs`): ARKit world
+  tracking with LiDAR scene depth, turned upright and into this app's camera
+  axes. The arithmetic is tested on the host (a point in the room lands on
+  the pixel that shows it, in both pictures, at several poses); the ARKit
+  half is type-checked and linked for iOS and **has not run on a device**.
+- Where there is no depth camera the create flow says so and offers a
+  practice capture of a made-up figure, instead of filming a stranger as if
+  it were the person in front of you.
+- A capture that ends by itself (every side in, or the camera refused) leaves
+  the viewfinder. It used to stay there.
+
+### Open
+
+- **Android capture.** ARCore needs Google's own client library and its
+  installer activity in the app package, which `cargo-apk` cannot add, and
+  its depth is estimated from motion rather than measured. Until then Android
+  can view, turn, like and comment on posts, and practise.
+- GPU fusion. The network service behind the social `Op`s: the feed on a
+  phone is that phone's own store.
+
 ## 2026-12-17 — rebuilt as real 3D: the person, all the way round, in their place
 
 Status: implemented and verified on the desktop (workspace tests, clippy

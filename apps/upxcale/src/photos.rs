@@ -56,6 +56,10 @@ pub struct Photo {
     /// What the compare sheet puts in its title.
     pub title: &'static str,
     pub extent: Extent,
+    /// How many times larger the result is. The shipped pictures are small
+    /// and go up 4x; one of the person's own goes up as far as a phone can
+    /// hold (see [`factor_for`]).
+    pub factor: u32,
 }
 
 impl Photo {
@@ -63,7 +67,12 @@ impl Photo {
     /// only form `AssetBundle::open` accepts.
     #[must_use]
     pub fn asset_path(&self) -> String {
-        format!("photos/{}.png", self.slug)
+        if self.is_user() {
+            // Unique per photo, where a camera's file names are not.
+            self.id.to_string()
+        } else {
+            format!("photos/{}.png", self.slug)
+        }
     }
 }
 
@@ -78,79 +87,189 @@ pub const CATALOGUE: &[Photo] = &[
         slug: "mountain-ridge",
         title: "Mountain ridge",
         extent: Extent::Portrait,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a2",
         slug: "still-lake",
         title: "Still lake",
         extent: Extent::Square,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a3",
         slug: "pine-forest",
         title: "Pine forest",
         extent: Extent::Landscape,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a4",
         slug: "dune-field",
         title: "Dune field",
         extent: Extent::Tall,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a5",
         slug: "city-dusk",
         title: "City at dusk",
         extent: Extent::Square,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a6",
         slug: "aurora-night",
         title: "Aurora",
         extent: Extent::Portrait,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a7",
         slug: "north-coast",
         title: "North coast",
         extent: Extent::Landscape,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a8",
         slug: "summer-meadow",
         title: "Summer meadow",
         extent: Extent::Square,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a9",
         slug: "red-canyon",
         title: "Red canyon",
         extent: Extent::Portrait,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a10",
         slug: "morning-fog",
         title: "Morning fog",
         extent: Extent::Wide,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a11",
         slug: "high-peak",
         title: "High peak",
         extent: Extent::Square,
+        factor: UPSCALE_FACTOR,
     },
     Photo {
         id: "a12",
         slug: "slow-river",
         title: "Slow river",
         extent: Extent::Landscape,
+        factor: UPSCALE_FACTOR,
     },
 ];
 
-/// Look one up by the id the signals carry.
+/// Look one up by the id the signals carry — a shipped picture, or one of
+/// the person's own.
 #[must_use]
 pub fn by_id(id: &str) -> Option<&'static Photo> {
-    CATALOGUE.iter().find(|p| p.id == id)
+    CATALOGUE
+        .iter()
+        .find(|p| p.id == id)
+        .or_else(|| user_photos().into_iter().find(|p| p.id == id))
+}
+
+// ── the person's own photos ─────────────────────────────────────────────────
+//
+// Every screen in this app passes photographs around as `&'static Photo` —
+// an id, a title, a shape. A photo from the person's library joins that
+// world by being registered once and kept for the life of the process: a
+// few dozen bytes each, for as many photos as somebody scrolls past in one
+// sitting. In exchange nothing downstream had to learn a second kind of
+// photograph.
+
+static USER: std::sync::Mutex<Vec<&'static Photo>> = std::sync::Mutex::new(Vec::new());
+
+/// The most pixels a source may have and still be enlarged.
+///
+/// The result has to exist in memory, twice (the plain resample and the
+/// sharpened one), and be encoded: 3.2 MP doubles to 12.8 MP, about 50 MB a
+/// copy. That admits a full-HD screenshot, a messaging-app photo, an old
+/// digital camera's picture — the things worth enlarging — and turns away a
+/// modern 12 MP camera shot, which is already larger than this could make it.
+pub const MAX_SOURCE_PIXELS: u64 = 3_200_000;
+
+/// What the person is told when a photo is past [`MAX_SOURCE_PIXELS`].
+pub const TOO_LARGE: &str = "is already larger than this phone can enlarge";
+
+/// Sources this small still fit after 4x.
+const PIXELS_FOR_4X: u64 = 800_000;
+
+/// How far a source of this size is enlarged, or `None` when it is already
+/// too large to gain anything.
+#[must_use]
+pub fn factor_for(width: u32, height: u32) -> Option<u32> {
+    let pixels = u64::from(width) * u64::from(height);
+    if pixels == 0 || pixels > MAX_SOURCE_PIXELS {
+        None
+    } else if pixels <= PIXELS_FOR_4X {
+        Some(UPSCALE_FACTOR)
+    } else {
+        Some(2)
+    }
+}
+
+/// The nearest of the grid's five shapes to a real aspect ratio.
+#[must_use]
+pub fn extent_for(width: u32, height: u32) -> Extent {
+    if width == 0 || height == 0 {
+        return Extent::Square;
+    }
+    let aspect = width as f32 / height as f32;
+    [Extent::Tall, Extent::Portrait, Extent::Square, Extent::Landscape, Extent::Wide]
+        .into_iter()
+        .min_by(|a, b| (a.ratio() - aspect).abs().total_cmp(&(b.ratio() - aspect).abs()))
+        .unwrap_or(Extent::Square)
+}
+
+/// Register one of the person's photos, or return it if `key` (its library
+/// URI, say) was registered before.
+pub fn register_user(key: &str, name: &str, width: u32, height: u32) -> &'static Photo {
+    let id = format!("user:{key}");
+    let mut user = USER.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(photo) = user.iter().find(|p| p.id == id) {
+        return photo;
+    }
+    let stem = std::path::Path::new(name)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("photo");
+    let slug: String = stem
+        .chars()
+        .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+        .collect();
+    let photo: &'static Photo = Box::leak(Box::new(Photo {
+        id: Box::leak(id.into_boxed_str()),
+        slug: Box::leak(slug.into_boxed_str()),
+        title: Box::leak(stem.to_string().into_boxed_str()),
+        extent: extent_for(width, height),
+        factor: factor_for(width, height).unwrap_or(2),
+    }));
+    user.push(photo);
+    photo
+}
+
+/// Every photo registered so far, oldest registration first.
+#[must_use]
+pub fn user_photos() -> Vec<&'static Photo> {
+    USER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+}
+
+impl Photo {
+    /// Whether this is one of the person's own rather than a shipped one.
+    #[must_use]
+    pub fn is_user(&self) -> bool {
+        self.id.starts_with("user:")
+    }
 }
 
 /// The factor the Upscale button applies, and what the badge says.
@@ -200,6 +319,20 @@ impl Library {
         }
     }
 
+    /// Keep pixels for one of the person's photos: the small preview the
+    /// picker shows, and later the full source the render worked from —
+    /// whichever arrives replaces what was there, so [`source`](Self::source)
+    /// always returns the best there is.
+    pub fn adopt_source(&self, photo: &Photo, image: Image) {
+        self.sources.borrow_mut().insert(photo.asset_path(), image);
+    }
+
+    /// Whether any pixels for this photo are held yet.
+    #[must_use]
+    pub fn has_source(&self, photo: &Photo) -> bool {
+        self.sources.borrow().contains_key(&photo.asset_path())
+    }
+
     /// The photo as shot: decoded once, then handed out by clone.
     ///
     /// `Image` clones share their pixel buffer through an `Arc`
@@ -209,6 +342,10 @@ impl Library {
         let path = photo.asset_path();
         if let Some(image) = self.sources.borrow().get(&path) {
             return Ok(image.clone());
+        }
+        if photo.is_user() {
+            // Not in the bundle: its pixels arrive through `adopt_source`.
+            return Err(AssetError::NotFound(path));
         }
         let bytes = self.bundle.open(&path)?;
         let (image, _format) = decode(&bytes)?;
@@ -263,7 +400,7 @@ impl Library {
             return Ok(done);
         }
         let source = self.source(photo)?;
-        let output = upscale::upscale(&source, UPSCALE_FACTOR);
+        let output = upscale::upscale(&source, photo.factor);
         self.upscaled
             .borrow_mut()
             .insert(photo.id.to_string(), output.clone());

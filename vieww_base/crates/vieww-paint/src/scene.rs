@@ -776,6 +776,43 @@ impl Scene {
         self.append_slice(&other.commands, transform, clip);
     }
 
+    /// Grow every group still open at `from` to hold the commands after it.
+    ///
+    /// For a recording spliced into another between a `PushLayer` and its
+    /// `PopLayer`: the group's bounds were settled when it closed in its own
+    /// recording, from what that recording drew, and what is spliced in was
+    /// not there to be counted. A group with a filter grows by the filter's
+    /// reach as well; a backdrop group keeps its declared box, as it does in
+    /// [`Canvas::pop_layer`].
+    pub fn grow_open_layers(&mut self, from: usize) {
+        let from = from.min(self.commands.len());
+        // `Rect::union` skips an empty box, so a `PopLayer` adds nothing.
+        let added = self.commands[from..]
+            .iter()
+            .map(Command::bounds)
+            .fold(Rect::ZERO, Rect::union);
+        if added.is_empty() {
+            return;
+        }
+        let mut closed = 0usize;
+        for index in (0..from).rev() {
+            match &mut self.commands[index] {
+                Command::PopLayer => closed += 1,
+                Command::PushLayer { .. } if closed > 0 => closed -= 1,
+                Command::PushLayer { bounds, filter, .. } if !filter.backdrop => {
+                    let reach = filter.bounds_expansion();
+                    *bounds = bounds.union(Rect::new(
+                        added.left - reach,
+                        added.top - reach,
+                        added.right + reach,
+                        added.bottom + reach,
+                    ));
+                }
+                _ => {}
+            }
+        }
+    }
+
     /// [`append_clipped`](Self::append_clipped), for one contiguous run of
     /// `other`'s commands rather than all of them.
     ///

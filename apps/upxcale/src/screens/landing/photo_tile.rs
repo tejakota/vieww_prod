@@ -25,7 +25,7 @@ use vieww_widget::prelude::*;
 use vieww_widget::widget_node_from;
 
 use crate::icons;
-use crate::photos::{Extent, Photo, UPSCALE_FACTOR};
+use crate::photos::{Extent, Photo};
 use crate::theme;
 
 /// How rounded a tile is, as a multiple of the theme's corner.
@@ -124,7 +124,7 @@ impl Widget for PhotoTile {
                     Positioned::new()
                         .left(theme_data.metrics.gap)
                         .bottom(theme_data.metrics.gap)
-                        .child(upscaled_badge(&theme_data)),
+                        .child(upscaled_badge(&theme_data, photo.factor)),
                 );
             }
 
@@ -208,7 +208,7 @@ fn check_mark(theme_data: &ThemeData) -> WidgetNode {
 }
 
 /// The small chip in the corner of a rendered tile.
-fn upscaled_badge(theme_data: &ThemeData) -> WidgetNode {
+fn upscaled_badge(theme_data: &ThemeData, factor: u32) -> WidgetNode {
     Container::new()
         .decoration(BoxDecoration::new().color(theme::PHOTO_PLATE).stadium())
         .padding(EdgeInsets::symmetric(8.0, 4.0))
@@ -221,7 +221,7 @@ fn upscaled_badge(theme_data: &ThemeData) -> WidgetNode {
                     Icon::new(icons::sparkles())
                         .size(11.0)
                         .color(theme::ON_PHOTO),
-                    Text::new(format!("{UPSCALE_FACTOR}x UPSCALED"))
+                    Text::new(format!("{factor}x UPSCALED"))
                         .style(theme_data.text.label)
                         .color(theme::ON_PHOTO)
                         .size(10.0)

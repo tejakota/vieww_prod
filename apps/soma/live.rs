@@ -14,7 +14,7 @@
 live! {
     screen "Body" {
         title "SOMA"
-        text "11,043 health topics · offline. Drag to turn, pinch to zoom, tap a region to open it."
+        text "2,252 health topics · offline. Drag to turn, pinch to zoom, tap a region to open it."
         // The real screen, exactly as it last rendered. Press Render on
         // src/screens/home.rs once to fill this in.
         mount "src/screens/home.rs"
@@ -41,7 +41,7 @@ live! {
         text "Matched: Kidney stones are hard deposits that form in your kidneys…"
         row "Kidneys" "Nearby in the body"
         row "Bladder" "Nearby in the body"
-        text "Source: my.clevelandclinic.org"
+        text "Source: MedlinePlus, National Library of Medicine"
         button "Back" -> "Results"
     }
 
