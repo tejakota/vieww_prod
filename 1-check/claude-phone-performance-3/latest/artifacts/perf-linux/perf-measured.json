@@ -1,0 +1,30 @@
+{
+  "classes": {
+    "ubuntu-24-04-5-lts/x86-64/amd-epyc-9v45-96-core-processor": {
+      "gallery/00-blend-modes/cpu_p50_ms": 1.933,
+      "gallery/00-blurs/cpu_p50_ms": 1.173,
+      "gallery/00-curves/cpu_p50_ms": 5.717,
+      "gallery/00-fills-gradient/cpu_p50_ms": 1.791,
+      "gallery/00-fills-nested-clips/cpu_p50_ms": 1.822,
+      "gallery/00-fills-rounded/cpu_p50_ms": 0.985,
+      "gallery/00-fills-rrect-clip/cpu_p50_ms": 1.927,
+      "gallery/00-fills/cpu_p50_ms": 1.678,
+      "gallery/00-layers-flat/cpu_p50_ms": 1.094,
+      "gallery/00-layers-nested/cpu_p50_ms": 5.022,
+      "gallery/00-shadows/cpu_p50_ms": 2.418,
+      "gallery/00-strokes/cpu_p50_ms": 7.272,
+      "gallery/00-transforms/cpu_p50_ms": 1.069,
+      "gallery/10-icon-grid/cpu_p50_ms": 0.563,
+      "gallery/10-icon-strokes/cpu_p50_ms": 1.758,
+      "gallery/11-code-block/cpu_p50_ms": 0.481,
+      "gallery/11-typography/cpu_p50_ms": 0.627,
+      "gallery/12-avatar-wall/cpu_p50_ms": 4.21,
+      "gallery/12-avatar/cpu_p50_ms": 1.58,
+      "gallery/20-settings/cpu_p50_ms": 0.746,
+      "gallery/21-dashboard/cpu_p50_ms": 1.354,
+      "gallery/22-editor/cpu_p50_ms": 1.446,
+      "gallery/23-editor-glass/cpu_p50_ms": 6.63
+    }
+  },
+  "schema": "vieww.perf-measured/1"
+}

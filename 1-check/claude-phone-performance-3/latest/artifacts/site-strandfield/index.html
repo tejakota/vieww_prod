@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strandfield prototype</title>
+<meta name="claude:search" content="Strandfield, a working prototype of a home services operations suite for heating and cooling, pool and pest control companies, built with the vieww Rust UI framework and rendered as ordinary HTML. You sign in to a demo, then click or swipe through twelve connected sections such as dispatch, a technician app, quotes, invoices, maintenance plans and inventory, using sample data for a fictional Arizona company. A light sidebar app with a blue accent on desktop and a single column with a section strip on phones, like a field service management demo.">
+<link rel="preload" href="fonts/vw-Geist-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div id="app"><p id="boot">Loading Strandfield…</p></div>
+<script type="module">
+  import init, { strand_swipe } from './strandfield.js';
+  init().catch((e) => {
+    const boot = document.getElementById('boot');
+    if (boot) boot.textContent = 'Strandfield could not start: ' + e;
+  });
+
+  // Enter in a sign-in field presses the Sign in button.
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+      const button = document.getElementById('signin');
+      if (button) { e.preventDefault(); button.click(); }
+    }
+  });
+
+  // On a phone, keep the current section's name in view in the strip.
+  const reveal = () => setTimeout(() => {
+    const on = document.querySelector('.strip .vw-nav.on');
+    if (on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, 60);
+  addEventListener('click', reveal);
+  addEventListener('touchend', reveal, { passive: true });
+
+  // A sideways swipe moves between sections (or slides, before sign-in).
+  // Vertical movement is the page's own scroll and is left alone; so is a
+  // swipe that starts on the section strip, which scrolls sideways itself.
+  let start = null;
+  addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    start = e.touches.length === 1 && !(e.target.closest && e.target.closest('.strip, input'))
+      ? { x: t.clientX, y: t.clientY, at: performance.now() }
+      : null;
+  }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x, dy = t.clientY - start.y, ms = performance.now() - start.at;
+    start = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2.2 * Math.abs(dy) && ms < 600) strand_swipe(dx < 0 ? 1 : -1);
+  }, { passive: true });
+</script>
+</body>
+</html>
