@@ -108,6 +108,7 @@ pub use geometry::fill::{
 };
 pub use glyph::{outline_glyph, units_per_em};
 pub use glyph_coverage::{GlyphAlpha, GlyphCoverage, InkedGlyph};
+pub use glyph_raster::{crisp_text, set_crisp_text};
 pub use gpu_seam::{
     box_radius_for_sigma, dashed_path, gradient_ramp, minification_ratio, ColorGlyphParts,
     CoveragePatch, GpuSeam, SeamShape, ShadowPlacement, BAYER4,

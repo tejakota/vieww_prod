@@ -89,6 +89,57 @@ use vieww_foundation::{FontData, Offset, Rect, Transform};
 use super::geometry::fill::{rasterize, rasterize_lcd, CoverageMask, LcdMask};
 use super::glyph::place_glyph;
 
+/// Whether text is drawn crisp. Off unless a process turns it on, so that
+/// every picture this crate's own tests compare stays byte for byte what it
+/// was.
+static CRISP_TEXT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// How much steeper a crisp glyph's edge is than the exact one. A pixel the
+/// outline covers by `c` is treated as covered by `(c - 0.5) * 1.5 + 0.5`:
+/// the grey fringe either side of a stem is two thirds as wide, a pixel more
+/// than five sixths inside is solid, one less than a sixth inside is left
+/// alone. The half-covered pixel does not move, so a letter keeps its weight.
+/// Compared on a 720 x 1600 screen at 2x (a Galaxy A06's) at 1.0, 1.5 and
+/// 2.0: 1.5 is the strongest at which the stems of one line still look the
+/// same width; at 2.0 a stem that falls across two columns and one that falls
+/// in one are visibly different letters.
+const EDGE_CONTRAST: f32 = 1.5;
+
+/// Draw text crisp (`true`), or exactly as the outline covers each pixel
+/// (`false`, the default).
+///
+/// Crisp is two things, both of them what a phone's own text does:
+///
+/// **Upright text sits on whole device rows.** Layout places a line's
+/// baseline wherever the arithmetic lands: 211.37 device pixels down, say.
+/// Left there, the flat feet of that line's letters are spread over two
+/// rows, 37% and 63%, and the next line's are spread differently. On the
+/// grid every baseline is a row boundary, so the foot of every letter is one
+/// clean edge and all lines look alike. A line moves by at most half a
+/// device pixel. Horizontal positions stay exact, because that is what keeps
+/// letter spacing even, and text under a rotation or a skew is not touched:
+/// it has no rows to sit on.
+///
+/// **The edge of a glyph is steeper**, by [`EDGE_CONTRAST`].
+///
+/// It also saves work: the vertical phase is always zero, so text that
+/// scrolls finds its glyphs in this cache instead of rasterising each of
+/// them again at every new fraction of a pixel.
+///
+/// Process-wide and meant to be set once, before the first frame; the
+/// platform layer does so for an application's run. A renderer built for a
+/// test never sees it change. Subpixel (LCD) text takes the grid and not the
+/// contrast: its three coverages per pixel are a filter's output already.
+pub fn set_crisp_text(on: bool) {
+    CRISP_TEXT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`set_crisp_text`] is on.
+#[must_use]
+pub fn crisp_text() -> bool {
+    CRISP_TEXT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// What one cache entry holds: grayscale coverage, or the LCD variant.
 ///
 /// The two are different answers to the same question — "how much of this
@@ -293,6 +344,16 @@ impl GlyphRasterCache {
             run_origin.dy + glyph_offset.dy,
         );
         let device = transform.apply(placed);
+        // **The baseline grid.** Crisp, an upright glyph's baseline is moved
+        // to the nearest whole device row — by at most half a pixel — before
+        // anything else is decided, so every line of text has the same
+        // vertical phase: zero. See [`set_crisp_text`].
+        let on_grid = crisp_text() && transform.b == 0.0 && transform.c == 0.0 && transform.d > 0.0;
+        let device = if on_grid {
+            Offset::new(device.dx, device.dy.round())
+        } else {
+            device
+        };
         let ix = device.dx.floor();
         let iy = device.dy.floor();
         if !ix.is_finite() || !iy.is_finite() {
@@ -334,12 +395,35 @@ impl GlyphRasterCache {
                 // transform, so the coverage is what the glyph would have
                 // produced in place — shifted by a whole number of pixels,
                 // which does not change coverage.
-                let shifted = Transform {
-                    tx: transform.tx - ix,
-                    ty: transform.ty - iy,
-                    ..transform
+                let polylines = if on_grid {
+                    // On the grid the vertical part is *exactly* nothing, and
+                    // it is given as nothing rather than as a sum that comes
+                    // to it: `d * y + ty - iy` lands a few ulps either side
+                    // of zero depending on where on the page the line is, a
+                    // sample row sits right on the baseline, and the first
+                    // occurrence to be cached would decide — differently in
+                    // different runs — whether that row is inside the letter.
+                    let shifted = Transform {
+                        tx: transform.tx - ix,
+                        ty: 0.0,
+                        ..transform
+                    };
+                    place_glyph(
+                        &path,
+                        upm,
+                        Offset::new(run_origin.dx, 0.0),
+                        Offset::new(glyph_offset.dx, 0.0),
+                        size,
+                        shifted,
+                    )
+                } else {
+                    let shifted = Transform {
+                        tx: transform.tx - ix,
+                        ty: transform.ty - iy,
+                        ..transform
+                    };
+                    place_glyph(&path, upm, run_origin, glyph_offset, size, shifted)
                 };
-                let polylines = place_glyph(&path, upm, run_origin, glyph_offset, size, shifted);
                 // No clip: the entry has to be reusable under whatever clip the
                 // next occurrence is under, so the clip is applied by the
                 // caller when the view is taken. `UNBOUNDED` is what makes
@@ -348,7 +432,15 @@ impl GlyphRasterCache {
                 if lcd {
                     Rasterized::Lcd(rasterize_lcd(&polylines, UNBOUNDED))
                 } else {
-                    Rasterized::Gray(rasterize(&polylines, UNBOUNDED))
+                    let mut mask = rasterize(&polylines, UNBOUNDED);
+                    if crisp_text() {
+                        // Once, when the glyph is first drawn; every later
+                        // occurrence is served the kept mask.
+                        for coverage in &mut mask.data {
+                            *coverage = ((*coverage - 0.5) * EDGE_CONTRAST + 0.5).clamp(0.0, 1.0);
+                        }
+                    }
+                    Rasterized::Gray(mask)
                 }
             }
             None => {

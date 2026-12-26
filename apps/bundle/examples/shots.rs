@@ -7,6 +7,8 @@ use vieww::paint::native::NativeRenderer;
 use vieww::prelude::*;
 
 fn main() {
+    // As a run on a phone has it: crisp text.
+    vieww::paint::native::set_crisp_text(true);
     let out = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "bundle-shots".into()));
     std::fs::create_dir_all(&out).expect("out dir");
     let (w, h) = (390.0, 844.0);

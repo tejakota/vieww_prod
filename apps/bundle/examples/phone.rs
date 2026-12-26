@@ -33,8 +33,20 @@ use vieww::prelude::*;
 use vieww_platform_winit::farm::{app_schedule, FarmRun};
 use vieww_platform_winit::{Physical, Scale};
 
-const PHYSICAL: (u32, u32) = (1080, 2424);
-const RATIO: f32 = 2.625;
+/// The screen played on: a Pixel 9's unless `PHONE_SCREEN` names another as
+/// `WIDTHxHEIGHT@ratio` — `720x1600@2` is a Galaxy A06.
+fn screen() -> ((u32, u32), f32) {
+    static SCREEN: std::sync::OnceLock<((u32, u32), f32)> = std::sync::OnceLock::new();
+    *SCREEN.get_or_init(|| {
+        let asked = std::env::var("PHONE_SCREEN").ok();
+        let parsed = asked.as_deref().and_then(|text| {
+            let (size, ratio) = text.split_once('@')?;
+            let (width, height) = size.split_once('x')?;
+            Some(((width.parse().ok()?, height.parse().ok()?), ratio.parse().ok()?))
+        });
+        parsed.unwrap_or(((1080, 2424), 2.625))
+    })
+}
 /// A 120 Hz panel, as both phones of the first run had.
 const BUDGET: Duration = Duration::from_micros(8333);
 
@@ -80,6 +92,9 @@ fn ms(d: Duration) -> f64 {
 }
 
 fn main() {
+    let (pixels, ratio) = screen();
+    // As a run on a phone has it: crisp text.
+    vieww::paint::native::set_crisp_text(true);
     let mut args = std::env::args().skip(1);
     let only = args.next().filter(|a| a != "all");
     let tier = match args.next().as_deref() {
@@ -91,16 +106,16 @@ fn main() {
     if let Some(out) = &out {
         std::fs::create_dir_all(out).expect("the output folder");
     }
-    println!("{tier:?} tier, {} x {} at {RATIO}, CPU rasteriser; ms as p50 / p95", PHYSICAL.0, PHYSICAL.1);
+    println!("{tier:?} tier, {} x {} at {ratio}, CPU rasteriser; ms as p50 / p95", pixels.0, pixels.1);
     println!("{:<11}{:<7}{:>6}{:>7}  {:>13}  {:>13}  {:>13}  {:>13}", "app", "phase", "fps", "frames", "hook", "build", "raster", "frame");
 
     for (index, app) in bundle::APPS.iter().enumerate() {
         if only.as_deref().is_some_and(|only| only != app.id) {
             continue;
         }
-        let logical = Size::new(PHYSICAL.0 as f32 / RATIO, PHYSICAL.1 as f32 / RATIO);
+        let logical = Size::new(pixels.0 as f32 / ratio, pixels.1 as f32 / ratio);
         let mut driver = FrameDriver::new(logical);
-        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: RATIO, ..ViewMetrics::default() });
+        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: ratio, ..ViewMetrics::default() });
         driver.set_quality(QualityProfile::for_device(tier, DeviceClass::Handheld));
         let dir = std::env::temp_dir().join(format!("vieww-bundle-phone-{}", std::process::id()));
         let asked = Arc::new(Asked(AtomicBool::new(true)));
@@ -121,8 +136,8 @@ fn main() {
         let mut fresh = NativeRenderer::new();
         let (mut checked, mut wrong, mut worst) = (0usize, 0usize, 0usize);
         let mut planner = vieww_gpu::scene::Planner::new();
-        let scale = Scale::new(f64::from(RATIO));
-        let surface = Rect::new(0.0, 0.0, PHYSICAL.0 as f32, PHYSICAL.1 as f32);
+        let scale = Scale::new(f64::from(ratio));
+        let surface = Rect::new(0.0, 0.0, pixels.0 as f32, pixels.1 as f32);
         let start = Instant::now();
         let mut first = true;
         let mut now_phase = 0usize;
@@ -146,7 +161,7 @@ fn main() {
                 phases[now_phase].seconds = phase_started.elapsed().as_secs_f64();
                 if let Some(out) = &out {
                     let (png, _) = renderer
-                        .render_to_png(&driver.scene().scaled(RATIO), PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND)
+                        .render_to_png(&driver.scene().scaled(ratio), pixels.0, pixels.1, bundle::home::GROUND)
                         .expect("a picture");
                     std::fs::write(out.join(format!("{}-{}.png", app.id, names[now_phase])), png).expect("write");
                 }
@@ -182,22 +197,22 @@ fn main() {
             let damaged = !driver.damage().is_clean();
             let mut drew = None;
             if first || damaged {
-                let scaled = driver.scene().scaled(RATIO);
+                let scaled = driver.scene().scaled(ratio);
                 if first {
-                    renderer.render_in_place(&scaled, PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND).expect("a frame");
+                    renderer.render_in_place(&scaled, pixels.0, pixels.1, bundle::home::GROUND).expect("a frame");
                 } else {
                     let physical = Physical::new(driver.scene(), driver.damage(), scale, surface);
                     let report = renderer
-                        .render_retained_in_place(&scaled, physical.damage(), PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND)
+                        .render_retained_in_place(&scaled, physical.damage(), pixels.0, pixels.1, bundle::home::GROUND)
                         .expect("a frame");
-                    let share = f64::from(physical.damage().covered_area()) / (f64::from(PHYSICAL.0) * f64::from(PHYSICAL.1));
+                    let share = f64::from(physical.damage().covered_area()) / (f64::from(pixels.0) * f64::from(pixels.1));
                     drew = Some((share, report));
                 }
             }
             let raster = rasterising.elapsed();
             if check && drew.is_some() {
-                let scaled = driver.scene().scaled(RATIO);
-                fresh.render_in_place(&scaled, PHYSICAL.0, PHYSICAL.1, bundle::home::GROUND).expect("a frame");
+                let scaled = driver.scene().scaled(ratio);
+                fresh.render_in_place(&scaled, pixels.0, pixels.1, bundle::home::GROUND).expect("a frame");
                 let differing = renderer
                     .last_frame()
                     .chunks_exact(4)
@@ -213,12 +228,12 @@ fn main() {
                     let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0u32, 0u32);
                     for (i, (a, b)) in renderer.last_frame().chunks_exact(4).zip(fresh.last_frame().chunks_exact(4)).enumerate() {
                         if a.iter().zip(b.iter()).any(|(a, b)| a.abs_diff(*b) > 1) {
-                            let (x, y) = (i as u32 % PHYSICAL.0, i as u32 / PHYSICAL.0);
+                            let (x, y) = (i as u32 % pixels.0, i as u32 / pixels.0);
                             (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
                         }
                     }
-                    for y in y0.saturating_sub(2)..=(y1 + 2).min(PHYSICAL.1 - 1) {
-                        let at = ((y * PHYSICAL.0 + (x0 + x1) / 2) * 4) as usize;
+                    for y in y0.saturating_sub(2)..=(y1 + 2).min(pixels.1 - 1) {
+                        let at = ((y * pixels.0 + (x0 + x1) / 2) * 4) as usize;
                         println!("    row {y}: kept {:?} fresh {:?}", &renderer.last_frame()[at..at + 4], &fresh.last_frame()[at..at + 4]);
                     }
                     println!("{:<11}CHECK frame {checked}: {differing} pixels differ inside ({x0}, {y0})-({x1}, {y1}) of the device; damage was {}", app.id, driver.damage());
@@ -228,7 +243,7 @@ fn main() {
                     if differing > worst {
                         worst = differing;
                         if let Some(out) = &out {
-                            let side = |bytes: &[u8]| vieww::foundation::Image::from_rgba8(bytes.to_vec(), PHYSICAL.0, PHYSICAL.1);
+                            let side = |bytes: &[u8]| vieww::foundation::Image::from_rgba8(bytes.to_vec(), pixels.0, pixels.1);
                             let _ = (side(renderer.last_frame()), side(fresh.last_frame()));
                             std::fs::write(out.join(format!("{}-wrong-kept.rgba", app.id)), renderer.last_frame()).expect("write");
                             std::fs::write(out.join(format!("{}-wrong-fresh.rgba", app.id)), fresh.last_frame()).expect("write");

@@ -450,8 +450,18 @@ impl FarmRun {
                 // And where the start went, by step: the total alone cannot
                 // say whether a slow start is the system's or the app's.
                 format!(
-                    "{}; startup: {}",
+                    "{}; {}; text crisp {}; startup: {}",
                     crate::cache_budgets_status(),
+                    // How many of the screen's pixels the GPU path fills:
+                    // a reduced frame is a softer one, and a run that does
+                    // not say which it was cannot be compared with another.
+                    crate::gpu_scale_status()
+                        .unwrap_or_else(|| "GPU path at full resolution".to_owned()),
+                    if vieww_paint::native::crisp_text() {
+                        "on"
+                    } else {
+                        "off"
+                    },
                     crate::startup::report().unwrap_or_else(|| "not recorded".to_owned())
                 )
                 .replace('"', "\\\""),

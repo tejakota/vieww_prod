@@ -16,6 +16,7 @@
 pub mod arkit;
 pub mod capture;
 pub mod device;
+pub mod governor;
 pub mod hosted;
 pub mod kit;
 pub mod screens;
