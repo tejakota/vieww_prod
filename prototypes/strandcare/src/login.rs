@@ -17,7 +17,6 @@ const SLIDES: [(&str, &str); 7] = [
     ("Compliance that prevents mistakes", "A caregiver with an expired certificate cannot be scheduled until it is renewed."),
     ("An assistant you approve", "It drafts reminders and requests from what it sees. Nothing is sent until someone approves it."),
 ];
-const SECONDS_PER_SLIDE: u64 = 5;
 const DEEP: Color = Color::rgb(0x08, 0x3F, 0x3A);
 const MIST: Color = Color::rgb(0xC9, 0xE4, 0xDF);
 
@@ -25,9 +24,16 @@ pub fn view(st: &St) -> WidgetNode {
     let st = st.clone();
     LayoutBuilder::new(move |c: Constraints| {
         let wide = c.max_width >= 880.0;
-        let slides = Slideshow { nudge: st.nudge.clone(), compact: !wide };
-        let form = Form { st: st.clone() };
+        let slides = Slideshow {
+            nudge: st.nudge.clone(),
+            compact: !wide,
+        };
         if wide {
+            let form = Form {
+                st: st.clone(),
+                width: 340.0,
+                centered: true,
+            };
             Flex::row()
                 .cross_axis_alignment(CrossAxisAlignment::Stretch)
                 .children(children![
@@ -36,45 +42,38 @@ pub fn view(st: &St) -> WidgetNode {
                 ])
                 .into()
         } else {
-            Flex::column()
+            // A phone: the slideshow takes about a third of the height and the
+            // form sits under it. The whole screen scrolls, so a short or
+            // narrow phone can never cut the form off.
+            let top = (c.max_height * 0.36).clamp(210.0, 300.0);
+            let form = Form {
+                st: st.clone(),
+                width: (c.max_width - 40.0).min(340.0),
+                centered: false,
+            };
+            let page: WidgetNode = Flex::column()
                 .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                .children(children![Container::new().height(310.0).child(slides), fill(form)])
-                .into()
+                .main_axis_size(MainAxisSize::Min)
+                .children(children![Container::new().height(top).child(slides), form])
+                .into();
+            crate::ScrollPane {
+                scroll: st.scroll.clone(),
+                height: c.max_height,
+                child: page,
+            }
+            .into()
         }
     })
     .into()
 }
 
-/// Advances one slide every few seconds; a swipe or the arrows move it by hand.
+/// Shows slide `nudge`. The host advances it on a timer (see `start`), and a
+/// swipe or the arrows move it by hand. Nothing here animates between slides,
+/// so an idle sign-in screen draws no frames.
 #[derive(Debug)]
 struct Slideshow {
     nudge: Signal<i32>,
     compact: bool,
-}
-
-#[derive(Debug, Default)]
-struct Auto {
-    start: Option<Duration>,
-    index: usize,
-}
-
-impl ElementState for Auto {
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-    fn tick(&mut self, now: Duration) -> bool {
-        let start = *self.start.get_or_insert(now);
-        let index = (now.saturating_sub(start).as_secs() / SECONDS_PER_SLIDE) as usize;
-        let changed = index != self.index;
-        self.index = index;
-        changed
-    }
-    fn is_animating(&self) -> bool {
-        true
-    }
 }
 
 fn ghost(label: &str, on_tap: impl Fn() + 'static) -> WidgetNode {
@@ -94,14 +93,9 @@ fn ghost(label: &str, on_tap: impl Fn() + 'static) -> WidgetNode {
 
 #[widget]
 impl Slideshow {
-    fn create_state(&self) -> Option<Box<dyn ElementState>> {
-        Some(Box::new(Auto::default()))
-    }
-
-    fn build(&self, ctx: &BuildContext) -> impl Into<WidgetNode> {
-        let auto = ctx.state(|s: &Auto| s.index).unwrap_or(0) as i32;
+    fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
         let n = SLIDES.len() as i32;
-        let index = (auto + self.nudge.get()).rem_euclid(n) as usize;
+        let index = self.nudge.get().rem_euclid(n) as usize;
         let (title, body) = SLIDES[index];
         let compact = self.compact;
 
@@ -112,14 +106,20 @@ impl Slideshow {
             .key(format!("slide-{index}"))
             .build(move |t: f32| {
                 Opacity::new(t)
-                    .child(Transformed::translate(Offset::new((1.0 - t) * 44.0, 0.0)).child(col(
-                        vec![
-                            txt(format!("{} of {}", index + 1, SLIDES.len()), 13.0, MIST).weight(FontWeight::Medium).into(),
-                            txt(title, if compact { 26.0 } else { 38.0 }, WHITE).weight(FontWeight::Bold).into(),
-                            txt(body, if compact { 15.0 } else { 18.0 }, MIST).into(),
-                        ],
-                        if compact { 8.0 } else { 14.0 },
-                    )))
+                    .child(
+                        Transformed::translate(Offset::new((1.0 - t) * 44.0, 0.0)).child(col(
+                            vec![
+                                txt(format!("{} of {}", index + 1, SLIDES.len()), 13.0, MIST)
+                                    .weight(FontWeight::Medium)
+                                    .into(),
+                                txt(title, if compact { 24.0 } else { 38.0 }, WHITE)
+                                    .weight(FontWeight::Bold)
+                                    .into(),
+                                txt(body, if compact { 15.0 } else { 18.0 }, MIST).into(),
+                            ],
+                            if compact { 8.0 } else { 14.0 },
+                        )),
+                    )
                     .into()
             })
             .into();
@@ -129,7 +129,11 @@ impl Slideshow {
                 Container::new()
                     .size(if i == index { 22.0 } else { 8.0 }, 8.0)
                     .radius(4.0)
-                    .color(if i == index { WHITE } else { MIST.with_alpha(110) })
+                    .color(if i == index {
+                        WHITE
+                    } else {
+                        MIST.with_alpha(110)
+                    })
                     .into()
             })
             .collect();
@@ -143,7 +147,7 @@ impl Slideshow {
             8.0,
         );
 
-        let pad = if compact { 22.0 } else { 56.0 };
+        let pad = if compact { 20.0 } else { 56.0 };
         GestureDetector::new()
             .drag_axis(Axis::Horizontal)
             .on_drag_end(move |d| {
@@ -174,9 +178,16 @@ impl Slideshow {
 #[derive(Debug)]
 struct Form {
     st: St,
+    width: f32,
+    centered: bool,
 }
 
-fn field(value: Signal<TextEditingValue>, hint: &str, secret: bool, submit: Signal<bool>) -> WidgetNode {
+fn field(
+    value: Signal<TextEditingValue>,
+    hint: &str,
+    secret: bool,
+    submit: Signal<bool>,
+) -> WidgetNode {
     let write = value.clone();
     Container::new()
         .color(PANEL)
@@ -205,14 +216,26 @@ impl Form {
     fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
         let st = &self.st;
         let signed = st.signed.clone();
-        let label = |s: &str| -> WidgetNode { txt(s, 13.0, MUTED).weight(FontWeight::Medium).into() };
+        let top = st.scroll.clone();
+        let label =
+            |s: &str| -> WidgetNode { txt(s, 13.0, MUTED).weight(FontWeight::Medium).into() };
         let body = col(
             vec![
                 txt("Sign in", 28.0, INK).weight(FontWeight::Bold).into(),
-                txt("This is a demonstration. Any email and password will sign you in.", 15.0, MUTED).into(),
+                txt(
+                    "This is a demonstration. Any email and password will sign you in.",
+                    15.0,
+                    MUTED,
+                )
+                .into(),
                 SizedBox::height(6.0).into(),
                 label("Email"),
-                field(st.email.clone(), "you@agency.example", false, st.signed.clone()),
+                field(
+                    st.email.clone(),
+                    "you@agency.example",
+                    false,
+                    st.signed.clone(),
+                ),
                 label("Password"),
                 field(st.pass.clone(), "Password", true, st.signed.clone()),
                 SizedBox::height(6.0).into(),
@@ -225,12 +248,32 @@ impl Form {
                         .child(txt("Sign in", 15.0, WHITE).weight(FontWeight::Medium))
                         .into()
                 })
-                .on_tap(move || signed.set(true))
+                .on_tap(move || {
+                    top.jump_to(0.0);
+                    signed.set(true);
+                })
                 .into(),
-                txt("Sample data only. Nothing you type is stored or sent.", 13.0, MUTED).into(),
+                txt(
+                    "Sample data only. Nothing you type is stored or sent.",
+                    13.0,
+                    MUTED,
+                )
+                .into(),
             ],
             9.0,
         );
-        Container::new().color(crate::BG).alignment(Alignment::CENTER).child(Container::new().width(340.0).child(body))
+        let boxed = Container::new().width(self.width).child(body);
+        if self.centered {
+            Container::new()
+                .color(crate::BG)
+                .alignment(Alignment::CENTER)
+                .child(boxed)
+        } else {
+            Container::new()
+                .color(crate::BG)
+                .padding(EdgeInsets::symmetric(20.0, 22.0))
+                .alignment(Alignment::TOP_CENTER)
+                .child(boxed)
+        }
     }
 }

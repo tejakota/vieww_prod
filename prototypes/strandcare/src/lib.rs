@@ -5,7 +5,9 @@
 
 use std::time::Duration;
 
-use vieww::foundation::{Axis, Border, Color, FontWeight, Gradient, Offset, Size, TextEditingValue};
+use vieww::foundation::{
+    Axis, Border, Color, FontWeight, Gradient, Offset, Size, TextEditingValue,
+};
 use vieww::prelude::*;
 use vieww::ScrollController;
 
@@ -186,7 +188,9 @@ pub fn chip(label: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
             .color(if on { ACCENT } else { SOFT.lerp(LINE, p) })
             .radius(99.0)
             .padding(EdgeInsets::symmetric(13.0, 7.0))
-            .child(txt(label.clone(), 13.0, if on { WHITE } else { INK }).weight(FontWeight::Medium))
+            .child(
+                txt(label.clone(), 13.0, if on { WHITE } else { INK }).weight(FontWeight::Medium),
+            )
             .into()
     })
     .on_tap(on_tap)
@@ -217,7 +221,10 @@ pub fn tick(label: &str, on: bool, on_tap: impl Fn() + 'static) -> WidgetNode {
             .child(txt(if on { "✓" } else { "" }, 14.0, WHITE).weight(FontWeight::Bold));
         Container::new()
             .padding(EdgeInsets::symmetric(0.0, 5.0))
-            .child(row(vec![mark.into(), fill(txt(label.clone(), 15.0, INK))], 10.0))
+            .child(row(
+                vec![mark.into(), fill(txt(label.clone(), 15.0, INK))],
+                10.0,
+            ))
             .into()
     })
     .on_tap(on_tap)
@@ -252,7 +259,11 @@ pub fn grid(items: Vec<WidgetNode>, cols: usize, gap: f32) -> WidgetNode {
 pub fn bar(ratio: f32, tone: Tone) -> WidgetNode {
     let a = (ratio.clamp(0.01, 1.0) * 1000.0) as u16;
     let b = 1001 - a;
-    let fg = if tone == Tone::Plain || tone == Tone::Good { ACCENT } else { tone.colors().1 };
+    let fg = if tone == Tone::Plain || tone == Tone::Good {
+        ACCENT
+    } else {
+        tone.colors().1
+    };
     Clip::rounded(99.0)
         .child(Flex::row().children(children![
             Flexible::expanded(a).child(Container::new().color(fg).height(8.0)),
@@ -281,14 +292,12 @@ pub struct Shell {
 impl Shell {
     fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
         let signed = self.st.signed.get();
-        let screen = if signed { app(&self.st) } else { login::view(&self.st) };
-        // Signing in or out cross-fades between the two screens.
-        Animated::new(1.0)
-            .from(0.0)
-            .duration(Duration::from_millis(380))
-            .curve(Curve::EASE_OUT)
-            .key(if signed { "app" } else { "login" })
-            .build(move |t: f32| Opacity::new(t).child(screen.clone()).into())
+        let screen = if signed {
+            app(&self.st)
+        } else {
+            login::view(&self.st)
+        };
+        screen
     }
 }
 
@@ -316,18 +325,19 @@ fn app(st: &St) -> WidgetNode {
                 .curve(Curve::EASE_OUT)
                 .key(format!("page-{page}"))
                 .build(move |t: f32| {
-                    Opacity::new(t)
-                        .child(
-                            Transformed::translate(Offset::new((1.0 - t) * 56.0 * dir, 0.0))
-                                .child(padded.clone()),
-                        )
+                    Transformed::translate(Offset::new((1.0 - t) * 56.0 * dir, 0.0))
+                        .child(padded.clone())
                         .into()
                 })
                 .into();
             let scroll = st.scroll.clone();
             let pane = LayoutBuilder::new(move |c: Constraints| {
-                ScrollPane { scroll: scroll.clone(), height: c.max_height, child: moving.clone() }
-                    .into()
+                ScrollPane {
+                    scroll: scroll.clone(),
+                    height: c.max_height,
+                    child: moving.clone(),
+                }
+                .into()
             });
             // Swipe sideways anywhere on the page to move between sections.
             let (prev, next) = (st.clone(), st.clone());
@@ -348,7 +358,12 @@ fn app(st: &St) -> WidgetNode {
                     LayoutBuilder::new({
                         let st = st.clone();
                         move |c: Constraints| {
-                            NavStrip { st: st.clone(), page, width: c.max_width }.into()
+                            NavStrip {
+                                st: st.clone(),
+                                page,
+                                width: c.max_width,
+                            }
+                            .into()
                         }
                     })
                     .into(),
@@ -380,15 +395,20 @@ fn top_bar(m: &Model, st: &St, wide: bool) -> WidgetNode {
         format!("Offline, {waiting} waiting")
     };
     let mut cells: Vec<WidgetNode> = vec![fill(
-        txt("Strandcare", 18.0, INK).weight(FontWeight::Bold).max_lines(1),
+        txt("Strandcare", 18.0, INK)
+            .weight(FontWeight::Bold)
+            .max_lines(1),
     )];
     if wide {
         cells.push(txt("Saguaro Home Care, Mesa AZ", 13.0, MUTED).into());
         cells.push(pill("Sample data", Tone::Info));
     }
     cells.push(chip(&net, !m.online, st.act(Model::toggle_online)));
-    let out = st.signed.clone();
-    cells.push(chip("Sign out", false, move || out.set(false)));
+    let (out, top) = (st.signed.clone(), st.scroll.clone());
+    cells.push(chip("Sign out", false, move || {
+        top.jump_to(0.0);
+        out.set(false);
+    }));
     Container::new()
         .color(PANEL)
         .border(Border::new(LINE, 1.0))
@@ -441,30 +461,39 @@ struct NavStrip {
 impl NavStrip {
     fn build(&self, _ctx: &BuildContext) -> impl Into<WidgetNode> {
         let s = &self.st.strip;
-        let items: Vec<WidgetNode> =
-            (0..PAGES.len()).map(|i| nav_item(&self.st, i, i == self.page)).collect();
-        Container::new().color(PANEL).border(Border::new(LINE, 1.0)).child(
-            Scrollable::horizontal(s.offset())
-                .viewport(self.width)
-                .on_drag(s.on_drag())
-                .on_drag_end(s.on_drag_end())
-                .on_extents(s.on_extents())
-                .child(
-                    Container::new().padding(EdgeInsets::symmetric(10.0, 8.0)).child(
-                        Flex::row().main_axis_size(MainAxisSize::Min).spacing(4.0).children(items),
+        let items: Vec<WidgetNode> = (0..PAGES.len())
+            .map(|i| nav_item(&self.st, i, i == self.page))
+            .collect();
+        Container::new()
+            .color(PANEL)
+            .border(Border::new(LINE, 1.0))
+            .child(
+                Scrollable::horizontal(s.offset())
+                    .viewport(self.width)
+                    .on_drag(s.on_drag())
+                    .on_drag_end(s.on_drag_end())
+                    .on_extents(s.on_extents())
+                    .child(
+                        Container::new()
+                            .padding(EdgeInsets::symmetric(10.0, 8.0))
+                            .child(
+                                Flex::row()
+                                    .main_axis_size(MainAxisSize::Min)
+                                    .spacing(4.0)
+                                    .children(items),
+                            ),
                     ),
-                ),
-        )
+            )
     }
 }
 
 /// The only widget that reads the scroll offset, so a scroll rebuilds this
 /// wrapper and not the page inside it.
 #[derive(Debug)]
-struct ScrollPane {
-    scroll: ScrollController,
-    height: f32,
-    child: WidgetNode,
+pub(crate) struct ScrollPane {
+    pub scroll: ScrollController,
+    pub height: f32,
+    pub child: WidgetNode,
 }
 
 #[widget]
@@ -546,10 +575,28 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     use vieww_platform_web::{WebApp, WebSurface};
     let surface = WebSurface::by_id("vieww-canvas")
         .map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
-    WebApp::new(surface)
+    use wasm_bindgen::{closure::Closure, JsCast};
+    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let keep = slot.clone();
+    let app = WebApp::new(surface)
         .fill_window(true)
         .background(BG)
-        .mount_with(mount)
-        .map(std::mem::forget)
-        .map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))
+        .mount_with(move |driver| *keep.borrow_mut() = Some(mount_at(driver, 0)))
+        .map_err(|e| wasm_bindgen::JsValue::from_str(&e.to_string()))?;
+    std::mem::forget(app);
+    // Advance the sign-in slideshow every five seconds. A timer, not a
+    // per-frame animation: the canvas is only redrawn when a slide changes.
+    if let (Some(st), Some(window)) = (slot.borrow().clone(), web_sys::window()) {
+        let tick = Closure::<dyn FnMut()>::new(move || {
+            if !st.signed.peek() {
+                st.nudge.update(|n| *n += 1);
+            }
+        });
+        window.set_interval_with_callback_and_timeout_and_arguments_0(
+            tick.as_ref().unchecked_ref(),
+            5000,
+        )?;
+        tick.forget();
+    }
+    Ok(())
 }

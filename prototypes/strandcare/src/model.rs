@@ -112,11 +112,23 @@ pub struct Model {
 }
 
 pub const SLOTS: [&str; 3] = ["16:00", "17:30", "19:00"];
-pub const FILTERS: [(&str, &str); 5] =
-    [("All photos", ""), ("Heel", "heel"), ("Healing well", "healing"), ("Bandage", "bandage"), ("Documents", "document")];
-pub const SUGGESTED: [&str; 3] = ["Check fluid intake", "Evening phone call to family", "Review fall risks in bathroom"];
-pub const CONSENTS: [&str; 3] =
-    ["Clinical photos may be taken", "Updates may be shared with family", "Visits may be voice recorded for notes"];
+pub const FILTERS: [(&str, &str); 5] = [
+    ("All photos", ""),
+    ("Heel", "heel"),
+    ("Healing well", "healing"),
+    ("Bandage", "bandage"),
+    ("Documents", "document"),
+];
+pub const SUGGESTED: [&str; 3] = [
+    "Check fluid intake",
+    "Evening phone call to family",
+    "Review fall risks in bathroom",
+];
+pub const CONSENTS: [&str; 3] = [
+    "Clinical photos may be taken",
+    "Updates may be shared with family",
+    "Visits may be voice recorded for notes",
+];
 const NOTES: [&str; 2] = [
     "Client was alert and comfortable on arrival. Completed the care plan tasks and prepared a meal. No falls or new concerns reported. Skin looks intact and mood was good.",
     "Arrived on time. Client ate well and took medication with a reminder. Light housekeeping done. Client mentioned mild knee pain when standing, to be monitored on the next visit.",
@@ -143,29 +155,120 @@ impl Model {
     #[must_use]
     pub fn seed() -> Self {
         let clients = vec![
-            Client { name: "Eleanor Whitfield", age: 82, city: "Mesa", payer: "AHCCCS long-term care", auth: 40.0, used: 35.5, consent: [true, true, true], contact: "Tom Whitfield (son)",
-                tasks: vec!["Assist with bathing", "Prepare lunch", "Check left heel dressing", "Short walk with walker"],
-                meds: vec![("08:00", "Blood pressure tablet", Med::Given), ("12:00", "Vitamin D", Med::Due)] },
-            Client { name: "Raymond Begay", age: 76, city: "Tuba City", payer: "AHCCCS", auth: 60.0, used: 22.0, consent: [true, false, true], contact: "Lena Begay (daughter)",
-                tasks: vec!["Meal preparation", "Light housekeeping", "Blood sugar reading"],
-                meds: vec![("09:00", "Diabetes tablet", Med::Given), ("18:00", "Evening insulin", Med::Due)] },
-            Client { name: "Gloria Estrada", age: 69, city: "Tucson", payer: "Private pay", auth: 30.0, used: 12.0, consent: [true, true, false], contact: "Marco Estrada (husband)",
+            Client {
+                name: "Eleanor Whitfield",
+                age: 82,
+                city: "Mesa",
+                payer: "AHCCCS long-term care",
+                auth: 40.0,
+                used: 35.5,
+                consent: [true, true, true],
+                contact: "Tom Whitfield (son)",
+                tasks: vec![
+                    "Assist with bathing",
+                    "Prepare lunch",
+                    "Check left heel dressing",
+                    "Short walk with walker",
+                ],
+                meds: vec![
+                    ("08:00", "Blood pressure tablet", Med::Given),
+                    ("12:00", "Vitamin D", Med::Due),
+                ],
+            },
+            Client {
+                name: "Raymond Begay",
+                age: 76,
+                city: "Tuba City",
+                payer: "AHCCCS",
+                auth: 60.0,
+                used: 22.0,
+                consent: [true, false, true],
+                contact: "Lena Begay (daughter)",
+                tasks: vec![
+                    "Meal preparation",
+                    "Light housekeeping",
+                    "Blood sugar reading",
+                ],
+                meds: vec![
+                    ("09:00", "Diabetes tablet", Med::Given),
+                    ("18:00", "Evening insulin", Med::Due),
+                ],
+            },
+            Client {
+                name: "Gloria Estrada",
+                age: 69,
+                city: "Tucson",
+                payer: "Private pay",
+                auth: 30.0,
+                used: 12.0,
+                consent: [true, true, false],
+                contact: "Marco Estrada (husband)",
                 tasks: vec!["Physiotherapy exercises", "Grocery run"],
-                meds: vec![("13:00", "Pain relief", Med::Due)] },
-            Client { name: "Harold Lindqvist", age: 88, city: "Sun City", payer: "Medicare Advantage", auth: 20.0, used: 19.0, consent: [false, true, true], contact: "Ingrid Hale (daughter)",
+                meds: vec![("13:00", "Pain relief", Med::Due)],
+            },
+            Client {
+                name: "Harold Lindqvist",
+                age: 88,
+                city: "Sun City",
+                payer: "Medicare Advantage",
+                auth: 20.0,
+                used: 19.0,
+                consent: [false, true, true],
+                contact: "Ingrid Hale (daughter)",
                 tasks: vec!["Morning hygiene", "Breakfast", "Medication reminder"],
-                meds: vec![("08:00", "Heart tablet", Med::Missed)] },
+                meds: vec![("08:00", "Heart tablet", Med::Missed)],
+            },
         ];
         let referrals = vec![
-            Client { name: "Walter Okonjo", age: 79, city: "Chandler", payer: "AHCCCS", auth: 40.0, used: 0.0, consent: [true, false, true], contact: "Ada Okonjo (wife)",
-                tasks: vec!["Welcome visit and home safety check"], meds: vec![] },
-            Client { name: "Marjorie Castellano", age: 84, city: "Scottsdale", payer: "Private pay", auth: 25.0, used: 0.0, consent: [true, true, true], contact: "Paul Castellano (son)",
-                tasks: vec!["Welcome visit and home safety check"], meds: vec![] },
+            Client {
+                name: "Walter Okonjo",
+                age: 79,
+                city: "Chandler",
+                payer: "AHCCCS",
+                auth: 40.0,
+                used: 0.0,
+                consent: [true, false, true],
+                contact: "Ada Okonjo (wife)",
+                tasks: vec!["Welcome visit and home safety check"],
+                meds: vec![],
+            },
+            Client {
+                name: "Marjorie Castellano",
+                age: 84,
+                city: "Scottsdale",
+                payer: "Private pay",
+                auth: 25.0,
+                used: 0.0,
+                consent: [true, true, true],
+                contact: "Paul Castellano (son)",
+                tasks: vec!["Welcome visit and home safety check"],
+                meds: vec![],
+            },
         ];
         let staff = vec![
-            Staff { name: "Maria Soto", role: "Caregiver", certs: vec![("CPR", 200), ("TB test", 12), ("Fingerprint clearance", 400)] },
-            Staff { name: "James Okafor", role: "Registered nurse", certs: vec![("Nursing licence", 300), ("CPR", -5)] },
-            Staff { name: "Priya Nair", role: "Caregiver", certs: vec![("CPR", 150), ("TB test", 220), ("Fingerprint clearance", 90)] },
+            Staff {
+                name: "Maria Soto",
+                role: "Caregiver",
+                certs: vec![
+                    ("CPR", 200),
+                    ("TB test", 12),
+                    ("Fingerprint clearance", 400),
+                ],
+            },
+            Staff {
+                name: "James Okafor",
+                role: "Registered nurse",
+                certs: vec![("Nursing licence", 300), ("CPR", -5)],
+            },
+            Staff {
+                name: "Priya Nair",
+                role: "Caregiver",
+                certs: vec![
+                    ("CPR", 150),
+                    ("TB test", 220),
+                    ("Fingerprint clearance", 90),
+                ],
+            },
         ];
         let mut visits = vec![
             visit(3, 2, "08:00", 1.0, Status::Missed),
@@ -177,18 +280,70 @@ impl Model {
         visits[1].check_out = Some("11:01".to_owned());
         visits[1].note = Some("Mrs Whitfield was in good spirits. Assisted with bathing and lunch. Left heel dressing changed, wound looks smaller than last week with no redness.".to_owned());
         let photos = vec![
-            Photo { client: 0, label: "Left heel wound, day 3", tags: "heel wound dressing", tint: (0x9B, 0x4A, 0x3F), shared: false },
-            Photo { client: 0, label: "Left heel wound, day 10", tags: "heel wound healing", tint: (0x9A, 0x6B, 0x2E), shared: true },
-            Photo { client: 1, label: "Right forearm skin tear", tags: "arm skin tear bandage", tint: (0x8A, 0x3F, 0x66), shared: false },
-            Photo { client: 2, label: "Medication list on fridge", tags: "medication list document", tint: (0x2F, 0x6C, 0x8F), shared: false },
+            Photo {
+                client: 0,
+                label: "Left heel wound, day 3",
+                tags: "heel wound dressing",
+                tint: (0x9B, 0x4A, 0x3F),
+                shared: false,
+            },
+            Photo {
+                client: 0,
+                label: "Left heel wound, day 10",
+                tags: "heel wound healing",
+                tint: (0x9A, 0x6B, 0x2E),
+                shared: true,
+            },
+            Photo {
+                client: 1,
+                label: "Right forearm skin tear",
+                tags: "arm skin tear bandage",
+                tint: (0x8A, 0x3F, 0x66),
+                shared: false,
+            },
+            Photo {
+                client: 2,
+                label: "Medication list on fridge",
+                tags: "medication list document",
+                tint: (0x2F, 0x6C, 0x8F),
+                shared: false,
+            },
         ];
         let audit = vec![
-            Entry { at: "11:05".into(), who: "Maria Soto".into(), what: "Saved visit note for Eleanor Whitfield".into() },
-            Entry { at: "11:01".into(), who: "Maria Soto".into(), what: "Checked out of visit with Eleanor Whitfield, location captured".into() },
-            Entry { at: "08:30".into(), who: "System".into(), what: "Marked 08:00 visit with Harold Lindqvist as missed".into() },
+            Entry {
+                at: "11:05".into(),
+                who: "Maria Soto".into(),
+                what: "Saved visit note for Eleanor Whitfield".into(),
+            },
+            Entry {
+                at: "11:01".into(),
+                who: "Maria Soto".into(),
+                what: "Checked out of visit with Eleanor Whitfield, location captured".into(),
+            },
+            Entry {
+                at: "08:30".into(),
+                who: "System".into(),
+                what: "Marked 08:00 visit with Harold Lindqvist as missed".into(),
+            },
         ];
-        Self { clients, referrals, staff, visits, photos, audit, online: true, clock: 13 * 60 + 5, sel: 0, msg: None,
-            approved: Vec::new(), filter: 0, dictating: None, takes: 0, book: (0, 0, 0), extra_tasks: 0 }
+        Self {
+            clients,
+            referrals,
+            staff,
+            visits,
+            photos,
+            audit,
+            online: true,
+            clock: 13 * 60 + 5,
+            sel: 0,
+            msg: None,
+            approved: Vec::new(),
+            filter: 0,
+            dictating: None,
+            takes: 0,
+            book: (0, 0, 0),
+            extra_tasks: 0,
+        }
     }
 
     pub fn now(&self) -> String {
@@ -198,7 +353,14 @@ impl Model {
     pub fn log(&mut self, who: &str, what: String) {
         self.clock += 3;
         let at = self.now();
-        self.audit.insert(0, Entry { at, who: who.to_owned(), what });
+        self.audit.insert(
+            0,
+            Entry {
+                at,
+                who: who.to_owned(),
+                what,
+            },
+        );
     }
 
     pub fn say(&mut self, tone: Tone, text: String) {
@@ -210,12 +372,21 @@ impl Model {
     }
 
     pub fn expired(&self, staff: usize) -> Vec<&'static str> {
-        self.staff[staff].certs.iter().filter(|c| c.1 < 0).map(|c| c.0).collect()
+        self.staff[staff]
+            .certs
+            .iter()
+            .filter(|c| c.1 < 0)
+            .map(|c| c.0)
+            .collect()
     }
 
     /// Billing readiness: verified check-in and check-out, a note, and synced.
     pub fn claim(v: &Visit) -> (bool, bool, bool) {
-        (v.check_in.is_some() && v.check_out.is_some(), v.note.is_some(), v.synced)
+        (
+            v.check_in.is_some() && v.check_out.is_some(),
+            v.note.is_some(),
+            v.synced,
+        )
     }
 
     pub fn sample_note(&self) -> &'static str {
@@ -242,7 +413,10 @@ impl Model {
             for (cert, days) in &s.certs {
                 if *days < 30 {
                     let text = if *days < 0 {
-                        format!("{}'s {cert} expired {} days ago. New visits are blocked.", s.name, -days)
+                        format!(
+                            "{}'s {cert} expired {} days ago. New visits are blocked.",
+                            s.name, -days
+                        )
                     } else {
                         format!("{}'s {cert} expires in {days} days.", s.name)
                     };
@@ -273,7 +447,10 @@ impl Model {
             self.say(Tone::Good, format!("Back online. {n} changes synced."));
         } else {
             self.log("System", "Device went offline".to_owned());
-            self.say(Tone::Info, "You are offline. Everything still works and changes will sync later.".to_owned());
+            self.say(
+                Tone::Info,
+                "You are offline. Everything still works and changes will sync later.".to_owned(),
+            );
         }
     }
 
@@ -282,8 +459,14 @@ impl Model {
             return;
         }
         let c = self.referrals.remove(i);
-        self.log("Owner", format!("Registered {} and recorded consents", c.name));
-        self.say(Tone::Good, format!("{} is registered and can now be scheduled.", c.name));
+        self.log(
+            "Owner",
+            format!("Registered {} and recorded consents", c.name),
+        );
+        self.say(
+            Tone::Good,
+            format!("{} is registered and can now be scheduled.", c.name),
+        );
         self.clients.push(c);
     }
 
@@ -295,7 +478,10 @@ impl Model {
         v.check_in = Some(now);
         v.synced = online;
         let (who, name) = (self.staff[v.staff].name, self.clients[v.client].name);
-        self.log(who, format!("Checked in to visit with {name}, location captured"));
+        self.log(
+            who,
+            format!("Checked in to visit with {name}, location captured"),
+        );
     }
 
     pub fn check_out(&mut self, i: usize) {
@@ -308,7 +494,10 @@ impl Model {
         let (hours, staff, client) = (v.hours, v.staff, v.client);
         self.clients[client].used += hours;
         let name = self.clients[client].name;
-        self.log(self.staff[staff].name, format!("Checked out of visit with {name}. {hours} hours added to authorised hours"));
+        self.log(
+            self.staff[staff].name,
+            format!("Checked out of visit with {name}. {hours} hours added to authorised hours"),
+        );
         self.say(Tone::Good, format!("Visit completed. {hours} hours counted against {name}'s authorisation. Add a note to make it billable."));
     }
 
@@ -324,7 +513,9 @@ impl Model {
     }
 
     pub fn save_note(&mut self) {
-        let Some(i) = self.dictating.take() else { return };
+        let Some(i) = self.dictating.take() else {
+            return;
+        };
         let text = self.sample_note().to_owned();
         let online = self.online;
         let v = &mut self.visits[i];
@@ -332,7 +523,10 @@ impl Model {
         v.synced = v.synced && online;
         let (who, name) = (self.staff[v.staff].name, self.clients[v.client].name);
         self.log(who, format!("Saved visit note for {name}"));
-        self.say(Tone::Good, "Note saved to the client record. The visit can now be billed.".to_owned());
+        self.say(
+            Tone::Good,
+            "Note saved to the client record. The visit can now be billed.".to_owned(),
+        );
     }
 
     pub fn book(&mut self) {
@@ -343,11 +537,20 @@ impl Model {
             self.say(Tone::Bad, format!("{staff} cannot be booked because their {} has expired. Renew it in Workforce compliance or choose someone else.", expired.join(" and ")));
             return;
         }
-        self.visits.push(visit(c, s, SLOTS[slot], 2.0, Status::Scheduled));
-        self.log("Owner", format!("Booked {staff} with {client} at {}", SLOTS[slot]));
+        self.visits
+            .push(visit(c, s, SLOTS[slot], 2.0, Status::Scheduled));
+        self.log(
+            "Owner",
+            format!("Booked {staff} with {client} at {}", SLOTS[slot]),
+        );
         let over = self.clients[c].used + 2.0 > self.clients[c].auth;
         if over {
-            self.say(Tone::Info, format!("Visit booked, but it takes {client} over their authorised hours. See Billing."));
+            self.say(
+                Tone::Info,
+                format!(
+                    "Visit booked, but it takes {client} over their authorised hours. See Billing."
+                ),
+            );
         } else {
             self.say(Tone::Good, "Visit booked.".to_owned());
         }
@@ -357,14 +560,27 @@ impl Model {
         let p = &mut self.photos[i];
         p.shared = !p.shared;
         let (shared, label, name) = (p.shared, p.label, self.clients[p.client].name);
-        self.log("Owner", format!("{} photo \"{label}\" with the family of {name}", if shared { "Shared" } else { "Stopped sharing" }));
+        self.log(
+            "Owner",
+            format!(
+                "{} photo \"{label}\" with the family of {name}",
+                if shared { "Shared" } else { "Stopped sharing" }
+            ),
+        );
     }
 
     pub fn set_consent(&mut self, which: usize, on: bool) {
         let c = &mut self.clients[self.sel];
         c.consent[which] = on;
         let name = c.name;
-        self.log("Owner", format!("{} consent for {name}: {}", if on { "Recorded" } else { "Withdrew" }, CONSENTS[which]));
+        self.log(
+            "Owner",
+            format!(
+                "{} consent for {name}: {}",
+                if on { "Recorded" } else { "Withdrew" },
+                CONSENTS[which]
+            ),
+        );
     }
 
     pub fn renew(&mut self, s: usize, c: usize) {

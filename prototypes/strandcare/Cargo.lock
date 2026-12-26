@@ -457,6 +457,7 @@ dependencies = [
  "vieww",
  "vieww-platform-web",
  "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

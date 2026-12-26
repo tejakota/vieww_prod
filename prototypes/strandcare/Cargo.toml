@@ -15,6 +15,7 @@ vieww = { path = "../../vieww_base/crates/vieww" }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 vieww-platform-web = { path = "../../vieww_base/crates/vieww-platform-web" }
 wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Window"] }
 
 [dev-dependencies]
 vieww = { path = "../../vieww_base/crates/vieww", features = ["native"] }
