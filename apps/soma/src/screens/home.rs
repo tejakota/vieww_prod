@@ -365,8 +365,12 @@ fn viewport(
 /// composite and the present (SO-01: it was a fixed 8 ms, which is the whole
 /// frame at 120 Hz).
 const BUDGET_SHARE: f32 = 0.5;
-/// The quality governor's floor (fraction of logical size).
-const MIN_SCALE: f32 = 0.22;
+/// The quality governor's floor (fraction of logical size). It was 0.22: 79
+/// texels across a 360-point phone, a figure of squares the moment anything
+/// moved on a Galaxy A06 (2026-12-27). At 0.3 it is 108 across — a turning
+/// body still reads as a body — for 1.9 times the pixels, which a phone at
+/// the floor pays for in frames: slower, and recognisable.
+const MIN_SCALE: f32 = 0.3;
 /// The widest buffer a *settled* frame may use; a moving one stays at
 /// [`anatomy::MAX_INTERNAL_WIDTH`].
 const SETTLED_MAX_WIDTH: u32 = 1600;
@@ -503,7 +507,19 @@ fn body_frame(
     vh: f32,
 ) -> vieww::foundation::Image {
     use vieww::animation::Ticker;
-    let moving = state.rig.borrow().is_animating();
+    // **Moving means the picture is moving.** The rig also animates things
+    // that are not the body — the card sliding up, the pill — and while only
+    // those run the camera is where it was. Counting that as motion redrew a
+    // body that had not changed at the governor's reduced size: on a Galaxy
+    // A06 the figure turned to squares whenever the sheet opened or closed
+    // (the phone's own frame, Firebase Test Lab, 2026-12-27). A pose equal to
+    // the one last drawn is a body at rest, whatever else is in flight, and
+    // gets the settled frame.
+    let posed = |cached: &(anatomy::Pose, Option<usize>, u32, u32, bool, vieww::foundation::Image)| {
+        cached.0 == *pose && cached.1 == state.selected.get()
+    };
+    let at_rest = state.frame_cache.borrow().as_ref().is_some_and(posed);
+    let moving = state.rig.borrow().is_animating() && !at_rest;
     let full = settled_scale(profile, pose.xray);
     let motion_cap = anatomy::RENDER_SCALE * (1.0 - 0.2 * pose.xray);
     let scale = if moving { state.quality.get().min(motion_cap) } else { full };
