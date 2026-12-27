@@ -1,156 +1,156 @@
 # Valdi vs Vieww — Market Watch
 
-bundle · run: https://github.com/tejakota/vieww_prod/actions/runs/51989427526 · 5dbbfaeb1d · Firebase Test Lab (free) · phases: scroll, sheet, idle
+bundle · run: https://github.com/tejakota/vieww_prod/actions/runs/52131238696 · 2413b71225 · Firebase Test Lab (free) · phases: scroll, sheet, idle
 
 Same screen in both frameworks (identical data generator, tick rule and schedule; `cargo test -p market-watch` checks the data matches Valdi's). Cells read **Vieww CPU / Vieww GPU / Valdi**; the clearly best of three (by 5% or more) is bold.
 
 ## Phones (Firebase Test Lab)
 
-### SM-A065M · snapsearch · Android 15 · MT6769V/CZ · – · 60.0 Hz
+### SM-A047F · snapsearch · Android 14 · Exynos 850 · – · 90.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
-- vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
+- vieww-cpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 16 missed a vsync at 90 Hz; own work p50 6.90 / p95 23.37 ms against the panel's 11.11 ms`
+- vieww-gpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 628 ms | app setup 3.2 | event loop started 0.0 | resumed 97.6 | window created 0.1 | present ready 25.4 | accessibility and show 0.0 | tree built 271.4 | window ready 17.2 | until first draw 1.3 | app before-frame hooks 153.3 | first build and layout 59.0 | first raster and present 351.0 = 1608.0 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 682 ms | app setup 0.3 | event loop started 0.0 | resumed 76.7 | window created 0.1 | present ready 5.0 | accessibility and show 0.0 | tree built 645.2 | window ready 16.3 | until first draw 0.2 | app before-frame hooks 26.1 | first build and layout 508.5 | first raster and present 180.5 = 2140.9 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **1632** / 1896 / – |
-| memory after the run, PSS (MB) | 174.2 / 168.1 / – |
+| cold start (ms) | **2163** / 2977 / – |
+| memory after the run, PSS (MB) | 186.0 / **161.7** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | **3.63** / 8.38 / – | **0.00** / 0.00 / – | 91.9 / 95.9 / – |
-| scroll | 20.1 / **26.6** / – | – / – / – | 77.1 / **54.4** / – | 101.66 / **56.62** / – | 1.11 / **0.51** / – | **127.5** / 179.1 / – |
-| sheet | 49.0 / **57.7** / – | – / – / – | 7.1 / **1.3** / – | 17.88 / **13.93** / – | **0.00** / 0.00 / – | 130.4 / 134.3 / – |
+| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 12.65 / **6.32** / – | **0.00** / 0.00 / – | 96.2 / 99.7 / – |
+| scroll | 20.6 / 20.6 / – | – / – / – | 87.8 / 85.0 / – | 91.01 / **78.71** / – | 0.55 / **0.18** / – | **176.9** / 187.9 / – |
+| sheet | 58.6 / **82.2** / – | – / – / – | 29.8 / **3.4** / – | 24.80 / **9.34** / – | **0.00** / 0.00 / – | 158.7 / 164.7 / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
 |---|---|---|---|---|
 
-### SM-A065M · soma · Android 15 · MT6769V/CZ · – · 60.0 Hz
+### SM-A047F · soma · Android 14 · Exynos 850 · – · 90.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
-- vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
+- vieww-cpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 68 missed a vsync at 90 Hz; own work p50 0.57 / p95 211.65 ms against the panel's 11.11 ms`
+- vieww-gpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 38 missed a vsync at 90 Hz; own work p50 0.45 / p95 133.28 ms against the panel's 11.11 ms`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 245 ms | app setup 0.3 | event loop started 0.0 | resumed 66.2 | window created 0.1 | present ready 0.7 | accessibility and show 0.0 | tree built 199.5 | window ready 1.7 | until first draw 0.1 | app before-frame hooks 20.3 | first build and layout 58.2 | first raster and present 81.2 = 673.6 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 339 ms | app setup 0.3 | event loop started 0.0 | resumed 48.9 | window created 0.1 | present ready 2.1 | accessibility and show 0.0 | tree built 259.7 | window ready 2.0 | until first draw 0.2 | app before-frame hooks 18.5 | first build and layout 206.9 | first raster and present 125.4 = 1002.7 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | 677 / **582** / – |
-| memory after the run, PSS (MB) | 124.8 / **103.8** / – |
+| cold start (ms) | 1008 / **943** / – |
+| memory after the run, PSS (MB) | 116.1 / **98.9** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.50 / **0.22** / – | **0.00** / 0.00 / – | 0.3 / **0.1** / – |
-| scroll | 36.7 / **40.3** / – | – / – / – | 16.1 / **12.9** / – | 86.30 / **73.43** / – | 0.40 / **0.23** / – | 52.9 / **46.5** / – |
-| sheet | 15.1 / **33.3** / – | – / – / – | 68.3 / **31.6** / – | 108.86 / **70.65** / – | 0.41 / **0.25** / – | 100.6 / **64.8** / – |
+| idle | **3.9** / 3.6 / – | – / – / – | 95.0 / 94.4 / – | 142.04 / **0.46** / – | 0.36 / **0.00** / – | 12.1 / **0.8** / – |
+| scroll | 29.6 / **35.9** / – | – / – / – | 17.2 / **15.1** / – | 162.47 / **136.20** / – | 0.36 / **0.13** / – | 77.0 / **69.9** / – |
+| sheet | 5.7 / **12.5** / – | – / – / – | 95.7 / **72.0** / – | 220.82 / **145.72** / – | 0.42 / **0.13** / – | 102.0 / 97.6 / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
 |---|---|---|---|---|
 
-### SM-A065M · three · Android 15 · MT6769V/CZ · – · 60.0 Hz
+### SM-A047F · three · Android 14 · Exynos 850 · – · 90.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
-- vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
+- vieww-cpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 90 missed a vsync at 90 Hz; own work p50 20.97 / p95 24.42 ms against the panel's 11.11 ms`
+- vieww-gpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 90 missed a vsync at 90 Hz; own work p50 12.99 / p95 13.61 ms against the panel's 11.11 ms` · `window#primary frame rate 60 -> 90 Hz on a 90 Hz panel; paced by the window; last 90 frames: 79 missed a vsync at 60 Hz; own work p50 13.00 / p95 13.85 ms against the panel's 11.11 ms; probing the panel's rate`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 219 ms | app setup 0.1 | event loop started 0.0 | resumed 32.5 | window created 0.1 | present ready 1.3 | accessibility and show 0.0 | tree built 252.9 | window ready 260.1 | until first draw 0.2 | app before-frame hooks 52.3 | first build and layout 18.3 | first raster and present 60.4 = 897.3 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 301 ms | app setup 0.8 | event loop started 0.1 | resumed 54.4 | window created 0.1 | present ready 2.0 | accessibility and show 0.0 | tree built 404.6 | window ready 320.1 | until first draw 0.1 | app before-frame hooks 47.8 | first build and layout 33.0 | first raster and present 71.0 = 1235.0 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | 902 / **712** / – |
-| memory after the run, PSS (MB) | 84.6 / **69.6** / – |
+| cold start (ms) | 1240 / **941** / – |
+| memory after the run, PSS (MB) | 86.0 / **63.3** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 36.1 / **48.0** / – | – / – / – | 77.9 / **11.0** / – | 15.43 / **4.93** / – | 0.57 / **0.28** / – | **174.1** / 201.3 / – |
-| scroll | 28.6 / **35.8** / – | – / – / – | 79.4 / **41.4** / – | 19.36 / **5.72** / – | 0.60 / **0.29** / – | **181.6** / 196.0 / – |
-| sheet | 35.1 / **47.3** / – | – / – / – | 77.0 / **14.3** / – | 20.35 / **5.38** / – | 0.55 / **0.30** / – | **179.6** / 196.8 / – |
+| idle | 21.7 / **33.3** / – | – / – / – | 99.6 / 99.7 / – | 24.42 / **5.16** / – | 0.47 / **0.24** / – | **144.6** / 182.7 / – |
+| scroll | 18.9 / **26.4** / – | – / – / – | 99.2 / 98.4 / – | 29.16 / **5.86** / – | 0.55 / **0.25** / – | **162.4** / 183.0 / – |
+| sheet | 22.2 / **33.4** / – | – / – / – | 98.9 / 99.3 / – | 30.28 / **4.99** / – | 0.48 / **0.21** / – | **152.9** / 182.3 / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
 |---|---|---|---|---|
 
-### SM-A065M · twin · Android 15 · MT6769V/CZ · – · 60.0 Hz
+### SM-A047F · twin · Android 14 · Exynos 850 · – · 90.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
-- vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
+- vieww-cpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)`
+- vieww-gpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 221 ms | app setup 0.2 | event loop started 0.0 | resumed 35.7 | window created 0.0 | present ready 1.4 | accessibility and show 0.0 | tree built 19.0 | window ready 1.5 | until first draw 0.1 | app before-frame hooks 22.0 | first build and layout 42.1 | first raster and present 55.5 = 398.3 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 274 ms | app setup 0.2 | event loop started 0.0 | resumed 54.5 | window created 0.1 | present ready 1.2 | accessibility and show 0.0 | tree built 31.3 | window ready 33.0 | until first draw 0.2 | app before-frame hooks 44.6 | first build and layout 38.4 | first raster and present 78.5 = 555.8 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | **402** / 442 / – |
-| memory after the run, PSS (MB) | 57.8 / **50.7** / – |
+| cold start (ms) | **561** / 599 / – |
+| memory after the run, PSS (MB) | 54.0 / **45.9** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 59.3 / 59.3 / – | – / – / – | **0.0** / 0.0 / – | 0.51 / **0.43** / – | **0.00** / 0.00 / – | 6.9 / **6.3** / – |
-| scroll | 56.3 / 56.6 / – | – / – / – | **1.2** / 8.8 / – | **11.34** / 21.67 / – | 13.21 / **8.06** / – | 64.2 / **52.8** / – |
-| sheet | 59.6 / 59.8 / – | – / – / – | **0.0** / 2.5 / – | **7.95** / 14.55 / – | 0.93 / **0.72** / – | 18.5 / **13.2** / – |
+| idle | 88.4 / 89.7 / – | – / – / – | **0.0** / 0.0 / – | 0.49 / **0.35** / – | **0.00** / 0.00 / – | 9.0 / 8.9 / – |
+| scroll | 86.7 / 88.3 / – | – / – / – | **1.4** / 4.6 / – | **10.05** / 16.24 / – | 5.77 / **0.27** / – | 79.5 / **53.7** / – |
+| sheet | 89.5 / 91.4 / – | – / – / – | **0.0** / 1.1 / – | **6.23** / 10.82 / – | 0.51 / **0.16** / – | 21.9 / **18.0** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
 |---|---|---|---|---|
 
-### SM-A065M · upxcale · Android 15 · MT6769V/CZ · – · 60.0 Hz
+### SM-A047F · upxcale · Android 14 · Exynos 850 · – · 90.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
-- vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
+- vieww-cpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 56 missed a vsync at 90 Hz; own work p50 19.93 / p95 28.54 ms against the panel's 11.11 ms` · `window#primary frame rate 60 -> 90 Hz on a 90 Hz panel; paced by the window; last 90 frames: 29 missed a vsync at 60 Hz; own work p50 0.47 / p95 0.69 ms against the panel's 11.11 ms; probing the panel's rate`
+- vieww-gpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 51 missed a vsync at 90 Hz; own work p50 17.00 / p95 57.57 ms against the panel's 11.11 ms`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 667 ms | app setup 0.4 | event loop started 0.0 | resumed 120.5 | window created 5.6 | present ready 10.7 | accessibility and show 0.0 | tree built 297.5 | window ready 1.9 | until first draw 0.1 | app before-frame hooks 30.5 | first build and layout 18.7 | first raster and present 121.8 = 1275.0 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 299 ms | app setup 0.3 | event loop started 0.0 | resumed 54.5 | window created 0.1 | present ready 1.3 | accessibility and show 0.0 | tree built 204.3 | window ready 1.7 | until first draw 0.1 | app before-frame hooks 16.9 | first build and layout 17.8 | first raster and present 140.0 = 735.8 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | 1290 / **814** / – |
-| memory after the run, PSS (MB) | 154.2 / **136.3** / – |
+| cold start (ms) | 744 / 754 / – |
+| memory after the run, PSS (MB) | 153.9 / **75.5** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.30 / **0.12** / – | **0.00** / 0.00 / – | 0.1 / 0.1 / – |
-| scroll | 43.8 / **53.0** / – | – / – / – | 25.9 / **14.8** / – | 37.92 / **32.30** / – | 9.17 / **0.34** / – | 79.5 / 76.1 / – |
-| sheet | 38.4 / 40.2 / – | – / – / – | **4.5** / 7.5 / – | **3.74** / 37.25 / – | **0.00** / 0.23 / – | 48.8 / **33.5** / – |
+| idle | **4.1** / 3.8 / – | – / – / – | 97.7 / 97.4 / – | 0.67 / **0.42** / – | **0.00** / 0.00 / – | 0.7 / **0.5** / – |
+| scroll | 45.2 / 45.7 / – | – / – / – | 64.6 / **55.9** / – | **32.98** / 58.40 / – | 1.00 / **0.21** / – | 108.8 / **88.7** / – |
+| sheet | 37.0 / **48.0** / – | – / – / – | 53.4 / 56.2 / – | **1.70** / 44.95 / – | **0.00** / 0.13 / – | 45.8 / **22.5** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
 |---|---|---|---|---|
 
-### SM-A065M · vavlt · Android 15 · MT6769V/CZ · – · 60.0 Hz
+### SM-A047F · vavlt · Android 14 · Exynos 850 · – · 90.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
-- vieww-gpu frame rate: `window#primary reports 60.0Hz; frame budget follows it` · `performance hint on (target 16.67 ms)`
+- vieww-cpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 90 -> 60 Hz on a 90 Hz panel; paced by the window; last 90 frames: 6 missed a vsync at 90 Hz; own work p50 0.40 / p95 70.89 ms against the panel's 11.11 ms`
+- vieww-gpu frame rate: `window#primary reports 90.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 11.11 ms)` · `window#primary asks for 90 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from the app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 216 ms | app setup 0.1 | event loop started 0.0 | resumed 35.7 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 8.5 | window ready 1.8 | until first draw 0.1 | app before-frame hooks 39.2 | first build and layout 23.9 | first raster and present 132.3 = 458.2 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 271 ms | app setup 0.2 | event loop started 0.0 | resumed 52.7 | window created 0.1 | present ready 1.3 | accessibility and show 0.0 | tree built 19.7 | window ready 30.5 | until first draw 0.2 | app before-frame hooks 53.7 | first build and layout 59.9 | first raster and present 157.7 = 646.7 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | 463 / **410** / – |
-| memory after the run, PSS (MB) | **102.3** / 110.2 / – |
+| cold start (ms) | 651 / **602** / – |
+| memory after the run, PSS (MB) | 100.6 / **58.3** / – |
 | APK (MB) | 159.4 / 159.4 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.34 / **0.27** / – | **0.00** / 0.00 / – | 0.1 / 0.1 / – |
-| scroll | 54.2 / **59.7** / – | – / – / – | 4.0 / **0.5** / – | 23.24 / **10.82** / – | 0.41 / **0.25** / – | 26.4 / **18.2** / – |
-| sheet | 48.0 / **56.6** / – | – / – / – | 7.3 / **3.1** / – | 49.56 / **16.79** / – | 0.37 / **0.25** / – | 34.5 / **24.8** / – |
+| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 0.55 / **0.21** / – | **0.00** / 0.00 / – | 0.1 / 0.1 / – |
+| scroll | 72.4 / **85.3** / – | – / – / – | 6.8 / **3.8** / – | 34.89 / **14.25** / – | 0.35 / **0.12** / – | 37.0 / **20.0** / – |
+| sheet | 57.4 / **80.4** / – | – / – / – | 21.3 / **5.3** / – | **1.37** / 17.95 / – | **0.00** / 0.14 / – | 34.7 / **26.3** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
@@ -158,7 +158,7 @@ _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come f
 
 ### Across phones · median presented fps
 
-| phase | SM-A065M · snapsearch | SM-A065M · soma | SM-A065M · three | SM-A065M · twin | SM-A065M · upxcale | SM-A065M · vavlt |
+| phase | SM-A047F · snapsearch | SM-A047F · soma | SM-A047F · three | SM-A047F · twin | SM-A047F · upxcale | SM-A047F · vavlt |
 |---|---|---|---|---|---|---|
 | scroll2k | – / – / – | – / – / – | – / – / – | – / – / – | – / – / – | – / – / – |
 | live2k | – / – / – | – / – / – | – / – / – | – / – / – | – / – / – | – / – / – |
