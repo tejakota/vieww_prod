@@ -160,6 +160,8 @@ pub struct FarmRun {
     done: bool,
     /// Where to save a picture of the screen, if this run is to take one.
     shot: Option<std::path::PathBuf>,
+    /// Since when the run has been waiting for that picture to be written.
+    picturing: Option<Instant>,
     emit: Box<dyn FnMut(&str)>,
     sheet: Option<Box<dyn FnMut(bool)>>,
     finish: Option<Box<dyn FnMut()>>,
@@ -208,6 +210,7 @@ impl FarmRun {
             strokes: 0,
             done: false,
             shot: None,
+            picturing: None,
             emit: Box::new(emit),
             sheet: None,
             finish: None,
@@ -221,8 +224,8 @@ impl FarmRun {
         self
     }
 
-    /// Save a picture of the screen to `path` once the sheet has closed and
-    /// the screen is at rest: the frame the CPU rasteriser handed to the
+    /// Save a picture of the screen to `path` when the scenario is over and
+    /// the screen has been at rest: the frame the CPU rasteriser handed to the
     /// display, at the phone's own resolution, as a PNG. A run on the GPU
     /// path has no such frame in memory and saves nothing.
     #[must_use]
@@ -331,14 +334,37 @@ impl FarmRun {
         }
         let target = self.target.load(Ordering::Acquire);
         if self.current != Some(target) {
-            self.flush();
-            self.end_stroke(driver);
-            if let (Some(i), false) = (self.current, self.sheet_closed) {
-                if self.phases[i].kind == PhaseKind::Sheet {
-                    self.set_sheet(false);
+            if self.picturing.is_none() {
+                self.flush();
+                self.end_stroke(driver);
+                if let (Some(i), false) = (self.current, self.sheet_closed) {
+                    if self.phases[i].kind == PhaseKind::Sheet {
+                        self.set_sheet(false);
+                    }
                 }
             }
             if target >= self.phases.len() {
+                // **The picture is of the screen at rest**: after the ten idle
+                // seconds, not during the sheet's phase, where a body still
+                // turning back was photographed at its reduced size (Galaxy
+                // A06, 2026-12-27). The phase's numbers are already written,
+                // so the few frames this takes are in none of them: frames
+                // are kept coming, the renderer hands over the frame it last
+                // made, and the run ends when the file is written — or after
+                // three seconds without one.
+                if let Some(path) = self.shot.take() {
+                    tap::arm(path);
+                    self.picturing = Some(Instant::now());
+                    let a = driver.animation(Tween::new(0.0_f32, 1.0), Duration::from_secs(1));
+                    a.repeat(true, Duration::ZERO);
+                    self.keepalive = Some(a);
+                    return;
+                }
+                if self.picturing.is_some_and(|since| {
+                    tap::result().is_none() && since.elapsed() < Duration::from_secs(3)
+                }) {
+                    return;
+                }
                 self.keepalive = None;
                 self.done = true;
                 let line = format!(
@@ -416,14 +442,6 @@ impl FarmRun {
                 let half = Duration::from_secs_f32(phase.seconds / 2.0);
                 if !self.sheet_closed && self.phase_started.is_some_and(|t| t.elapsed() >= half) {
                     self.set_sheet(false);
-                }
-                // The sheet has been shut for a while and frames are still
-                // coming: the moment for the picture.
-                let settled = Duration::from_secs_f32(phase.seconds * 0.85);
-                if self.sheet_closed && self.phase_started.is_some_and(|t| t.elapsed() >= settled) {
-                    if let Some(path) = self.shot.take() {
-                        tap::arm(path);
-                    }
                 }
             }
             PhaseKind::Idle => {}
