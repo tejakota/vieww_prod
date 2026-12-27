@@ -365,12 +365,13 @@ fn viewport(
 /// composite and the present (SO-01: it was a fixed 8 ms, which is the whole
 /// frame at 120 Hz).
 const BUDGET_SHARE: f32 = 0.5;
-/// The quality governor's floor (fraction of logical size). It was 0.22: 79
-/// texels across a 360-point phone, a figure of squares the moment anything
-/// moved on a Galaxy A06 (2026-12-27). At 0.3 it is 108 across — a turning
-/// body still reads as a body — for 1.9 times the pixels, which a phone at
-/// the floor pays for in frames: slower, and recognisable.
-const MIN_SCALE: f32 = 0.3;
+/// The quality governor's floor (fraction of logical size). It was tried at
+/// 0.3 for a less blocky turning body, and that cost too much where the floor
+/// is reached at all: a Galaxy A04s drew the sheet's animation at 6 frames a
+/// second on its CPU and 12 on its GPU path, 90 to 170 ms a frame (Firebase
+/// Test Lab, 2026-12-27). Motion is kept moving; the body is drawn whole as
+/// soon as it is at rest (`is_at_rest`).
+const MIN_SCALE: f32 = 0.22;
 /// The widest buffer a *settled* frame may use; a moving one stays at
 /// [`anatomy::MAX_INTERNAL_WIDTH`].
 const SETTLED_MAX_WIDTH: u32 = 1600;
