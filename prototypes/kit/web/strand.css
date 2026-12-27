@@ -79,13 +79,17 @@ body { margin: 0; font: 15px/1.45 "Geist", system-ui, sans-serif; -webkit-font-s
 .rail { position: sticky; top: 0; height: 100vh; width: 252px; flex: none; display: flex; flex-direction: column; padding: 22px 14px 16px; background: var(--rail); overflow-y: auto; scrollbar-width: none; }
 .rail > div { flex: 1 0 auto; min-height: 100%; }
 .rail-rule { height: 1px; margin: 10px 8px; background: rgba(255, 255, 255, .13); }
-.rail-foot { padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .13); }
+.rail-foot { position: sticky; bottom: -16px; z-index: 2; margin: 0 -14px -16px; padding: 14px 14px 16px; background: var(--rail); border-top: 1px solid rgba(255, 255, 255, .13); }
+.signout { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 10px; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line); transition: background-color .2s ease, transform .15s ease; }
+.rail .signout { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.press:hover .signout { background: color-mix(in srgb, currentColor 10%, transparent); }
+.press:active .signout { transform: scale(.96); }
 .mark { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--sun); color: var(--sun-ink); font-size: 18px; }
 .nav { display: flex; padding: 9px 12px; border-radius: 10px; color: var(--rail-ink); font-size: 17px; transition: background-color .2s ease, transform .15s ease; }
-.nav.on { background: var(--rail-on); color: var(--rail-hi); box-shadow: inset 3px 0 0 var(--sun); }
+.nav.on { background: var(--rail-on); color: var(--rail-hi); }
 /* With the script running, one highlight glides from section to section. */
 .rail.glides .nav.on { background: transparent; box-shadow: none; }
-.nav-glide { position: absolute; left: 14px; right: 14px; top: 0; height: 0; border-radius: 10px; background: var(--rail-on); box-shadow: inset 3px 0 0 var(--sun); pointer-events: none; opacity: 0; transition: transform .42s cubic-bezier(.3, 1.2, .4, 1), height .3s ease, opacity .3s ease; }
+.nav-glide { position: absolute; left: 14px; right: 14px; top: 0; height: 0; border-radius: 10px; background: var(--rail-on); pointer-events: none; opacity: 0; transition: transform .42s cubic-bezier(.3, 1.2, .4, 1), height .3s ease, opacity .3s ease; }
 .rail.glides .nav-glide { opacity: 1; }
 .rail .nav { position: relative; z-index: 1; }
 .rail .press:hover .nav:not(.on) { background: rgba(255, 255, 255, .06); }
@@ -144,11 +148,11 @@ button.signin { font: inherit; border: 0; padding: 0; margin: 0; width: 100%; ba
 .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; background: var(--t-soft); white-space: nowrap; transition: background-color .25s ease; }
 .pill .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--t); animation: sf-pulse 1.6s ease-in-out infinite; }
 .badge { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--t-soft); color: var(--t); font-size: 17px; }
-.banner { padding: 12px 14px; border-radius: 14px; background: var(--t-soft); box-shadow: inset 4px 0 0 var(--t); animation: sf-drop .4s cubic-bezier(.2, .8, .2, 1) both; }
+.banner { padding: 12px 14px; border-radius: 14px; background: var(--t-soft); animation: sf-drop .4s cubic-bezier(.2, .8, .2, 1) both; }
 .banner.tone-bad { animation: sf-shake .45s ease both; }
 .empty { padding: 14px; border-radius: 12px; background: var(--sunk); }
 .avatar { flex: none; display: grid; place-items: center; border-radius: 50%; background: hsl(var(--h) 52% var(--avatar-l)); }
-.quote-mark { padding: 4px 0 4px 14px; box-shadow: inset 3px 0 0 var(--brand); }
+.quote-mark { padding: 12px 14px; border-radius: 12px; background: var(--sunk); }
 @media (hover: hover) { .item { border-radius: 10px; transition: background-color .2s ease, box-shadow .2s ease; } }
 
 /* ---- Charts ---- */
@@ -171,10 +175,10 @@ button.signin { font: inherit; border: 0; padding: 0; margin: 0; width: 100%; ba
 .gauge-min { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--ink); opacity: .55; }
 
 /* ---- Tickets, lanes, map ---- */
-.ticket { transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s ease; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--t); }
+.ticket { transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s ease; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .draggable { margin: -6px; padding: 6px; border-radius: 16px; cursor: grab; user-select: none; -webkit-user-select: none; transition: opacity .2s ease, background-color .2s ease; }
 .draggable:hover { background: var(--sunk); }
-.draggable:hover .ticket { transform: translateY(-2px); box-shadow: inset 4px 0 0 var(--t), 0 10px 20px -14px var(--shadow); }
+.draggable:hover .ticket { transform: translateY(-2px); box-shadow: 0 10px 20px -14px var(--shadow); }
 .draggable.dragging { opacity: .35; }
 .grip { display: grid; place-items: center; padding: 8px 2px; color: var(--muted); font-size: 18px; cursor: grab; touch-action: none; }
 .ghost { position: fixed; z-index: 60; margin: 0; pointer-events: none; background: var(--surface); transform: rotate(-2.5deg) scale(1.03); box-shadow: 0 22px 44px -14px var(--shadow); opacity: .97; }
@@ -260,7 +264,14 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 .stage { position: relative; height: 100%; padding: 44px 52px; background: var(--rail); overflow: hidden; }
 .is-narrow .stage { padding: 20px 16px 22px; }
 .preview-frame { padding: 12px; border-radius: 20px; background: var(--ground); box-shadow: 0 34px 80px -34px #000, 0 0 0 1px rgba(255, 255, 255, .16); }
-.is-wide .preview { max-width: min(720px, calc((100vh - 450px) * 1.6)); }
+.is-wide .preview { max-width: min(100%, calc((100vh - 372px) * 1.6)); }
+/* On a short, wide screen the map gets the room: tighter margins, no sub-line. */
+@media (max-height: 840px) {
+  .is-wide .stage { padding: 26px 36px; }
+  .is-wide .stage > div { gap: 16px !important; }
+  .is-wide .pitch-sub { display: none !important; }
+  .is-wide .preview { max-width: min(100%, calc((100vh - 330px) * 1.6)); }
+}
 .preview-job { padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .dot-step { width: 8px; height: 8px; flex: none; border-radius: 4px; background: rgba(255, 255, 255, .32); transition: width .35s cubic-bezier(.2, .7, .2, 1), background-color .3s ease; }
 .dot-step.on { width: 24px; background: var(--sun); }

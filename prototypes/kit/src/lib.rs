@@ -772,21 +772,6 @@ impl Site {
         control(node, "press")
     }
 
-    fn icon_button(
-        &self,
-        glyph: &'static str,
-        label: &'static str,
-        on_tap: impl Fn() + 'static,
-    ) -> WidgetNode {
-        let node: WidgetNode = Tag::new(
-            "div",
-            Pressable::new(move |_p: f32| boxed("icon-btn", icon(glyph))).on_tap(on_tap),
-        )
-        .label(label)
-        .into();
-        control(node, "press")
-    }
-
     fn theme_button(&self) -> WidgetNode {
         let nav = self.nav.clone();
         // One icon for each theme; the stylesheet shows the one that applies.
@@ -838,7 +823,29 @@ impl Site {
         );
         let body = boxed(class, col(content, 18.0));
         let out = nav.signed.clone();
-        let sign_out = self.icon_button("log-out", "Sign out", move || out.set(false));
+        // A labelled control: an icon alone is easy to miss.
+        let sign_out: WidgetNode = {
+            let fg = if wide { RAIL_HI } else { INK };
+            let node: WidgetNode = Tag::new(
+                "div",
+                Pressable::new(move |_p: f32| {
+                    boxed(
+                        "signout",
+                        row(
+                            vec![
+                                icon_sized("log-out", 16.0, fg),
+                                txt("Sign out", 13.5, fg).weight(FontWeight::Medium).into(),
+                            ],
+                            7.0,
+                        ),
+                    )
+                })
+                .on_tap(move || out.set(false)),
+            )
+            .id("signout")
+            .into();
+            control(node, "press")
+        };
 
         if wide {
             let mut items: Vec<WidgetNode> = vec![
@@ -1045,7 +1052,10 @@ impl Site {
                     col(
                         vec![
                             display(spec.pitch.0, if wide { 36.0 } else { 24.0 }, RAIL_HI),
-                            txt(spec.pitch.1, if wide { 17.0 } else { 14.5 }, RAIL_INK).into(),
+                            cls(
+                                "pitch-sub",
+                                txt(spec.pitch.1, if wide { 17.0 } else { 14.5 }, RAIL_INK),
+                            ),
                         ],
                         10.0,
                     ),
