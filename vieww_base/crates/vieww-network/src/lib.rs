@@ -9,10 +9,10 @@
 //! defines — and two implementations: [`MemoryClient`], which answers from
 //! a table and records what it was asked, and [`NoNetwork`], which refuses.
 //!
-//! It is *not* a transport. No TCP, no TLS, no HTTP/2, no cookie jar: the
-//! transport is platform work (a desktop crate's `reqwest` wiring, the
-//! browser's `fetch` behind wasm-bindgen), and it plugs in by implementing
-//! the trait — the same seam rule the service registry draws everywhere
+//! The seam is *not* a transport, and has no HTTP/2 and no cookie jar: a
+//! transport plugs in by implementing the trait (the browser's `fetch`
+//! behind wasm-bindgen, say). One is included, in [`tcp`]: HTTP/1.1 and
+//! WebSocket on `std::net`, with `https`/`wss` under the `tls` feature — the same seam rule the service registry draws everywhere
 //! else. What the framework can own, and does here, is the part every
 //! transport must agree on: what a request *is*, so that a widget written
 //! against `HttpClient` works on every platform, and a test can assert

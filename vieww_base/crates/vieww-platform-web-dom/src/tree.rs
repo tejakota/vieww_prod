@@ -596,6 +596,39 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
         return vec![node];
     }
 
+    if let Some(w) = widget.downcast_ref::<vieww_widget::Painting>() {
+        // A painter's vectors, as the browser's own: the recording is
+        // translated to SVG (never rasterised) and shown as an image, so an
+        // icon or a chart is sharp at any zoom and costs the page no canvas.
+        //
+        // Only a painting that asks for a size. One that fills its box is
+        // told how big that is by a layout pass, and here the browser lays
+        // out, after the walk: there is no size to record at. Give such a
+        // painting a size (`Painting::sized`), or put it on a `Canvas`.
+        let Some(size) = w.requested_size() else {
+            return descend(tree, None, pending);
+        };
+        let mut image = VNode::div(format!(
+            "display:block;width:{};height:{};flex:none;",
+            px(size.width),
+            px(size.height)
+        ));
+        image.tag = "img";
+        image.href = Some(svg_data_url(&w.record(size).to_svg(size)));
+        // Decoration, to a screen reader: the box around it carries any name.
+        image.label = Some(String::new());
+        // Whatever has accumulated above — a size, a fill, a padding, a
+        // click — belongs to a box *around* the picture. Spent on the
+        // `<img>` itself, a 44-point round button with a 20-point icon in it
+        // became a 20-point icon with a border.
+        if pending.is_bare() {
+            return vec![image];
+        }
+        let mut outer = pending.spend("div");
+        outer.children = vec![image];
+        return vec![outer];
+    }
+
     // ── anything else: a `Composed` element, or a primitive this backend has
     //    no opinion about. Descend, keeping whatever has accumulated. ──────
     if children.len() == 1 {
@@ -613,6 +646,36 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
     vec![node]
 }
 
+/// An SVG document as a `data:` URL.
+///
+/// Percent-encoded rather than base64: it is a third smaller for markup, and
+/// it stays readable in the inspector. Everything outside the unreserved set
+/// is escaped, which is more than a browser needs and never wrong.
+#[must_use]
+pub fn svg_data_url(svg: &str) -> String {
+    let mut out = String::with_capacity(svg.len() * 2);
+    out.push_str("data:image/svg+xml;charset=utf-8,");
+    for byte in svg.bytes() {
+        match byte {
+            b'A'..=b'Z'
+            | b'a'..=b'z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'_'
+            | b'.'
+            | b'~'
+            | b'/'
+            | b':'
+            | b'='
+            | b',' => {
+                out.push(byte as char);
+            }
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 /// Emit the accumulated box, then start a fresh one for the property that did
 /// not fit, and carry on into the children.
 fn flush(
@@ -627,8 +690,28 @@ fn flush(
 }
 
 fn finish(tree: &ElementTree, children: &[ElementId], mut outer: VNode, inner: Pending) -> VNode {
+    // A box with both dimensions fixed passes them down: under tight
+    // constraints a child *is* the size of its parent, which is why a
+    // decoration inside a sized box fills it. CSS sizes a child to its
+    // content instead, so the fill of a 36-point round day in a calendar
+    // came out as tall as its digit. Say what the constraints said.
+    let tight = inner.style.width.is_some() && inner.style.height.is_some();
     let mut node = inner.spend("div");
     node.children = children.iter().flat_map(|c| walk(tree, *c)).collect();
+    if tight && node.children.len() == 1 {
+        let child = &mut node.children[0];
+        // A declaration of exactly `width` or `height`; `line-height` and
+        // `min-width` are not one.
+        let sized = child.css.split(';').any(|d| {
+            let d = d.trim_start();
+            d.starts_with("width:") || d.starts_with("height:")
+        });
+        if child.tag != "img" && child.tag != "canvas" && !sized {
+            child
+                .css
+                .push_str("width:100%;height:100%;box-sizing:border-box;");
+        }
+    }
     outer.children = vec![node];
     outer
 }
@@ -697,6 +780,102 @@ mod tests {
         let mut tree = ElementTree::new();
         let root = tree.mount(widget);
         walk(&tree, root)
+    }
+
+    #[derive(Debug)]
+    struct Dot;
+
+    impl vieww_widget::Painter for Dot {
+        fn paint(&self, book: &mut vieww_foundation::Sketchbook, size: vieww_foundation::Size) {
+            book.circle(
+                vieww_foundation::Offset::new(size.width / 2.0, size.height / 2.0),
+                size.width / 2.0,
+                vieww_foundation::Color::rgb(255, 0, 0),
+            );
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+
+    #[test]
+    fn a_sized_painting_is_an_svg_image_and_an_unsized_one_is_nothing() {
+        let sized = walked(vieww_widget::Painting::sized(
+            vieww_foundation::Size::new(24.0, 24.0),
+            Dot,
+        ));
+        assert_eq!(sized.len(), 1);
+        let img = &sized[0];
+        assert_eq!(img.tag, "img");
+        assert!(
+            img.css.contains("width:24px") && img.css.contains("height:24px"),
+            "{}",
+            img.css
+        );
+        let src = img.href.as_deref().expect("a source");
+        assert!(
+            src.starts_with("data:image/svg+xml;charset=utf-8,%3Csvg"),
+            "{src}"
+        );
+        assert!(
+            src.contains("ff0000"),
+            "the painter's colour is in the drawing"
+        );
+        assert!(
+            !src.contains('<') && !src.contains('"') && !src.contains('#'),
+            "escaped for a URL"
+        );
+        assert!(
+            img.to_html().contains("alt=\"\""),
+            "decoration is hidden from a screen reader"
+        );
+
+        // In a sized, filled box the picture keeps its own size and the box keeps its.
+        let boxed = walked(
+            Container::new()
+                .width(44.0)
+                .height(44.0)
+                .color(vieww_foundation::Color::rgb(0, 0, 255))
+                .child(vieww_widget::Painting::sized(
+                    vieww_foundation::Size::new(20.0, 20.0),
+                    Dot,
+                )),
+        );
+        assert_eq!(boxed[0].tag, "div");
+        assert!(boxed[0].css.contains("width:44px"), "{}", boxed[0].css);
+        assert_eq!(boxed[0].children[0].tag, "img");
+        assert!(boxed[0].children[0].css.contains("width:20px"));
+
+        assert!(
+            walked(vieww_widget::Painting::new(Dot)).is_empty(),
+            "no size, no layout pass: nothing to draw at"
+        );
+    }
+
+    #[test]
+    fn a_decoration_inside_a_box_of_fixed_size_fills_it() {
+        // Sized twice, so the inner size is flushed into a box of its own
+        // and the fill lands on the child of that box.
+        let nodes = walked(
+            SizedBox::height(44.0).child(
+                Container::new()
+                    .width(36.0)
+                    .height(36.0)
+                    .color(vieww_foundation::Color::rgb(0, 0, 255))
+                    .child(Text::new("22")),
+            ),
+        );
+        let html = nodes[0].to_html();
+        let inner = &nodes[0].children[0];
+        assert!(
+            inner.css.contains("width:36px") && inner.css.contains("height:36px"),
+            "{html}"
+        );
+        let filled = &inner.children[0];
+        assert!(
+            filled.css.contains("background-color") && filled.css.contains("height:100%"),
+            "{html}"
+        );
     }
 
     #[test]

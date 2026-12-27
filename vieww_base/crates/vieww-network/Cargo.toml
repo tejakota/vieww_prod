@@ -14,11 +14,27 @@ categories.workspace = true
 [dependencies]
 # Foundation, for two things: `Task`, the frame-aligned future a network
 # call must return (a UI cannot block on a socket), and `ServiceError`'s
-# vocabulary, which the seam already speaks. No async runtime, no TLS
-# stack: those belong to a platform implementation behind the trait, and
-# dragging them here would make the *shape* of a request untestable
-# without the *weight* of a stack.
+# vocabulary, which the seam already speaks. No async runtime, and no TLS
+# stack unless the `tls` feature asks for one: dragging them in by default
+# would make the *shape* of a request untestable without the *weight* of a
+# stack.
 vieww-foundation.workspace = true
+
+# TLS for the `tcp` transport, off by default so the seam stays weightless:
+# `https://` and `wss://` through rustls (TLS 1.2 and 1.3, the `ring`
+# provider, which builds for desktop, Android and iOS) against Mozilla's
+# root certificates, carried in the binary so every platform trusts the same
+# set without a call into the OS.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+webpki-roots = { version = "1", optional = true }
+
+[features]
+default = []
+tls = ["dep:rustls", "dep:webpki-roots"]
+
+[dev-dependencies]
+# A throwaway certificate authority, for the TLS tests' local server.
+rcgen = "0.13"
 
 [lints]
 workspace = true

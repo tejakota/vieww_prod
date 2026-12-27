@@ -13,9 +13,12 @@
 //!   [`WebSocket::accept`] is the server side, so two vieww programs can
 //!   talk to each other (and the tests run without a third party).
 //!
-//! **TLS is not implemented**: an `https`/`wss` URL is refused by name
-//! ([`NetError::Connection`] saying so). A from-scratch TLS 1.3 stack is a
-//! project of its own; the platform's TLS plugs in behind [`HttpClient`].
+//! **TLS** is the `tls` feature: with it, `https` and `wss` URLs are
+//! carried over rustls (TLS 1.2 and 1.3), the server's certificate checked
+//! against its name and against [`Trust`] — Mozilla's roots by default, a
+//! private authority's by [`Trust::with_pem`]. Without the feature an
+//! `https`/`wss` URL is refused by name ([`NetError::Connection`] saying
+//! which feature to turn on), so a build never falls back to plain text.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -30,13 +33,203 @@ fn conn_err(e: impl std::fmt::Display) -> NetError {
     NetError::Connection(e.to_string())
 }
 
-fn connect(url: &Url, timeout: Duration) -> Result<TcpStream, NetError> {
-    if url.scheme() == Scheme::Https {
-        return Err(NetError::Connection(
-            "TLS is not implemented in vieww's own transport; use a platform client for https"
-                .into(),
-        ));
+/// Whose certificates an `https`/`wss` connection accepts.
+///
+/// Cheap to clone and share. Without the `tls` feature it is an empty
+/// token, so signatures are the same either way.
+#[derive(Clone)]
+pub struct Trust {
+    #[cfg(feature = "tls")]
+    config: Arc<rustls::ClientConfig>,
+}
+
+impl std::fmt::Debug for Trust {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Trust").finish_non_exhaustive()
     }
+}
+
+impl Default for Trust {
+    fn default() -> Self {
+        Self::web()
+    }
+}
+
+impl Trust {
+    /// The public web: Mozilla's root certificates, as browsers use.
+    /// Built once and shared.
+    #[must_use]
+    pub fn web() -> Self {
+        #[cfg(feature = "tls")]
+        {
+            static WEB: std::sync::OnceLock<Trust> = std::sync::OnceLock::new();
+            WEB.get_or_init(|| Self::from_roots(web_roots())).clone()
+        }
+        #[cfg(not(feature = "tls"))]
+        Self {}
+    }
+
+    /// The public web, and also the certificate authorities in `pem` (one
+    /// or more `-----BEGIN CERTIFICATE-----` blocks): for a server whose
+    /// certificate comes from a private authority.
+    ///
+    /// # Errors
+    /// `pem` holds no certificate, or one that cannot be read; or the
+    /// `tls` feature is off.
+    pub fn with_pem(pem: &[u8]) -> Result<Self, NetError> {
+        Self::adding(pem, true)
+    }
+
+    /// Only the certificate authorities in `pem`, and not the public web:
+    /// for an app that talks to one server and wants nobody else's
+    /// certificate to pass for it.
+    ///
+    /// # Errors
+    /// As [`Trust::with_pem`].
+    pub fn only_pem(pem: &[u8]) -> Result<Self, NetError> {
+        Self::adding(pem, false)
+    }
+
+    #[cfg(feature = "tls")]
+    fn adding(pem: &[u8], web: bool) -> Result<Self, NetError> {
+        use rustls::pki_types::{pem::PemObject, CertificateDer};
+        let mut roots = if web {
+            web_roots()
+        } else {
+            rustls::RootCertStore::empty()
+        };
+        let mut added = 0;
+        for cert in CertificateDer::pem_slice_iter(pem) {
+            roots
+                .add(cert.map_err(conn_err)?)
+                .map_err(|e| NetError::Connection(format!("not a certificate authority: {e}")))?;
+            added += 1;
+        }
+        if added == 0 {
+            return Err(NetError::Connection("no certificate in the PEM".into()));
+        }
+        Ok(Self::from_roots(roots))
+    }
+
+    #[cfg(not(feature = "tls"))]
+    fn adding(_: &[u8], _: bool) -> Result<Self, NetError> {
+        Err(no_tls())
+    }
+
+    #[cfg(feature = "tls")]
+    fn from_roots(roots: rustls::RootCertStore) -> Self {
+        // The provider is named here, not taken from a process-wide default,
+        // so this works whatever else in the program uses rustls.
+        // `ring`, because it builds for Android and iOS with nothing but a C
+        // compiler; rustls marks it deprecated only for lacking post-quantum
+        // key exchange.
+        #[allow(deprecated)]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = rustls::ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap_or_else(|_| unreachable!("ring supports rustls's default TLS versions"))
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        Self {
+            config: Arc::new(config),
+        }
+    }
+}
+
+#[cfg(feature = "tls")]
+fn web_roots() -> rustls::RootCertStore {
+    rustls::RootCertStore {
+        roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+    }
+}
+
+#[cfg(not(feature = "tls"))]
+fn no_tls() -> NetError {
+    NetError::Connection(
+        "TLS is not built in: turn on vieww's `tls` feature for https and wss".into(),
+    )
+}
+
+/// A connection: plain, or under TLS.
+enum Stream {
+    Plain(TcpStream),
+    #[cfg(feature = "tls")]
+    Tls(Box<rustls::StreamOwned<rustls::ClientConnection, TcpStream>>),
+}
+
+impl std::fmt::Debug for Stream {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Plain(_) => "Stream::Plain",
+            #[cfg(feature = "tls")]
+            Self::Tls(_) => "Stream::Tls",
+        })
+    }
+}
+
+impl Read for Stream {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Plain(s) => s.read(buf),
+            #[cfg(feature = "tls")]
+            Self::Tls(s) => match s.read(buf) {
+                // A server that hangs up without TLS's goodbye. With a
+                // length or chunks the body is already known to be whole;
+                // read-to-close responses are cut short here at worst, as
+                // they are over plain TCP.
+                Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => Ok(0),
+                other => other,
+            },
+        }
+    }
+}
+
+impl Write for Stream {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Plain(s) => s.write(buf),
+            #[cfg(feature = "tls")]
+            Self::Tls(s) => s.write(buf),
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        match self {
+            Self::Plain(s) => s.flush(),
+            #[cfg(feature = "tls")]
+            Self::Tls(s) => s.flush(),
+        }
+    }
+}
+
+fn connect(url: &Url, timeout: Duration, trust: &Trust) -> Result<Stream, NetError> {
+    #[cfg(not(feature = "tls"))]
+    if url.scheme() == Scheme::Https {
+        let _ = trust;
+        return Err(no_tls());
+    }
+    let s = dial(url, timeout)?;
+    #[cfg(feature = "tls")]
+    if url.scheme() == Scheme::Https {
+        let name = rustls::pki_types::ServerName::try_from(url.host().clone())
+            .map_err(|_| NetError::Connection(format!("{} is not a server name", url.host())))?;
+        let session =
+            rustls::ClientConnection::new(trust.config.clone(), name).map_err(conn_err)?;
+        let mut tls = rustls::StreamOwned::new(session, s);
+        // Shake hands now, so a certificate that does not pass is reported
+        // as that, here, and not as a failed write later.
+        while tls.conn.is_handshaking() {
+            tls.conn
+                .complete_io(&mut tls.sock)
+                .map_err(|e| NetError::Connection(format!("TLS with {}: {e}", url.host())))?;
+        }
+        return Ok(Stream::Tls(Box::new(tls)));
+    }
+    let _ = trust;
+    Ok(Stream::Plain(s))
+}
+
+fn dial(url: &Url, timeout: Duration) -> Result<TcpStream, NetError> {
     let addr = (url.host().as_str(), url.port())
         .to_socket_addrs()
         .map_err(conn_err)?
@@ -85,16 +278,29 @@ fn header<'a>(h: &'a [(String, String)], name: &str) -> Option<&'a str> {
 /// `redirects` redirects.
 ///
 /// # Errors
-/// A connection failure, `https`, or a malformed response.
+/// A connection failure, `https` without the `tls` feature, a certificate
+/// the public web does not vouch for, or a malformed response.
 pub fn fetch(
     req: &HttpRequest,
     timeout: Duration,
     redirects: u32,
 ) -> Result<HttpResponse, NetError> {
+    fetch_trusting(req, timeout, redirects, &Trust::web())
+}
+
+/// [`fetch`], accepting the certificates `trust` vouches for.
+///
+/// # Errors
+/// As [`fetch`].
+pub fn fetch_trusting(
+    req: &HttpRequest,
+    timeout: Duration,
+    redirects: u32,
+    trust: &Trust,
+) -> Result<HttpResponse, NetError> {
     let mut req = req.clone();
     for _ in 0..=redirects {
-        let s = connect(&req.url, timeout)?;
-        let mut w = s.try_clone().map_err(conn_err)?;
+        let mut w = connect(&req.url, timeout, trust)?;
         let host = if req.url.port() == req.url.scheme().default_port() {
             req.url.host().clone()
         } else {
@@ -112,11 +318,20 @@ pub fn fetch(
         {
             head.push_str(&format!("Content-Length: {}\r\n", req.body.len()));
         }
-        head.push_str("Connection: close\r\nUser-Agent: vieww\r\n\r\n");
+        head.push_str("Connection: close\r\n");
+        // The app's own name where it gave one (some servers ask for it).
+        if !req
+            .headers
+            .iter()
+            .any(|(k, _)| k.eq_ignore_ascii_case("user-agent"))
+        {
+            head.push_str("User-Agent: vieww\r\n");
+        }
+        head.push_str("\r\n");
         w.write_all(head.as_bytes()).map_err(conn_err)?;
         w.write_all(&req.body).map_err(conn_err)?;
         w.flush().map_err(conn_err)?;
-        let mut r = BufReader::new(s);
+        let mut r = BufReader::new(w);
         let (status_line, headers) = read_headers(&mut r)?;
         let status: u16 = status_line
             .split_whitespace()
@@ -195,6 +410,7 @@ pub struct TcpClient {
     pub timeout: Duration,
     pub redirects: u32,
     waker: Arc<dyn FrameWaker>,
+    trust: Trust,
 }
 
 impl std::fmt::Debug for TcpClient {
@@ -211,6 +427,7 @@ impl Default for TcpClient {
             timeout: Duration::from_secs(10),
             redirects: 5,
             waker: Arc::new(NoWaker),
+            trust: Trust::web(),
         }
     }
 }
@@ -222,12 +439,22 @@ impl TcpClient {
         self.waker = waker;
         self
     }
+
+    /// Accept the certificates `trust` vouches for, in place of the public
+    /// web's.
+    #[must_use]
+    pub fn with_trust(mut self, trust: Trust) -> Self {
+        self.trust = trust;
+        self
+    }
 }
 
 impl HttpClient for TcpClient {
     fn send(&self, request: HttpRequest) -> Task<HttpResponse, NetError> {
-        let (t, n) = (self.timeout, self.redirects);
-        Task::spawn(&Threads, self.waker.clone(), move || fetch(&request, t, n))
+        let (t, n, trust) = (self.timeout, self.redirects, self.trust.clone());
+        Task::spawn(&Threads, self.waker.clone(), move || {
+            fetch_trusting(&request, t, n, &trust)
+        })
     }
 }
 
@@ -332,23 +559,34 @@ pub enum Message {
 /// An open WebSocket.
 #[derive(Debug)]
 pub struct WebSocket {
-    stream: TcpStream,
+    stream: Stream,
     /// Clients mask what they send; servers do not.
     client: bool,
     rng: u64,
 }
 
 impl WebSocket {
-    /// Connect to `ws://host:port/path` and perform the opening handshake.
+    /// Connect to `ws://host:port/path` (or `wss://`, with the `tls`
+    /// feature) and perform the opening handshake.
     ///
     /// # Errors
-    /// Connection failures, `wss`, a non-101 answer or a wrong accept key.
+    /// Connection failures, `wss` without the `tls` feature, a non-101
+    /// answer or a wrong accept key.
     pub fn connect(url: &str, timeout: Duration) -> Result<Self, NetError> {
+        Self::connect_trusting(url, timeout, &Trust::web())
+    }
+
+    /// [`WebSocket::connect`], accepting the certificates `trust` vouches
+    /// for.
+    ///
+    /// # Errors
+    /// As [`WebSocket::connect`].
+    pub fn connect_trusting(url: &str, timeout: Duration, trust: &Trust) -> Result<Self, NetError> {
         let http = url
             .replacen("ws://", "http://", 1)
             .replacen("wss://", "https://", 1);
         let u = Url::parse(&http)?;
-        let mut s = connect(&u, timeout)?;
+        let mut s = connect(&u, timeout, trust)?;
         let mut rng = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0x1234_5678, |d| d.as_nanos() as u64)
@@ -368,8 +606,10 @@ impl WebSocket {
             u.port()
         );
         s.write_all(req.as_bytes()).map_err(conn_err)?;
-        let mut r = BufReader::new(s.try_clone().map_err(conn_err)?);
-        let (status, headers) = read_headers(&mut r)?;
+        s.flush().map_err(conn_err)?;
+        // A byte at a time: nothing past the handshake's blank line may be
+        // taken, for what follows it is the first frame.
+        let (status, headers) = read_headers(&mut BufReader::with_capacity(1, &mut s))?;
         if !status.contains(" 101") {
             return Err(NetError::Connection(format!("handshake refused: {status}")));
         }
@@ -400,7 +640,7 @@ impl WebSocket {
         );
         s.write_all(resp.as_bytes()).map_err(conn_err)?;
         Ok(Self {
-            stream: s,
+            stream: Stream::Plain(s),
             client: false,
             rng: 0x9E37_79B9,
         })
@@ -432,7 +672,8 @@ impl WebSocket {
         } else {
             f.extend(payload);
         }
-        self.stream.write_all(&f).map_err(conn_err)
+        self.stream.write_all(&f).map_err(conn_err)?;
+        self.stream.flush().map_err(conn_err)
     }
 
     /// Send a message.
@@ -605,6 +846,7 @@ mod tests {
         assert!(String::from_utf8_lossy(&r.body).ends_with("|payload"));
     }
 
+    #[cfg(not(feature = "tls"))]
     #[test]
     fn https_is_refused_by_name() {
         let e = fetch(
@@ -646,5 +888,145 @@ mod tests {
         );
         ws.send(&Message::Close(1000, "bye".into())).unwrap();
         assert_eq!(ws.recv().unwrap(), Message::Close(1000, "bye".into()));
+    }
+
+    /// A local HTTPS server with a certificate for `localhost` from a
+    /// throwaway authority; answers `connections` requests. Returns its
+    /// port and the authority's certificate as PEM.
+    #[cfg(feature = "tls")]
+    fn serve_tls(connections: usize, websocket: bool) -> (u16, String) {
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+        let mut authority = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
+        authority.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+        let authority_key = rcgen::KeyPair::generate().unwrap();
+        let authority = authority.self_signed(&authority_key).unwrap();
+        let key = rcgen::KeyPair::generate().unwrap();
+        let cert = rcgen::CertificateParams::new(vec!["localhost".to_owned()])
+            .unwrap()
+            .signed_by(&key, &authority, &authority_key)
+            .unwrap();
+        #[allow(deprecated)]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![CertificateDer::from(cert.der().to_vec())],
+                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
+            )
+            .unwrap();
+        let config = Arc::new(config);
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for s in l.incoming().take(connections) {
+                let session = rustls::ServerConnection::new(config.clone()).unwrap();
+                let mut tls = rustls::StreamOwned::new(session, s.unwrap());
+                // A client that refuses the certificate hangs up here.
+                let Ok((line, headers)) = read_headers(&mut BufReader::with_capacity(1, &mut tls))
+                else {
+                    continue;
+                };
+                if websocket {
+                    let key = header(&headers, "sec-websocket-key").unwrap();
+                    let answer = format!("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", accept_key(key));
+                    tls.write_all(answer.as_bytes()).unwrap();
+                    // One unmasked text frame, as a server sends.
+                    tls.write_all(&[0x81, 5]).unwrap();
+                    tls.write_all(b"hello").unwrap();
+                    tls.flush().unwrap();
+                    // Stay until the client has read it and gone.
+                    let _ = tls.read(&mut [0; 64]);
+                } else {
+                    let n: usize = header(&headers, "content-length")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(0);
+                    let mut body = vec![0; n];
+                    tls.read_exact(&mut body).unwrap();
+                    let msg = format!("secure|{line}|{}", String::from_utf8_lossy(&body));
+                    let answer = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{msg}",
+                        msg.len()
+                    );
+                    tls.write_all(answer.as_bytes()).unwrap();
+                    tls.conn.send_close_notify();
+                    let _ = tls.flush();
+                }
+            }
+        });
+        (port, authority.pem())
+    }
+
+    #[cfg(feature = "tls")]
+    #[test]
+    fn https_round_trip_with_a_trusted_authority() {
+        let (port, pem) = serve_tls(2, false);
+        let trust = Trust::only_pem(pem.as_bytes()).unwrap();
+        let url = Url::parse(&format!("https://localhost:{port}/v1/vault?x=1")).unwrap();
+        let r = fetch_trusting(
+            &HttpRequest::post(url.clone(), b"sealed".to_vec()),
+            Duration::from_secs(5),
+            0,
+            &trust,
+        )
+        .unwrap();
+        assert_eq!(r.status, 200);
+        assert_eq!(
+            String::from_utf8(r.body).unwrap(),
+            "secure|POST /v1/vault?x=1 HTTP/1.1|sealed"
+        );
+
+        // And through the client, on a task.
+        let mut t = TcpClient::default()
+            .with_trust(trust)
+            .send(HttpRequest::get(url));
+        for _ in 0..500 {
+            if t.poll() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(t.value().ready().expect("answered").status, 200);
+    }
+
+    #[cfg(feature = "tls")]
+    #[test]
+    fn https_refuses_a_certificate_nobody_vouches_for() {
+        // The same server, but the caller trusts only the public web.
+        let (port, pem) = serve_tls(2, false);
+        let url = Url::parse(&format!("https://localhost:{port}/")).unwrap();
+        let e = fetch(&HttpRequest::get(url), Duration::from_secs(5), 0).unwrap_err();
+        assert!(e.to_string().contains("TLS with localhost"), "{e}");
+
+        // And a certificate for another name is refused though its authority
+        // is trusted: 127.0.0.1 is not `localhost`.
+        let trust = Trust::only_pem(pem.as_bytes()).unwrap();
+        let url = Url::parse(&format!("https://127.0.0.1:{port}/")).unwrap();
+        let e =
+            fetch_trusting(&HttpRequest::get(url), Duration::from_secs(5), 0, &trust).unwrap_err();
+        assert!(e.to_string().contains("TLS with 127.0.0.1"), "{e}");
+    }
+
+    #[cfg(feature = "tls")]
+    #[test]
+    fn trust_wants_a_real_certificate() {
+        assert!(Trust::with_pem(b"not a certificate").is_err());
+        assert!(Trust::only_pem(b"").is_err());
+        let _ = Trust::web();
+    }
+
+    #[cfg(feature = "tls")]
+    #[test]
+    fn wss_handshake_and_a_frame() {
+        let (port, pem) = serve_tls(1, true);
+        let trust = Trust::only_pem(pem.as_bytes()).unwrap();
+        let mut ws = WebSocket::connect_trusting(
+            &format!("wss://localhost:{port}/live"),
+            Duration::from_secs(5),
+            &trust,
+        )
+        .unwrap();
+        assert_eq!(ws.recv().unwrap(), Message::Text("hello".into()));
     }
 }

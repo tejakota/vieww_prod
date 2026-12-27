@@ -290,6 +290,12 @@ fi
 stage "tests (workspace)"
 check cargo test --workspace --features vieww-paint/native
 
+# TLS in `vieww-network` is behind `tls`, off by default, so the run above
+# compiles none of it: the https and wss tests (a local TLS server with a
+# throwaway authority) run here.
+stage "vieww-network with TLS"
+check cargo test -p vieww-network --features tls
+
 # **The one wasm check that needs no wasm toolchain.**
 #
 # `crates/vieww-platform-web` names `web-sys` types, and `web-sys` gates every
