@@ -404,6 +404,15 @@ pub const SWAY_MIN_SCALE: f32 = 0.4;
 /// second at the rate such a phone manages.
 const COARSE_SWAY_FRAMES: u8 = 8;
 
+/// How many frames in a row the pose must be unchanged, while something
+/// else animates, before the body counts as at rest and is drawn whole.
+const REST_FRAMES: u8 = 6;
+
+/// Whether a pose unchanged for `held` frames is a body at rest.
+pub(crate) fn is_at_rest(held: u8) -> bool {
+    held >= REST_FRAMES
+}
+
 /// Whether a sway drawn at `scale` of the screen, per side, is worth drawing.
 pub(crate) fn sway_is_worth_drawing(scale: f32) -> bool {
     scale >= SWAY_MIN_SCALE
@@ -518,8 +527,18 @@ fn body_frame(
     let posed = |cached: &(anatomy::Pose, Option<usize>, u32, u32, bool, vieww::foundation::Image)| {
         cached.0 == *pose && cached.1 == state.selected.get()
     };
-    let at_rest = state.frame_cache.borrow().as_ref().is_some_and(posed);
-    let moving = state.rig.borrow().is_animating() && !at_rest;
+    // …once it has *stayed* there. A spring's tail moves the camera on some
+    // frames and not on others; taking the first unchanged frame as rest drew
+    // the full settled picture between two reduced ones, over and over, for
+    // as long as the tail lasted — 90 ms of rendering a frame through the
+    // sheet's whole animation on a Galaxy A04s (Firebase Test Lab,
+    // 2026-12-27). Until the pose has held for [`REST_FRAMES`] frames the
+    // reduced frame already drawn for it stays up, which costs nothing.
+    let unchanged = state.frame_cache.borrow().as_ref().is_some_and(posed);
+    let held = if unchanged { state.still_frames.get().saturating_add(1) } else { 0 };
+    state.still_frames.set(held);
+    let animating = state.rig.borrow().is_animating();
+    let moving = animating && !is_at_rest(held);
     let full = settled_scale(profile, pose.xray);
     let motion_cap = anatomy::RENDER_SCALE * (1.0 - 0.2 * pose.xray);
     let scale = if moving { state.quality.get().min(motion_cap) } else { full };
@@ -528,6 +547,13 @@ fn body_frame(
     let bh = ((bw as f32) * vh / vw.max(1.0)) as u32;
     let selected = state.selected.get();
 
+    // The pose is the one on screen and has not yet held long enough to be
+    // called rest: what is on screen stays, whichever kind of frame it is.
+    if unchanged && animating && !is_at_rest(held) {
+        if let Some((.., img)) = state.frame_cache.borrow().as_ref() {
+            return img.clone();
+        }
+    }
     if let Some((p, s, w, h, m, img)) = state.frame_cache.borrow().as_ref() {
         if p == pose && *s == selected && *w == bw && *h == bh && *m == moving {
             return img.clone();
@@ -1749,6 +1775,24 @@ mod so01_tests {
         assert_eq!(settled_scale(QualityProfile::HIGH, 0.0), 1.0);
         assert!(settled_scale(QualityProfile::LOW, 0.0) <= 0.5 + f32::EPSILON);
         assert!(settled_scale(QualityProfile::HIGH, 1.0) < 1.0);
+    }
+
+    #[test]
+    fn rest_is_a_pose_that_has_held_not_one_unchanged_frame() {
+        // A spring's tail: the pose holds for a frame or two between moves.
+        // None of those is rest, so none of them draws the settled picture.
+        let mut held = 0u8;
+        let mut settled = 0;
+        for changed in [true, false, true, false, false, true, false, true] {
+            held = if changed { 0 } else { held + 1 };
+            settled += usize::from(is_at_rest(held));
+        }
+        assert_eq!(settled, 0);
+        // The sheet sliding over a camera that is not moving at all: at rest
+        // from the sixth frame, and from then on.
+        assert!(!is_at_rest(REST_FRAMES - 1));
+        assert!(is_at_rest(REST_FRAMES));
+        assert!(is_at_rest(u8::MAX));
     }
 
     #[test]
