@@ -14,8 +14,7 @@ vieww's DOM backend (real HTML, drawn by the browser).
   drag and drop, slide to confirm, swipe between sections, numbers that
   count up.
 - `web/icons.css`: the icons used, from Lucide (ISC, `icons-LICENSE.txt`).
-- `web/fonts/`: Bricolage Grotesque for display and Geist for text, both
-  under the Open Font License.
+- `web/fonts/`: Geist, under the Open Font License.
 
 Colours are named in Rust (`INK`, `BRAND`, `C1`...) and written to the page
 as CSS variables, so one widget tree serves both themes.

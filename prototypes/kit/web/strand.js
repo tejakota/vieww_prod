@@ -35,6 +35,20 @@ export function wire({ swipe, action }) {
   addEventListener('click', reveal);
   addEventListener('touchend', reveal, { passive: true });
 
+  // ---- The rail's highlight glides to the current section.
+  const glide = () => {
+    const rail = document.querySelector('.rail');
+    const bar = rail && rail.querySelector('.nav-glide');
+    const on = rail && rail.querySelector('.nav.on');
+    if (!bar || !on) return;
+    const a = on.getBoundingClientRect(), r = rail.getBoundingClientRect();
+    bar.style.height = a.height + 'px';
+    bar.style.transform = `translateY(${a.top - r.top + rail.scrollTop}px)`;
+    rail.classList.add('glides');
+  };
+  new MutationObserver(() => requestAnimationFrame(glide)).observe(document.getElementById('app'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  addEventListener('resize', glide);
+
   // ---- Numbers count up when their screen opens.
   document.addEventListener('animationstart', (e) => {
     if (calm || !/^sf-(from|screen)/.test(e.animationName)) return;

@@ -104,7 +104,7 @@ pub fn txt(s: impl Into<String>, size: f32, color: Color) -> Text {
     Text::new(s).size(size).color(color)
 }
 
-/// Text in the display typeface.
+/// A heading: the text face, bold and slightly tightened.
 pub fn display(s: impl Into<String>, size: f32, color: Color) -> WidgetNode {
     Styled::class("display", txt(s, size, color).weight(FontWeight::Bold)).into()
 }
@@ -812,7 +812,7 @@ impl Site {
         let here = spec.pages[page];
         let mut content: Vec<WidgetNode> = vec![col(
             vec![
-                display(here.name, if wide { 34.0 } else { 27.0 }, INK),
+                display(here.name, if wide { 28.0 } else { 24.0 }, INK),
                 txt(here.lede, 15.0, MUTED).into(),
             ],
             4.0,
@@ -842,6 +842,7 @@ impl Site {
 
         if wide {
             let mut items: Vec<WidgetNode> = vec![
+                leaf("nav-glide"),
                 row(
                     vec![
                         boxed("mark", icon(spec.mark)),
@@ -985,7 +986,7 @@ impl Site {
             "door-form",
             col(
                 vec![
-                    display("Sign in", 32.0, INK),
+                    display("Sign in", 28.0, INK),
                     txt(
                         "This is a demonstration. Any email and password will sign you in.",
                         15.0,
@@ -1043,7 +1044,7 @@ impl Site {
                     ),
                     col(
                         vec![
-                            display(spec.pitch.0, if wide { 44.0 } else { 27.0 }, RAIL_HI),
+                            display(spec.pitch.0, if wide { 36.0 } else { 24.0 }, RAIL_HI),
                             txt(spec.pitch.1, if wide { 17.0 } else { 14.5 }, RAIL_INK).into(),
                         ],
                         10.0,

@@ -6,12 +6,10 @@
 @font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("fonts/vw-Geist-Regular.ttf") format("truetype"); }
 @font-face { font-family: "Geist"; font-weight: 500; font-display: swap; src: url("fonts/vw-Geist-Medium.ttf") format("truetype"); }
 @font-face { font-family: "Geist"; font-weight: 700; font-display: swap; src: url("fonts/vw-Geist-Bold.ttf") format("truetype"); }
-@font-face { font-family: "Bricolage Grotesque"; font-weight: 200 800; font-display: swap; src: url("fonts/BricolageGrotesque-latin.woff2") format("woff2"); }
 
 /* ---- Themes ---- */
 .strand {
   --body: "Geist", system-ui, "Segoe UI", sans-serif;
-  --display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
   --ground: #f2f4f8; --surface: #ffffff; --raised: #fafbfd; --sunk: #e9ecf3;
   --ink: #151b33; --muted: #5a6382; --line: #dce0ea;
   --brand: #3340d8; --on-brand: #ffffff;
@@ -64,7 +62,7 @@ body { margin: 0; font: 15px/1.45 "Geist", system-ui, sans-serif; -webkit-font-s
 #app .strand span { font-family: var(--body) !important; line-height: 1.36 !important; }
 /* A box that only wraps another box takes no part in layout. */
 .strand div:not([class]):not([style]):not([role]) { display: contents; }
-#app .strand .display { font-family: var(--display) !important; letter-spacing: -.022em; line-height: 1.08 !important; }
+#app .strand .display { letter-spacing: -.012em; line-height: 1.18 !important; }
 .count { font-variant-numeric: tabular-nums; }
 #app .strand .center { text-align: center !important; }
 
@@ -85,6 +83,11 @@ body { margin: 0; font: 15px/1.45 "Geist", system-ui, sans-serif; -webkit-font-s
 .mark { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--sun); color: var(--sun-ink); font-size: 18px; }
 .nav { display: flex; padding: 9px 12px; border-radius: 10px; color: var(--rail-ink); font-size: 17px; transition: background-color .2s ease, transform .15s ease; }
 .nav.on { background: var(--rail-on); color: var(--rail-hi); box-shadow: inset 3px 0 0 var(--sun); }
+/* With the script running, one highlight glides from section to section. */
+.rail.glides .nav.on { background: transparent; box-shadow: none; }
+.nav-glide { position: absolute; left: 14px; right: 14px; top: 0; height: 0; border-radius: 10px; background: var(--rail-on); box-shadow: inset 3px 0 0 var(--sun); pointer-events: none; opacity: 0; transition: transform .42s cubic-bezier(.3, 1.2, .4, 1), height .3s ease, opacity .3s ease; }
+.rail.glides .nav-glide { opacity: 1; }
+.rail .nav { position: relative; z-index: 1; }
 .rail .press:hover .nav:not(.on) { background: rgba(255, 255, 255, .06); }
 .icon-btn { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 17px; color: var(--muted); transition: background-color .2s ease, transform .15s ease; }
 .rail .icon-btn { color: var(--rail-ink); }
@@ -168,9 +171,10 @@ button.signin { font: inherit; border: 0; padding: 0; margin: 0; width: 100%; ba
 .gauge-min { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--ink); opacity: .55; }
 
 /* ---- Tickets, lanes, map ---- */
-.ticket { padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--t); }
+.ticket { transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s ease; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--t); }
 .draggable { margin: -6px; padding: 6px; border-radius: 16px; cursor: grab; user-select: none; -webkit-user-select: none; transition: opacity .2s ease, background-color .2s ease; }
 .draggable:hover { background: var(--sunk); }
+.draggable:hover .ticket { transform: translateY(-2px); box-shadow: inset 4px 0 0 var(--t), 0 10px 20px -14px var(--shadow); }
 .draggable.dragging { opacity: .35; }
 .grip { display: grid; place-items: center; padding: 8px 2px; color: var(--muted); font-size: 18px; cursor: grab; touch-action: none; }
 .ghost { position: fixed; z-index: 60; margin: 0; pointer-events: none; background: var(--surface); transform: rotate(-2.5deg) scale(1.03); box-shadow: 0 22px 44px -14px var(--shadow); opacity: .97; }
@@ -183,7 +187,7 @@ button.signin { font: inherit; border: 0; padding: 0; margin: 0; width: 100%; ba
 html.is-dragging .drop.lane { outline-color: var(--line); }
 .drop.lane.over { background: color-mix(in srgb, var(--brand) 12%, var(--surface)); outline-color: var(--brand); }
 .lane-track { position: relative; height: 42px; border-radius: 10px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 20%), var(--sunk); }
-.block { top: 6px; height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: var(--t); overflow: hidden; animation: sf-pop .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: opacity .3s ease, box-shadow .3s ease; }
+.block { transition: left .5s cubic-bezier(.2, .7, .2, 1), width .5s ease, opacity .3s ease, box-shadow .3s ease; top: 6px; height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: 8px; background: var(--t); overflow: hidden; animation: sf-pop .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: opacity .3s ease, box-shadow .3s ease; }
 .block.is-done { opacity: .42; }
 .block.is-live { box-shadow: 0 0 0 2px var(--sunk), 0 0 0 4px var(--t); }
 .now-line { top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--sun); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun) 28%, transparent); }
@@ -229,8 +233,6 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 .thread .panel { max-width: 680px; }
 
 /* ---- Quotes and invoices ---- */
-.proposal { position: relative; overflow: hidden; padding-top: 24px; }
-.proposal::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, var(--c1) 0 33.3%, var(--c2) 33.3% 66.6%, var(--c3) 66.6%); }
 .option { flex: 1; display: flex; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--raised); transition: box-shadow .3s ease, border-color .3s ease, opacity .3s ease, transform .3s ease; }
 .option > div { flex: 1; }
 .option-head { min-height: 26px; }
@@ -255,7 +257,7 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 
 /* ---- Sign-in ---- */
 .door { min-height: 100vh; }
-.stage { position: relative; height: 100%; padding: 44px 52px; background: radial-gradient(70% 55% at 88% -8%, color-mix(in srgb, var(--sun) 34%, transparent), transparent 70%), var(--rail); overflow: hidden; }
+.stage { position: relative; height: 100%; padding: 44px 52px; background: var(--rail); overflow: hidden; }
 .is-narrow .stage { padding: 20px 16px 22px; }
 .preview-frame { padding: 12px; border-radius: 20px; background: var(--ground); box-shadow: 0 34px 80px -34px #000, 0 0 0 1px rgba(255, 255, 255, .16); }
 .is-wide .preview { max-width: min(720px, calc((100vh - 450px) * 1.6)); }
@@ -271,10 +273,10 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
    Two names for each entrance: changing an element's class from one to the
    other is what restarts it, so a move between sections replays it and an
    edit within a section does not. */
-@keyframes sf-from-right-a { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-@keyframes sf-from-right-b { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-@keyframes sf-from-left-a { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
-@keyframes sf-from-left-b { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes sf-from-right-a { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes sf-from-right-b { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes sf-from-left-a { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes sf-from-left-b { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes sf-rise-a { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes sf-rise-b { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes sf-screen-a { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
@@ -292,12 +294,12 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 
 .screen-app { animation: sf-screen-a .45s cubic-bezier(.2, .7, .2, 1) both; }
 .screen-door { animation: sf-screen-b .45s cubic-bezier(.2, .7, .2, 1) both; }
-.page.from-right-a { animation: sf-from-right-a .34s cubic-bezier(.2, .7, .2, 1) both; }
-.page.from-right-b { animation: sf-from-right-b .34s cubic-bezier(.2, .7, .2, 1) both; }
-.page.from-left-a { animation: sf-from-left-a .34s cubic-bezier(.2, .7, .2, 1) both; }
-.page.from-left-b { animation: sf-from-left-b .34s cubic-bezier(.2, .7, .2, 1) both; }
-.from-right-a .panel, .from-left-a .panel { animation: sf-rise-a .45s cubic-bezier(.2, .7, .2, 1) both; }
-.from-right-b .panel, .from-left-b .panel { animation: sf-rise-b .45s cubic-bezier(.2, .7, .2, 1) both; }
+.page.from-right-a { animation: sf-from-right-a .5s cubic-bezier(.16, 1, .3, 1) both; }
+.page.from-right-b { animation: sf-from-right-b .5s cubic-bezier(.16, 1, .3, 1) both; }
+.page.from-left-a { animation: sf-from-left-a .5s cubic-bezier(.16, 1, .3, 1) both; }
+.page.from-left-b { animation: sf-from-left-b .5s cubic-bezier(.16, 1, .3, 1) both; }
+.from-right-a .panel, .from-left-a .panel { animation: sf-rise-a .6s cubic-bezier(.16, 1, .3, 1) both; }
+.from-right-b .panel, .from-left-b .panel { animation: sf-rise-b .6s cubic-bezier(.16, 1, .3, 1) both; }
 .page > div > :nth-child(3) .panel, .page > div > .panel:nth-child(3) { animation-delay: .05s; }
 .page > div > :nth-child(4) .panel, .page > div > .panel:nth-child(4) { animation-delay: .1s; }
 .page > div > :nth-child(5) .panel, .page > div > .panel:nth-child(5) { animation-delay: .15s; }
