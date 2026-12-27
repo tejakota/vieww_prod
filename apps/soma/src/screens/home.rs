@@ -393,6 +393,18 @@ pub(crate) fn observe_period(period_ms: f32, gap_ms: f32) -> f32 {
     }
 }
 
+/// The least a swaying figure may be reduced to, per side, and still be
+/// worth swaying: under this it reads as blocks, not as a body.
+pub const SWAY_MIN_SCALE: f32 = 0.4;
+/// How many coarse sway frames in a row end the sway: about a quarter of a
+/// second at the rate such a phone manages.
+const COARSE_SWAY_FRAMES: u8 = 8;
+
+/// Whether a sway drawn at `scale` of the screen, per side, is worth drawing.
+pub(crate) fn sway_is_worth_drawing(scale: f32) -> bool {
+    scale >= SWAY_MIN_SCALE
+}
+
 /// The part of a rendered frame the figure is in.
 #[derive(Debug, Clone)]
 pub struct Figure {
@@ -534,6 +546,24 @@ fn body_frame(
             q
         };
         state.quality.set(next.clamp(MIN_SCALE, anatomy::RENDER_SCALE));
+        // **A sway this phone can only draw in blocks is switched off.** The
+        // governor keeps the frame rate by spending resolution, which is the
+        // right trade while a finger is turning the body and the wrong one
+        // for a decoration: on a Galaxy A06 the resting figure swayed for
+        // eight seconds after every touch at the governor's floor, a body
+        // made of squares (the phone's own frame, Firebase Test Lab,
+        // 2026-12-26). When the sway alone has been that coarse for a
+        // quarter of a second, it stops for the session; the camera settles
+        // and the figure is drawn once, sharp, and held.
+        if state.rig.borrow().only_sways() && !sway_is_worth_drawing(scale) {
+            let coarse = state.coarse_sway_frames.get().saturating_add(1);
+            state.coarse_sway_frames.set(coarse);
+            if coarse >= COARSE_SWAY_FRAMES {
+                state.rig.borrow_mut().set_sways(false);
+            }
+        } else {
+            state.coarse_sway_frames.set(0);
+        }
     } else {
         state.last_moving_render.set(None);
     }
@@ -1703,6 +1733,16 @@ mod so01_tests {
         assert_eq!(settled_scale(QualityProfile::HIGH, 0.0), 1.0);
         assert!(settled_scale(QualityProfile::LOW, 0.0) <= 0.5 + f32::EPSILON);
         assert!(settled_scale(QualityProfile::HIGH, 1.0) < 1.0);
+    }
+
+    #[test]
+    fn a_sway_is_drawn_only_where_it_can_be_drawn_as_a_body() {
+        // The governor's floor is far below what a sway is worth…
+        assert!(!sway_is_worth_drawing(MIN_SCALE));
+        assert!(!sway_is_worth_drawing(0.39));
+        // …and a phone that holds the motion scale keeps its sway.
+        assert!(sway_is_worth_drawing(SWAY_MIN_SCALE));
+        assert!(sway_is_worth_drawing(crate::anatomy::RENDER_SCALE));
     }
 
     #[test]

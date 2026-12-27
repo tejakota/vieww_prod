@@ -608,6 +608,16 @@ impl Rig {
         self.sways = sways;
     }
 
+    /// Whether the only thing moving is the idle sway: no spring in flight,
+    /// no input waiting, nobody's hand on the camera.
+    pub fn only_sways(&self) -> bool {
+        if self.input_pending || !self.springs_settled() {
+            return false;
+        }
+        let t = self.last.map_or(0.0, |d| d.as_secs_f32());
+        self.sway_envelope(t) > 0.0
+    }
+
     /// Note an input: restarts the idle sway's clock.
     pub fn poke(&mut self) {
         self.input_pending = true;
