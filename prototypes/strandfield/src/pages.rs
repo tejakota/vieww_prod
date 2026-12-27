@@ -243,11 +243,15 @@ fn map(m: &Model) -> WidgetNode {
                     ""
                 }
             ),
+            // Length and angle twice: first for a 16:10 map, then, where the
+            // browser can work it out, from the map's real shape.
             format!(
-                "{};width:{:.2}%;transform:rotate({:.2}deg)",
+                "{};width:{:.2}%;transform:rotate({:.2}deg);width:hypot({a:.3}cqw,{b:.3}cqh);transform:rotate(atan2({b:.3}cqh,{a:.3}cqw))",
                 place(from),
                 dx.hypot(dy) / 160.0 * 100.0,
-                dy.atan2(dx).to_degrees()
+                dy.atan2(dx).to_degrees(),
+                a = dx / 160.0 * 100.0,
+                b = dy
             ),
         ));
     }

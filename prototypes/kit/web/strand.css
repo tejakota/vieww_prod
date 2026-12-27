@@ -196,7 +196,7 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 .block.is-live { box-shadow: 0 0 0 2px var(--sunk), 0 0 0 4px var(--t); }
 .now-line { top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--sun); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sun) 28%, transparent); }
 
-.map { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; background: var(--map-land); overflow: hidden; }
+.map { position: relative; container-type: size; aspect-ratio: 16 / 10; border-radius: 14px; background: var(--map-land); overflow: hidden; }
 .map::before, .map::after { content: ""; position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .map::before { background: var(--map-road); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cg stroke='%23000' stroke-width='1.1' fill='none'%3E%3Cpath d='M0 12.5h160M0 25h160M0 37.5h160M0 62.5h160M0 75h160M0 87.5h160M16 0v100M32 0v100M56 0v100M72 0v100M88 0v100M104 0v100M120 0v100M136 0v100'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='.5' fill='none' opacity='.7'%3E%3Cpath d='M0 6h160M0 19h160M0 31h160M0 44h160M0 56h160M0 69h160M0 81h160M0 94h160M8 0v100M24 0v100M48 0v100M64 0v100M80 0v100M96 0v100M112 0v100M128 0v100M144 0v100M152 0v100'/%3E%3C/g%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cg stroke='%23000' stroke-width='1.1' fill='none'%3E%3Cpath d='M0 12.5h160M0 25h160M0 37.5h160M0 62.5h160M0 75h160M0 87.5h160M16 0v100M32 0v100M56 0v100M72 0v100M88 0v100M104 0v100M120 0v100M136 0v100'/%3E%3C/g%3E%3Cg stroke='%23000' stroke-width='.5' fill='none' opacity='.7'%3E%3Cpath d='M0 6h160M0 19h160M0 31h160M0 44h160M0 56h160M0 69h160M0 81h160M0 94h160M8 0v100M24 0v100M48 0v100M64 0v100M80 0v100M96 0v100M112 0v100M128 0v100M144 0v100M152 0v100'/%3E%3C/g%3E%3C/svg%3E"); }
 .map::after { background: var(--map-free); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cg stroke='%23000' stroke-width='2.6' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 50h44c6 0 8 2 14 2h102'/%3E%3Cpath d='M40 0v34c0 8 2 10 2 18v48'/%3E%3Cpath d='M42 8c30-6 60-2 84 6 14 5 22 18 22 34v52'/%3E%3C/g%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cg stroke='%23000' stroke-width='2.6' fill='none' stroke-linecap='round'%3E%3Cpath d='M0 50h44c6 0 8 2 14 2h102'/%3E%3Cpath d='M40 0v34c0 8 2 10 2 18v48'/%3E%3Cpath d='M42 8c30-6 60-2 84 6 14 5 22 18 22 34v52'/%3E%3C/g%3E%3C/svg%3E"); }
@@ -264,13 +264,17 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 .stage { position: relative; height: 100%; padding: 44px 52px; background: var(--rail); overflow: hidden; }
 .is-narrow .stage { padding: 20px 16px 22px; }
 .preview-frame { padding: 12px; border-radius: 20px; background: var(--ground); box-shadow: 0 34px 80px -34px #000, 0 0 0 1px rgba(255, 255, 255, .16); }
-.is-wide .preview { max-width: min(100%, calc((100vh - 372px) * 1.6)); }
-/* On a short, wide screen the map gets the room: tighter margins, no sub-line. */
+/* On a wide window the preview takes all of the stage that is left, and the
+   map all of the preview: it has no shape of its own there. */
+.is-wide .stage { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+.is-wide .stage > div { flex: 1 1 auto; min-height: 0; }
+.is-wide .preview, .is-wide .preview-frame { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.is-wide .preview > div, .is-wide .preview-frame > div { flex: 1 1 auto; min-height: 0; }
+.is-wide .preview .map { flex: 1 1 auto; min-height: 160px; aspect-ratio: auto; }
 @media (max-height: 840px) {
   .is-wide .stage { padding: 26px 36px; }
   .is-wide .stage > div { gap: 16px !important; }
   .is-wide .pitch-sub { display: none !important; }
-  .is-wide .preview { max-width: min(100%, calc((100vh - 330px) * 1.6)); }
 }
 .preview-job { padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .dot-step { width: 8px; height: 8px; flex: none; border-radius: 4px; background: rgba(255, 255, 255, .32); transition: width .35s cubic-bezier(.2, .7, .2, 1), background-color .3s ease; }
