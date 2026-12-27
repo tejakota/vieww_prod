@@ -10,9 +10,11 @@ vieww's DOM backend (real HTML, drawn by the browser).
   section strip on phones, light and dark themes).
 - `web/strand.css`: the two themes as CSS variables, the typefaces, every
   component's look, and the motion. Motion is off under "reduce motion".
-- `web/strand.js`: pointer gestures the page reports to the application:
-  drag and drop, slide to confirm, swipe between sections, numbers that
-  count up.
+- `web/strand.js`: pointer gestures the page reports to the application
+  (drag and drop, slide to confirm, swipe between sections) and the motion
+  that answers the reader: press ripples, figures that roll to a new value,
+  status pills that pop when they change, panels that arrive as they
+  scroll into view, a navigation highlight that glides.
 - `web/icons.css`: the icons used, from Lucide (ISC, `icons-LICENSE.txt`).
 - `web/fonts/`: Geist, under the Open Font License.
 

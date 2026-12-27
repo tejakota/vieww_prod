@@ -1085,6 +1085,47 @@ impl Model {
             .sum()
     }
 
+    /// How many things in a section are waiting for someone, and whether
+    /// any is urgent.
+    #[must_use]
+    pub fn waiting(&self, page: usize) -> Option<(usize, bool)> {
+        let (n, urgent) = match page {
+            1 => (self.requests.iter().filter(|r| !r.handled).count(), false),
+            2 => (
+                self.jobs
+                    .iter()
+                    .filter(|j| j.stage == Stage::Unassigned)
+                    .count(),
+                true,
+            ),
+            5 => (
+                self.to_invoice().len()
+                    + self
+                        .invoices
+                        .iter()
+                        .filter(|i| !i.paid && i.age > 30)
+                        .count(),
+                false,
+            ),
+            6 => {
+                let due: Vec<_> = self
+                    .customers
+                    .iter()
+                    .filter_map(|c| c.plan.as_ref())
+                    .filter(|p| !p.booked && p.due_in <= 7)
+                    .collect();
+                (due.len(), due.iter().any(|p| p.due_in < 0))
+            }
+            7 => (self.parts.iter().filter(|p| p.stock < p.min).count(), false),
+            9 => (
+                self.techs.iter().filter(|t| t.expires_in <= 30).count(),
+                self.techs.iter().any(|t| t.expires_in < 0),
+            ),
+            _ => (0, false),
+        };
+        (n > 0).then_some((n, urgent))
+    }
+
     /// Everything that needs someone's attention, across all sections.
     #[must_use]
     pub fn issues(&self) -> Vec<Issue> {

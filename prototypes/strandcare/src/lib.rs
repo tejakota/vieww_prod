@@ -63,7 +63,8 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
         Nav::new(rt, PAGES.len(), wide, move || m.update(|m| m.msg = None))
     };
     let st = St { m, nav };
-    let (view, tools, message, action) = (st.clone(), st.clone(), st.clone(), st.clone());
+    let (view, tools, message, action, badge) =
+        (st.clone(), st.clone(), st.clone(), st.clone(), st.clone());
     let spec = Spec {
         name: "Strandcare",
         mark: "heart-pulse",
@@ -80,6 +81,12 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
         preview: Rc::new(pages::preview),
         view: Rc::new(move |page, wide| pages::view(&view, page, wide)),
         tools: Rc::new(move || pages::tools(&tools)),
+        badge: Rc::new(move |page| {
+            // The dashboard lists everything; the other sections count their own.
+            let issues = badge.m.get().issues();
+            let mine: Vec<_> = issues.iter().filter(|i| i.page == page && page != 0).collect();
+            (!mine.is_empty()).then(|| (mine.len(), mine.iter().any(|i| i.urgent)))
+        }),
         message: Rc::new(move || message.m.get().msg),
         action: Rc::new(move |kind, a, _| {
             if kind == "slide" {

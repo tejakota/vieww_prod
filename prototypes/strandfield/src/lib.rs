@@ -134,7 +134,7 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
         open: rt.signal(Some(0_usize)),
         nav,
     };
-    let (view, message, action) = (st.clone(), st.clone(), st.clone());
+    let (view, message, action, badge) = (st.clone(), st.clone(), st.clone(), st.clone());
     let spec = Spec {
         name: "Strandfield",
         mark: "zap",
@@ -151,6 +151,7 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
         preview: Rc::new(pages::preview),
         view: Rc::new(move |page, wide| pages::view(&view, page, wide)),
         tools: Rc::new(Vec::new),
+        badge: Rc::new(move |page| badge.m.get().waiting(page)),
         message: Rc::new(move || message.flash.get()),
         action: Rc::new(move |kind, a, b| match kind {
             "drop" => action.act(|m| m.assign(a, b)),

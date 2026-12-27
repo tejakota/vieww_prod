@@ -703,6 +703,9 @@ pub struct Spec {
     pub view: Rc<dyn Fn(usize, bool) -> Vec<WidgetNode>>,
     /// Extra controls beside Sign out: a connection switch, say.
     pub tools: Rc<dyn Fn() -> Vec<WidgetNode>>,
+    /// How many things in a section are waiting for someone, and whether
+    /// any is urgent; shown as a count beside the section's name.
+    pub badge: Rc<dyn Fn(usize) -> Option<(usize, bool)>>,
     /// A message to show under the section's title, if there is one.
     pub message: Rc<dyn Fn() -> Option<(Tone, String)>>,
     /// A gesture from the page's script: `("drop", what, where)` or
@@ -752,6 +755,7 @@ impl Site {
     fn nav_item(&self, i: usize, on: bool, rail: bool) -> WidgetNode {
         let nav = self.nav.clone();
         let page = self.spec.pages[i];
+        let badge = (self.spec.badge)(i);
         let node: WidgetNode = Pressable::new(move |_p: f32| {
             let fg = match (rail, on) {
                 (true, true) => RAIL_HI,
@@ -759,19 +763,22 @@ impl Site {
                 (false, true) => ON_BRAND,
                 (false, false) => INK,
             };
-            boxed(
-                if on { "nav on" } else { "nav" },
-                row(
-                    vec![
-                        icon(page.icon),
-                        txt(page.name, 14.0, fg)
-                            .weight(FontWeight::Medium)
-                            .max_lines(1)
-                            .into(),
-                    ],
-                    10.0,
-                ),
-            )
+            let name: WidgetNode = txt(page.name, 14.0, fg)
+                .weight(FontWeight::Medium)
+                .max_lines(1)
+                .into();
+            let mut cells = vec![icon(page.icon), if rail { fill(name) } else { name }];
+            if let Some((count, urgent)) = &badge {
+                cells.push(boxed(
+                    if *urgent {
+                        "nav-badge urgent"
+                    } else {
+                        "nav-badge"
+                    },
+                    txt(count.to_string(), 11.5, RAIL_HI).weight(FontWeight::Bold),
+                ));
+            }
+            boxed(if on { "nav on" } else { "nav" }, row(cells, 10.0))
         })
         .on_tap(move || nav.go(i))
         .into();
