@@ -46,7 +46,28 @@ export function wire({ swipe, action }) {
     bar.style.transform = `translateY(${a.top - r.top + rail.scrollTop}px)`;
     rail.classList.add('glides');
   };
-  new MutationObserver(() => requestAnimationFrame(glide)).observe(document.getElementById('app'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  // ---- Text marked as dictated writes itself out once.
+  const typeOut = () => {
+    for (const el of document.querySelectorAll('.typed')) {
+      // Typed already, or typing now: leave it. New text types again.
+      if (el.classList.contains('typing') || el.textContent === el.typedFor) continue;
+      const full = el.textContent;
+      el.typedFor = full;
+      if (calm) continue;
+      const began = performance.now();
+      let wrote = full;
+      el.classList.add('typing');
+      const frame = (now) => {
+        if (el.textContent !== wrote || !el.isConnected) { el.classList.remove('typing'); return; }
+        const t = Math.min(1, (now - began) / 2600);
+        wrote = t === 1 ? full : full.slice(0, Math.max(1, Math.ceil(full.length * t)));
+        el.textContent = wrote;
+        if (t < 1) requestAnimationFrame(frame); else el.classList.remove('typing');
+      };
+      requestAnimationFrame(frame);
+    }
+  };
+  new MutationObserver(() => requestAnimationFrame(() => { glide(); typeOut(); })).observe(document.getElementById('app'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
   addEventListener('resize', glide);
 
   // ---- Numbers count up when their screen opens.

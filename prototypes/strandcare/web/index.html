@@ -4,52 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Strandcare prototype</title>
-<meta name="claude:search" content="Strandcare, a working prototype of a home care operations suite built with the vieww Rust UI framework and rendered as ordinary HTML. You sign in to a demo, then click or swipe through thirteen connected sections such as scheduling, visit verification, clinical notes, billing and workforce compliance, using sample data for a fictional Arizona agency. A light sidebar app on desktop and a single column with a section strip on phones, like an agency management system demo.">
+<meta name="claude:search" content="Strandcare, a working prototype of a home care operations suite built with the vieww Rust UI framework and rendered as ordinary HTML. A sign-in page with a live preview of a visit going from scheduled to ready to bill, then thirteen connected sections: a day board of caregiver visits, a phone-framed visit app with slide to check out, dictated clinical notes, clinical photos with consent, care plans, a family portal, billing against authorised hours, workforce compliance, an assistant that drafts messages, client records and an audit log, on sample data for a fictional Arizona agency. Deep teal navigation rail, light and dark themes, charts and icons.">
+<meta name="color-scheme" content="light dark">
 <link rel="preload" href="fonts/vw-Geist-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="strand.css">
+<link rel="stylesheet" href="icons.css">
 </head>
 <body>
 <div id="app"><p id="boot">Loading Strandcare…</p></div>
 <script type="module">
-  import init, { strandcare_swipe } from './strandcare.js';
+  import init, { strand_swipe, strand_action } from './strandcare.js';
+  import { wire } from './strand.js';
+  wire({ swipe: strand_swipe, action: strand_action });
   init().catch((e) => {
     const boot = document.getElementById('boot');
     if (boot) boot.textContent = 'Strandcare could not start: ' + e;
   });
-
-  // Enter in a sign-in field presses the Sign in button.
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-      const button = document.getElementById('signin');
-      if (button) { e.preventDefault(); button.click(); }
-    }
-  });
-
-  // On a phone, keep the current section's name in view in the strip.
-  const reveal = () => setTimeout(() => {
-    const on = document.querySelector('.strip .vw-nav.on');
-    if (on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-  }, 60);
-  addEventListener('click', reveal);
-  addEventListener('touchend', reveal, { passive: true });
-
-  // A sideways swipe moves between sections (or slides, before sign-in).
-  // Vertical movement is the page's own scroll and is left alone; so is a
-  // swipe that starts on the section strip, which scrolls sideways itself.
-  let start = null;
-  addEventListener('touchstart', (e) => {
-    const t = e.touches[0];
-    start = e.touches.length === 1 && !(e.target.closest && e.target.closest('.strip, input'))
-      ? { x: t.clientX, y: t.clientY, at: performance.now() }
-      : null;
-  }, { passive: true });
-  addEventListener('touchend', (e) => {
-    if (!start) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - start.x, dy = t.clientY - start.y, ms = performance.now() - start.at;
-    start = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > 2.2 * Math.abs(dy) && ms < 600) strandcare_swipe(dx < 0 ? 1 : -1);
-  }, { passive: true });
 </script>
 </body>
 </html>

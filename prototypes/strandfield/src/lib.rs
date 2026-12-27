@@ -138,6 +138,7 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
     let spec = Spec {
         name: "Strandfield",
         mark: "zap",
+        theme: "brand-field",
         tenant: "Saguaro Home Services",
         place: "Mesa, Arizona",
         pages: PAGES,
@@ -149,6 +150,7 @@ pub fn site(rt: &vieww::Runtime, wide: bool) -> (Spec, St) {
         demo_email: "owner@saguarohome.example",
         preview: Rc::new(pages::preview),
         view: Rc::new(move |page, wide| pages::view(&view, page, wide)),
+        tools: Rc::new(Vec::new),
         message: Rc::new(move || message.flash.get()),
         action: Rc::new(move |kind, a, b| match kind {
             "drop" => action.act(|m| m.assign(a, b)),

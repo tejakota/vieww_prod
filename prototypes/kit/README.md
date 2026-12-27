@@ -23,8 +23,9 @@ A prototype supplies a `Spec` (its name, sections, sign-in preview and a
 function from a section to widgets) and calls `strand_kit::start`.
 `../strandfield` is the example to copy.
 
-`web/site.css` is the earlier stylesheet, still used by `../strandcare`,
-which has its own shell.
+The stylesheet carries a colour scheme per product (`brand-field`,
+`brand-care`), named by `Spec::theme`. `../strandfield` and `../strandcare`
+are both built this way.
 
 This folder is a library, not a CI project; it is built as part of the
 prototypes that use it.

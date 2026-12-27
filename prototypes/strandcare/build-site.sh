@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Build the Strandcare prototype into a folder any static host can
-# serve: index.html, the wasm and its loader, the WebGPU shim, and the
-# browser bridge's script under snippets/.
+# Build the Strandcare prototype into a folder any static host can serve:
+# index.html, the stylesheet, the wasm and its loader, and the fonts.
 #
 #   prototypes/strandcare/build-site.sh [out-dir]      # default: dist/ beside this script
 #
@@ -28,37 +27,17 @@ if [ "$have" != "$wanted" ]; then
 	exit 1
 fi
 
-# BACKEND=dom (the default) builds the website: real HTML, drawn by the
-# browser. BACKEND=canvas builds the same screens drawn on a canvas by
-# vieww's own renderer.
-backend="${BACKEND:-dom}"
-case "$backend" in
-dom) features=(--features dom) ;;
-canvas) features=() ;;
-*)
-	echo "error: BACKEND must be dom or canvas, not '$backend'." >&2
-	exit 1
-	;;
-esac
-
-echo "==> cargo build --release --lib --target $target (${backend})"
-cargo build --release --lib --target "$target" "${features[@]}"
+echo "==> cargo build --release --lib --target $target"
+cargo build --release --lib --target "$target"
 
 echo "==> wasm-bindgen --target web"
 rm -rf "$out"
-mkdir -p "$out"
+mkdir -p "$out/fonts"
 wasm-bindgen --target web --no-typescript --out-dir "$out" \
 	"target/$target/release/strandcare.wasm"
-if [ "$backend" = dom ]; then
-	# The stylesheet and fonts are the shared kit's.
-	cp web/index.html ../kit/web/site.css "$out/"
-	mkdir -p "$out/fonts"
-	cp ../kit/web/fonts/* "$out/fonts/"
-else
-	cp web/canvas.html "$out/index.html"
-	# The browser side of the WebGPU renderer; the page maps it to `vieww_gpu_web`.
-	cp ../../vieww_base/crates/vieww-hal/web/vieww-gpu-web.js "$out/vieww-gpu-web.js"
-fi
+# The stylesheets, gesture script and fonts are the shared kit's.
+cp web/index.html ../kit/web/strand.css ../kit/web/icons.css ../kit/web/strand.js ../kit/web/icons-LICENSE.txt "$out/"
+cp ../kit/web/fonts/* "$out/fonts/"
 
 raw="$(wc -c < "$out/strandcare_bg.wasm" | tr -d ' ')"
 gz="$(gzip -9 -c "$out/strandcare_bg.wasm" | wc -c | tr -d ' ')"

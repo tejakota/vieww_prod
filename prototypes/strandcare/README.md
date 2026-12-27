@@ -1,19 +1,36 @@
 # strandcare
 
 Strandcare: a home care prototype built on vieww. A sign-in screen with a
-feature slideshow, then thirteen connected screens (scheduling, visit
-verification, clinical notes, billing, workforce compliance and others) on
-sample data for a fictional agency. No real data, no server.
+live preview, then thirteen connected sections on sample data for a
+fictional agency. No real data, no server.
 
-The same screens build two ways:
+The sections share one model, so a change in one shows in the others:
 
-- **The website** (`--features dom`, the default for `build-site.sh`): real
-  HTML through vieww's DOM backend. The browser lays out and draws it, so
-  text is sharp at any zoom, scrolling is the browser's, and selection, find,
-  translation, the phone keyboard, autofill and screen readers need nothing
-  special. About 370 KB of wasm.
-- **The canvas** (`BACKEND=canvas`): every pixel drawn by vieww's own
-  renderer, as a native app would be. About 4.7 MB of wasm.
+- **Scheduling** will not book a caregiver whose certificate has expired
+  (**Workforce compliance** renews it).
+- **Visit verification** is the caregiver's phone: check in, tick the care
+  plan, slide to check out. It works offline (the Online button beside Sign
+  out) and syncs later. Checking out counts the hours against the client's
+  authorisation.
+- **Clinical notes**: a completed visit needs a note before **Billing**
+  marks it ready to bill. Dictation needs the client's consent.
+- **Clinical photos** can be shared with the family only when both consents
+  are on file under **Client records**; turn family sharing off and the
+  **Family portal** shows nothing.
+- **Care plans** tasks appear on the caregiver's phone straight away.
+- **Assistant** drafts the next message for each open issue; **Audit log**
+  records every action.
+
+It is real HTML through vieww's DOM backend. The design system, shell,
+gestures, stylesheets and fonts come from `../kit`, in its teal
+`brand-care` colours, with light and dark themes. About 383 KB of wasm
+(150 KB gzipped).
+
+An earlier version of this prototype also drew itself on a canvas with
+vieww's own rasteriser; that build was retired when the website moved to
+HTML and is in the repository's history. The canvas work it prompted
+(`vieww-platform-web`'s browser bridge and WebGPU path) is still in
+`vieww_base`.
 
 ## Get the website files
 
@@ -21,51 +38,29 @@ The same screens build two ways:
 platform web. The run's artifact `site-strandcare` is the whole site:
 
     index.html
-    site.css
+    strand.css  icons.css    the design system and icons
+    strand.js                pointer gestures
     strandcare.js            the wasm loader
     strandcare_bg.wasm       the application
-    fonts/                   Geist, under the Open Font License
+    fonts/
 
 Unzip it and upload the folder as it is to Cloudflare Pages or any other
 static host.
-
-The stylesheet and fonts are shared with the other prototypes and live in
-`../kit/web`; the build copies them in.
 
 **Locally:**
 
 ```sh
 rustup target add wasm32-unknown-unknown
-prototypes/strandcare/build-site.sh                    # the website -> dist/
-BACKEND=canvas prototypes/strandcare/build-site.sh     # the canvas build -> dist/
+prototypes/strandcare/build-site.sh        # -> prototypes/strandcare/dist/
 ```
 
-## Look at it without a browser
+## Work on it
 
 ```sh
 cd prototypes/strandcare
-cargo run --features dom --example html -- out.html 0 wide   # one screen of the website as HTML
-cargo run --example render -- shots                          # every canvas screen as PNG
+cargo run --example html -- out.html 3              # one section as an HTML file
+cargo run --example html -- out.html 13 narrow      # the sign-in screen, phone layout
 ```
 
-## Where things are
-
-| file | what it is |
-|---|---|
-| `src/model.rs` | the sample data and every rule that connects one section to another |
-| `src/pages.rs` | the thirteen screens, shared by both builds |
-| `src/dom.rs` | the website's shell, sign-in screen and start-up |
-| `src/lib.rs` | the shared building blocks, and the canvas build's shell and start-up |
-| `src/login.rs` | the canvas build's sign-in screen |
-| `web/index.html`, `web/site.css` | the website's host page and stylesheet: font, hover and focus states, motion, form controls |
-| `web/canvas.html` | the canvas build's host page |
-
-## Known gaps
-
-- The sign-in accepts any value; elsewhere choices are made by tapping.
-- Voice transcription, photo search and the assistant's drafts are simulated.
-- Light theme only; state resets on reload.
-- The website has been run in desktop Chrome and Chrome's phone emulation,
-  not on a real phone or in Safari or Firefox.
-- The canvas build's WebGPU path has not been seen on a real graphics card
-  by its author.
+`src/model.rs` holds the sample data and every rule; `src/pages.rs` the
+thirteen screens; `src/lib.rs` the name, section list and sign-in pitch.

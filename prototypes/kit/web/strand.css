@@ -51,6 +51,10 @@
   .t-auto .theme-btn .ic-moon { display: none; }
   .t-auto .theme-btn .ic-sun { display: inline-block; }
 }
+/* Strandcare: teal on a green-grey ground. */
+.strand.brand-care { --ground: #f1f4f3; --surface: #ffffff; --raised: #f8faf9; --sunk: #e6ecea; --ink: #16211f; --muted: #5c6b68; --line: #d9e0de; --brand: #0f6b62; --on-brand: #ffffff; --good: #1d7a46; --warn: #8a5a00; --bad: #a8261d; --c1: #0f6b62; --c2: #2f6c8f; --c3: #8a5a00; --sun: #a4e8da; --sun-ink: #083f3a; --rail: #083f3a; --rail-ink: #c9e4df; --shadow: rgba(8, 63, 58, .28); }
+.strand.brand-care.t-dark { --ground: #0b1514; --surface: #132120; --raised: #172826; --sunk: #0d1a19; --ink: #e6f1ef; --muted: #94aeaa; --line: #263b39; --brand: #5fd3c3; --on-brand: #06211e; --good: #4ccb8e; --warn: #ffbe3d; --bad: #ff7a70; --c1: #5fd3c3; --c2: #7db8dc; --c3: #ffbe3d; --sun: #a4e8da; --sun-ink: #083f3a; --rail: #061c1a; --rail-ink: #c9e4df; --shadow: rgba(0, 0, 0, .6); }
+@media (prefers-color-scheme: dark) { .strand.brand-care.t-auto { --ground: #0b1514; --surface: #132120; --raised: #172826; --sunk: #0d1a19; --ink: #e6f1ef; --muted: #94aeaa; --line: #263b39; --brand: #5fd3c3; --on-brand: #06211e; --good: #4ccb8e; --warn: #ffbe3d; --bad: #ff7a70; --c1: #5fd3c3; --c2: #7db8dc; --c3: #ffbe3d; --sun: #a4e8da; --sun-ink: #083f3a; --rail: #061c1a; --rail-ink: #c9e4df; --shadow: rgba(0, 0, 0, .6); } }
 html { background: #f2f4f8; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html:has(.t-dark) { background: #0d1226; }
 html, body { overscroll-behavior-x: none; }
@@ -78,6 +82,9 @@ body { margin: 0; font: 15px/1.45 "Geist", system-ui, sans-serif; -webkit-font-s
 /* ---- Shell ---- */
 .rail { position: sticky; top: 0; height: 100vh; width: 252px; flex: none; display: flex; flex-direction: column; padding: 22px 14px 16px; background: var(--rail); overflow-y: auto; scrollbar-width: none; }
 .rail > div { flex: 1 0 auto; min-height: 100%; }
+/* The rail's cell is as tall as the page, so the rail can stay in view. */
+div:has(> .rail) { align-self: stretch !important; }
+.is-narrow .topbar .signout:has(.ic-wifi, .ic-wifi-off) span { display: none !important; }
 .rail-rule { height: 1px; margin: 10px 8px; background: rgba(255, 255, 255, .13); }
 .rail-foot { position: sticky; bottom: -16px; z-index: 2; margin: 0 -14px -16px; padding: 14px 14px 16px; background: var(--rail); border-top: 1px solid rgba(255, 255, 255, .13); }
 .signout { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 10px; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line); transition: background-color .2s ease, transform .15s ease; }
@@ -236,6 +243,15 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 .bubble { align-self: flex-end; max-width: 440px; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: var(--brand); animation: sf-pop .45s cubic-bezier(.3, 1.4, .5, 1) both; }
 .thread .panel { max-width: 680px; }
 
+/* ---- Dictation ---- */
+.wave { height: 34px; align-items: center !important; }
+.wave-bar { width: 4px; height: 100%; flex: none; border-radius: 2px; background: var(--brand); transform-origin: 50% 50%; animation: sf-wave 1s ease-in-out infinite; }
+.typed.typing::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.12em; background: var(--brand); animation: sf-pulse .8s steps(2) infinite; }
+.rail-tools { padding: 0 0 12px; }
+.tile-photo { height: 132px; border-radius: 12px; animation: sf-develop .9s ease both; }
+.preview-stack { justify-content: center !important; }
+.checks { align-items: center; }
+
 /* ---- Quotes and invoices ---- */
 .option { flex: 1; display: flex; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--raised); transition: box-shadow .3s ease, border-color .3s ease, opacity .3s ease, transform .3s ease; }
 .option > div { flex: 1; }
@@ -304,6 +320,7 @@ html.is-dragging .drop.lane { outline-color: var(--line); }
 @keyframes sf-shake { 0% { opacity: 0; transform: translateX(-10px); } 30% { opacity: 1; transform: translateX(8px); } 55% { transform: translateX(-5px); } 80% { transform: translateX(3px); } 100% { transform: none; } }
 @keyframes sf-pulse { 50% { opacity: .35; } }
 @keyframes sf-ring { 0% { box-shadow: 0 0 0 3px var(--surface), 0 0 0 3px color-mix(in srgb, var(--t) 60%, transparent); } 100% { box-shadow: 0 0 0 3px var(--surface), 0 0 0 16px transparent; } }
+@keyframes sf-wave { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
 @keyframes sf-hint { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes sf-develop { from { filter: blur(8px) saturate(.2); opacity: 0; } }
 

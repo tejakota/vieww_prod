@@ -685,6 +685,9 @@ pub struct Spec {
     /// The product's name and its mark (an icon name).
     pub name: &'static str,
     pub mark: &'static str,
+    /// The stylesheet's colour scheme for this product: `brand-field`,
+    /// `brand-care`.
+    pub theme: &'static str,
     /// The fictional customer whose data this is, and where they are.
     pub tenant: &'static str,
     pub place: &'static str,
@@ -698,6 +701,8 @@ pub struct Spec {
     pub preview: Rc<dyn Fn(i32, bool) -> WidgetNode>,
     /// A section's widgets, given whether the layout is wide.
     pub view: Rc<dyn Fn(usize, bool) -> Vec<WidgetNode>>,
+    /// Extra controls beside Sign out: a connection switch, say.
+    pub tools: Rc<dyn Fn() -> Vec<WidgetNode>>,
     /// A message to show under the section's title, if there is one.
     pub message: Rc<dyn Fn() -> Option<(Tone, String)>>,
     /// A gesture from the page's script: `("drop", what, where)` or
@@ -735,7 +740,8 @@ impl Site {
         // The class restarts the entrance animation when the reader signs in
         // or out, and carries the theme.
         Styled::block("", screen).with(format!(
-            "strand {theme} {} {}",
+            "strand {theme} {} {} {}",
+            self.spec.theme,
             if signed { "screen-app" } else { "screen-door" },
             if wide { "is-wide" } else { "is-narrow" }
         ))
@@ -866,6 +872,10 @@ impl Site {
                 items.push(self.nav_item(i, i == page, true));
             }
             items.push(Styled::empty("flex:1 1 auto;min-height:16px").into());
+            let tools = (spec.tools)();
+            if !tools.is_empty() {
+                items.push(boxed("rail-tools", row(tools, 8.0)));
+            }
             items.push(boxed(
                 "rail-foot",
                 col(
@@ -898,7 +908,10 @@ impl Site {
                     10.0,
                 ),
             ));
-            let rail = boxed("rail", col(items, 3.0));
+            // Full height of the row, so the rail has room to stay put while
+            // the page scrolls past it.
+            let rail: WidgetNode =
+                Styled::css("align-self:stretch", boxed("rail", col(items, 3.0))).into();
             return Flex::row()
                 .cross_axis_alignment(CrossAxisAlignment::Start)
                 .children(children![rail, fill(boxed("main", body))])
@@ -915,12 +928,16 @@ impl Site {
                     cls(
                         "topbar-row",
                         row(
-                            vec![
-                                boxed("mark", icon(spec.mark)),
-                                fill(display(spec.name, 19.0, INK)),
-                                self.theme_button(),
-                                sign_out,
-                            ],
+                            {
+                                let mut cells = vec![
+                                    boxed("mark", icon(spec.mark)),
+                                    fill(display(spec.name, 19.0, INK)),
+                                ];
+                                cells.extend((spec.tools)());
+                                cells.push(self.theme_button());
+                                cells.push(sign_out);
+                                cells
+                            },
                             10.0,
                         ),
                     ),
