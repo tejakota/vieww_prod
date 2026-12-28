@@ -20,7 +20,11 @@
 <!-- The pages: real elements, written by vieww's DOM backend. -->
 <div id="app"></div>
 <input type="file" id="file" hidden aria-label="Holiday list" accept=".pdf,.xlsx,.xlsm,.xls,.csv,.txt,.ics,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/calendar">
-<div id="boot">packing…</div>
+<!-- The splash, until the app is up: its compass, and its name. -->
+<div id="boot" role="status">
+  <svg viewBox="0 0 24 24" width="110" height="110" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="1" transform="rotate(-90 12 12)"/><g><path d="M12 5.5 14.6 12H9.4z" fill="currentColor" stroke="none"/><path d="M9.4 12 12 18.5 14.6 12"/></g></svg>
+  <b id="boot-line">travelnn</b>
+</div>
 <script>
   // The map's canvas listens on the window, so that a drag can leave the
   // canvas and still be followed. That also made it hear the wheel and the
@@ -114,9 +118,28 @@
   })();
 </script>
 <script type="module">
-  import init from './travelnn.js';
   const boot = document.getElementById('boot');
-  init().then(() => boot.remove()).catch(e => { boot.textContent = 'could not start: ' + e; throw e; });
+  // The splash leaves when the app is up and its compass has settled. A tap
+  // or a key does not wait for the compass, and is not also one on the app.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let up = false, settled = still;
+  const leave = () => {
+    if (!up || !settled) return;
+    removeEventListener('keydown', skip, true);
+    if (still) { boot.remove(); return; }
+    boot.classList.add('done');
+    setTimeout(() => boot.remove(), 220);
+  };
+  const skip = event => { event.stopPropagation(); settled = true; leave(); };
+  boot.addEventListener('pointerdown', skip);
+  addEventListener('keydown', skip, true);
+  setTimeout(() => { settled = true; leave(); }, Math.max(0, 600 - performance.now()));
+  // `import()`, not a static import: a file that is missing is said here too.
+  import('./travelnn.js').then(app => app.default()).then(() => { up = true; leave(); }).catch(e => {
+    removeEventListener('keydown', skip, true);
+    document.getElementById('boot-line').textContent = 'could not start: ' + e;
+    throw e;
+  });
 </script>
 </body>
 </html>

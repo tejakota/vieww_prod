@@ -79,5 +79,13 @@ html, body {
 .field:focus { border-color: #B83A22; box-shadow: 0 0 0 3px rgba(184, 58, 34, .14); }
 .field::placeholder { color: #566372; opacity: 1; }
 
-#boot { position: fixed; inset: 0; display: grid; place-items: center; font: 500 15px Geist, system-ui, sans-serif; color: #566372; background: #F7F1E5; }
+/* The splash. */
+#boot { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; box-sizing: border-box; text-align: center; font: 700 26px/1.3 Geist, system-ui, sans-serif; color: #1B2A41; background: #F7F1E5; transition: opacity .2s ease; }
+#boot.done { opacity: 0; }
+#boot svg { color: #B83A22; }
+#boot circle { stroke-dasharray: 1; animation: ring .3s ease-out both; }
+#boot g { transform-origin: 12px 12px; animation: north .5s cubic-bezier(.2, .8, .2, 1) both; }
+#boot b { animation: rise-a .3s .1s ease-out both; }
+@keyframes ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes north { from { transform: rotate(-138deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

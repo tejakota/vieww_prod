@@ -47,6 +47,7 @@ pub mod places;
 pub mod plan;
 mod screens;
 pub mod share;
+pub mod splash;
 pub mod store;
 pub mod tiles;
 
@@ -1677,12 +1678,20 @@ fn start(driver: &mut vieww::FrameDriver, slot: &Slot) {
     *slot.borrow_mut() = Some((app, shake));
 }
 
+/// [`start`] as a person launches it: under the splash.
+#[cfg(not(target_arch = "wasm32"))]
+fn launch(driver: &mut vieww::FrameDriver, slot: &Slot) {
+    let splash = splash::splash().around(driver.elements().runtime());
+    driver.set_around(Some(splash));
+    start(driver, slot);
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
     #[cfg(target_os = "ios")]
     vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::IosServices));
     let (app, slot) = configure(vieww_platform_winit::App::new().size(SURFACE));
-    match app.run(move |driver| start(driver, &slot)) {
+    match app.run(move |driver| launch(driver, &slot)) {
         Ok(report) => println!("{report}"),
         Err(error) => eprintln!("travelnn failed to start: {error}"),
     }
@@ -1698,7 +1707,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     let _ = ANDROID_APP.set(android.clone());
     vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::AndroidServices::new(&android)));
     let (app, slot) = configure(vieww_platform_winit::App::new());
-    if let Err(error) = app.run_android(android, move |driver| start(driver, &slot)) {
+    if let Err(error) = app.run_android(android, move |driver| launch(driver, &slot)) {
         eprintln!("travelnn failed to start: {error}");
     }
 }
