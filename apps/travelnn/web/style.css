@@ -1,0 +1,91 @@
+/* What a widget tree has no word for: the page's furniture, entrances,
+   :hover and :active, the browser's scrollers and fields. Everything else
+   on the page is inline style written by vieww's DOM backend. */
+@font-face { font-family: Geist; font-weight: 400; src: url(fonts/vw-Geist-Regular.ttf); font-display: swap; }
+@font-face { font-family: Geist; font-weight: 500; src: url(fonts/vw-Geist-Medium.ttf); font-display: swap; }
+@font-face { font-family: Geist; font-weight: 700; src: url(fonts/vw-Geist-Bold.ttf); font-display: swap; }
+
+html, body {
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+  background: #D3E8E6; color: #1B2A41;
+  font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+/* The base map's tiles, placed by the app as the view moves. */
+#tiles { position: fixed; inset: 0; overflow: hidden; background: #D3E8E6; }
+#tiles img { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .3s ease; user-select: none; pointer-events: none; max-width: none; }
+/* OpenStreetMap's credit: shown once its tiles are. */
+#credit { position: fixed; right: 6px; bottom: 4px; display: none; padding: 2px 6px; border-radius: 6px; background: rgba(255, 253, 248, .85); color: #1B2A41; font: 400 11px Geist, system-ui, sans-serif; text-decoration: none; }
+#credit.on { display: block; }
+/* The phone layout (see `is_wide`): the bottom is the tabs' and the cards',
+   so the credit is in the map's top corner, clear of both. */
+@media (max-width: 899px), (max-aspect-ratio: 5/4) { #credit { bottom: auto; top: calc(max(6px, env(safe-area-inset-top)) + 100px); font-size: 10px; } }
+/* The map: vieww's own canvas, behind the page, the size of the window. */
+#map { position: fixed; inset: 0; display: block; touch-action: none; outline: none; }
+#app, #app * { box-sizing: border-box; }
+#app div { min-width: 0; }
+#app span { font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif !important; }
+#app img { pointer-events: none; user-select: none; }
+
+/* Anything tappable: a pointer, a hover, and it sinks under the press. */
+#app [data-vw-click] {
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform .14s cubic-bezier(.2, .8, .2, 1), filter .14s ease;
+}
+#app [data-vw-click]:hover { filter: brightness(.965); }
+#app [data-vw-click]:active { transform: scale(.955); filter: brightness(.93); }
+#app [data-vw-click]:focus-visible { outline: 2px solid #0B6E6E; outline-offset: 2px; border-radius: 12px; }
+
+/* A page: the browser scrolls it, and its parts arrive as a wave. The two
+   animations are the same; the class alternates so each visit replays it. */
+.page { scrollbar-width: thin; scrollbar-color: #E2D7C2 transparent; }
+@keyframes rise-a { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes rise-b { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.enter-a > * { animation: rise-a .42s cubic-bezier(.2, .8, .2, 1) both; }
+.enter-b > * { animation: rise-b .42s cubic-bezier(.2, .8, .2, 1) both; }
+.page > :nth-child(2) { animation-delay: 45ms; }
+.page > :nth-child(3) { animation-delay: 90ms; }
+.page > :nth-child(4) { animation-delay: 135ms; }
+.page > :nth-child(5) { animation-delay: 180ms; }
+.page > :nth-child(6) { animation-delay: 225ms; }
+.page > :nth-child(7) { animation-delay: 270ms; }
+.page > :nth-child(n+8) { animation-delay: 315ms; }
+
+/* A pushed screen slides in from the right. */
+@keyframes slide-in { from { transform: translateX(28%); opacity: 0; } to { transform: none; opacity: 1; } }
+.pushed { animation: slide-in .3s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* A row of pills swiped sideways. */
+.strip { overflow-x: auto; flex: none; max-width: 100%; scrollbar-width: none; scroll-snap-type: x proximity; }
+.strip::-webkit-scrollbar { display: none; }
+.strip > * { flex: none; scroll-snap-align: start; }
+
+/* One card of several: sideways is the next one, up and down is the page. */
+.deck { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+/* Its days wrap: a second sideways scroller inside would take the swipe. */
+.deck .strip { overflow: visible; flex-wrap: wrap; touch-action: pan-y; }
+
+/* The phone's tabs. */
+.tab { padding: 8px 0 7px; border-top: 3px solid transparent; transition: border-color .2s ease; }
+.tab.on { border-top-color: #B83A22; }
+
+/* The browser's own text fields. */
+.field {
+  display: block; width: 100%; padding: 12px; border: 1px solid #E2D7C2; border-radius: 10px;
+  background: #F7F1E5; color: #1B2A41; font: 400 14px/1.4 Geist, system-ui, sans-serif; outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.field.lines { min-height: 150px; resize: vertical; background: #FFFDF8; border-radius: 12px; }
+.field:focus { border-color: #B83A22; box-shadow: 0 0 0 3px rgba(184, 58, 34, .14); }
+.field::placeholder { color: #566372; opacity: 1; }
+
+/* The splash. */
+#boot { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; box-sizing: border-box; text-align: center; font: 700 26px/1.3 Geist, system-ui, sans-serif; color: #1B2A41; background: #F7F1E5; transition: opacity .2s ease; }
+#boot.done { opacity: 0; }
+#boot svg { color: #B83A22; }
+#boot circle { stroke-dasharray: 1; animation: ring .3s ease-out both; }
+#boot g { transform-origin: 12px 12px; animation: north .5s cubic-bezier(.2, .8, .2, 1) both; }
+#boot b { animation: rise-a .3s .1s ease-out both; }
+@keyframes ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes north { from { transform: rotate(-138deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

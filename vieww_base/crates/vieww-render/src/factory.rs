@@ -241,6 +241,7 @@ impl RenderFactory {
             .direction(widget.text_direction())
             .cursor(widget.cursor_color(), widget.cursor_width())
             .show_cursor(widget.cursor_shown())
+            .cursor_when_focused(widget.cursor_only_when_focused())
             .obscure(widget.obscuring())
             .read_only(widget.is_read_only())
             .clipboard(ambient_clipboard(scope))

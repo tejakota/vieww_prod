@@ -523,6 +523,28 @@ impl FontStore {
         self.shapes.clear();
     }
 
+    /// Put `other`'s faces behind this store's own: what an application's
+    /// fonts are drawn with stays exactly as it was, and a character none of
+    /// them has is looked for in `other`.
+    ///
+    /// The generic families (`SansSerif` and the rest) keep pointing where
+    /// this store points them. A face this store already has is not added
+    /// twice.
+    pub fn add_fallback(&mut self, other: &Self) {
+        let have: std::collections::HashSet<String> = self
+            .system
+            .db()
+            .faces()
+            .map(|face| face.post_script_name.clone())
+            .collect();
+        for face in other.system.db().faces() {
+            if !have.contains(&face.post_script_name) {
+                self.system.db_mut().push_face_info(face.clone());
+            }
+        }
+        self.shapes.clear();
+    }
+
     /// Add every font file under `directory`, recursively.
     ///
     /// For an application that ships its faces as assets rather than compiling

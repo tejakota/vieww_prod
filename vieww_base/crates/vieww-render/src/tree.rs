@@ -259,6 +259,8 @@ pub struct RenderTree {
     boundary_scratch: Vec<Boundary>,
     /// The object currently drawing a keyboard focus ring, if any.
     focus_ring: Option<RenderId>,
+    /// The object the keyboard is on, as [`RenderObject::set_focused`] told it.
+    focused: Option<RenderId>,
     /// The layer → boundary map `paint_layers_with_ratio` rebuilds each frame,
     /// kept for its capacity for the same reason.
     owner_scratch: FastMap<LayerId, RenderId>,
@@ -319,6 +321,7 @@ impl Default for RenderTree {
             boundary_cache: FastMap::default(),
             boundary_scratch: Vec::new(),
             focus_ring: None,
+            focused: None,
             owner_scratch: FastMap::default(),
             boundary_walks: 0,
             previous_boundaries: Vec::new(),
@@ -346,6 +349,17 @@ impl RenderTree {
         self.boundary_cache.clear();
         let ids: Vec<RenderId> = self.ids();
         for id in ids {
+            self.mark_needs_layout(id);
+        }
+    }
+
+    /// Put more faces behind the ones in use, and lay text out again: a
+    /// character that had no face may have one now. See
+    /// [`FontStore::add_fallback`].
+    pub fn add_fallback_fonts(&mut self, more: &FontStore) {
+        self.fonts.add_fallback(more);
+        self.boundary_cache.clear();
+        for id in self.ids() {
             self.mark_needs_layout(id);
         }
     }
@@ -1284,6 +1298,24 @@ impl RenderTree {
         }
     }
 
+    /// Tell the object that lost the keyboard and the one that has it now, and
+    /// repaint both. A no-op when it has not moved.
+    pub fn set_focused(&mut self, target: Option<RenderId>) {
+        if self.focused == target {
+            return;
+        }
+        if let Some(old) = self.focused.take() {
+            if let Some(object) = self.object(old) {
+                object.set_focused(false);
+            }
+            self.mark_needs_paint(old);
+        }
+        self.focused = target;
+        if let Some(new) = target {
+            self.mark_needs_paint(new);
+        }
+    }
+
     /// A rebuild replaces render objects, which resets their ring flag; this
     /// re-asserts it for the object that owns the ring, once per paint.
     fn apply_focus_ring(&self) {
@@ -1291,6 +1323,9 @@ impl RenderTree {
             if let Some(object) = self.object(id) {
                 object.set_focus_visible(true);
             }
+        }
+        if let Some(object) = self.focused.and_then(|id| self.object(id)) {
+            object.set_focused(true);
         }
     }
 

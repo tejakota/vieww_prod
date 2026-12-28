@@ -1,0 +1,3 @@
+/target
+# The Qdrant address and key, and the server secret: never committed.
+.env

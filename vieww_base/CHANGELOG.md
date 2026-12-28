@@ -39,11 +39,15 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 ### Fixed (this batch)
 
+- **An application's own fonts stay** once the system font scan finishes. `App` starts the scan before the application is built, so it always ended after the application's `set_fonts` and replaced it: an app that shipped a typeface showed it briefly and then changed to the phone's. The scanned faces now go behind the application's (`FontStore::add_fallback`, `RenderTree::add_fallback_fonts`).
+- **Android's keyboard is asked for on the UI thread, for the view that has focus**, trying the content view and the window after it (`soft_keyboard`). `winit` names the decor view only, implicitly, and some versions of Android drop that request. A tap on a field whose keyboard was put away asks again. Back puts the keyboard away before it leaves a screen or the app.
+- **A form can show one caret**: `TextField::cursor_when_focused` draws it only while the field has the keyboard (`RenderObject::set_focused`).
 - Web audio never rendered in a browser: timing each block with `Instant` trapped on wasm.
 - Say: files with more than one screen, or with a dialog, generated Rust that did not compile; `a fixed area` and `a list of text` defaults did not compile; a loop variable was read as an editing value; the home screen was assumed to be called "Home".
 - Say error messages no longer say "a an image".
 
 ### Fixed
+- **`vieww-platform-web-dom`: a button says what it is called.** A `Semantics` button's label becomes `aria-label` on the element, so a screen reader can announce an icon-only button and a script can find it. 1 test.
 - **A pinch reaches `on_scale_start` / `on_scale_update` / `on_scale_end`.** Every pointer's press made recognisers of its own, so no `ScaleRecognizer` in a mounted tree ever heard of a second finger and the handlers were never called. `PointerRouter` now gives two fingers on one object to one recogniser, ending the first finger's drag if it had begun one. `GestureRecognizer::is_multi_pointer`, `GestureArena::winner`; 4 whole-stack tests (`crates/vieww/tests/two_fingers.rs`).
 - **Headset and Bluetooth media keys while the app is open (Android)**: winit marks every key but volume as handled, so Android never routed play/pause/next to the media session while a vieww app had focus. The platform crate now forwards media keys to the audio session itself (Galaxy A73, Device Farm run 40818820451). The session's remote-command queue is bounded.
 - **Device Farm audio pass on Android 9**: media keys go straight to `media dispatch` below API 29 and stderr is kept, so a refusal is seen (the Stylo 5's `cmd media_session` failed silently in run 40810844722). The Galaxy S26 Ultra's CPU known-failure entry is removed: it passed three runs in a row.

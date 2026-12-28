@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npx wrangler dev`. Never committed.
+QDRANT_URL=https://<cluster-id>.<region>.<provider>.cloud.qdrant.io
+QDRANT_KEY=<the cluster's API key>
+QDRANT_COLLECTION=travelnn
+SERVER_SECRET=<64 hex digits: openssl rand -hex 32>

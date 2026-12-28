@@ -95,6 +95,10 @@ pub struct RenderEditableText {
     /// asked to repaint by something that also knew it, and the frame driver
     /// already does that job.
     pub show_cursor: bool,
+    /// Draw the caret only while the keyboard is on this field.
+    pub cursor_when_focused: bool,
+    /// Whether it is, as the tree last said.
+    focused: std::cell::Cell<bool>,
     /// What the field shows instead of what it holds. See [`Obscured`].
     pub obscure: Obscured,
     /// Shown when the value is empty, in [`placeholder_color`](Self::placeholder_color).
@@ -315,6 +319,8 @@ impl RenderEditableText {
             cursor_color: Color::BLACK,
             cursor_width: DEFAULT_CURSOR_WIDTH,
             show_cursor: true,
+            cursor_when_focused: false,
+            focused: std::cell::Cell::new(false),
             obscure: Obscured::No,
             placeholder: String::new(),
             placeholder_color: Color::BLACK,
@@ -475,6 +481,13 @@ impl RenderEditableText {
     #[must_use]
     pub fn show_cursor(mut self, show: bool) -> Self {
         self.show_cursor = show;
+        self
+    }
+
+    /// See [`TextField::cursor_when_focused`](vieww_widget::TextField::cursor_when_focused).
+    #[must_use]
+    pub fn cursor_when_focused(mut self, only: bool) -> Self {
+        self.cursor_when_focused = only;
         self
     }
 
@@ -1239,12 +1252,17 @@ impl RenderObject for RenderEditableText {
         // On top, so it stays visible over a glyph it happens to sit against.
         // One per caret, all blinking together: carets that blinked out of
         // phase would read as several fields rather than one.
-        if self.show_cursor && !self.cursor_color.is_transparent() {
+        let shown = self.show_cursor && (self.focused.get() || !self.cursor_when_focused);
+        if shown && !self.cursor_color.is_transparent() {
             let paint = Paint::solid(self.cursor_color);
             for caret in self.caret_rects() {
                 ctx.canvas().fill_rect(caret.translate(origin), paint);
             }
         }
+    }
+
+    fn set_focused(&self, focused: bool) {
+        self.focused.set(focused);
     }
 
     fn takes_taps(&self) -> bool {
@@ -1824,6 +1842,17 @@ mod tests {
             scene_of(&hidden).fills().is_empty(),
             "hiding the caret is how the blink's off phase is drawn"
         );
+    }
+
+    #[test]
+    fn a_form_field_shows_its_caret_only_while_it_has_the_keyboard() {
+        let field = RenderEditableText::new(value("hi"), style()).cursor_when_focused(true);
+        let (mut tree, id, _) = mount(field);
+        assert!(scene_of(&tree).fills().is_empty(), "not being typed into");
+        tree.set_focused(Some(id));
+        assert_eq!(scene_of(&tree).fills().len(), 1, "and now it is");
+        tree.set_focused(None);
+        assert!(scene_of(&tree).fills().is_empty(), "and no longer");
     }
 
     #[test]

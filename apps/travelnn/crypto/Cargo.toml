@@ -1,0 +1,31 @@
+[package]
+name = "travelnn-crypto"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "travelnn's end-to-end encryption: Signal's published designs (X3DH, Double Ratchet, sender keys) on audited primitives."
+
+# Its own workspace root, like every app here.
+[workspace]
+
+# Every primitive is somebody else's, audited and widely used (RustCrypto and
+# dalek). What is written here is the protocol logic around them, from
+# Signal's public specifications. None of Signal's code is used.
+[dependencies]
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+ed25519-dalek = "2"
+aes-gcm = "0.10"
+hkdf = "0.12"
+hmac = "0.12"
+sha2 = "0.10"
+argon2 = "0.5"
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1", features = ["derive"] }
+base64 = "0.22"
+
+[dev-dependencies]
+serde_json = "1"
+
+# In a browser, randomness comes from `crypto.getRandomValues`.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }

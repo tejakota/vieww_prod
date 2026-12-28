@@ -1,0 +1,118 @@
+[package]
+name = "travelnn"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Its own workspace root, like every app here: a checkout inside another
+# workspace must not make cargo go looking upward (see apps/soma/Cargo.toml).
+[workspace]
+# The encryption and the server are packages of their own, with their own
+# lock files: the server shares nothing with vieww.
+exclude = ["crypto", "server", "worker", "pages"]
+
+[dependencies]
+vieww = { path = "../../vieww_base/crates/vieww" }
+vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
+vieww-image = { path = "../../vieww_base/crates/vieww-image" }
+# The account: encryption (Signal's designs, on audited primitives), the
+# wire format, and something to run its futures on.
+travelnn-crypto = { path = "crypto" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = { version = "0.3", default-features = false, features = ["std", "executor"] }
+
+# The browser-native front end: the same widgets as elements and CSS. Its
+# escape hatches (`Styled`, `Tag`) are pass-throughs on every other backend.
+vieww-platform-web-dom = { path = "../../vieww_base/crates/vieww-platform-web-dom" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# https for the app's own connections (the server, map tiles). In a browser
+# the browser does it.
+vieww = { path = "../../vieww_base/crates/vieww", features = ["tls"] }
+vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
+
+# The browser half: the canvas platform, the page's storage and clipboard.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+vieww-platform-web = { path = "../../vieww_base/crates/vieww-platform-web" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "Node", "NodeList", "Event", "EventTarget", "HtmlInputElement", "HtmlTextAreaElement", "Storage", "Navigator", "Clipboard", "Request", "RequestInit", "Response", "Headers", "HtmlElement", "HtmlImageElement", "CssStyleDeclaration", "File", "FileList", "Blob"] }
+
+# `cdylib` is Android: the activity loads a shared library and calls
+# `android_main` in it. `rlib` is the desktop binary and the tests.
+[lib]
+name = "travelnn"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+# cargo-apk packaging, as twin's. One <uses-permission>, INTERNET, and it is
+# for two things: map tiles, and the account's own server, which is sent only
+# what is already encrypted. No location, no contacts, no storage: the accelerometer needs
+# none, and everything kept is in the app's own folder.
+[features]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
+
+[package.metadata.android]
+package = "dev.travelnn.app"
+apk_name = "travelnn"
+build_targets = ["aarch64-linux-android"]
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 34
+
+[package.metadata.android.application]
+label = "travelnn"
+theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+
+[package.metadata.android.application.activity]
+orientation = "portrait"
+config_changes = "orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout|density"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+[[bin]]
+name = "travelnn"
+path = "src/main.rs"
+
+[dev-dependencies]
+# The real server, in the same process: the account's tests sign up, sync
+# and share against the API itself.
+travelnn-server = { path = "server" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+vieww-paint = { path = "../../vieww_base/crates/vieww-paint", features = ["native"] }
+vieww-render = { path = "../../vieww_base/crates/vieww-render" }
+
+[profile.dev.package."*"]
+debug = 0
+
+# >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = "symbols"
+
+[profile.dist.package."*"]
+opt-level = "s"
+[profile.dist.package.vieww-paint]
+opt-level = 3
+[profile.dist.package.vieww-hal]
+opt-level = 3
+[profile.dist.package.vieww-text]
+opt-level = 3
+[profile.dist.package.vieww-effects]
+opt-level = 3
+# <<< vieww app dist profile <<<

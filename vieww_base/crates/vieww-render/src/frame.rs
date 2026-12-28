@@ -292,6 +292,9 @@ pub struct FrameDriver {
     /// [`FrameDriver::drive`] when it finishes — see
     /// [`FrameDriver::use_system_fonts_in_background`].
     pending_fonts: Option<vieww_text::PendingSystemFonts>,
+    /// Whether the application chose its own fonts, which a finished system
+    /// scan then goes behind instead of replacing.
+    application_fonts: bool,
     /// System accessibility preferences, published as a fourth provider — see
     /// [`Accessibility`]'s module docs for why it is its own rather than a
     /// field on `ViewMetrics`.
@@ -437,6 +440,7 @@ impl FrameDriver {
             metrics: ViewMetrics::plain(surface),
             capture: Capture::default(),
             pending_fonts: None,
+            application_fonts: false,
             accessibility: vieww_foundation::Accessibility::default(),
             quality: vieww_foundation::QualityProfile::default(),
             theme: None,
@@ -1201,7 +1205,12 @@ impl FrameDriver {
     /// unreachable: [`renders`](Self::renders) is deliberately read-only, and
     /// fonts are the one thing outside the frame loop that legitimately has to
     /// change — an application shipping a CJK face has nowhere else to put it.
+    ///
+    /// These are the application's, and stay: a system font scan that finishes
+    /// later ([`adopt_fonts_when_ready`](Self::adopt_fonts_when_ready)) only
+    /// adds faces behind them.
     pub fn set_fonts(&mut self, fonts: vieww_text::FontStore) {
+        self.application_fonts = true;
         self.owner.tree_mut().set_fonts(fonts);
     }
 
@@ -1264,7 +1273,11 @@ impl FrameDriver {
             return;
         };
         self.pending_fonts = None;
-        self.set_fonts(store);
+        if self.application_fonts {
+            self.owner.tree_mut().add_fallback_fonts(&store);
+        } else {
+            self.owner.tree_mut().set_fonts(store);
+        }
         self.invalidate();
         scheduler.request_frame();
         // Once per process, so reading the variable here costs nothing.
@@ -2276,9 +2289,11 @@ impl FrameSink for FrameDriver {
         } else {
             None
         };
+        let focused = self.focus.focused();
         let (owner, layers) = (&mut self.owner, &mut self.layers);
         if let Err(error) = guarded(FramePhase::Paint, move || {
             owner.tree_mut().set_focus_ring(ring);
+            owner.tree_mut().set_focused(focused);
             owner.tree_mut().paint_layers_with_ratio(layers, dpr);
         }) {
             self.frame_errors.push(error);
@@ -3049,6 +3064,57 @@ mod tests {
         let stats = driver.drive(&mut scheduler, ms(32), || ms(0));
         assert!(stats.is_some(), "adopting the fonts produced a frame");
         assert!(!driver.fonts_pending(), "and they were adopted");
+    }
+
+    #[test]
+    fn a_finished_system_scan_does_not_replace_the_applications_fonts() {
+        // `vieww_platform_winit::App` starts the scan before the application
+        // is built, so it always finishes after the application's `set_fonts`.
+        // It used to win: an app that shipped its own typeface showed it for a
+        // moment and then changed to the phone's.
+        const MONO: &[u8] = include_bytes!("../../vieww-text/assets/DejaVuSansMono-subset.ttf");
+        let width = |driver: &FrameDriver| {
+            let tree = driver.renders();
+            // The text is the narrowest thing under the centring root.
+            tree.ids()
+                .into_iter()
+                .map(|id| tree.size(id).width)
+                .fold(f32::INFINITY, f32::min)
+        };
+        let mount = || {
+            let mut driver = driver();
+            driver.set_root(vieww_widget::Center::new().child(vieww_widget::Text::new("illicit")));
+            driver
+        };
+        let mut scheduler = FrameScheduler::sixty_hz();
+        let mut plain = mount();
+        scheduler.request_frame();
+        plain.drive(&mut scheduler, ms(16), || ms(0));
+
+        let mut own = mount();
+        own.set_fonts(vieww_text::FontStore::with_application_faces(
+            [MONO.to_vec()],
+            Some("DejaVu Sans Mono"),
+            None,
+        ));
+        scheduler.request_frame();
+        own.drive(&mut scheduler, ms(32), || ms(0));
+        let chosen = width(&own);
+        assert!((chosen - width(&plain)).abs() > 1.0, "the two fonts differ");
+
+        own.adopt_fonts_when_ready(vieww_text::FontStore::embedded_only_in_background(|| {}));
+        for frame in 0..2000_u64 {
+            own.drive(&mut scheduler, ms(48 + frame * 16), || ms(0));
+            if !own.fonts_pending() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(!own.fonts_pending(), "the scan was adopted");
+        assert!(
+            (width(&own) - chosen).abs() < 0.01,
+            "still the application's"
+        );
     }
 
     #[test]

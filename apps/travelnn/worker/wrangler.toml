@@ -1,0 +1,21 @@
+# travelnn on Cloudflare: one Worker that serves the website's files and,
+# under /v1, the API. Deploy with `npx wrangler deploy` from this folder,
+# after `../web/build.sh` has built the site into ../web/dist.
+name = "travelnn"
+main = "build/index.js"
+compatibility_date = "2026-12-01"
+
+[build]
+command = "cargo install -q \"worker-build@^0.10\" && worker-build --release"
+
+# The website. A request is answered from these files when one matches;
+# only what matches none of them (the API, under /v1) runs the Worker.
+[assets]
+directory = "../web/dist"
+
+# Secrets are not written here. Set them once, from this folder:
+#   npx wrangler secret put QDRANT_URL       (the cluster's endpoint)
+#   npx wrangler secret put QDRANT_KEY       (the cluster's API key)
+#   npx wrangler secret put QDRANT_COLLECTION  (what to call the collection)
+#   npx wrangler secret put SERVER_SECRET    (64 hex digits: openssl rand -hex 32)
+# For `npx wrangler dev`, they are read from .dev.vars (see .dev.vars.example).
