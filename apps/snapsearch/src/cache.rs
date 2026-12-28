@@ -10,6 +10,12 @@
 //! The file is `key<TAB>value` lines; a later line for the same key wins, a
 //! torn last line (the app was killed mid-write) is ignored, and a log that
 //! has grown far past what a library can use is started afresh.
+//!
+//! **Each line is sealed** under the device's key (`sealed`) before it is
+//! written. A vector says what is in a photograph and its key says which
+//! photograph, so neither is left readable; a log from before is sealed in
+//! place when it is opened. A line that will not open (another device's, or
+//! the key was lost) is skipped: the photo is simply embedded again.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -28,7 +34,13 @@ pub struct VectorLog {
     path: PathBuf,
     entries: RefCell<HashMap<String, String>>,
     file: RefCell<Option<File>>,
+    /// `None` only where a key could neither be read nor made; then nothing
+    /// is written to the disk at all and the vectors last as long as the run.
+    key: Option<sealed::Key>,
 }
+
+/// What a line is sealed as.
+const SEALED_AS: &str = "snapsearch/vectors";
 
 impl VectorLog {
     /// Open (or start) the log in `dir`.
@@ -39,20 +51,28 @@ impl VectorLog {
             let _ = fs::remove_file(&path);
         }
         let mut entries = HashMap::new();
-        if let Ok(text) = fs::read_to_string(&path) {
+        let key = sealed::Key::load_or_create(dir).ok();
+        if let Some(key) = &key {
+            let _ = sealed::seal_lines_in_place(key, &path, SEALED_AS);
+        }
+        if let (Some(key), Ok(text)) = (&key, fs::read_to_string(&path)) {
             // `split_inclusive` so a final line with no newline — a torn
             // write — can be told apart and dropped.
             for line in text.split_inclusive('\n') {
                 let Some(line) = line.strip_suffix('\n') else { continue };
-                if let Some((key, value)) = line.split_once('\t') {
-                    entries.insert(key.to_string(), value.to_string());
+                let Ok(line) = sealed::open_line(key, SEALED_AS, line) else { continue };
+                if let Some((name, value)) = line.split_once('\t') {
+                    entries.insert(name.to_string(), value.to_string());
                 }
             }
         }
-        Self { path, entries: RefCell::new(entries), file: RefCell::new(None) }
+        Self { path, entries: RefCell::new(entries), file: RefCell::new(None), key }
     }
 
     fn append(&self, line: &str) -> Result<(), ServiceError> {
+        // No key, no file: a vector is never written where it can be read.
+        let Some(key) = &self.key else { return Ok(()) };
+        let line = format!("{}\n", sealed::seal_line(key, SEALED_AS, line));
         let mut slot = self.file.borrow_mut();
         if slot.is_none() {
             if let Some(dir) = self.path.parent() {
@@ -86,7 +106,7 @@ impl Storage for VectorLog {
         if key.contains(['\t', '\n']) || value.contains(['\t', '\n']) {
             return Err(ServiceError::failed("a cache entry cannot contain a tab or a newline"));
         }
-        self.append(&format!("{key}\t{value}\n"))?;
+        self.append(&format!("{key}\t{value}"))?;
         self.entries.borrow_mut().insert(key.to_string(), value.to_string());
         Ok(())
     }
@@ -146,7 +166,9 @@ mod tests {
             log.set(&format!("k{i}"), &value).unwrap();
         }
         let after_all = fs::metadata(dir.join(FILE)).unwrap().len();
-        assert!(after_all - after_one < 51 * (4096 + 16));
+        // A sealed line is the entry in base64 (four bytes for three) and a
+        // few dozen bytes of nonce, tag and marker.
+        assert!(after_all - after_one < 51 * (4096 * 4 / 3 + 96));
         assert!(after_all > 50 * 4096);
     }
 
@@ -169,5 +191,24 @@ mod tests {
         let log = VectorLog::open(&dir("bad"));
         assert!(log.set("a\tb", "1").is_err());
         assert!(log.set("a", "1\n2").is_err());
+    }
+
+    #[test]
+    fn nothing_about_a_photo_is_readable_in_the_log_and_an_old_log_is_sealed() {
+        let dir = dir("sealed");
+        fs::write(dir.join(FILE), "holiday/beach.jpg\t0.25,0.5\n").unwrap();
+        let log = VectorLog::open(&dir);
+        assert_eq!(log.get("holiday/beach.jpg").unwrap().as_deref(), Some("0.25,0.5"), "the old log is still read");
+        log.set("family/anna.jpg", "0.75,0.125").unwrap();
+        drop(log);
+        let on_disk = fs::read_to_string(dir.join(FILE)).unwrap();
+        for word in ["beach", "anna", "0.25", "0.75", "\t"] {
+            assert!(!on_disk.contains(word), "{word:?} is readable in the log");
+        }
+        let log = VectorLog::open(&dir);
+        assert_eq!(log.get("family/anna.jpg").unwrap().as_deref(), Some("0.75,0.125"));
+        // Another device's key: the vectors are not read, and nothing fails.
+        fs::remove_file(dir.join("sealed.key")).unwrap();
+        assert_eq!(VectorLog::open(&dir).keys().unwrap().len(), 0);
     }
 }

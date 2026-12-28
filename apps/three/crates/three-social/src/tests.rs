@@ -459,3 +459,42 @@ fn the_store_persists_and_replays() {
     assert!(Store::open(&dir).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_journal_is_not_readable_on_the_disk_and_an_old_one_is_sealed() {
+    let dir = std::env::temp_dir().join(format!("three-social-sealed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // A journal written before anything was sealed.
+    let old = encode_op(&Op::SignUp {
+        handle: "ana".into(),
+        name: "Ana Plain".into(),
+        at: 1,
+    });
+    std::fs::write(dir.join("journal"), format!("{old}\n")).unwrap();
+
+    let mut st = Store::open(&dir).unwrap();
+    assert!(st.social.by_handle("ana").is_some(), "the old journal still replays");
+    st.apply(Op::SignUp {
+        handle: "ben".into(),
+        name: "Ben Hidden".into(),
+        at: 2,
+    })
+    .unwrap();
+    drop(st);
+
+    let on_disk = std::fs::read_to_string(dir.join("journal")).unwrap();
+    for word in ["ana", "Ana Plain", "ben", "Ben Hidden"] {
+        assert!(!on_disk.contains(word), "{word:?} is readable in the journal");
+    }
+    assert_eq!(on_disk.lines().count(), 2);
+
+    let st = Store::open(&dir).unwrap();
+    assert!(st.social.by_handle("ana").is_some() && st.social.by_handle("ben").is_some());
+    drop(st);
+
+    // Without the key the journal is refused, not replayed as something else.
+    std::fs::remove_file(dir.join("sealed.key")).unwrap();
+    assert!(Store::open(&dir).is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

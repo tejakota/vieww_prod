@@ -274,6 +274,10 @@ pub fn open_line(key: &Key, name: &str, line: &str) -> Result<String, Error> {
 /// that is already sealed, or is not there, is left alone. Returns how many
 /// lines were sealed.
 ///
+/// A last line with no newline after it is a write that was cut off; these
+/// are append-only logs and every reader of one drops such a line, so it is
+/// dropped here too and not sealed into something that looks whole.
+///
 /// # Errors
 /// The file system refused.
 pub fn seal_lines_in_place(key: &Key, path: &Path, name: &str) -> Result<usize, Error> {
@@ -282,12 +286,14 @@ pub fn seal_lines_in_place(key: &Key, path: &Path, name: &str) -> Result<usize, 
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
         Err(error) => return Err(error.into()),
     };
-    let plain = text.lines().filter(|line| !line.trim().is_empty() && !is_sealed_line(line)).count();
+    let whole = || text.split_inclusive('\n').filter_map(|line| line.strip_suffix('\n'));
+    let plain = whole().filter(|line| !line.trim().is_empty() && !is_sealed_line(line)).count();
     if plain == 0 {
         return Ok(0);
     }
     let mut out = String::with_capacity(text.len() * 2);
-    for line in text.lines() {
+    for line in whole() {
+        let line = line.strip_suffix('\r').unwrap_or(line);
         if line.trim().is_empty() || is_sealed_line(line) {
             out.push_str(line);
         } else {

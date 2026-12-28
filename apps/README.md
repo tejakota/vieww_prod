@@ -101,7 +101,14 @@ What an app keeps about a person, encrypted before it is written anywhere:
 a key made on the device, AES-256-GCM sealing bound to each record's name,
 sealed files and sealed lines for append-only logs, and the `Record` a
 database is handed (an opaque owner, a kind, a name, ciphertext). U's event
-log and decision store and twin's memory are kept through it; a file from
+log and decision store, twin's memory, the journal of 3 and snapsearch's
+photo vectors are kept through it; a file from
 before is read once and written back sealed. Nothing in it opens a
 connection: `Remote` is the seam a database client implements. Its own
 module documentation says what this protects and what it does not.
+
+Not sealed, on purpose: vavlt's vault (a device key lost would be the
+photographs lost, and it needs a passphrase and a recovery path first, as
+its own `store.rs` says), the `.3` posts of 3 (a post is what it publishes),
+and the copies snapsearch makes of photos picked from the gallery. soma and
+upxcale keep nothing about a person; travelnn already encrypts end to end.

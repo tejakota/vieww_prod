@@ -10,6 +10,12 @@
 //! rebuilt by the same rules that accepted it. A torn last line (power cut
 //! mid-write) is dropped; any other unreadable line is an error, never a
 //! silently different history.
+//!
+//! **The journal is sealed.** It holds who the person is here and everything
+//! they did — each post, like, comment and follow — so every line is
+//! encrypted under the device's key (`sealed`) before it is written, and a
+//! journal from before is sealed in place the first time it is opened. The
+//! posts' `.3` files are not: a post is the thing this app publishes.
 
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
@@ -23,7 +29,14 @@ pub struct Store {
     dir: PathBuf,
     pub social: Social,
     journal: File,
+    /// What the journal's lines are sealed under; `None` only where a key
+    /// could neither be read nor made, and then nothing is hidden or lost.
+    key: Option<sealed::Key>,
 }
+
+/// What a journal line is sealed as: a line moved into another file, or
+/// another app's, does not open.
+const SEALED_AS: &str = "three/journal";
 
 #[derive(Debug)]
 pub enum StoreError {
@@ -347,6 +360,8 @@ impl Store {
         let path = dir.join("journal");
         let mut social = Social::new();
         let mut keep_len: Option<u64> = None;
+        let key = sealed::Key::load_or_create(dir).ok();
+        let mut plain_lines = false;
         if path.exists() {
             let raw = std::fs::read(&path).map_err(io)?;
             let ends_clean = raw.last().is_none_or(|b| *b == b'\n');
@@ -356,7 +371,13 @@ impl Store {
             let mut good = 0u64;
             for (i, line) in lines.iter().enumerate() {
                 let torn = i + 1 == last && !ends_clean;
-                let op = match decode_op(line) {
+                plain_lines |= !sealed::is_sealed_line(line);
+                let opened = match &key {
+                    Some(key) => sealed::open_line(key, SEALED_AS, line).map_err(|e| e.to_string()),
+                    None if sealed::is_sealed_line(line) => Err("sealed, and this device's key is gone".to_owned()),
+                    None => Ok(line.clone()),
+                };
+                let op = match opened.and_then(|line| decode_op(&line)) {
                     Ok(op) => op,
                     Err(_) if torn => {
                         keep_len = Some(good);
@@ -376,6 +397,10 @@ impl Store {
             let f = OpenOptions::new().write(true).open(&path).map_err(io)?;
             f.set_len(len).map_err(io)?;
         }
+        if let (Some(key), true) = (&key, plain_lines) {
+            // A journal from before this was sealed: seal it where it lies.
+            sealed::seal_lines_in_place(key, &path, SEALED_AS).map_err(|e| StoreError::Io(e.to_string()))?;
+        }
         let journal = OpenOptions::new()
             .create(true)
             .append(true)
@@ -385,6 +410,7 @@ impl Store {
             dir: dir.to_path_buf(),
             social,
             journal,
+            key,
         })
     }
 
@@ -392,6 +418,9 @@ impl Store {
     pub fn apply(&mut self, op: Op) -> Result<Applied, StoreError> {
         let applied = self.social.apply(&op)?;
         let mut line = encode_op(&op);
+        if let Some(key) = &self.key {
+            line = sealed::seal_line(key, SEALED_AS, &line);
+        }
         line.push('\n');
         self.journal.write_all(line.as_bytes()).map_err(io)?;
         self.journal.flush().map_err(io)?;
