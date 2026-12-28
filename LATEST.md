@@ -2,7 +2,7 @@
 
 | when (UTC) | workflow / branch | verdict | sha | details |
 |---|---|---|---|---|
-| 2026-12-28T19:26:13Z | 1-check/claude-u-app | FAILURE | `096e1a83a1c1` | [summary](1-check/claude-u-app/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52360835591) |
+| 2026-12-28T19:32:32Z | 1-check/claude-u-app | CANCELLED | `8da11010bcce` | [summary](1-check/claude-u-app/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52367734961) |
 | 2026-12-28T19:08:43Z | 3-build/claude-u-app | SUCCESS | `abf1949c7a8b` | [summary](3-build/claude-u-app/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52364233148) |
 | 2026-12-28T19:08:11Z | 1-check/claude-travelnn-performance | FAILURE | `c8b4b725f628` | [summary](1-check/claude-travelnn-performance/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52354357137) |
 | 2026-12-28T18:55:38Z | 1-check/claude-app-icons | FAILURE | `60d340ab0bf0` | [summary](1-check/claude-app-icons/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52357534100) |

@@ -1,975 +1,240 @@
 -----
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7142545Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7142798Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7143057Z   WRIGHT_SECRET_MACOS_P12: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7143297Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7143560Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7143817Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7144058Z   WRIGHT_SECRET_WINDOWS_PFX: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7144308Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7144569Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7144816Z   WRIGHT_SECRET_WRIGHT_ZAI: 
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7145097Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7145384Z ##[endgroup]
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7206363Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7225865Z ##[group]Run bail() ***
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7226145Z [36;1mbail() ***[0m
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7226400Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7226681Z [36;1m  exit 1[0m
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7226879Z [36;1m***[0m
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7227384Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7227828Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
-phase-1 / vieww · quick	log	2026-12-28T18:59:38.7228196Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
+phase-1 / soma · check	log	2026-12-28T19:27:01.6250207Z ##[endgroup]
+phase-1 / soma · check	log	2026-12-28T19:27:01.6251100Z ##[group]Disabling automatic garbage collection
+phase-1 / soma · check	log	2026-12-28T19:27:01.6256685Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / soma · check	log	2026-12-28T19:27:01.6335919Z ##[endgroup]
+phase-1 / soma · check	log	2026-12-28T19:27:01.6337087Z ##[group]Setting up auth
+phase-1 / soma · check	log	2026-12-28T19:27:01.6337906Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / soma · check	log	2026-12-28T19:27:01.6378575Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / soma · check	log	2026-12-28T19:27:01.6825506Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / soma · check	log	2026-12-28T19:27:01.6876673Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / soma · check	log	2026-12-28T19:27:01.7114261Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / soma · check	log	2026-12-28T19:27:01.7153764Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / soma · check	log	2026-12-28T19:27:01.7367712Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / soma · check	log	2026-12-28T19:27:01.7442943Z ##[endgroup]
+phase-1 / soma · check	log	2026-12-28T19:27:01.7443764Z ##[group]Fetching the repository
+phase-1 / soma · check	log	2026-12-28T19:27:01.7458106Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +8da11010bcced532c7ac8b56965619c2316f4188:refs/remotes/origin/claude/u-app
+phase-1 / soma · check	log	2026-12-28T19:31:41.6681161Z ##[error]The operation was canceled.
+phase-1 / soma · check	log	2026-12-28T19:31:41.7016471Z Post job cleanup.
+phase-1 / soma · check	log	2026-12-28T19:31:41.8018675Z [command]/usr/bin/git version
+phase-1 / soma · check	log	2026-12-28T19:31:41.8070253Z git version 2.56.1
+phase-1 / soma · check	log	2026-12-28T19:31:41.8122866Z Temporarily overriding HOME='/home/runner/work/_temp/335d2752-0031-4a98-a467-9b8c4eaa945a' before making global git config changes
+phase-1 / soma · check	log	2026-12-28T19:31:41.8124600Z Adding repository directory to the temporary git global config as a safe directory
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0696592Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:108:
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0696963Z  #[test]
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0697173Z  fn it_fits_every_window() ***
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0697564Z      use vieww_render::overflow;
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0697905Z -    for (w, h) in [(280.0, 560.0), (844.0, 390.0), (402.0, 874.0), (640.0, 200.0), (2560.0, 1440.0)] ***
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0698238Z +    for (w, h) in [
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0698463Z +        (280.0, 560.0),
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0698683Z +        (844.0, 390.0),
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0698892Z +        (402.0, 874.0),
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0699104Z +        (640.0, 200.0),
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0699324Z +        (2560.0, 1440.0),
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0699546Z +    ] ***
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0699769Z          overflow::forget_reported();
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0700061Z          App::launch(Size::new(w, h), false).run(DURATION);
-phase-1 / vieww · quick	log	2026-12-28T19:00:19.0700447Z          assert_eq!(overflow::reported(), 0, "the splash overflows at ***w***x***h***");
-phase-1 / vieww · quick	log	2026-12-28T19:00:22.2405370Z     FAILED: formatting (exit 1)
-phase-1 / vieww · quick	log	2026-12-28T19:00:22.2405708Z 
-phase-1 / vieww · quick	log	2026-12-28T19:00:22.2405939Z ==> clippy (workspace, all targets, warnings are errors)
-phase-1 / vieww · quick	log	2026-12-28T19:00:22.3405969Z [1m[92m    Updating[0m crates.io index
-phase-1 / vieww · quick	log	2026-12-28T19:00:23.2169889Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
-phase-1 / vieww · quick	log	2026-12-28T19:00:23.2170300Z [1m[92m   Compiling[0m quote v1.0.47
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0166117Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0166321Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0166521Z   WRIGHT_SECRET_MACOS_P12: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0166713Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0166917Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0167118Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0167311Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0167505Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0167709Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0167907Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0168130Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0168364Z ##[endgroup]
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0219624Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0239239Z ##[group]Run bail() ***
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0239466Z [36;1mbail() ***[0m
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0239666Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0239888Z [36;1m  exit 1[0m
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0240055Z [36;1m***[0m
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0240316Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0240669Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
+phase-1 / vieww · quick	log	2026-12-28T19:27:12.0240958Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2318631Z 
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2319417Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2348401Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2349022Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2349743Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2350530Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2350948Z 
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2351721Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2352596Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2353092Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2353736Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2354818Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.2355241Z 
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.4059605Z [1m[92m    Checking[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.4441946Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.4469399Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.4709386Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.5089336Z [1m[92m    Checking[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.6330656Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
-phase-1 / vieww · quick	log	2026-12-28T19:02:51.9723315Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:02:53.0729854Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
-phase-1 / vieww · quick	log	2026-12-28T19:02:53.9084558Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
-phase-1 / vieww · quick	log	2026-12-28T19:02:55.5259537Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
-phase-1 / vieww · quick	log	2026-12-28T19:03:01.2289492Z     FAILED: clippy (workspace, all targets, warnings are errors) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:03:01.2289897Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:01.2290053Z ==> build (workspace, all targets)
-phase-1 / vieww · quick	log	2026-12-28T19:03:01.6986777Z [1m[92m    Checking[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
-phase-1 / vieww · quick	log	2026-12-28T19:03:01.7096177Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
-phase-1 / vieww · quick	log	2026-12-28T19:03:01.7197538Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8050213Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8051066Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8051550Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8052368Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8053162Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8061860Z 
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8062543Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8063630Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8064080Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8064660Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8065391Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8065757Z 
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8739634Z [1m[92m    Checking[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
+phase-1 / vieww · quick	log	2026-12-28T19:30:07.8853277Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · quick	log	2026-12-28T19:30:08.0153541Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
+phase-1 / vieww · quick	log	2026-12-28T19:30:08.0182986Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · quick	log	2026-12-28T19:30:08.0325802Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · quick	log	2026-12-28T19:30:08.1144157Z [1m[92m    Checking[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
+phase-1 / vieww · quick	log	2026-12-28T19:30:08.2147735Z [1m[92m    Checking[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
+phase-1 / vieww · quick	log	2026-12-28T19:30:08.5563658Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
+phase-1 / vieww · quick	log	2026-12-28T19:30:09.4453643Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
+phase-1 / vieww · quick	log	2026-12-28T19:30:11.0183677Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
+phase-1 / vieww · quick	log	2026-12-28T19:30:11.9019700Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
+phase-1 / vieww · quick	log	2026-12-28T19:30:17.3025196Z     FAILED: clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · quick	log	2026-12-28T19:30:17.3025602Z 
+phase-1 / vieww · quick	log	2026-12-28T19:30:17.3025764Z ==> build (workspace, all targets)
+phase-1 / vieww · quick	log	2026-12-28T19:30:17.7362872Z [1m[92m    Checking[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+phase-1 / vieww · quick	log	2026-12-28T19:30:17.7504471Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+phase-1 / vieww · quick	log	2026-12-28T19:30:17.7568716Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2890333Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2891057Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2891972Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2892603Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2893287Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2894182Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2894613Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2895305Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2896162Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2896706Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2897581Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2898433Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.2898860Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.4716380Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.4929249Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.4968804Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.4992464Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.6370149Z [1m[92m    Checking[0m test-scroll-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-scroll-stress)
-phase-1 / vieww · quick	log	2026-12-28T19:03:21.9135878Z [1m[92m    Checking[0m test-premium-ui v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-premium-ui)
-phase-1 / vieww · quick	log	2026-12-28T19:03:22.2319996Z [1m[92m    Checking[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
-phase-1 / vieww · quick	log	2026-12-28T19:03:22.3049510Z [1m[92m    Checking[0m test-text-fidelity v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-text-fidelity)
-phase-1 / vieww · quick	log	2026-12-28T19:03:22.4065145Z [1m[92m    Checking[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
-phase-1 / vieww · quick	log	2026-12-28T19:03:22.4269310Z [1m[92m    Checking[0m test-native-surface v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-native-surface)
-phase-1 / vieww · quick	log	2026-12-28T19:03:22.7265293Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:03:23.1368796Z [1m[92m    Checking[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
-phase-1 / vieww · quick	log	2026-12-28T19:03:23.1504404Z [1m[92m    Checking[0m test-animation-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-animation-stress)
-phase-1 / vieww · quick	log	2026-12-28T19:03:23.2439212Z [1m[92m    Checking[0m vieww-standard v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vieww-standard)
-phase-1 / vieww · quick	log	2026-12-28T19:03:23.7209172Z [1m[92m    Checking[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
-phase-1 / vieww · quick	log	2026-12-28T19:03:24.7229524Z [1m[92m    Checking[0m feature-accessibility-audit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/55-accessibility-audit)
-phase-1 / vieww · quick	log	2026-12-28T19:03:25.4613792Z [1m[92m    Checking[0m vieww-runtime v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-runtime)
-phase-1 / vieww · quick	log	2026-12-28T19:03:26.1409445Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
-phase-1 / vieww · quick	log	2026-12-28T19:03:26.9199903Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
-phase-1 / vieww · quick	log	2026-12-28T19:03:27.1894341Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
-phase-1 / vieww · quick	log	2026-12-28T19:03:33.9373605Z     FAILED: build (workspace, all targets) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:03:33.9373884Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:33.9375900Z ==> docs (workspace, broken intra-doc links are errors)
-phase-1 / vieww · quick	log	2026-12-28T19:03:34.1290787Z [1m[33mwarning[0m: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
-phase-1 / vieww · quick	log	2026-12-28T19:03:34.1291324Z   [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:34.1292218Z   [1m[94m= [0m[1mnote[0m: the bin target `vieww` in package `vieww-cli v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-cli)` has the same output filename as the lib target `vieww` in package `vieww v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)`
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3323617Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3382973Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3383894Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3384459Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3385149Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3385449Z 
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3386505Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3387171Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3387539Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3388030Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3388664Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3388955Z 
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.3563898Z [1m[92m    Checking[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.4573857Z [1m[92m    Checking[0m vieww-standard v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vieww-standard)
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.5223917Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.5232926Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.6034071Z [1m[92m    Checking[0m test-premium-ui v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-premium-ui)
+phase-1 / vieww · quick	log	2026-12-28T19:30:39.9623759Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
+phase-1 / vieww · quick	log	2026-12-28T19:30:40.0413833Z [1m[92m    Checking[0m test-scroll-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-scroll-stress)
+phase-1 / vieww · quick	log	2026-12-28T19:30:40.1273013Z [1m[92m    Checking[0m test-text-fidelity v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-text-fidelity)
+phase-1 / vieww · quick	log	2026-12-28T19:30:40.2809895Z [1m[92m    Checking[0m test-layout-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-layout-stress)
+phase-1 / vieww · quick	log	2026-12-28T19:30:40.5014115Z [1m[92m    Checking[0m test-native-surface v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-native-surface)
+phase-1 / vieww · quick	log	2026-12-28T19:30:40.6343729Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · quick	log	2026-12-28T19:30:41.1674052Z [1m[92m    Checking[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
+phase-1 / vieww · quick	log	2026-12-28T19:30:41.2824386Z [1m[92m    Checking[0m test-animation-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-animation-stress)
+phase-1 / vieww · quick	log	2026-12-28T19:30:41.4113955Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · quick	log	2026-12-28T19:30:41.6039006Z [1m[92m    Checking[0m test-image-effects v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-image-effects)
+phase-1 / vieww · quick	log	2026-12-28T19:30:42.7039542Z [1m[92m    Checking[0m feature-accessibility-audit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/55-accessibility-audit)
+phase-1 / vieww · quick	log	2026-12-28T19:30:42.7834789Z [1m[92m    Checking[0m vieww-runtime v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-runtime)
+phase-1 / vieww · quick	log	2026-12-28T19:30:44.7874287Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
+phase-1 / vieww · quick	log	2026-12-28T19:30:44.9519054Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
+phase-1 / vieww · quick	log	2026-12-28T19:30:45.0441007Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
+phase-1 / vieww · quick	log	2026-12-28T19:30:51.7919883Z     FAILED: build (workspace, all targets) (exit 101)
+phase-1 / vieww · quick	log	2026-12-28T19:30:51.7920272Z 
+phase-1 / vieww · quick	log	2026-12-28T19:30:51.7920957Z ==> docs (workspace, broken intra-doc links are errors)
+phase-1 / vieww · quick	log	2026-12-28T19:30:51.9630864Z [1m[33mwarning[0m: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
+phase-1 / vieww · quick	log	2026-12-28T19:30:51.9631598Z   [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:30:51.9633048Z   [1m[94m= [0m[1mnote[0m: the bin target `vieww` in package `vieww-cli v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-cli)` has the same output filename as the lib target `vieww` in package `vieww v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)`
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6068471Z     [1m[94m|[0m                            [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6097522Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6128369Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6157990Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6187866Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6218145Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6248054Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6277519Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6308223Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6337901Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6358071Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6398089Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6428035Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6457527Z 
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6487895Z [1m[91merror[0m: could not document `lumen`
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6538091Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:03:41.6568184Z [1m[92m Documenting[0m market-watch v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/market-watch)
-phase-1 / vieww · quick	log	2026-12-28T19:03:42.0159483Z [1m[92m Documenting[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
-phase-1 / vieww · quick	log	2026-12-28T19:03:42.1808979Z [1m[92m Documenting[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · quick	log	2026-12-28T19:03:42.3806687Z [1m[92m Documenting[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
-phase-1 / vieww · quick	log	2026-12-28T19:03:42.6929000Z [1m[92m Documenting[0m test-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-web)
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4243031Z     [1m[94m|[0m                            [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4271943Z 
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4302690Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4332316Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4362212Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4383930Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4413328Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4451893Z 
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4452974Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4462293Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4492235Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4522523Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4552464Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4552903Z 
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4681479Z [1m[91merror[0m: could not document `lumen`
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4692999Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.4694070Z [1m[92m Documenting[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
+phase-1 / vieww · quick	log	2026-12-28T19:31:00.8243906Z [1m[92m Documenting[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · quick	log	2026-12-28T19:31:01.2263708Z [1m[92m Documenting[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
+phase-1 / vieww · quick	log	2026-12-28T19:31:01.3533933Z [1m[92m Documenting[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · quick	log	2026-12-28T19:31:01.5963615Z [1m[92m Documenting[0m test-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-web)
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:04:56.5018982Z [1m[92m Documenting[0m vieww-graph v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-graph)
-phase-1 / vieww · quick	log	2026-12-28T19:04:56.9185218Z [1m[92m Documenting[0m vieww-game v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-game)
-phase-1 / vieww · quick	log	2026-12-28T19:04:57.2899914Z [1m[92m Documenting[0m vieww-mesh v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
-phase-1 / vieww · quick	log	2026-12-28T19:04:57.6717586Z [1m[92m Documenting[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
-phase-1 / vieww · quick	log	2026-12-28T19:04:58.0646429Z [1m[92m Documenting[0m vieww-image v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
-phase-1 / vieww · quick	log	2026-12-28T19:04:58.4686280Z [1m[92m Documenting[0m vieww-physics v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
-phase-1 / vieww · quick	log	2026-12-28T19:04:58.8812526Z [1m[92m Documenting[0m vieww-collab v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-collab)
-phase-1 / vieww · quick	log	2026-12-28T19:04:59.3864429Z [1m[92m Documenting[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
-phase-1 / vieww · quick	log	2026-12-28T19:04:59.7743335Z [1m[92m Documenting[0m vieww-dataviz v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-dataviz)
-phase-1 / vieww · quick	log	2026-12-28T19:05:00.2222091Z [1m[92m Documenting[0m vieww-interaction v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-interaction)
-phase-1 / vieww · quick	log	2026-12-28T19:05:00.6393480Z [1m[92m Documenting[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
-phase-1 / vieww · quick	log	2026-12-28T19:05:01.1064163Z [1m[92m Documenting[0m vieww-platform-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web)
-phase-1 / vieww · quick	log	2026-12-28T19:05:01.6135733Z [1m[92m Documenting[0m vieww-update v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-update)
-phase-1 / vieww · quick	log	2026-12-28T19:05:02.0693809Z [1m[92m Documenting[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
-phase-1 / vieww · quick	log	2026-12-28T19:05:02.7050602Z [1m[92m Documenting[0m vieww-platform v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform)
-phase-1 / vieww · quick	log	2026-12-28T19:05:04.6415308Z     FAILED: docs (workspace, broken intra-doc links are errors) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:05:04.7529131Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:04.7529599Z ==> docs (markdown, broken relative links)
-phase-1 / vieww · quick	log	2026-12-28T19:05:04.7751913Z docs-links: every relative link in 2 root(s) resolves
-phase-1 / vieww · quick	log	2026-12-28T19:05:04.7999892Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:04.8000812Z ==> minimum supported Rust (1.89) — skipped, not installed
+phase-1 / vieww · quick	log	2026-12-28T19:31:44.0283915Z [1m[92m Documenting[0m feature-transform-translate v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/20-transform-translate)
+phase-1 / vieww · quick	log	2026-12-28T19:31:44.9999249Z [1m[92m Documenting[0m feature-scatter-chart v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/72-scatter-chart)
+phase-1 / vieww · quick	log	2026-12-28T19:31:45.5101552Z [1m[92m Documenting[0m feature-splash-screen v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/08-splash-screen)
+phase-1 / vieww · quick	log	2026-12-28T19:31:45.9263842Z [1m[92m Documenting[0m feature-theme-light-dark v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/21-theme-light-dark)
+phase-1 / vieww · quick	log	2026-12-28T19:31:46.6893901Z [1m[92m Documenting[0m feature-circular-progress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/31-circular-progress)
+phase-1 / vieww · quick	log	2026-12-28T19:31:47.6443681Z [1m[92m Documenting[0m feature-baseline-alignment v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/50-baseline-alignment)
+phase-1 / vieww · quick	log	2026-12-28T19:31:48.2333898Z [1m[92m Documenting[0m feature-flex-column v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/13-flex-column)
+phase-1 / vieww · quick	log	2026-12-28T19:31:48.6233707Z [1m[92m Documenting[0m feature-radio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/28-radio)
+phase-1 / vieww · quick	log	2026-12-28T19:31:49.3663760Z [1m[92m Documenting[0m feature-math-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/76-math-text)
+phase-1 / vieww · quick	log	2026-12-28T19:31:50.3143794Z [1m[92m Documenting[0m feature-transition-fade v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/06-transition-fade)
+phase-1 / vieww · quick	log	2026-12-28T19:31:50.9333564Z [1m[92m Documenting[0m feature-wide-gamut-color v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/53-wide-gamut-color)
+phase-1 / vieww · quick	log	2026-12-28T19:31:51.3413709Z [1m[92m Documenting[0m feature-physics-joint v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/69-physics-joint)
+phase-1 / vieww · quick	log	2026-12-28T19:31:52.0824403Z [1m[92m Documenting[0m feature-ik v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/79-ik)
+phase-1 / vieww · quick	log	2026-12-28T19:31:52.9760005Z [1m[92m Documenting[0m feature-motion-tokens v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/46-motion-tokens)
+phase-1 / vieww · quick	log	2026-12-28T19:31:53.7413809Z [1m[92m Documenting[0m feature-function-graph v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/75-function-graph)
+phase-1 / vieww · quick	log	2026-12-28T19:31:54.1714447Z ##[error]The operation was canceled.
+phase-1 / vieww · quick	log	2026-12-28T19:31:54.2112627Z Post job cleanup.
+phase-1 / vieww · quick	log	2026-12-28T19:31:54.4212768Z [command]/usr/bin/git version
+phase-1 / vieww · quick	log	2026-12-28T19:31:54.4347079Z git version 2.56.1
+phase-1 / vieww · quick	log	2026-12-28T19:31:54.4492858Z Temporarily overriding HOME='/home/runner/work/_temp/115272de-6c1c-47cd-812f-8e65e8549ed5' before making global git config changes
+phase-1 / vieww · quick	log	2026-12-28T19:31:54.4522500Z Adding repository directory to the temporary git global config as a safe directory
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5263791Z     [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock:532:1
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5264339Z     [0m[36m│[0m  
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5265016Z [0m[36m532[0m [0m[36m│[0m [0m[33m╭[0m [0m[33mwindows_x86_64_gnu 0.42.2 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5266013Z [0m[36m533[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_gnu 0.52.6 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5266994Z [0m[36m534[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_gnu 0.53.1 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5268080Z     [0m[36m│[0m [0m[33m╰[0m[0m[33m───────────────────────────────────────────────────────────────────────────────┘ lock entries[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5268500Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5268902Z [0m[1m[38;5;11mwarning[duplicate][0m[1m: found 3 duplicate entries for crate 'windows_x86_64_msvc'[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5269662Z     [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock:535:1
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5270171Z     [0m[36m│[0m  
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5270840Z [0m[36m535[0m [0m[36m│[0m [0m[33m╭[0m [0m[33mwindows_x86_64_msvc 0.42.2 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5271723Z [0m[36m536[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_msvc 0.52.6 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5272741Z [0m[36m537[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_msvc 0.53.1 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5273626Z     [0m[36m│[0m [0m[33m╰[0m[0m[33m────────────────────────────────────────────────────────────────────────────────┘ lock entries[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5274017Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5275700Z [0m[1m[38;5;9merror[vulnerability][0m[1m: A message with an unknown header field can cut a program off from D-Bus[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5276511Z     [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock:557:1
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5277160Z     [0m[36m│[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5279604Z [0m[36m557[0m [0m[36m│[0m [0m[31mzbus 5.19.0 registry+https://github.com/rust-lang/crates.io-index[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5280468Z     [0m[36m│[0m [0m[31m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [0m[31msecurity vulnerability detected[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5281024Z     [0m[36m│[0m
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4673892Z ##[endgroup]
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4675067Z ##[group]Disabling automatic garbage collection
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4678421Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4712157Z ##[endgroup]
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4712893Z ##[group]Setting up auth
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4722376Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.4756074Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5111091Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5142517Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5360703Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5393691Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5591860Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5645462Z ##[endgroup]
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5646711Z ##[group]Fetching the repository
+phase-1 / wright · ui-linux	log	2026-12-28T19:28:17.5654499Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +8da11010bcced532c7ac8b56965619c2316f4188:refs/remotes/origin/claude/u-app
+phase-1 / wright · ui-linux	log	2026-12-28T19:31:41.6861919Z ##[error]The operation was canceled.
+phase-1 / wright · ui-linux	log	2026-12-28T19:31:41.7425296Z Post job cleanup.
+phase-1 / wright · ui-linux	log	2026-12-28T19:31:41.8264106Z [command]/usr/bin/git version
+phase-1 / wright · ui-linux	log	2026-12-28T19:31:41.8306513Z git version 2.56.1
+phase-1 / wright · ui-linux	log	2026-12-28T19:31:41.8349819Z Temporarily overriding HOME='/home/runner/work/_temp/3972376a-fb69-49df-8857-1c3b30990c74' before making global git config changes
+phase-1 / wright · ui-linux	log	2026-12-28T19:31:41.8350866Z Adding repository directory to the temporary git global config as a safe directory
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5292966Z [0m[36m72[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0370[0m",
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5293504Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5293801Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5294100Z [0m[1m[38;5;11mwarning[advisory-not-detected][0m[1m: advisory was not encountered[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5294695Z    [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/deny.toml:73:6
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5295148Z    [0m[36m│[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5295518Z [0m[36m73[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0371[0m",
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5296038Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5296333Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5296658Z [0m[1m[38;5;11mwarning[advisory-not-detected][0m[1m: advisory was not encountered[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5297392Z    [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/deny.toml:74:6
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5297845Z    [0m[36m│[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5298224Z [0m[36m74[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0372[0m",
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5298754Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5299060Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5482858Z advisories [31mFAILED[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5511459Z     FAILED: licences and advisories (exit 1)
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5521338Z 
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.5521501Z ==> tests (workspace)
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.7603314Z [1m[33mwarning[0m: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/libandroid.so
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.7604018Z   [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:05:06.7605158Z   [1m[94m= [0m[1mnote[0m: the example target `android` in package `vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)` has the same output filename as the example target `android` in package `market-watch v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/market-watch)`
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1288795Z 
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1309429Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1339018Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1368878Z     [1m[94m|[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1379070Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1399183Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1428553Z 
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1439202Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1459009Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1488820Z     [1m[94m|[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1519110Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1528942Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.1548525Z 
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.2709966Z [1m[92m    Checking[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.3360268Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.3399388Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.3409371Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.4050087Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.5380183Z [1m[92m    Checking[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.5950190Z [1m[92m    Checking[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:15.6006024Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:16.3810337Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:17.3050397Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:19.2606436Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:24.7943898Z     FAILED: clippy (workspace, all targets, warnings are errors) (exit 101)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:24.7944234Z 
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:24.7944374Z ==> build (workspace, all targets)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:25.2970518Z [1m[92m    Checking[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:25.3077352Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:25.3124978Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
 -----
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3738589Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3768133Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3846033Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3862724Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3888385Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3917745Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3948483Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3949658Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.3978054Z     [1m[94m|[0m
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.4008219Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.4038130Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.4038712Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.4344298Z [1m[92m   Compiling[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.5629364Z [1m[92m   Compiling[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.5863175Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:09:27.5865871Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:09:30.9746461Z     FAILED: tests (workspace) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:09:30.9746770Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:30.9746912Z ==> vieww-network with TLS
-phase-1 / vieww · quick	log	2026-12-28T19:09:31.1052335Z [1m[92m   Compiling[0m libc v0.2.189
-phase-1 / vieww · quick	log	2026-12-28T19:09:31.1066955Z [1m[92m   Compiling[0m rustls-pki-types v1.16.0
-phase-1 / vieww · quick	log	2026-12-28T19:09:31.1082567Z [1m[92m   Compiling[0m rustls v0.23.49
------
-phase-1 / vieww · quick	log	2026-12-28T19:09:32.8086927Z [1m[92m   Compiling[0m rcgen v0.13.2
-phase-1 / vieww · quick	log	2026-12-28T19:09:36.5865705Z [1m[92m   Compiling[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4523368Z [1m[92m    Finished[0m `test` profile [unoptimized] target(s) in 10.45s
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4582088Z [1m[92m     Running[0m unittests src/lib.rs (target/debug/deps/vieww_network-91e1c304cdff2583)
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4593477Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4594130Z running 27 tests
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4595759Z test osc::tests::address_patterns ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4596379Z test osc::tests::every_type_round_trips_in_a_bundle ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4597100Z test osc::tests::malformed_input_is_an_error_not_a_panic ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4597940Z test osc::tests::router_dispatches_by_pattern ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4602709Z test osc::tests::spec_example_bytes ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4603221Z test osc::tests::udp_loopback ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4604208Z test tcp::tests::http_over_tcp_with_chunked_body_and_redirect ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4604789Z test tcp::tests::sha1_and_base64_match_the_rfc_vectors ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4610140Z test tcp::tests::trust_wants_a_real_certificate ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4611073Z test tcp::tests::https_refuses_a_certificate_nobody_vouches_for ... FAILED
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4611696Z test tcp::tests::https_round_trip_with_a_trusted_authority ... FAILED
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4612235Z test tests::a_memory_client_answers_from_its_table ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4612659Z test tests::a_memory_client_computes_its_answers ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4613093Z test tests::a_memory_client_records_what_it_was_asked ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4613521Z test tcp::tests::wss_handshake_and_a_frame ... FAILED
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4613980Z test tests::a_port_is_kept_and_a_path_is_rooted ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4614343Z test tests::errors_read_as_sentences ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4614736Z test tests::bad_urls_say_why ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4615973Z test tests::hosts_fold_to_lowercase ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4616439Z test tests::no_network_refuses_fast ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4616936Z test tests::requests_carry_their_parts ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4617663Z test tests::responses_classify_themselves ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4618174Z test tests::the_client_registers_as_a_service ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4618680Z test tests::urls_round_trip_to_the_expected_spelling ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4619167Z test tests::urls_parse_their_five_parts ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4622606Z test tcp::tests::websocket_echo_round_trip ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4655556Z test tcp::tests::the_client_runs_on_a_task ... ok
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4655998Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4656183Z failures:
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4656403Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4656746Z ---- tcp::tests::https_refuses_a_certificate_nobody_vouches_for stdout ----
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4657173Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4657794Z thread 'tcp::tests::https_refuses_a_certificate_nobody_vouches_for' (26118) panicked at crates/vieww-network/src/tcp.rs:1000:9:
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4658535Z the transport refused: Connection refused (os error 111)
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4659039Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4659310Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4659494Z ---- tcp::tests::https_round_trip_with_a_trusted_authority stdout ----
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4659717Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4660000Z thread 'tcp::tests::https_round_trip_with_a_trusted_authority' (26121) panicked at crates/vieww-network/src/tcp.rs:973:10:
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4660526Z called `Result::unwrap()` on an `Err` value: Connection("Connection refused (os error 111)")
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4660788Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4660920Z ---- tcp::tests::wss_handshake_and_a_frame stdout ----
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4661119Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4661355Z thread 'tcp::tests::wss_handshake_and_a_frame' (26129) panicked at crates/vieww-network/src/tcp.rs:1029:10:
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4661845Z called `Result::unwrap()` on an `Err` value: Connection("Connection refused (os error 111)")
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4662094Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4662098Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4662194Z failures:
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4662452Z     tcp::tests::https_refuses_a_certificate_nobody_vouches_for
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4662961Z     tcp::tests::https_round_trip_with_a_trusted_authority
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4663258Z     tcp::tests::wss_handshake_and_a_frame
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4663424Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4663646Z test result: FAILED. 24 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4663919Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4665124Z [1m[91merror[0m: test failed, to rerun pass `-p vieww-network --lib`
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4755626Z     FAILED: vieww-network with TLS (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4755932Z 
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4756222Z ==> web-sys feature audit (the half of ci/check/wasm-check.sh that needs no target)
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4799826Z ==> auditing web-sys features against the types the crate names
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.4897352Z     every web-sys type the crate names is enabled
-phase-1 / vieww · quick	log	2026-12-28T19:09:41.5780947Z ==> installing wasm32-unknown-unknown
------
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4613933Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:95:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4614411Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:108:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4614902Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:122:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4615392Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:140:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4615886Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:208:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4616365Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:218:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4616839Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:5:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4617521Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:24:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4618035Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:38:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4618534Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:53:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4619030Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:76:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4619521Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:94:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4620027Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:108:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4620317Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4620507Z --- clippy (workspace, all targets, warnings are errors): its diagnostics ---
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4621039Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4621618Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4622150Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4622684Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4623234Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4623731Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4624251Z error: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4624635Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4625013Z error: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4625243Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4625389Z --- build (workspace, all targets): its diagnostics ---
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4625895Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4626340Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4626762Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4627395Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4627820Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4628240Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4628656Z error: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4629026Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4629448Z error: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4629685Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4629863Z --- docs (workspace, broken intra-doc links are errors): its diagnostics ---
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4630365Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4630950Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4631375Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4631802Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4632228Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4632647Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4633064Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4633327Z error: could not document `lumen`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4633609Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4634004Z error: public documentation for `Timed` links to private item `Self::over`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4634363Z    --> crates/vieww-ui-kit/src/flow.rs:353:14
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4634643Z error: could not document `vieww-ui-kit`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4634920Z error: redundant explicit link target
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4635227Z   --> crates/vieww-platform-winit/src/governor.rs:77:14
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4635638Z error: could not document `vieww-platform-winit`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4636058Z error: public documentation for `COMPACT_TABS_BELOW` links to private item `PreviewPane::tabs`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4636473Z   --> apps/viewwstudio/src/ui/preview.rs:67:22
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4636810Z error: unresolved link to `crate::Studio::poke_tracks`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4637132Z    --> apps/viewwstudio/src/ui/slide.rs:108:34
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4637689Z error: could not document `viewwstudio`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4637862Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4638011Z --- licences and advisories: its diagnostics ---
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4638445Z warning[license-exception-not-encountered]: license exception was not encountered
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4638897Z warning[duplicate]: found 2 duplicate entries for crate 'bitflags'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4639281Z warning[duplicate]: found 2 duplicate entries for crate 'font-types'
------
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4643902Z warning[duplicate]: found 2 duplicate entries for crate 'skrifa'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4644266Z warning[duplicate]: found 2 duplicate entries for crate 'smol_str'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4644624Z warning[duplicate]: found 2 duplicate entries for crate 'syn'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4645082Z warning[duplicate]: found 2 duplicate entries for crate 'thiserror'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4645483Z warning[duplicate]: found 2 duplicate entries for crate 'thiserror-impl'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4645880Z warning[duplicate]: found 2 duplicate entries for crate 'windows'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4646260Z warning[duplicate]: found 2 duplicate entries for crate 'windows-core'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4646658Z warning[duplicate]: found 2 duplicate entries for crate 'windows-implement'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4647074Z warning[duplicate]: found 2 duplicate entries for crate 'windows-interface'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4647649Z warning[duplicate]: found 2 duplicate entries for crate 'windows-result'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4648062Z warning[duplicate]: found 2 duplicate entries for crate 'windows-strings'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4648458Z warning[duplicate]: found 5 duplicate entries for crate 'windows-sys'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4648837Z warning[duplicate]: found 3 duplicate entries for crate 'windows-targets'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4649245Z warning[duplicate]: found 3 duplicate entries for crate 'windows_x86_64_gnu'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4649646Z warning[duplicate]: found 3 duplicate entries for crate 'windows_x86_64_msvc'
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4650097Z error[vulnerability]: A message with an unknown header field can cut a program off from D-Bus
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4650518Z warning[advisory-not-detected]: advisory was not encountered
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4650878Z warning[advisory-not-detected]: advisory was not encountered
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4651226Z warning[advisory-not-detected]: advisory was not encountered
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4651422Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4651547Z --- tests (workspace): its diagnostics ---
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4651996Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/libandroid.so
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4652621Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/libandroid.so.dwp
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4653240Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/baseline
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4653840Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/baseline.dwp
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4654441Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/snapshot
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4655041Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/snapshot.dwp
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4655617Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/bench
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4656196Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/bench.dwp
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4656770Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/render
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4657595Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/render.dwp
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4658203Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4658639Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4659064Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4659490Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4659903Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4660317Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4660648Z error: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4661015Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4661221Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4661400Z --- vieww-network with TLS: its diagnostics ---
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4661770Z test tcp::tests::https_refuses_a_certificate_nobody_vouches_for ... FAILED
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4662155Z test tcp::tests::https_round_trip_with_a_trusted_authority ... FAILED
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4662492Z test tcp::tests::wss_handshake_and_a_frame ... FAILED
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4662853Z ---- tcp::tests::https_refuses_a_certificate_nobody_vouches_for stdout ----
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4663361Z thread 'tcp::tests::https_refuses_a_certificate_nobody_vouches_for' (26118) panicked at crates/vieww-network/src/tcp.rs:1000:9:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4663857Z ---- tcp::tests::https_round_trip_with_a_trusted_authority stdout ----
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4664336Z thread 'tcp::tests::https_round_trip_with_a_trusted_authority' (26121) panicked at crates/vieww-network/src/tcp.rs:973:10:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4664789Z ---- tcp::tests::wss_handshake_and_a_frame stdout ----
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4665205Z thread 'tcp::tests::wss_handshake_and_a_frame' (26129) panicked at crates/vieww-network/src/tcp.rs:1029:10:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4665636Z error: test failed, to rerun pass `-p vieww-network --lib`
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4665830Z 
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4665927Z 7 stage(s) failed:
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4666150Z   - formatting (exit 1)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4666431Z   - clippy (workspace, all targets, warnings are errors) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4666763Z   - build (workspace, all targets) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4667093Z   - docs (workspace, broken intra-doc links are errors) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4667544Z   - licences and advisories (exit 1)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4667805Z   - tests (workspace) (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4668068Z   - vieww-network with TLS (exit 101)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4668601Z ##[endgroup]
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4685065Z ##[error]Quick checks failed (exit 1)
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4726798Z ##[error]Process completed with exit code 1.
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.4866398Z Post job cleanup.
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.5494149Z [command]/usr/bin/git version
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.5523051Z git version 2.56.1
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.5545827Z Temporarily overriding HOME='/home/runner/work/_temp/df53e663-872d-4b97-af59-22ac85785695' before making global git config changes
-phase-1 / vieww · quick	log	2026-12-28T19:12:04.5546892Z Adding repository directory to the temporary git global config as a safe directory
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3635299Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:108:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3635833Z  #[test]
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3636102Z  fn it_fits_every_window() ***
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3636420Z      use vieww_render::overflow;
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3636877Z -    for (w, h) in [(280.0, 560.0), (844.0, 390.0), (402.0, 874.0), (640.0, 200.0), (2560.0, 1440.0)] ***
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3637345Z +    for (w, h) in [
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3637613Z +        (280.0, 560.0),
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3637893Z +        (844.0, 390.0),
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3638168Z +        (402.0, 874.0),
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3638435Z +        (640.0, 200.0),
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3638830Z +        (2560.0, 1440.0),
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3639115Z +    ] ***
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3639397Z          overflow::forget_reported();
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3639791Z          App::launch(Size::new(w, h), false).run(DURATION);
-phase-1 / vieww · framework-gate	log	2026-12-28T19:00:56.3640315Z          assert_eq!(overflow::reported(), 0, "the splash overflows at ***w***x***h***");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:01:01.0865916Z     FAILED: formatting (exit 1)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:01:01.0866384Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:01:01.0866701Z ==> clippy (workspace, all targets, warnings are errors)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:01:01.2314002Z [1m[92m    Updating[0m crates.io index
-phase-1 / vieww · framework-gate	log	2026-12-28T19:01:01.9447882Z [1m[92m Downloading[0m crates ...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:01:01.9940820Z [1m[92m  Downloaded[0m event-listener-strategy v0.5.4
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.4858990Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.4890080Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.4919569Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.4949324Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.4979844Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5009680Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5038979Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5070643Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5099508Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5129299Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5150018Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5189636Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.5218966Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.7020813Z [1m[92m    Checking[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.7881261Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.7920047Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:30.8280805Z [1m[92m    Checking[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:31.0734087Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:31.2390892Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:31.3726589Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:32.6000838Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:34.3560849Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:36.5251097Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:44.4826482Z     FAILED: clippy (workspace, all targets, warnings are errors) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:44.4826964Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:44.4827173Z ==> build (workspace, all targets)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:45.2174819Z [1m[92m    Checking[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:45.2351048Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:04:45.2411555Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3179577Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3209403Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3239876Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3279722Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3299071Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3330075Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3331597Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3359320Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3390106Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3394514Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3419099Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.3450069Z [1m[92m    Checking[0m test-scroll-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-scroll-stress)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.4770645Z [1m[92m    Checking[0m test-premium-ui v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-premium-ui)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.5296984Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.6400687Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.6407436Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.6422991Z [1m[92m    Checking[0m test-animation-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-animation-stress)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.6430722Z [1m[92m    Checking[0m test-native-surface v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-native-surface)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.7427728Z [1m[92m    Checking[0m test-text-fidelity v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-text-fidelity)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.7983584Z [1m[92m    Checking[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.8312137Z [1m[92m    Checking[0m test-image-effects v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-image-effects)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:17.9353486Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:18.0621146Z [1m[92m    Checking[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:18.1460870Z [1m[92m    Checking[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:18.1500108Z [1m[92m    Checking[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:18.2285543Z [1m[92m    Checking[0m test-layout-stress v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-layout-stress)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:18.4777741Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:18.6146744Z [1m[92m    Checking[0m vieww-standard v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vieww-standard)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:19.9081408Z [1m[92m    Checking[0m feature-accessibility-audit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/55-accessibility-audit)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:20.0070900Z [1m[92m    Checking[0m vieww-runtime v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-runtime)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:21.9958018Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:22.9190672Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:23.4101179Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:32.0920580Z     FAILED: build (workspace, all targets) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:32.0921166Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:32.0921477Z ==> docs (workspace, broken intra-doc links are errors)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:32.3741446Z [1m[33mwarning[0m: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:32.3742575Z   [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:32.3744340Z   [1m[94m= [0m[1mnote[0m: the bin target `vieww` in package `vieww-cli v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-cli)` has the same output filename as the lib target `vieww` in package `vieww v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)`
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3859671Z     [1m[94m|[0m                            [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3860287Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3861338Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3889412Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3890126Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3891154Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3939600Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3968957Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.3980202Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4029478Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4039255Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4040239Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4041954Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4042514Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4450177Z [1m[91merror[0m: could not document `lumen`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4459602Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.4509980Z [1m[92m Documenting[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:45.8501337Z [1m[92m Documenting[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:46.4890692Z [1m[92m Documenting[0m test-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/test-web)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:46.5800741Z [1m[92m Documenting[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:05:47.1493126Z [1m[92m Documenting[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:38.3111736Z [1m[92m Documenting[0m vieww-spatial v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-spatial)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:38.8930921Z [1m[92m Documenting[0m vieww-mesh v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:39.4245380Z [1m[92m Documenting[0m vieww-collab v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-collab)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:39.9578211Z [1m[92m Documenting[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:40.5230902Z [1m[92m Documenting[0m vieww-interaction v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-interaction)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:41.1198456Z [1m[92m Documenting[0m vieww-game v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-game)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:41.6450419Z [1m[92m Documenting[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:42.3552827Z [1m[92m Documenting[0m vieww-physics v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:42.8881315Z [1m[92m Documenting[0m vieww-image v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:43.5006671Z [1m[92m Documenting[0m vieww-dataviz v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-dataviz)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:44.1231758Z [1m[92m Documenting[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:44.7651225Z [1m[92m Documenting[0m vieww-update v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-update)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:45.4331822Z [1m[92m Documenting[0m vieww-platform-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:46.1100563Z [1m[92m Documenting[0m vieww-platform v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:46.9453762Z [1m[92m Documenting[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:49.6149033Z     FAILED: docs (workspace, broken intra-doc links are errors) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:50.4189908Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:50.4194348Z ==> docs (markdown, broken relative links)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:50.4564566Z docs-links: every relative link in 2 root(s) resolves
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:50.4917825Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:07:50.4918985Z ==> minimum supported Rust (1.89) — skipped, not installed
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1431931Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1432976Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1459607Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1489701Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1519852Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1549751Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1578982Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1610313Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1639508Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1640209Z     [1m[94m|[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1641161Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1642330Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.1642917Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.2750711Z [1m[92m   Compiling[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.5019899Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:48.5070130Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:49.1942244Z     FAILED: tests (workspace) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:49.1942772Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:49.1943103Z ==> vieww-network with TLS
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:49.3783690Z [1m[92m Downloading[0m crates ...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:49.4905107Z [1m[92m  Downloaded[0m webpki-roots v1.0.12
-phase-1 / vieww · framework-gate	log	2026-12-28T19:13:49.5076314Z [1m[92m  Downloaded[0m rustls v0.23.49
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.1967277Z test tcp::tests::websocket_echo_round_trip ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.1992680Z test tcp::tests::the_client_runs_on_a_task ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.1993803Z test tests::a_memory_client_answers_from_its_table ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2000738Z test tests::a_memory_client_computes_its_answers ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2001942Z test tests::a_memory_client_records_what_it_was_asked ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2003439Z test tests::a_port_is_kept_and_a_path_is_rooted ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2004745Z test tests::bad_urls_say_why ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2010557Z test tests::errors_read_as_sentences ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2011678Z test tests::hosts_fold_to_lowercase ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2012853Z test tests::no_network_refuses_fast ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2014194Z test tests::requests_carry_their_parts ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2015069Z test tests::responses_classify_themselves ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2016801Z test tests::the_client_registers_as_a_service ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2018353Z test tests::urls_parse_their_five_parts ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2020414Z test tests::urls_round_trip_to_the_expected_spelling ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2142377Z test tcp::tests::https_round_trip_with_a_trusted_authority ... FAILED
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2143536Z test tcp::tests::https_refuses_a_certificate_nobody_vouches_for ... FAILED
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2144530Z test tcp::tests::wss_handshake_and_a_frame ... FAILED
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2145010Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2145200Z failures:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2145466Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2145939Z ---- tcp::tests::https_round_trip_with_a_trusted_authority stdout ----
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2146543Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2147402Z thread 'tcp::tests::https_round_trip_with_a_trusted_authority' (28896) panicked at crates/vieww-network/src/tcp.rs:973:10:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2149185Z called `Result::unwrap()` on an `Err` value: Connection("Connection refused (os error 111)")
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2150227Z stack backtrace:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2150791Z    0: __rustc::rust_begin_unwind
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2151834Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:679:5
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2152924Z    1: core::panicking::panic_fmt
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2154069Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/panicking.rs:80:14
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2155179Z    2: core::result::unwrap_failed
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2156134Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/result.rs:1870:5
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2157442Z    3: vieww_network::tcp::tests::https_round_trip_with_a_trusted_authority
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2167463Z    4: vieww_network::tcp::tests::https_round_trip_with_a_trusted_authority::***closure#0***
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2168423Z    5: <vieww_network::tcp::tests::https_round_trip_with_a_trusted_authority::***closure#0*** as core::ops::function::FnOnce<()>>::call_once
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2169978Z note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2170638Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2170914Z ---- tcp::tests::https_refuses_a_certificate_nobody_vouches_for stdout ----
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2171273Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2171704Z thread 'tcp::tests::https_refuses_a_certificate_nobody_vouches_for' (28895) panicked at crates/vieww-network/src/tcp.rs:1000:9:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2172422Z the transport refused: Connection refused (os error 111)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2172817Z stack backtrace:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2173114Z    0: __rustc::rust_begin_unwind
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2173648Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:679:5
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2174192Z    1: core::panicking::panic_fmt
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2174705Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/panicking.rs:80:14
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2175363Z    2: vieww_network::tcp::tests::https_refuses_a_certificate_nobody_vouches_for
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2176014Z    3: vieww_network::tcp::tests::https_refuses_a_certificate_nobody_vouches_for::***closure#0***
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2176862Z    4: <vieww_network::tcp::tests::https_refuses_a_certificate_nobody_vouches_for::***closure#0*** as core::ops::function::FnOnce<()>>::call_once
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2177678Z note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2178056Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2178233Z ---- tcp::tests::wss_handshake_and_a_frame stdout ----
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2178492Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2179109Z thread 'tcp::tests::wss_handshake_and_a_frame' (28907) panicked at crates/vieww-network/src/tcp.rs:1029:10:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2180061Z called `Result::unwrap()` on an `Err` value: Connection("Connection refused (os error 111)")
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2180557Z stack backtrace:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2180844Z    0: __rustc::rust_begin_unwind
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2181356Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:679:5
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2181891Z    1: core::panicking::panic_fmt
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2182386Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/panicking.rs:80:14
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2182924Z    2: core::result::unwrap_failed
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2183411Z              at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/result.rs:1870:5
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2183978Z    3: vieww_network::tcp::tests::wss_handshake_and_a_frame
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2184536Z    4: vieww_network::tcp::tests::wss_handshake_and_a_frame::***closure#0***
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2185293Z    5: <vieww_network::tcp::tests::wss_handshake_and_a_frame::***closure#0*** as core::ops::function::FnOnce<()>>::call_once
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2186049Z note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2186423Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2186427Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2186546Z failures:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2186894Z     tcp::tests::https_refuses_a_certificate_nobody_vouches_for
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2187356Z     tcp::tests::https_round_trip_with_a_trusted_authority
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2187758Z     tcp::tests::wss_handshake_and_a_frame
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2187996Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2188302Z test result: FAILED. 24 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2188933Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2189509Z [1m[91merror[0m: test failed, to rerun pass `-p vieww-network --lib`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2320749Z     FAILED: vieww-network with TLS (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2321209Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2321956Z ==> web-sys feature audit (the half of ci/check/wasm-check.sh that needs no target)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2372495Z ==> auditing web-sys features against the types the crate names
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.2557327Z     every web-sys type the crate names is enabled
-phase-1 / vieww · framework-gate	log	2026-12-28T19:14:03.4848056Z ==> installing wasm32-unknown-unknown
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.6793642Z   a shallow clone cannot name a BASE to be identical to; fetch it: git fetch origin main
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.6794483Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.6795087Z ==> conformance matrix (vieww's row matches the merge base; every false cell planned)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.6905282Z conformance-matrix: row-diff skipped — origin/main resolves to no commit in this checkout
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.6906100Z   a shallow clone cannot name a BASE; fetch it: git fetch origin main
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7197195Z conformance-matrix: row consistent with the base and fully planned
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7202141Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7202712Z ==> performance budgets (the gate's tests and ci/check/perf-budgets.json)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7844436Z ............| class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7845877Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7846925Z perf-budget: no budget and no previous run for class 'arch/x86-64/some-other-cpu': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7847943Z perf-budget: nothing gated
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7848967Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7849541Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7850269Z perf-budget: no budget and no previous run for class 'arch/x86-64/some-other-cpu': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7872093Z ##[error]perf-budget: class 'arch/x86-64/some-other-cpu' has no budget, no alias and no previous run: nothing was gated (add it to class_aliases or record it)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7880797Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7881280Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7881816Z perf-budget: no budget and no previous run for class 'arch/x86-64/some-other-cpu': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7885462Z ##[warning]perf-budget: class 'arch/x86-64/some-other-cpu' has no budget, no alias and no previous run: nothing was gated (add it to class_aliases or record it)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7886885Z perf-budget: over budget, reported only (--advisory: a shared hosted runner)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7887566Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7887999Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7888414Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 4.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7889470Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7890556Z | kabylake-linux | gallery/list/gpu_best_ms | – | 1.000 | – | new (no budget) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7892373Z ##[error]perf-budget: CPU governor is 'powersave', not 'performance': the numbers are not comparable (pin it: cpupower frequency-set -g performance)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7893727Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7894430Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7894927Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 4.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7895472Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7896167Z | kabylake-linux | gallery/list/gpu_best_ms | – | 1.000 | – | new (no budget) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7904456Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7905044Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7905496Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7905962Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 4.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7906524Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7907149Z | kabylake-linux | gallery/list/gpu_best_ms | – | 1.000 | – | new (no budget) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7907626Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7908108Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7908521Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7909177Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 5.200 | +30.0% | OVER |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7909733Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.600 | +30.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7910349Z | kabylake-linux | gallery/list/gpu_best_ms | – | 1.000 | – | new (no budget) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7911676Z ##[error]perf-budget: kabylake-linux gallery/editor/cpu_p50_ms: 5.200 against 4.000 (+30.0%)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7912803Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7913248Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7913689Z | hardware-linux | peak_rss_mb | 120.000 | 100.000 | -16.7% | faster (re-record?) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7914184Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7914656Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7915314Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7915722Z | hardware-linux | peak_rss_mb | 120.000 | 160.000 | +33.3% | OVER |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7916902Z ##[error]perf-budget: hardware-linux peak_rss_mb: 160.000 against 120.000 (+33.3%)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7917935Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7918357Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7919005Z perf-budget: no budget and no previous run for class 'phone-iphone-15-plus': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7919731Z perf-budget: no budget and no previous run for class 'phone-lm-q720': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7920410Z perf-budget: no budget and no previous run for class 'phone-sm-a366u1': not gated this time
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7920981Z | class | metric | ceiling | now | tier | verdict |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7921373Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7921799Z | phone-iphone-15-plus | auto_first_frame_ms | 500 | 376.0 | medium | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7922372Z | phone-sm-a366u1 | auto_first_frame_ms | 500 | 437.0 | medium | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7922822Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7923279Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7923701Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7924184Z perf-budget: no budget and no previous run for class 'phone-iphone-15-plus': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7924878Z perf-budget: no budget and no previous run for class 'phone-lm-q720': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7925549Z perf-budget: no budget and no previous run for class 'phone-sm-a366u1': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7925935Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7926098Z | class | metric | ceiling | now | tier | verdict |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7926470Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7926888Z | phone-iphone-15-plus | auto_first_frame_ms | 500 | 376.0 | medium | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7927459Z | phone-sm-a366u1 | auto_first_frame_ms | 500 | 650.0 | medium | OVER CEILING |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7929173Z ##[error]perf-budget: phone-sm-a366u1 (medium tier) auto_first_frame_ms: 650.0 ms is over its 500 ms ceiling
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7930346Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7930777Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7931275Z perf-budget: no budget and no previous run for class 'phone-iphone-15-plus': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7931988Z perf-budget: no budget and no previous run for class 'phone-lm-q720': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7932661Z perf-budget: no budget and no previous run for class 'phone-sm-a366u1': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7933047Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7933216Z | class | metric | ceiling | now | tier | verdict |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7933593Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7934006Z | phone-iphone-15-plus | auto_first_frame_ms | 500 | 376.0 | medium | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7934576Z | phone-sm-a366u1 | auto_first_frame_ms | 500 | 650.0 | medium | OVER CEILING |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7935937Z ##[warning]perf-budget: phone-sm-a366u1 (medium tier) auto_first_frame_ms: 650.0 ms is over its 500 ms ceiling
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7937044Z perf-budget: over budget, reported only (--advisory: a shared hosted runner)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7937650Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7938068Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7938518Z | kabylake-linux | gallery/00-layers-nested/cpu_p50_ms | 23.800 | 27.500 | +15.5% | OVER |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7940052Z ##[error]perf-budget: kabylake-linux gallery/00-layers-nested/cpu_p50_ms: 27.500 against 23.800 (+15.5%)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7941149Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7941569Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7942192Z | kabylake-linux | gallery/00-layers-nested/cpu_p50_ms | 23.800 | 15.900 | -33.2% | stale limitation — remove it |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7944712Z ##[warning]perf-budget: kabylake-linux gallery/00-layers-nested/cpu_p50_ms: 15.900 ms is under its known-limitation target 16.7 ms — the limitation is stale, remove it from perf-budgets.json in this commit
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7946047Z perf-budget: within budget
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7951684Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/editor/cpu_p50_ms | 4.000 | 4.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7952554Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7953417Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7953991Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7954436Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7954859Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7955469Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/editor/cpu_p50_ms | 4.000 | 4.600 | +15.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7956368Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7957638Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7958346Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7959154Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7959717Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7960776Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/editor/cpu_p50_ms | 4.000 | 6.400 | +60.0% | OVER (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7962302Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7963779Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7966441Z ##[error]perf-budget: ubuntu-24-04/x86-64/intel-i7-8550u gallery/editor/cpu_p50_ms: 6.400 against 4.000 (+60.0%)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7967972Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7968438Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7969385Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/editor/cpu_p50_ms | 4.000 | 6.400 | +60.0% | OVER (vs last run, ±25%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7970337Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok (vs last run, ±25%) |..........
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7970997Z ----------------------------------------------------------------------
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7975058Z perf-budget: over budget, reported only (--advisory: a shared hosted runner)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7975952Z perf-budget: recorded 3 metric(s) for ubuntu-24-04/x86-64/intel-i7-8550u in /tmp/tmpmzib5km6.json
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7976661Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7977090Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7977555Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/editor/cpu_p50_ms | 6.400 | 6.400 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7978225Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7979115Z | ubuntu-24-04/x86-64/intel-i7-8550u | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7979640Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7980106Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7980525Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7980899Z | phone-x | gpu_frame_time_p50_ms | 0.350 | 0.900 | +157.1% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7981333Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7981799Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7982230Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7982602Z | phone-x | gpu_frame_time_p50_ms | 0.350 | 1.600 | +357.1% | OVER |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7983787Z ##[error]perf-budget: phone-x gpu_frame_time_p50_ms: 1.600 against 0.350 (+357.1%)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7984943Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7985368Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7985837Z perf-budget: no budget and no previous run for class 'phone-lm-q720': not gated this time
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7986363Z perf-budget: nothing gated
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7986805Z perf-budget: recorded 3 metric(s) for kabylake-linux in /tmp/tmpt0kblo8j.json
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7987419Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7987827Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7988233Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 4.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7989223Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7989798Z | kabylake-linux | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7990254Z perf-budget: within budget
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7990713Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7991125Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7991533Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 5.200 | +30.0% | OVER |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7992085Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7992631Z | kabylake-linux | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7993892Z ##[error]perf-budget: kabylake-linux gallery/editor/cpu_p50_ms: 5.200 against 4.000 (+30.0%)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7995007Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7995434Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7995866Z | kabylake-linux | gallery/editor/cpu_p50_ms | 4.000 | 4.300 | +7.5% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7996414Z | kabylake-linux | gallery/list/cpu_p50_ms | 2.000 | 2.000 | +0.0% | ok |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:18.7996954Z | kabylake-linux | gallery/list/gpu_best_ms | 1.000 | 1.000 | +0.0% | ok |
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:17:49.7861970Z [1m[92m   Compiling[0m harfrust v0.5.2
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:05.5050348Z [1m[92m   Compiling[0m skrifa v0.44.0
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:08.0746615Z [1m[92m   Compiling[0m swash v0.2.10
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:13.6670208Z [1m[92m   Compiling[0m cosmic-text v0.19.0
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:17.3842995Z [1m[92m   Compiling[0m vieww-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:17.9183995Z [1m[92m   Compiling[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:22.0708424Z [1m[92m   Compiling[0m vieww-reload v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-reload)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:22.5749755Z [1m[92m    Finished[0m `test` profile [unoptimized] target(s) in 54.65s
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:22.5822914Z [1m[92m     Running[0m tests/end_to_end.rs (target/debug/deps/end_to_end-c193484d1bd3647c)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:22.5839975Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:18:22.5840334Z running 3 tests
-phase-1 / vieww · framework-gate	log	2026-12-28T19:19:26.4294825Z test a_guest_that_panics_while_building_does_not_take_the_host_down ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:20:30.0044531Z test a_guest_whose_state_changed_shape_forces_a_restart ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.5415459Z test a_rebuilt_guest_reloads_and_the_tree_is_kept ... ok
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.5415990Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.5416518Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 190.96s
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.5417249Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.5552342Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.5552872Z ==> packaging (layout and a preview compiled against the bundle)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.6372159Z ==> building viewwstudio 0.1.0 (debug, linux)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:21:33.9400019Z [1m[92m   Compiling[0m serde_core v1.0.230
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6494378Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:95:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6495327Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:108:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6496270Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:122:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6497217Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:140:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6498161Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:208:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6499398Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/src/splash.rs:218:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6500707Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:5:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6501966Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:24:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6503184Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:38:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6504033Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:53:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6504760Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:76:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6505469Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:94:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6506199Z Diff in /home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit/tests/splash.rs:108:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6506629Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6506896Z --- clippy (workspace, all targets, warnings are errors): its diagnostics ---
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6507856Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6508561Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6509435Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6510054Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6510649Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6511244Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6511681Z error: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6512200Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6512710Z error: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6513048Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6513227Z --- build (workspace, all targets): its diagnostics ---
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6513920Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6514533Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6515126Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6515739Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6516320Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6516919Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6517357Z error: could not compile `lumen` (bin "lumen") due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6517858Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6518389Z error: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6518934Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6519207Z --- docs (workspace, broken intra-doc links are errors): its diagnostics ---
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6520135Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/doc/vieww/index.html
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6521027Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6521817Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6522415Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6523176Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6523869Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6524482Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6524828Z error: could not document `lumen`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6525219Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6525660Z error: redundant explicit link target
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6526074Z   --> crates/vieww-platform-winit/src/governor.rs:77:14
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6526518Z error: could not document `vieww-platform-winit`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6527144Z error: public documentation for `COMPACT_TABS_BELOW` links to private item `PreviewPane::tabs`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6527719Z   --> apps/viewwstudio/src/ui/preview.rs:67:22
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6528139Z error: unresolved link to `crate::Studio::poke_tracks`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6528552Z    --> apps/viewwstudio/src/ui/slide.rs:108:34
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6529203Z error: could not document `viewwstudio`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6529678Z error: public documentation for `Timed` links to private item `Self::over`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6530165Z    --> crates/vieww-ui-kit/src/flow.rs:353:14
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6530539Z error: could not document `vieww-ui-kit`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6530767Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6530912Z --- tests (workspace): its diagnostics ---
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6531902Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/libandroid.so
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6533155Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/libandroid.so.dwp
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6534081Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/baseline
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6534980Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/baseline.dwp
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6535853Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/snapshot
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6536729Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/snapshot.dwp
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6537596Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/bench
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6538451Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/bench.dwp
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6539614Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/render
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6540489Z warning: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/render.dwp
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6541393Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Regular.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6542006Z    --> examples/lumen/src/main.rs:614:28
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6542597Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Medium.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6543189Z    --> examples/lumen/src/main.rs:615:27
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6544187Z error: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6545064Z    --> examples/lumen/src/main.rs:616:25
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6545521Z error: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6546047Z warning: build failed, waiting for other jobs to finish...
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6546330Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6546501Z --- vieww-network with TLS: its diagnostics ---
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6546966Z test tcp::tests::https_round_trip_with_a_trusted_authority ... FAILED
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6547498Z test tcp::tests::https_refuses_a_certificate_nobody_vouches_for ... FAILED
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6547991Z test tcp::tests::wss_handshake_and_a_frame ... FAILED
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6548459Z ---- tcp::tests::https_round_trip_with_a_trusted_authority stdout ----
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6549511Z thread 'tcp::tests::https_round_trip_with_a_trusted_authority' (28896) panicked at crates/vieww-network/src/tcp.rs:973:10:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6550233Z ---- tcp::tests::https_refuses_a_certificate_nobody_vouches_for stdout ----
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6550979Z thread 'tcp::tests::https_refuses_a_certificate_nobody_vouches_for' (28895) panicked at crates/vieww-network/src/tcp.rs:1000:9:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6551663Z ---- tcp::tests::wss_handshake_and_a_frame stdout ----
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6552251Z thread 'tcp::tests::wss_handshake_and_a_frame' (28907) panicked at crates/vieww-network/src/tcp.rs:1029:10:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6552885Z error: test failed, to rerun pass `-p vieww-network --lib`
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6553170Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6553292Z 6 stage(s) failed:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6553576Z   - formatting (exit 1)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6553970Z   - clippy (workspace, all targets, warnings are errors) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6554423Z   - build (workspace, all targets) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6554869Z   - docs (workspace, broken intra-doc links are errors) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6555301Z   - tests (workspace) (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6555634Z   - vieww-network with TLS (exit 101)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6556290Z ##[endgroup]
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6557334Z ##[error]The gate failed (exit 1)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:03.6561035Z ##[group]Performance budget (advisory, FW-08)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:23:04.4451249Z perf-baseline: no previous perf-linux/perf-measured.json under ci-results/framework-checks
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:18.9832598Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:18.9833464Z fixture                                 size    cmds      best     worst    us/cmd      fps  what it covers
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:18.9835545Z ----------------------------------------------------------------------------------------------------------------------------------------
------
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.3222722Z light row 4                        8.01%      1.58ms      0.35ms      4.5x  yes
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.3308183Z move the light to row 9           16.03%      1.60ms      0.45ms      3.6x  yes
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.3391917Z clear the selection                8.01%      1.57ms      0.28ms      5.6x  yes
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.3476400Z nothing changes at all            -0.00%      1.67ms      0.13ms     12.6x  yes
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4082156Z glass: highlight moves             0.72%      9.69ms      5.80ms      1.7x  yes  within 60Hz
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4445469Z glass: highlight clears            0.72%      9.58ms      5.94ms      1.6x  yes  within 60Hz
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4449115Z 
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4449670Z wrote 23 PNGs to /tmp/tmp.72EANsCSaz/out
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4815990Z | class | metric | budget | now | change | verdict (tolerance ±10%) |
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4816718Z |---|---|---|---|---|---|
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4817837Z perf-budget: no budget and no previous run for class 'ubuntu-24-04-5-lts/x86-64/amd-epyc-7763-64-core-processor': not gated this time (this run is the baseline for the next)
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4819404Z perf-budget: nothing gated
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4855443Z ##[endgroup]
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4865403Z ##[group]mark: upload perf-linux
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.4885004Z ##[endgroup]
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.5005320Z ##[error]Process completed with exit code 1.
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.5117883Z ##[group]Run actions/upload-artifact@v4
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.5118271Z with:
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.5118543Z   name: perf-linux
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.5119159Z   path: /home/runner/work/_temp/perf
-phase-1 / vieww · framework-gate	log	2026-12-28T19:25:22.5119526Z   if-no-files-found: ignore
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8838990Z    [1m[94m--> [0mexamples/lumen/src/main.rs:615:27
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8868886Z     [1m[94m|[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8869723Z [1m[94m615[0m [1m[94m|[0m     const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8899063Z     [1m[94m|[0m                           [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8928534Z 
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8959212Z [1m[91merror[0m[1m: couldn't read `examples/lumen/src/../../u/assets/fonts/Inter-Bold.ttf`: No such file or directory (os error 2)[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8960173Z    [1m[94m--> [0mexamples/lumen/src/main.rs:616:25
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.8988898Z     [1m[94m|[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.9019173Z [1m[94m616[0m [1m[94m|[0m     const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.9049502Z     [1m[94m|[0m                         [1m[91m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.9050120Z 
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.9169172Z [1m[92m    Checking[0m vieww-standard v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vieww-standard)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:46.9411927Z [1m[92m    Checking[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:47.0430464Z [1m[92m    Checking[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:47.1059840Z [1m[91merror[0m: could not compile `lumen` (bin "lumen") due to 3 previous errors
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:47.1060853Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:47.1152413Z [1m[92m    Checking[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:47.8410797Z [1m[91merror[0m: could not compile `lumen` (bin "lumen" test) due to 3 previous errors
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:48.0650483Z [1m[92m    Checking[0m feature-accessibility-audit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/55-accessibility-audit)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:48.7560622Z [1m[92m    Checking[0m vieww-runtime v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-runtime)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:50.0300010Z [1m[92m    Checking[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:50.2849307Z [1m[92m    Checking[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:50.4829818Z [1m[92m    Checking[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:54.1715582Z ##[error]The operation was canceled.
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:54.1849630Z Post job cleanup.
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:54.2669559Z [command]/usr/bin/git version
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:54.2699229Z git version 2.56.1
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:54.2762100Z Temporarily overriding HOME='/home/runner/work/_temp/94ea82e9-56eb-4f10-a2ce-21a2f9e363fd' before making global git config changes
+phase-1 / vieww · framework-gate	log	2026-12-28T19:31:54.2763119Z Adding repository directory to the temporary git global config as a safe directory
