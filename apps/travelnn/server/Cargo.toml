@@ -1,0 +1,36 @@
+[package]
+name = "travelnn-server"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "travelnn's API: accounts, encrypted vaults, group plans. In front of Qdrant, which holds everything; none of it readable."
+
+# Its own workspace root, like every app here.
+[workspace]
+
+# `native`: the server as a program (HTTP in, `ureq` out to Qdrant). Without
+# it, what is left is the API and the Qdrant store over any transport, which
+# is what the Cloudflare Worker (`../worker`) builds on.
+[features]
+default = ["native"]
+native = ["dep:tiny_http", "dep:ureq", "dep:futures"]
+
+[[bin]]
+name = "travelnn-server"
+path = "src/main.rs"
+required-features = ["native"]
+
+[dependencies]
+travelnn-crypto = { path = "../crypto" }
+# `ssl-rustls`: the server can answer https itself (--cert, --key).
+tiny_http = { version = "0.12", features = ["ssl-rustls"], optional = true }
+ureq = { version = "2", features = ["json"], optional = true }
+# Only to run a future that never waits to its end, on the thread it is on.
+futures = { version = "0.3", default-features = false, features = ["std", "executor"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hmac = "0.12"
+
+[dev-dependencies]
+futures = { version = "0.3", default-features = false, features = ["std", "executor"] }

@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npx wrangler dev`. Never committed.
+QDRANT_KEY=<the cluster's API key>
+SERVER_SECRET=<64 hex digits: openssl rand -hex 32>

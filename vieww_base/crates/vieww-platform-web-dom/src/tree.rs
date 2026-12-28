@@ -445,6 +445,18 @@ fn walk_with(tree: &ElementTree, id: ElementId, mut pending: Pending) -> Vec<VNo
         pending.style.cursor = Some("pointer");
         return descend(tree, only(), pending);
     }
+    if let Some(w) = widget.downcast_ref::<vieww_widget::Semantics>() {
+        // What a button is called, for a screen reader and for any script
+        // that has to find it: an icon in a circle says nothing by itself.
+        // Only a button's, because only it becomes an element of its own; a
+        // group's label would land on whatever happened to be drawn first.
+        if w.semantic_role() == vieww_widget::SemanticRole::Button {
+            pending.label = pending
+                .label
+                .or_else(|| w.semantic_label().map(str::to_owned));
+        }
+        return descend(tree, only(), pending);
+    }
     if let Some(w) = widget.downcast_ref::<GestureDetector>() {
         let handlers = w.handlers();
         if let Some(tap) = handlers.on_tap.clone() {
@@ -902,6 +914,22 @@ mod tests {
         let filled = &inner.children[0];
         assert!(
             filled.css.contains("background-color") && filled.css.contains("height:100%"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn a_button_says_what_it_is_called() {
+        let nodes = walked(
+            vieww_widget::Semantics::button("next break").child(
+                vieww_widget::GestureDetector::new()
+                    .on_tap(|_| {})
+                    .child(vieww_widget::ColoredBox::new(vieww_foundation::Color::RED)),
+            ),
+        );
+        let html = nodes[0].to_html();
+        assert!(
+            html.contains("aria-label=\"next break\"") && html.contains("role=\"button\""),
             "{html}"
         );
     }

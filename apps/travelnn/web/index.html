@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F7F1E5">
+<title>travelnn: trips from the leave you have</title>
+<meta name="claude:search" content="travelnn is a trip planner that starts from your leave calendar. You mark holidays and leaves, it finds long breaks, plans a trip for those days across Indian destinations and shows the route on a map. On a laptop it shows a side rail, a planning column and a large map; on a phone it is a five-tab app. A travel itinerary and holiday planner in warm paper and terracotta colours.">
+<meta name="description" content="Plan trips around your holidays and leave. Private: your calendar and trips stay in this browser.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- The base map: OpenStreetMap's tiles, as the browser's own images. -->
+<div id="tiles" aria-hidden="true"></div>
+<!-- Over it, vieww's own rasteriser: the route, the places, the rings — and
+     the whole built-in map where no tiles arrive. -->
+<canvas id="map" width="390" height="844" aria-label="Map of India with your route"></canvas>
+<!-- Before the pages, so that a page over the map covers it too. -->
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<!-- The pages: real elements, written by vieww's DOM backend. -->
+<div id="app"></div>
+<input type="file" id="file" hidden aria-label="Holiday list" accept=".pdf,.xlsx,.xlsm,.xls,.csv,.txt,.ics,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/calendar">
+<div id="boot">packing…</div>
+<script>
+  // The map's canvas listens on the window, so that a drag can leave the
+  // canvas and still be followed. That also made it hear the wheel and the
+  // pointer over the pages: scrolling the column zoomed the map instead, and
+  // the column never scrolled. What happens on a page stays on the page —
+  // except the end of a drag that began on the map, which the map must see.
+  // Two fingers on a trackpad arrive as a wheel with ctrl held, turned far
+  // less than a real wheel for the same intent, and in Safari as gestures of
+  // its own. Both are handed to the map as a wheel that zooms as far as the
+  // fingers spread. Over a page they are left alone: that is the browser's.
+  (() => {
+    const map = document.getElementById('map');
+    const turn = (from, deltaY) => map.dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: from.clientX, clientY: from.clientY, bubbles: true, cancelable: true }));
+    map.addEventListener('wheel', event => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const lines = event.deltaMode ? 16 : 1;
+      turn(event, Math.max(-90, Math.min(90, event.deltaY * lines * 2.3)));
+    }, { passive: false });
+    const touch = navigator.maxTouchPoints > 0;
+    let scale = 1;
+    for (const kind of ['gesturestart', 'gesturechange', 'gestureend']) map.addEventListener(kind, event => {
+      event.preventDefault();
+      // A touch screen's fingers reach the map as fingers.
+      if (touch) return;
+      if (kind === 'gesturestart') { scale = 1; return; }
+      if (event.scale > 0) turn(event, -160 * Math.log2(event.scale / scale));
+      scale = event.scale || scale;
+    }, { passive: false });
+  })();
+  (() => {
+    const app = document.getElementById('app'), map = document.getElementById('map');
+    let dragging = false;
+    map.addEventListener('pointerdown', () => { dragging = true; });
+    for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => { dragging = false; });
+    for (const kind of ['wheel', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerout', 'keydown', 'keyup']) {
+      app.addEventListener(kind, event => {
+        const ends = kind === 'pointerup' || kind === 'pointercancel';
+        const mine = dragging && (ends || kind === 'pointermove');
+        if (ends) dragging = false;
+        if (!mine) event.stopPropagation();
+      }, { passive: true });
+    }
+  })();
+  // A swipe on a card that is one of several, by finger, mouse or two
+  // fingers on a trackpad, is a tap on its "next" or "previous" button.
+  (() => {
+    const app = document.getElementById('app');
+    let from = null, swiped = 0, slid = 0, rested = 0;
+    const turn = (deck, by) => {
+      const button = deck.querySelector(`[aria-label^="${by > 0 ? 'next' : 'previous'}"]`) || deck.querySelector('[aria-label^="next"]');
+      if (!button) return;
+      button.click();
+      deck.animate([{ transform: `translateX(${Math.sign(by) * 28}px)`, opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+    app.addEventListener('pointerdown', e => { const deck = e.target.closest('.deck'); from = deck && { deck, x: e.clientX, y: e.clientY }; });
+    app.addEventListener('pointercancel', () => { from = null; });
+    app.addEventListener('pointerup', e => {
+      if (!from) return;
+      const dx = e.clientX - from.x, dy = e.clientY - from.y, deck = from.deck;
+      from = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < 1.4 * Math.abs(dy)) return;
+      swiped = performance.now();
+      turn(deck, dx < 0 ? 1 : -1);
+    });
+    // The end of a swipe is not also a tap on what is under it.
+    app.addEventListener('click', e => { if (e.isTrusted && performance.now() - swiped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+    // Chrome takes a tap made soon after a flick to be stopping the flick, and
+    // sends no click for it. Flick, then tap "keep" is just what people do, so
+    // a tap in that second that brings no click is given one.
+    let missed = 0, press = null;
+    app.addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY }; });
+    app.addEventListener('pointerup', e => {
+      if (e.pointerType !== 'touch' || !press || performance.now() - swiped > 2000 || performance.now() - swiped < 80) return;
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) return;
+      const target = e.target.closest('[data-vw-click]');
+      clearTimeout(missed);
+      if (target) missed = setTimeout(() => target.click(), 90);
+    });
+    app.addEventListener('click', e => { if (e.isTrusted) clearTimeout(missed); }, true);
+    app.addEventListener('wheel', e => {
+      const deck = e.target.closest('.deck');
+      if (!deck || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - rested < 450) return;
+      slid += e.deltaX;
+      if (Math.abs(slid) > 50) { turn(deck, slid); slid = 0; rested = now; }
+    }, { passive: false });
+  })();
+</script>
+<script type="module">
+  import init from './travelnn.js';
+  const boot = document.getElementById('boot');
+  init().then(() => boot.remove()).catch(e => { boot.textContent = 'could not start: ' + e; throw e; });
+</script>
+</body>
+</html>

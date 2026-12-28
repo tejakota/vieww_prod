@@ -1,0 +1,15 @@
+# CI manifest: what this project is and what CI runs for it.
+# travelnn is one crate: the screens, `android_main` (a cdylib) and the binary
+# iOS links. The phone builds are the mobile-app kind's, as twin's.
+
+name = "travelnn"
+kind = "mobile-app"
+platforms = ["android", "ios"]
+uses = ["vieww"]
+
+[build]
+android = { package = "travelnn", apk = "travelnn" }
+ios = { package = "travelnn", bundle_id = "dev.travelnn.app", binary = "travelnn" }
+
+[test]
+args = ""
