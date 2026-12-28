@@ -1,0 +1,302 @@
+===== phase-1 / U · apk	log =====
+2026-12-28T18:35:27.0168096Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-12-28T18:35:27.1160650Z [1m[92m   Compiling[0m slotmap v1.1.1
+2026-12-28T18:35:27.2176343Z [1m[92m   Compiling[0m read-fonts v0.37.0
+2026-12-28T18:35:27.2575693Z [1m[92m   Compiling[0m flate2 v1.2.0
+2026-12-28T18:35:27.2866039Z [1m[92m   Compiling[0m read-fonts v0.47.0
+2026-12-28T18:35:27.8566302Z [1m[92m   Compiling[0m miniz_oxide v0.8.9
+2026-12-28T18:35:29.4916024Z [1m[92m   Compiling[0m fdeflate v0.3.7
+2026-12-28T18:35:29.7546992Z [1m[92m   Compiling[0m cfg_aliases v0.2.2
+2026-12-28T18:35:29.8045807Z [1m[92m   Compiling[0m memchr v2.8.4
+2026-12-28T18:35:30.6413765Z [1m[92m   Compiling[0m png v0.18.1
+2026-12-28T18:35:32.2968437Z [1m[92m   Compiling[0m jni-sys-macros v0.4.1
+2026-12-28T18:35:32.7212947Z [1m[92m   Compiling[0m memmap2 v0.9.12
+2026-12-28T18:35:33.0716136Z [1m[92m   Compiling[0m zeno v0.3.3
+2026-12-28T18:35:34.1545778Z [1m[92m   Compiling[0m tinyvec v1.13.3
+2026-12-28T18:35:34.2975792Z [1m[92m   Compiling[0m yazi v0.2.2
+2026-12-28T18:35:34.6556047Z [1m[92m   Compiling[0m fontdb v0.23.0
+2026-12-28T18:35:36.2135984Z [1m[92m   Compiling[0m skrifa v0.40.0
+2026-12-28T18:35:36.2244939Z [1m[92m   Compiling[0m harfrust v0.5.2
+2026-12-28T18:35:52.2696172Z [1m[92m   Compiling[0m skrifa v0.50.0
+2026-12-28T18:35:54.2946578Z [1m[92m   Compiling[0m jni-sys v0.4.1
+2026-12-28T18:35:54.5843556Z [1m[92m   Compiling[0m read-fonts v0.41.0
+2026-12-28T18:35:55.6957418Z [1m[92m   Compiling[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+2026-12-28T18:36:10.6725961Z [1m[92m   Compiling[0m swash v0.2.11
+2026-12-28T18:36:13.0146058Z [1m[92m   Compiling[0m sys-locale v0.3.2
+2026-12-28T18:36:13.1475927Z [1m[92m   Compiling[0m jni-sys v0.3.1
+2026-12-28T18:36:13.2626354Z [1m[92m   Compiling[0m winnow v1.0.5
+2026-12-28T18:36:14.5795897Z [1m[92m   Compiling[0m unicode-script v0.5.9
+2026-12-28T18:36:15.1146374Z [1m[92m   Compiling[0m subtle v2.6.1
+2026-12-28T18:36:15.1535796Z [1m[92m   Compiling[0m rangemap v1.10.0
+2026-12-28T18:36:15.2205908Z [1m[92m   Compiling[0m unicode-bidi v0.3.18
+2026-12-28T18:36:15.5422988Z [1m[92m   Compiling[0m rustc-hash v2.1.5
+2026-12-28T18:36:15.6145953Z [1m[92m   Compiling[0m smol_str v0.3.7
+2026-12-28T18:36:15.9196508Z [1m[92m   Compiling[0m linebender_resource_handle v0.1.1
+2026-12-28T18:36:16.0026087Z [1m[92m   Compiling[0m unicode-linebreak v0.1.5
+2026-12-28T18:36:16.2515876Z [1m[92m   Compiling[0m self_cell v1.3.0
+2026-12-28T18:36:16.3346640Z [1m[92m   Compiling[0m cosmic-text v0.19.0
+2026-12-28T18:36:16.7086076Z [1m[92m   Compiling[0m toml_parser v1.1.7+spec-1.1.0
+2026-12-28T18:36:17.3902201Z [1m[92m   Compiling[0m skrifa v0.44.0
+2026-12-28T18:36:21.0095953Z [1m[92m   Compiling[0m zerocopy v0.8.66
+2026-12-28T18:36:21.2515935Z [1m[92m   Compiling[0m thiserror v2.0.27
+2026-12-28T18:36:21.4606140Z [1m[92m   Compiling[0m serde_core v1.0.230
+2026-12-28T18:36:21.6286255Z [1m[92m   Compiling[0m semver v1.0.28
+2026-12-28T18:36:21.9366083Z [1m[92m   Compiling[0m toml_datetime v1.1.3+spec-1.1.0
+2026-12-28T18:36:22.1286182Z [1m[92m   Compiling[0m thiserror v1.0.69
+2026-12-28T18:36:22.3476060Z [1m[92m   Compiling[0m toml_edit v0.25.22+spec-1.1.0
+2026-12-28T18:36:23.4616162Z [1m[92m   Compiling[0m rustc_version v0.4.1
+2026-12-28T18:36:26.3686554Z [1m[92m   Compiling[0m vieww-paint v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-paint)
+2026-12-28T18:36:28.2746768Z [1m[92m   Compiling[0m vieww-text v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-text)
+2026-12-28T18:36:29.3417158Z [1m[92m   Compiling[0m thiserror-impl v1.0.69
+2026-12-28T18:36:30.4566242Z [1m[92m   Compiling[0m zerocopy-derive v0.8.66
+2026-12-28T18:36:32.3287333Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+2026-12-28T18:36:32.4342678Z [1m[92m   Compiling[0m rustversion v1.0.23
+2026-12-28T18:36:32.6716627Z [1m[92m   Compiling[0m vieww-widget v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget)
+2026-12-28T18:36:38.5065951Z [1m[92m   Compiling[0m jobserver v0.1.36
+2026-12-28T18:36:41.5256014Z [1m[92m   Compiling[0m jni-macros v0.22.5
+2026-12-28T18:36:41.6286045Z [1m[92m   Compiling[0m proc-macro-crate v3.5.0
+2026-12-28T18:36:41.7600966Z [1m[92m   Compiling[0m naga v30.0.2
+2026-12-28T18:36:41.9445909Z [1m[92m   Compiling[0m cpufeatures v0.2.17
+2026-12-28T18:36:42.0006025Z [1m[92m   Compiling[0m raw-window-handle v0.6.2
+2026-12-28T18:36:42.2717533Z [1m[92m   Compiling[0m unicode-width v0.2.3
+2026-12-28T18:36:42.2788016Z [1m[92m   Compiling[0m serde v1.0.230
+2026-12-28T18:36:42.4037898Z [1m[92m   Compiling[0m simdutf8 v0.1.5
+2026-12-28T18:36:42.4526583Z [1m[92m   Compiling[0m find-msvc-tools v0.1.18
+2026-12-28T18:36:42.6085990Z [1m[92m   Compiling[0m shlex v2.0.1
+2026-12-28T18:36:42.7945884Z [1m[92m   Compiling[0m bit-vec v0.9.1
+2026-12-28T18:36:42.8060356Z [1m[92m   Compiling[0m rustc-hash v1.1.0
+2026-12-28T18:36:42.8553999Z [1m[92m   Compiling[0m naga-types v30.0.2
+2026-12-28T18:36:42.9755865Z [1m[92m   Compiling[0m half v2.7.1
+2026-12-28T18:36:43.0021887Z [1m[92m   Compiling[0m bit-set v0.10.0
+2026-12-28T18:36:43.1136601Z [1m[92m   Compiling[0m spirv v0.4.0+sdk-1.4.341.0
+2026-12-28T18:36:43.3515829Z [1m[92m   Compiling[0m cc v1.16.0
+2026-12-28T18:36:44.7276005Z [1m[92m   Compiling[0m simd_cesu8 v1.2.1
+2026-12-28T18:36:44.8656014Z [1m[92m   Compiling[0m codespan-reporting v0.13.1
+2026-12-28T18:36:45.3565901Z [1m[92m   Compiling[0m num_enum_derive v0.7.7
+2026-12-28T18:36:46.0326343Z [1m[92m   Compiling[0m euclid v0.22.14
+2026-12-28T18:36:46.1766021Z [1m[92m   Compiling[0m serde_derive v1.0.230
+2026-12-28T18:36:46.2606035Z [1m[92m   Compiling[0m inout v0.1.4
+2026-12-28T18:36:46.3645920Z [1m[92m   Compiling[0m block-buffer v0.10.4
+2026-12-28T18:36:46.5676172Z [1m[92m   Compiling[0m arrayvec v0.7.9
+2026-12-28T18:36:46.9465844Z [1m[92m   Compiling[0m jni v0.22.5
+2026-12-28T18:36:47.3106530Z [1m[92m   Compiling[0m lyon_geom v1.0.20
+2026-12-28T18:36:47.8305957Z [1m[92m   Compiling[0m digest v0.10.7
+2026-12-28T18:36:48.0565960Z [1m[92m   Compiling[0m cipher v0.4.4
+2026-12-28T18:36:48.2666052Z [1m[92m   Compiling[0m num_enum v0.7.7
+2026-12-28T18:36:50.1026508Z [1m[92m   Compiling[0m android-activity v0.6.2
+2026-12-28T18:36:50.2926070Z [1m[92m   Compiling[0m ndk-sys v0.6.0+11769913
+2026-12-28T18:36:51.1788490Z [1m[92m   Compiling[0m universal-hash v0.5.1
+2026-12-28T18:36:51.2173365Z [1m[92m   Compiling[0m vieww-gestures v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gestures)
+2026-12-28T18:36:51.2625992Z [1m[92m   Compiling[0m aho-corasick v1.1.5
+2026-12-28T18:36:53.1926215Z [1m[92m   Compiling[0m android_system_properties v0.1.7
+2026-12-28T18:36:53.3215938Z [1m[92m   Compiling[0m regex-syntax v0.8.12
+2026-12-28T18:36:53.3343268Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-12-28T18:36:53.4766133Z [1m[92m   Compiling[0m zune-core v0.5.6
+2026-12-28T18:36:53.7796001Z [1m[92m   Compiling[0m opaque-debug v0.3.1
+2026-12-28T18:36:53.8235945Z [1m[92m   Compiling[0m uuid v1.30.0
+2026-12-28T18:36:54.2975820Z [1m[92m   Compiling[0m ash v0.38.0+1.3.281
+2026-12-28T18:36:54.3846022Z [1m[92m   Compiling[0m pxfm v0.2.5
+2026-12-28T18:36:56.8126186Z [1m[92m   Compiling[0m u-core v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u/crates/u-core)
+2026-12-28T18:36:56.9776168Z [1m[92m   Compiling[0m moxcms v0.8.2
+2026-12-28T18:36:59.0856267Z [1m[92m   Compiling[0m vieww-shaders v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-shaders)
+2026-12-28T18:36:59.3831092Z [1m[92m   Compiling[0m regex-automata v0.4.19
+2026-12-28T18:37:00.9426432Z [1m[92m   Compiling[0m accesskit v0.25.2
+2026-12-28T18:37:01.6537504Z [1m[92m   Compiling[0m polyval v0.6.2
+2026-12-28T18:37:01.8475921Z [1m[92m   Compiling[0m zune-jpeg v0.5.19
+2026-12-28T18:37:06.5426503Z [1m[92m   Compiling[0m vieww-element v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+2026-12-28T18:37:12.0066056Z [1m[92m   Compiling[0m ndk v0.9.0
+2026-12-28T18:37:13.3875876Z [1m[92m   Compiling[0m lyon_path v1.0.19
+2026-12-28T18:37:14.2916044Z [1m[92m   Compiling[0m winit v0.30.13
+2026-12-28T18:37:14.5345937Z [1m[92m   Compiling[0m libloading v0.8.9
+2026-12-28T18:37:14.6880077Z [1m[92m   Compiling[0m byteorder-lite v0.1.0
+2026-12-28T18:37:14.7256520Z [1m[92m   Compiling[0m ndk-context v0.1.1
+2026-12-28T18:37:14.8036167Z [1m[92m   Compiling[0m serde_json v1.0.157
+2026-12-28T18:37:14.9451867Z [1m[92m   Compiling[0m float_next_after v1.0.0
+2026-12-28T18:37:14.9686091Z [1m[92m   Compiling[0m pin-project-lite v0.2.19
+2026-12-28T18:37:15.0038446Z [1m[92m   Compiling[0m tracing-core v0.1.37
+2026-12-28T18:37:15.0226488Z [1m[92m   Compiling[0m vieww-audio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio)
+2026-12-28T18:37:15.1011642Z [1m[92m   Compiling[0m bytes v1.12.2
+2026-12-28T18:37:15.8265947Z [1m[92m   Compiling[0m combine v4.6.10
+2026-12-28T18:37:16.1166493Z [1m[92m   Compiling[0m tracing v0.1.45
+2026-12-28T18:37:16.3694208Z [1m[92m   Compiling[0m lyon_tessellation v1.0.23
+2026-12-28T18:37:16.5175888Z [1m[92m   Compiling[0m image v0.25.10
+2026-12-28T18:37:20.9415915Z [1m[92m   Compiling[0m regex v1.13.2
+2026-12-28T18:37:23.0316347Z [1m[92m   Compiling[0m ghash v0.5.1
+2026-12-28T18:37:23.2435007Z [1m[92m   Compiling[0m ctr v0.9.2
+2026-12-28T18:37:23.4036008Z [1m[92m   Compiling[0m aes v0.8.4
+2026-12-28T18:37:24.2505792Z [1m[92m   Compiling[0m hmac v0.12.1
+2026-12-28T18:37:24.2916424Z [1m[92m   Compiling[0m vieww-scene v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scene)
+2026-12-28T18:37:24.3565903Z [1m[92m   Compiling[0m aead v0.5.2
+2026-12-28T18:37:24.7226389Z [1m[92m   Compiling[0m smol_str v0.2.2
+2026-12-28T18:37:24.9995746Z [1m[92m   Compiling[0m cursor-icon v1.2.0
+2026-12-28T18:37:25.0976921Z [1m[92m   Compiling[0m itoa v1.0.19
+2026-12-28T18:37:25.3093288Z [1m[92m   Compiling[0m dpi v0.1.2
+2026-12-28T18:37:25.3235928Z [1m[92m   Compiling[0m cesu8 v1.1.0
+2026-12-28T18:37:25.4796478Z [1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+2026-12-28T18:37:28.0835203Z [1m[92m   Compiling[0m jni v0.21.1
+2026-12-28T18:37:34.2995905Z [1m[92m   Compiling[0m ash-window v0.13.0
+2026-12-28T18:37:34.4146270Z [1m[92m   Compiling[0m accesskit_consumer v0.39.3
+2026-12-28T18:37:38.1816452Z [1m[92m   Compiling[0m aes-gcm v0.10.3
+2026-12-28T18:37:38.3176874Z [1m[92m   Compiling[0m vieww-render-graph v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-graph)
+2026-12-28T18:37:39.6195893Z [1m[92m   Compiling[0m hkdf v0.12.4
+2026-12-28T18:37:40.2215931Z [1m[92m   Compiling[0m env_filter v0.1.4
+2026-12-28T18:37:40.6276423Z [1m[92m   Compiling[0m vieww-asset v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-asset)
+2026-12-28T18:37:41.3306869Z [1m[92m   Compiling[0m vieww-gpu v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-gpu)
+2026-12-28T18:37:46.9516750Z [1m[92m   Compiling[0m vieww-render v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+2026-12-28T18:37:47.5086475Z [1m[92m   Compiling[0m u-persona v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u/crates/u-persona)
+2026-12-28T18:37:48.3189281Z [1m[92m   Compiling[0m sha2 v0.10.9
+2026-12-28T18:37:49.7688393Z [1m[92m   Compiling[0m vieww-image v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
+2026-12-28T18:37:52.4926382Z [1m[92m   Compiling[0m android-build v0.1.4
+2026-12-28T18:37:52.8785933Z [1m[92m   Compiling[0m base64 v0.22.1
+2026-12-28T18:37:53.4245828Z [1m[92m   Compiling[0m android_log-sys v0.3.2
+2026-12-28T18:37:53.4816615Z [1m[92m   Compiling[0m android_logger v0.14.1
+2026-12-28T18:37:53.8816778Z [1m[92m   Compiling[0m sealed v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/sealed)
+2026-12-28T18:37:55.0019573Z [1m[92m   Compiling[0m u v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u)
+2026-12-28T18:37:55.1657198Z [1m[92m   Compiling[0m vieww-video v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-video)
+2026-12-28T18:37:58.8136313Z [1m[92m   Compiling[0m vieww-hal v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-hal)
+2026-12-28T18:38:02.4964603Z [1m[92m   Compiling[0m vieww-render-planner v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render-planner)
+2026-12-28T18:38:02.7795139Z [1m[92m   Compiling[0m accesskit_android v0.9.1
+2026-12-28T18:38:04.2108576Z [1m[92m   Compiling[0m accesskit_winit v0.34.3
+2026-12-28T18:38:04.3109171Z [1m[92m   Compiling[0m vieww-ui-kit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit)
+2026-12-28T18:38:05.8526345Z [1m[92m   Compiling[0m u-decision v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u/crates/u-decision)
+2026-12-28T18:38:07.6096694Z [1m[92m   Compiling[0m vieww-embed v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-embed)
+2026-12-28T18:38:07.6376634Z [1m[92m   Compiling[0m vieww-effects v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-effects)
+2026-12-28T18:38:07.9306391Z [1m[92m   Compiling[0m vieww-spatial v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-spatial)
+2026-12-28T18:38:08.0856488Z [1m[92m   Compiling[0m vieww-interaction v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-interaction)
+2026-12-28T18:38:08.4926125Z [1m[92m   Compiling[0m vieww-mesh v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
+2026-12-28T18:38:11.5716552Z [1m[92m   Compiling[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
+2026-12-28T18:38:12.4766693Z [1m[92m   Compiling[0m vieww-physics v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
+2026-12-28T18:38:14.9979944Z [1m[92m   Compiling[0m vieww v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww)
+2026-12-28T18:38:15.0647056Z [1m[92m   Compiling[0m vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+2026-12-28T18:38:20.1416231Z [1m[92m   Compiling[0m u-ml-runtime v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u/crates/u-ml-runtime)
+2026-12-28T18:38:24.1461235Z [1m[92m   Compiling[0m u-memory v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u/crates/u-memory)
+2026-12-28T18:38:26.3646259Z [1m[92m   Compiling[0m u-feedback v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/apps/u/crates/u-feedback)
+2026-12-28T18:38:27.1348431Z [1m[33mwarning[0m: u@0.1.0: ANDROID_BUILD_TOOLS_VERSION environment variable is not set, using '37.0.0'.
+2026-12-28T18:38:40.7129793Z [1m[92m    Finished[0m `release` profile [optimized] target(s) in 3m 27s
+2026-12-28T18:38:43.2416979Z  'lib/arm64-v8a/libu.so'...
+2026-12-28T18:38:43.2615285Z Verifying alignment of /home/runner/work/vieww_prod/vieww_prod/apps/u/target/release/apk/U.apk (4)...
+2026-12-28T18:38:43.2616332Z       49 AndroidManifest.xml (OK - compressed)
+2026-12-28T18:38:43.2616945Z      942 res/drawable/u_icon.xml (OK - compressed)
+2026-12-28T18:38:43.2617596Z     1646 res/drawable/u_icon_1.xml (OK - compressed)
+2026-12-28T18:38:43.2618298Z     2021 res/drawable/u_icon_2.xml (OK - compressed)
+2026-12-28T18:38:43.2618789Z     2395 res/drawable/u_icon_3.xml (OK - compressed)
+2026-12-28T18:38:43.2619175Z     2772 resources.arsc (OK)
+2026-12-28T18:38:43.2619811Z     3635 lib/arm64-v8a/libu.so (OK - compressed)
+2026-12-28T18:38:43.2620213Z Verification successful
+2026-12-28T18:38:43.2620885Z Signing `/home/runner/work/vieww_prod/vieww_prod/apps/u/target/release/apk/U.apk` with keystore `/home/runner/.android/debug.keystore`
+2026-12-28T18:38:43.9995123Z ##[endgroup]
+2026-12-28T18:38:44.0004165Z ##[group]Stage, verify and summarise the APK
+2026-12-28T18:38:44.0022686Z APK files produced:
+2026-12-28T18:38:44.0110112Z target/release/apk/U-unaligned.apk
+2026-12-28T18:38:44.0110549Z target/release/apk/U.apk
+2026-12-28T18:38:44.3169571Z DOES NOT VERIFY
+2026-12-28T18:38:44.3170324Z ERROR: Missing META-INF/MANIFEST.MF
+2026-12-28T18:38:44.3230529Z ##[endgroup]
+2026-12-28T18:38:44.3245242Z ##[error]Stage, verify and summarise the APK failed (exit 1)
+2026-12-28T18:38:44.3246556Z ##[group]mark: upload U-android-apk
+2026-12-28T18:38:44.3263754Z ##[endgroup]
+2026-12-28T18:38:44.3272824Z ##[group]Clean up build memory
+2026-12-28T18:38:44.6042125Z ##[endgroup]
+2026-12-28T18:38:44.6155911Z ##[error]Process completed with exit code 1.
+2026-12-28T18:38:44.6254951Z ##[group]Run actions/upload-artifact@v4
+2026-12-28T18:38:44.6255363Z with:
+2026-12-28T18:38:44.6255625Z   name: U-android-apk
+2026-12-28T18:38:44.6255949Z   path: /home/runner/work/_temp/U-android/
+2026-12-28T18:38:44.6256307Z   if-no-files-found: error
+2026-12-28T18:38:44.6256603Z   retention-days: 30
+2026-12-28T18:38:44.6256891Z   include-hidden-files: false
+2026-12-28T18:38:44.6257191Z   compression-level: 6
+2026-12-28T18:38:44.6257473Z   overwrite: false
+2026-12-28T18:38:44.6257735Z env:
+2026-12-28T18:38:44.6257998Z   CI_INPUTS: ***
+2026-12-28T18:38:44.6258275Z   CI_MATRIX: ***
+2026-12-28T18:38:44.6259503Z   CI_JOB: ***"title": "U \u00b7 apk", "project": "U", "id": "apk", "file": "apps/u/ci/jobs/apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***], "uploads": [***"name": "U-android-apk", "path": "$*** runner.temp ***/U-android/", "if-no-files-found": "error", "retention-days": 30***], "downloads": []***
+2026-12-28T18:38:44.6260821Z   CI_PROJECT: U
+2026-12-28T18:38:44.6261931Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-28T18:38:44.6265731Z   CI_GITHUB_TOKEN: ***
+2026-12-28T18:38:44.6266261Z   CI_SECRET_NAMES: ANDROID_KEYSTORE,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_ALIAS,ANDROID_KEY_PASSWORD
+2026-12-28T18:38:44.6266816Z   CI_HAS_AWS_ROLE: false
+2026-12-28T18:38:44.6267114Z   ANDROID_KEYSTORE: 
+2026-12-28T18:38:44.6267399Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-28T18:38:44.6267707Z   ANDROID_KEY_ALIAS: 
+2026-12-28T18:38:44.6267989Z   ANDROID_KEY_PASSWORD: 
+2026-12-28T18:38:44.6268279Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-28T18:38:44.6268578Z   APPLE_NOTARY_ISSUER: 
+2026-12-28T18:38:44.6268869Z   APPLE_NOTARY_KEY: 
+2026-12-28T18:38:44.6269147Z   APPLE_NOTARY_KEY_ID: 
+2026-12-28T18:38:44.6269645Z   APPLE_P12_PASSWORD: 
+2026-12-28T18:38:44.6269940Z   APPLE_SIGNING_IDENTITY: 
+2026-12-28T18:38:44.6270230Z   AWS_ACCESS_KEY_ID: 
+2026-12-28T18:38:44.6270500Z   AWS_ROLE_ARN: 
+2026-12-28T18:38:44.6270768Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-28T18:38:44.6271067Z   CARGO_REGISTRY_TOKEN: 
+2026-12-28T18:38:44.6271352Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-28T18:38:44.6271640Z   CLOUDFLARE_API_TOKEN: 
+2026-12-28T18:38:44.6271926Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-28T18:38:44.6272226Z   FIREBASE_PROJECT: 
+2026-12-28T18:38:44.6272496Z   FIREBASE_SA_KEY: 
+2026-12-28T18:38:44.6272755Z   IOS_CERT_P12: 
+2026-12-28T18:38:44.6273015Z   IOS_CERT_PASSWORD: 
+2026-12-28T18:38:44.6273287Z   IOS_IDENTITY: 
+2026-12-28T18:38:44.6273539Z   IOS_PROFILE: 
+2026-12-28T18:38:44.6273804Z   WINDOWS_CERT_PASSWORD: 
+2026-12-28T18:38:44.6274105Z   WINDOWS_CERT_PFX: 
+2026-12-28T18:38:44.6274614Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-28T18:38:44.6274957Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-28T18:38:44.6275304Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-28T18:38:44.6275632Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-28T18:38:44.6275967Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-28T18:38:44.6276310Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-28T18:38:44.6276625Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-28T18:38:44.6276935Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-28T18:38:44.6277275Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-28T18:38:44.6277604Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-28T18:38:44.6277972Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-28T18:38:44.6278474Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-28T18:38:44.6279034Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-28T18:38:44.6279520Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-28T18:38:44.6279946Z   ANDROID_NDK_ROOT: /usr/local/lib/android/sdk/ndk/27.3.13750724
+2026-12-28T18:38:44.6280598Z   ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.3.13750724
+2026-12-28T18:38:44.6281107Z   CARGO_APK_RELEASE_KEYSTORE: /home/runner/.android/debug.keystore
+2026-12-28T18:38:44.6281562Z   CARGO_APK_RELEASE_KEYSTORE_PASSWORD: android
+2026-12-28T18:38:44.6281942Z   CARGO_APK_RELEASE_KEY_ALIAS: androiddebugkey
+2026-12-28T18:38:44.6282314Z   CARGO_APK_RELEASE_KEY_PASSWORD: android
+2026-12-28T18:38:44.6282645Z   CI_UPLOAD_0: yes
+2026-12-28T18:38:44.6282914Z ##[endgroup]
+2026-12-28T18:38:44.8037989Z (node:8304) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-28T18:38:44.8039212Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-28T18:38:44.8097636Z With the provided path, there will be 3 files uploaded
+2026-12-28T18:38:44.8109510Z Artifact name is valid!
+2026-12-28T18:38:44.8110312Z Root directory input is valid!
+2026-12-28T18:38:45.2134274Z Beginning upload of artifact content to blob storage
+2026-12-28T18:38:45.4051799Z (node:8304) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-28T18:38:46.3092465Z Uploaded bytes 5310186
+2026-12-28T18:38:46.3908407Z Finished uploading artifact content to blob storage!
+2026-12-28T18:38:46.3909633Z SHA256 digest of uploaded artifact zip is 3aac273a9293b84b4151a0f01a778c201150087eec8fd2179ebaf021f6fb07d7
+2026-12-28T18:38:46.3911537Z Finalizing artifact upload
+2026-12-28T18:38:46.8228361Z Artifact U-android-apk.zip successfully finalized. Artifact ID 18078135690
+2026-12-28T18:38:46.8230007Z Artifact U-android-apk has been successfully uploaded! Final size is 5310186 bytes. Artifact ID is 18078135690
+2026-12-28T18:38:46.8237585Z Artifact download URL: https://github.com/tejakota/vieww_prod/actions/runs/52359101764/artifacts/18078135690
+2026-12-28T18:38:46.8498930Z Post job cleanup.
+2026-12-28T18:38:46.9915928Z (node:8317) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-28T18:38:46.9917261Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-28T18:38:47.0096408Z Post job cleanup.
+2026-12-28T18:38:47.1263534Z [command]/usr/bin/git version
+2026-12-28T18:38:47.1317289Z git version 2.56.1
+2026-12-28T18:38:47.1362641Z Temporarily overriding HOME='/home/runner/work/_temp/69f57013-6b7f-426d-a2a0-96559f63e6b0' before making global git config changes
+2026-12-28T18:38:47.1364130Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T18:38:47.1370459Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-28T18:38:47.1415677Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T18:38:47.1457800Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-28T18:38:47.1786644Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T18:38:47.1836042Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-28T18:38:47.2226032Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-28T18:38:47.2266799Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-28T18:38:47.2715355Z Cleaning up orphan processes
+2026-12-28T18:38:47.3117199Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

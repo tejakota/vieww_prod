@@ -1,0 +1,29 @@
+-----
+phase-1 / U · apk	log	2026-12-28T18:38:43.2616332Z       49 AndroidManifest.xml (OK - compressed)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2616945Z      942 res/drawable/u_icon.xml (OK - compressed)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2617596Z     1646 res/drawable/u_icon_1.xml (OK - compressed)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2618298Z     2021 res/drawable/u_icon_2.xml (OK - compressed)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2618789Z     2395 res/drawable/u_icon_3.xml (OK - compressed)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2619175Z     2772 resources.arsc (OK)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2619811Z     3635 lib/arm64-v8a/libu.so (OK - compressed)
+phase-1 / U · apk	log	2026-12-28T18:38:43.2620213Z Verification successful
+phase-1 / U · apk	log	2026-12-28T18:38:43.2620885Z Signing `/home/runner/work/vieww_prod/vieww_prod/apps/u/target/release/apk/U.apk` with keystore `/home/runner/.android/debug.keystore`
+phase-1 / U · apk	log	2026-12-28T18:38:43.9995123Z ##[endgroup]
+phase-1 / U · apk	log	2026-12-28T18:38:44.0004165Z ##[group]Stage, verify and summarise the APK
+phase-1 / U · apk	log	2026-12-28T18:38:44.0022686Z APK files produced:
+phase-1 / U · apk	log	2026-12-28T18:38:44.0110112Z target/release/apk/U-unaligned.apk
+phase-1 / U · apk	log	2026-12-28T18:38:44.0110549Z target/release/apk/U.apk
+phase-1 / U · apk	log	2026-12-28T18:38:44.3169571Z DOES NOT VERIFY
+phase-1 / U · apk	log	2026-12-28T18:38:44.3170324Z ERROR: Missing META-INF/MANIFEST.MF
+phase-1 / U · apk	log	2026-12-28T18:38:44.3230529Z ##[endgroup]
+phase-1 / U · apk	log	2026-12-28T18:38:44.3245242Z ##[error]Stage, verify and summarise the APK failed (exit 1)
+phase-1 / U · apk	log	2026-12-28T18:38:44.3246556Z ##[group]mark: upload U-android-apk
+phase-1 / U · apk	log	2026-12-28T18:38:44.3263754Z ##[endgroup]
+phase-1 / U · apk	log	2026-12-28T18:38:44.3272824Z ##[group]Clean up build memory
+phase-1 / U · apk	log	2026-12-28T18:38:44.6042125Z ##[endgroup]
+phase-1 / U · apk	log	2026-12-28T18:38:44.6155911Z ##[error]Process completed with exit code 1.
+phase-1 / U · apk	log	2026-12-28T18:38:44.6254951Z ##[group]Run actions/upload-artifact@v4
+phase-1 / U · apk	log	2026-12-28T18:38:44.6255363Z with:
+phase-1 / U · apk	log	2026-12-28T18:38:44.6255625Z   name: U-android-apk
+phase-1 / U · apk	log	2026-12-28T18:38:44.6255949Z   path: /home/runner/work/_temp/U-android/
+phase-1 / U · apk	log	2026-12-28T18:38:44.6256307Z   if-no-files-found: error
