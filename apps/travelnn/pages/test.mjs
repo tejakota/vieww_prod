@@ -15,11 +15,13 @@ globalThis.fetch = async (url, { method, body }) => {
   if (path === "/points/delete") { ask.points.forEach(i => points.delete(i)); return json(200, {}); }
   throw new Error("unexpected " + path);
 };
-const env = { QDRANT_KEY: "k", ASSETS: { fetch: () => new Response("site") } };
+const env = { QDRANT_URL: "https://test.aws.cloud.qdrant.io", QDRANT_KEY: "k", QDRANT_COLLECTION: "test", ASSETS: { fetch: () => new Response("site") } };
 const call = async (method, path, token, body) => { const r = await worker.fetch(new Request("https://x" + path, { method, headers: token ? { Authorization: "Bearer " + token } : {}, body: body && JSON.stringify(body) }), env); return [r.status, await r.text()]; };
 const same = (a, b, what) => { if (a !== b) { console.error(`${what}: ${String(a).slice(0, 200)} is not ${String(b).slice(0, 80)}`); process.exit(1); } };
 same((await call("GET", "/"))[1], "site", "files");
 same((await call("GET", "/v1/health"))[0], 200, "health");
+const unset = async (without) => { const { [without]: _, ...rest } = env; const r = await worker.fetch(new Request("https://x/v1/health"), rest); return `${r.status} ${JSON.parse(await r.text()).error}`; };
+for (const name of ["QDRANT_URL", "QDRANT_KEY", "QDRANT_COLLECTION"]) same(await unset(name), `503 set ${name} in the project's settings, then upload again`, "without " + name);
 export { call, same, points };
 if (process.argv[1].endsWith("test.mjs")) {
   const b64 = n => Buffer.alloc(n, 7).toString("base64url");

@@ -2,7 +2,6 @@
 // server's Rust, in api.js), everything else to the website's files.
 import makeApi from "./api.factory.js";
 
-const QDRANT_URL = "https://917e588c-7251-4fcb-8b8b-d3610a7c9b38.us-east-1-1.aws.cloud.qdrant.io";
 const MAX_BODY = 3 * 1024 * 1024;
 
 const HEADERS = {
@@ -36,7 +35,8 @@ export default {
     const path = new URL(request.url).pathname;
     if (path !== "/v1" && !path.startsWith("/v1/")) return env.ASSETS.fetch(request);
     if (request.method === "OPTIONS") return answer(204, "");
-    if (!env.QDRANT_KEY) return refuse(503, "set QDRANT_KEY in the project's settings, then upload again");
+    const missing = ["QDRANT_URL", "QDRANT_KEY", "QDRANT_COLLECTION"].filter((name) => !env[name]?.trim());
+    if (missing.length) return refuse(503, `set ${missing.join(", ")} in the project's settings, then upload again`);
     const body = await request.text();
     if (body.length > MAX_BODY) return refuse(413, "too much to keep");
     const auth = request.headers.get("Authorization") || "";
@@ -45,7 +45,7 @@ export default {
       // request cannot reach another.
       const [status, text] = await makeApi().handle(
         request.method, path.slice(3), auth.startsWith("Bearer ") ? auth.slice(7) : undefined, body,
-        withPort(env.QDRANT_URL || QDRANT_URL), env.QDRANT_COLLECTION || "travelnn", env.QDRANT_KEY.trim(),
+        withPort(env.QDRANT_URL), env.QDRANT_COLLECTION.trim(), env.QDRANT_KEY.trim(),
         env.SERVER_SECRET ? env.SERVER_SECRET.trim() : undefined, ready, send,
       );
       if (status !== 503) ready = true;

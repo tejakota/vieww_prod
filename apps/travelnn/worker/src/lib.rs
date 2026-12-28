@@ -15,8 +15,8 @@
 //!
 //! | name | kind | |
 //! |---|---|---|
-//! | `QDRANT_URL` | var | `https://<cluster>.cloud.qdrant.io:6333` |
-//! | `QDRANT_COLLECTION` | var | `travelnn` if not given |
+//! | `QDRANT_URL` | secret | `https://<cluster>.cloud.qdrant.io:6333` |
+//! | `QDRANT_COLLECTION` | secret | the collection's name, such as `travelnn` |
 //! | `QDRANT_KEY` | secret | the cluster's API key |
 //! | `SERVER_SECRET` | secret | 64 hex digits; see `decoy` below |
 
@@ -109,10 +109,12 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         return answer(204, String::new());
     }
 
-    let Ok(base) = env.var("QDRANT_URL").map(|v| with_cloud_port(&v.to_string())) else {
-        return refuse(503, "the server has not been told where its database is (QDRANT_URL)");
+    let Ok(base) = env.secret("QDRANT_URL").map(|v| with_cloud_port(&v.to_string())) else {
+        return refuse(503, "set QDRANT_URL to say where the database is");
     };
-    let collection = env.var("QDRANT_COLLECTION").map_or_else(|_| "travelnn".to_owned(), |v| v.to_string());
+    let Ok(collection) = env.secret("QDRANT_COLLECTION").map(|v| v.to_string()) else {
+        return refuse(503, "set QDRANT_COLLECTION to say which collection to keep things in");
+    };
     let key = env.secret("QDRANT_KEY").ok().map(|s| s.to_string()).filter(|k| !k.is_empty());
     let secret = decoy(&env, key.as_deref());
     let stamp = Box::new(|| travelnn_crypto::bytes::encode(&travelnn_crypto::random::<12>()));

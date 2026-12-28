@@ -111,14 +111,15 @@ address, the site at `/` and the API at `/v1`.
 web/build.sh                              # the site, into web/dist
 cd worker
 npx wrangler login                        # once
+npx wrangler secret put QDRANT_URL        # paste the cluster's endpoint
 npx wrangler secret put QDRANT_KEY        # paste the cluster's API key
+npx wrangler secret put QDRANT_COLLECTION # what to call the collection: travelnn
 npx wrangler secret put SERVER_SECRET     # paste: openssl rand -hex 32
 npx wrangler deploy                       # prints https://travelnn.<you>.workers.dev
 ```
 
-`wrangler.toml` holds the Qdrant endpoint (`QDRANT_URL`) and the collection
-name; the two secrets are kept by Cloudflare and are not in any file that
-is committed. `npx wrangler dev` runs it on this machine, reading the
+Where the database is, its key and the collection's name are kept by
+Cloudflare and are in no file that is committed. `npx wrangler dev` runs it on this machine, reading the
 secrets from `worker/.dev.vars` (git-ignored; `.dev.vars.example` is the
 blank). The phone and desktop app use it with
 `TRAVELNN_SERVER=https://travelnn.<you>.workers.dev`.
@@ -141,9 +142,9 @@ is checked by the server instead, which is safe for one copy only.
 in the dashboard: the website, and the API as one `_worker.js`. Pages' drag
 and drop takes no WebAssembly module beside the script, so the same Rust is
 compiled to WebAssembly and translated to JavaScript (`wasm2js`). Each
-request gets its own instance of it. Set the secret `QDRANT_KEY` in the
-project's settings (and, if wanted, `SERVER_SECRET`, `QDRANT_URL`,
-`QDRANT_COLLECTION`), then upload the folder again: settings reach only
+request gets its own instance of it. Set the secrets `QDRANT_URL`,
+`QDRANT_KEY` and `QDRANT_COLLECTION` in the project's settings (and, if
+wanted, `SERVER_SECRET`), then upload the folder again: settings reach only
 deployments made after them. `node pages/test.mjs` tests the built file.
 
 ### Running the server yourself

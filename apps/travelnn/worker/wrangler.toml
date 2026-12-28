@@ -13,12 +13,9 @@ command = "cargo install -q \"worker-build@^0.10\" && worker-build --release"
 [assets]
 directory = "../web/dist"
 
-[vars]
-# The cluster's endpoint, as the Qdrant Cloud console shows it.
-QDRANT_URL = "https://917e588c-7251-4fcb-8b8b-d3610a7c9b38.us-east-1-1.aws.cloud.qdrant.io"
-QDRANT_COLLECTION = "travelnn"
-
 # Secrets are not written here. Set them once, from this folder:
+#   npx wrangler secret put QDRANT_URL       (the cluster's endpoint)
 #   npx wrangler secret put QDRANT_KEY       (the cluster's API key)
+#   npx wrangler secret put QDRANT_COLLECTION  (what to call the collection)
 #   npx wrangler secret put SERVER_SECRET    (64 hex digits: openssl rand -hex 32)
 # For `npx wrangler dev`, they are read from .dev.vars (see .dev.vars.example).
