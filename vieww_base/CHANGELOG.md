@@ -11,6 +11,16 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 ## [Unreleased]
 
+### Changed
+
+- **A phone measures its rasterizers by default** (`App::auto_rasterizer` is on for Android and iOS), and an Android phone's first launch tries the GPU: an app that did not know to ask drew every frame on the CPU. `App::prefer_cpu` turns it off. Answers kept by earlier builds are measured again.
+- **The GPU planner cuts a large shape along its edge** (`GpuSeam::shape_cells`): masks where the outline runs and rectangles inside it, in place of one mask the size of its bounding box. A map being dragged plans in 5 ms where it took 35 (`docs/production-readiness/perf-travelnn-s23u-2026-12.md`), and shapes that were too big for a mask are antialiased instead of hard-edged. Coverage is byte for byte the whole mask's.
+- **`Enter` and `Lean` move on whole pixels**, as every other transition does.
+
+### Fixed
+
+- **Moving text reuses its glyphs on the GPU.** The atlas is keyed on the phase a glyph was drawn at (`InkedGlyph::phase`); it was keyed on the position before `set_crisp_text` moved it, so a scroll took every glyph again each frame until the atlas was full and the CPU drew instead.
+
 ### Added
 
 - **HTTPS and WSS in `vieww-network`** (`tls` feature, off by default; `vieww/tls` forwards it): `tcp::fetch`, `TcpClient` and `WebSocket::connect` carry `https://` and `wss://` over rustls (TLS 1.2 and 1.3), the certificate checked against the server's name and against `tcp::Trust` — Mozilla's roots by default, a private authority's by `Trust::with_pem` / `Trust::only_pem` (`fetch_trusting`, `TcpClient::with_trust`, `WebSocket::connect_trusting`). Without the feature an `https` URL is still refused by name. A request's own `User-Agent` is now sent in place of the default. 4 tests against a local TLS server.

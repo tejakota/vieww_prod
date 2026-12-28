@@ -111,6 +111,7 @@ pub struct InkedGlyph<'a> {
     y: i32,
     width: u32,
     height: u32,
+    phase: (u32, u32),
     coverage: &'a [f32],
 }
 
@@ -137,6 +138,16 @@ impl InkedGlyph<'_> {
         self.height
     }
 
+    /// The sub-pixel part of the origin this was rasterised at, as bits: with
+    /// the font, glyph, size and transform, the whole of what the coverage
+    /// depends on. An atlas keys on this rather than on the position it asked
+    /// at — with [`set_crisp_text`](super::set_crisp_text) on, a hundred
+    /// positions share one phase, and one bitmap.
+    #[must_use]
+    pub const fn phase(&self) -> (u32, u32) {
+        self.phase
+    }
+
     /// Coverage in `0.0..=1.0`, row-major — the values the CPU compositor
     /// itself multiplies by.
     #[must_use]
@@ -160,18 +171,7 @@ impl InkedGlyph<'_> {
     /// gamma apart.
     #[must_use]
     pub fn alpha(&self) -> Vec<u8> {
-        self.coverage
-            .iter()
-            .map(|c| {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "clamped to 0..=255 on the line above the cast"
-                )]
-                let byte = (super::linear::coverage_alpha(*c).clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-                byte
-            })
-            .collect()
+        super::gpu_seam::shape_bytes(self.coverage)
     }
 }
 
@@ -233,7 +233,12 @@ impl GlyphCoverage {
         match answer {
             Glyph::NoOutline => GlyphAlpha::NoOutline,
             Glyph::Blank => GlyphAlpha::Blank,
-            Glyph::Inked { raster, x, y } => {
+            Glyph::Inked {
+                raster,
+                x,
+                y,
+                phase,
+            } => {
                 let Some(mask) = raster.as_gray() else {
                     return GlyphAlpha::NoOutline;
                 };
@@ -245,6 +250,7 @@ impl GlyphCoverage {
                     y: y + mask.y0,
                     width: mask.width,
                     height: mask.height,
+                    phase,
                     coverage: &mask.data,
                 })
             }
@@ -266,6 +272,7 @@ mod tests {
             y: 0,
             width: 6,
             height: 1,
+            phase: (0, 0),
             coverage: &coverage,
         };
         // `alpha` applies the coverage gamma (`linear::coverage_alpha`) before
@@ -291,6 +298,7 @@ mod tests {
                 y: 0,
                 width: 1,
                 height: 1,
+                phase: (0, 0),
                 coverage: std::slice::from_ref(&c),
             };
             let back = f32::from(glyph.alpha()[0]) / 255.0;

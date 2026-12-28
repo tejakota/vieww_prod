@@ -2,4 +2,5 @@
 
 pub(crate) mod fill;
 pub(crate) mod flatten;
+pub(crate) mod sparse;
 pub(crate) mod stroke;

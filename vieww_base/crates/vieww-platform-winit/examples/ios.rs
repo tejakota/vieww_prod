@@ -132,7 +132,12 @@ fn main() {
         vieww_platform_winit::audio_check::spawn();
     }
     let app = App::new();
-    let app = if prefer_gpu { app.prefer_gpu() } else { app };
+    // Said either way: left alone, a phone measures both.
+    let app = if prefer_gpu {
+        app.prefer_gpu()
+    } else {
+        app.prefer_cpu()
+    };
     // `VIEWW_GPU=auto` measures both rasterizers on this iPhone and keeps the
     // faster (`App::auto_rasterizer`); `VIEWW_RENDERER_RECALIBRATE=1` beside
     // it forgets an earlier answer first.

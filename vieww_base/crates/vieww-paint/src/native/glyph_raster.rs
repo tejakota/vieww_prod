@@ -241,6 +241,11 @@ pub(crate) enum Glyph<'a> {
         raster: &'a Rasterized,
         x: i32,
         y: i32,
+        /// The sub-pixel part of the origin it was rasterised at, in bits:
+        /// the entry's own [`GlyphKey::phase`]. A cache kept further along
+        /// (a GPU's atlas) keys on this and not on its own arithmetic, which
+        /// does not know what [`set_crisp_text`] moved.
+        phase: (u32, u32),
     },
 }
 
@@ -385,7 +390,7 @@ impl GlyphRasterCache {
             self.hits += 1;
             let entry = &self.entries[&key];
             #[expect(clippy::cast_possible_truncation, reason = "checked finite above")]
-            return Self::answer(entry, ix as i32, iy as i32);
+            return Self::answer(entry, ix as i32, iy as i32, key.phase);
         }
 
         self.misses += 1;
@@ -467,11 +472,11 @@ impl GlyphRasterCache {
             return Glyph::NoOutline;
         };
         #[expect(clippy::cast_possible_truncation, reason = "checked finite above")]
-        Self::answer(entry, ix as i32, iy as i32)
+        Self::answer(entry, ix as i32, iy as i32, key.phase)
     }
 
     /// One entry, as the three-way answer callers switch on.
-    fn answer(entry: &Entry, x: i32, y: i32) -> Glyph<'_> {
+    fn answer(entry: &Entry, x: i32, y: i32, phase: (u32, u32)) -> Glyph<'_> {
         if !entry.outlined {
             Glyph::NoOutline
         } else if entry.raster.is_empty() {
@@ -481,6 +486,7 @@ impl GlyphRasterCache {
                 raster: &entry.raster,
                 x,
                 y,
+                phase,
             }
         }
     }

@@ -30,6 +30,7 @@ use vieww_widget::prelude::*;
 use vieww_widget::widget_node_from;
 
 use crate::flow::{Feel, UnitSpring};
+use crate::layer::on_pixel;
 
 thread_local! {
     static HAPTICS: RefCell<Option<Rc<dyn Haptics>>> = const { RefCell::new(None) };
@@ -264,11 +265,16 @@ impl Widget for Lean {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
         let (x, y) = self.tilt.value();
-        Transformed::translate(Offset::new(x * self.depth, y * self.depth))
-            .child(self.child.clone())
-            .into()
+        // On whole pixels: what leans is a picture, and a picture moved by a
+        // fraction of a pixel is drawn afresh on every frame it leans.
+        Transformed::translate(Offset::new(
+            on_pixel(ctx, x * self.depth),
+            on_pixel(ctx, y * self.depth),
+        ))
+        .child(self.child.clone())
+        .into()
     }
 }
 

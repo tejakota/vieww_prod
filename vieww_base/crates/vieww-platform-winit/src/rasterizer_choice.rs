@@ -42,6 +42,24 @@
 //!    Otherwise the CPU stays: it costs less memory.
 //! 3. Every launch after that uses the answer without measuring.
 //!
+//! # An Android phone starts on the GPU
+//!
+//! That order spends the first launch of every install, and of every update,
+//! on the CPU path. On Android it is the wrong path to spend it on: in every
+//! run since the direct route landed (2026-10-19) the GPU has drawn the same
+//! frames in a half to a twentieth of the CPU's time on all but the oldest
+//! phone, and the first launch is the one a person, or a tester with a new
+//! build, judges the app by. travelnn on a Galaxy S23 Ultra was "laggy"
+//! (2026-12-28) for exactly this.
+//!
+//! So there the first launch tries the GPU, and if that is comfortable and
+//! paced — the bar [`after_cpu`] holds the CPU path to — it is the answer and
+//! nothing else is measured. If it is not, the next launch measures the CPU
+//! path and [`after_gpu`] decides between them as ever. A driver that takes
+//! the process down before it has drawn [`WARM_UP`] frames is given up on
+//! after [`MAX_TRIES`] launches, as before. iPhones and desktops keep the
+//! order above: the numbers for them do not say the same.
+//!
 //! Until 2026-10-23 a settled CPU was the answer and the GPU was never
 //! measured, to keep the GPU driver out of memory. Device Farm (42c6d92)
 //! showed what that cost on the Galaxy S26 Ultra: a CPU path at 5.5–7.7 ms
@@ -83,6 +101,10 @@ pub const CLEARLY_FASTER: f64 = 0.85;
 /// is what a phone's battery pays for.
 pub const MUCH_FASTER: f64 = 0.5;
 
+/// The share of measured frames the GPU must have drawn to be an option: one
+/// whose plan cannot express a frame leaves it to the CPU.
+const DRAWS_THE_FRAMES: f64 = 0.9;
+
 /// Frames skipped before measuring: the first frames of a launch compile,
 /// warm caches and lay out for the first time.
 const WARM_UP: u32 = 20;
@@ -114,6 +136,12 @@ pub(crate) enum Launch {
     Use(Rasterizer),
     /// Measure the CPU path (first launch).
     MeasureCpu,
+    /// Measure the GPU path with nothing to compare it with: an Android
+    /// phone's first launch. `tries` as in [`Self::MeasureGpu`].
+    TryGpu { tries: u32 },
+    /// Measure the CPU path against a GPU path that was tried first and was
+    /// not comfortable: its median, and the share of the frames it drew.
+    MeasureCpuAfterGpu { gpu: Duration, share: f64 },
     /// Measure the GPU path, against the CPU median an earlier launch
     /// measured — and whether that CPU path settled ([`after_cpu`]).
     ///
@@ -132,18 +160,42 @@ pub(crate) enum Launch {
 /// A driver that cannot be opened says so and is settled at once. One that
 /// takes the process down says nothing: the file would still read "measure
 /// the GPU next launch", and the application would crash every time it was
-/// started, for good. So each attempt is written down before it is made. More
-/// than one is allowed because closing a window before sixty frames have been
-/// drawn leaves the same trace, and is not the driver's fault.
+/// started, for good. So each attempt is written down before it is made, and
+/// written off once the GPU has drawn its first [`WARM_UP`] frames. More than
+/// one is allowed because closing a window before that leaves the same trace,
+/// and is not the driver's fault.
 const MAX_TRIES: u32 = 3;
 
 impl Launch {
+    /// This launch, having set out to use the GPU `tries` times without an
+    /// answer. Launches that do not touch the GPU have nothing to count.
+    const fn with_tries(self, tries: u32) -> Self {
+        match self {
+            Self::TryGpu { .. } => Self::TryGpu { tries },
+            Self::MeasureGpu {
+                cpu, cpu_settled, ..
+            } => Self::MeasureGpu {
+                cpu,
+                cpu_settled,
+                tries,
+            },
+            other => other,
+        }
+    }
+
+    const fn tries(self) -> u32 {
+        match self {
+            Self::TryGpu { tries } | Self::MeasureGpu { tries, .. } => tries,
+            _ => 0,
+        }
+    }
+
     /// The rasterizer this launch draws with.
     pub(crate) const fn rasterizer(self) -> Rasterizer {
         match self {
             Self::Use(rasterizer) => rasterizer,
-            Self::MeasureCpu => Rasterizer::Cpu,
-            Self::MeasureGpu { .. } => Rasterizer::Gpu,
+            Self::MeasureCpu | Self::MeasureCpuAfterGpu { .. } => Rasterizer::Cpu,
+            Self::TryGpu { .. } | Self::MeasureGpu { .. } => Rasterizer::Gpu,
         }
     }
 }
@@ -234,17 +286,28 @@ pub(crate) fn after_gpu_leaning(
     budget: Duration,
     lean: bool,
 ) -> Rasterizer {
-    if lean && gpu_share >= 0.9 && gpu.as_secs_f64() < cpu.as_secs_f64() * CLEARLY_FASTER {
+    if lean
+        && gpu_share >= DRAWS_THE_FRAMES
+        && gpu.as_secs_f64() < cpu.as_secs_f64() * CLEARLY_FASTER
+    {
         return Rasterizer::Gpu;
     }
     after_gpu(cpu, cpu_settled, gpu, gpu_share, budget)
 }
+
+/// The file's first line. The number goes up when an earlier build's answers
+/// stop being worth anything: 2 is the GPU path planning large shapes by their
+/// edges (2026-12-28), several times faster on exactly the frames an earlier
+/// measurement would have kept a phone off it for.
+const HEADER: &str = "vieww-rasterizer 2";
 
 /// The calibration file: where, and under which key.
 #[derive(Debug, Clone)]
 pub(crate) struct Calibration {
     file: PathBuf,
     key: String,
+    /// What to do with nothing known: see the module docs.
+    first: Launch,
 }
 
 /// What the file said, or would say.
@@ -260,6 +323,11 @@ impl Calibration {
         Self {
             file,
             key: key(width, height),
+            first: if cfg!(target_os = "android") {
+                Launch::TryGpu { tries: 0 }
+            } else {
+                Launch::MeasureCpu
+            },
         }
     }
 
@@ -270,38 +338,39 @@ impl Calibration {
             || RECALIBRATE.load(std::sync::atomic::Ordering::Relaxed)
         {
             let _ = std::fs::remove_file(&self.file);
+            // Asked to measure, so both are, whatever the first one says.
             return Launch::MeasureCpu;
         }
         std::fs::read_to_string(&self.file)
             .ok()
             .and_then(|text| parse(&text, &self.key))
-            .map_or(Launch::MeasureCpu, |record| match record.launch {
-                Launch::MeasureGpu { tries, .. } if tries >= MAX_TRIES => {
+            .map_or(self.first, |record| {
+                if record.launch.tries() >= MAX_TRIES {
                     Launch::Use(Rasterizer::Cpu)
+                } else {
+                    record.launch
                 }
-                launch => launch,
             })
     }
 
     /// Write down that this launch is about to try the GPU, before it does.
     /// See [`MAX_TRIES`].
     pub(crate) fn attempt(&self, launch: Launch) {
-        if let Launch::MeasureGpu {
+        self.note_tries(launch, launch.tries() + 1);
+    }
+
+    /// Keep `launch` for next time, `tries` attempts in.
+    fn note_tries(&self, launch: Launch, tries: u32) {
+        let cpu = match launch {
+            Launch::MeasureGpu { cpu, .. } => Some(cpu),
+            Launch::TryGpu { .. } => None,
+            _ => return,
+        };
+        self.store(Record {
+            launch: launch.with_tries(tries),
             cpu,
-            cpu_settled,
-            tries,
-        } = launch
-        {
-            self.store(Record {
-                launch: Launch::MeasureGpu {
-                    cpu,
-                    cpu_settled,
-                    tries: tries + 1,
-                },
-                cpu: Some(cpu),
-                gpu: None,
-            });
-        }
+            gpu: None,
+        });
     }
 
     /// Record a settled answer without a measurement — the GPU could not be
@@ -344,7 +413,7 @@ impl Measuring {
     pub(crate) fn start(calibration: Calibration, launch: Launch) -> Option<Self> {
         match launch {
             Launch::Use(_) => None,
-            Launch::MeasureCpu | Launch::MeasureGpu { .. } => Some(Self {
+            _ => Some(Self {
                 calibration,
                 launch,
                 seen: 0,
@@ -359,6 +428,11 @@ impl Measuring {
     pub(crate) fn observe(&mut self, work: Duration, drawn_on_gpu: bool, budget: Duration) -> bool {
         self.seen += 1;
         if self.seen <= WARM_UP {
+            if self.seen == WARM_UP && drawn_on_gpu {
+                // The driver is alive and drawing: closing the window from
+                // here on is somebody closing the window.
+                self.calibration.note_tries(self.launch, 0);
+            }
             return false;
         }
         self.samples.push(work);
@@ -373,6 +447,12 @@ impl Measuring {
         #[expect(clippy::cast_precision_loss, reason = "forty samples")]
         let over_share = self.samples.iter().filter(|work| **work > budget).count() as f64
             / self.samples.len() as f64;
+        #[expect(clippy::cast_precision_loss, reason = "forty samples")]
+        let share = self.gpu_drawn as f64 / self.samples.len() as f64;
+        let leans = leans_gpu(
+            crate::device_tier::device_facts().tier,
+            crate::device_tier::device_class(),
+        );
         let record = match self.launch {
             Launch::MeasureCpu => Record {
                 launch: Launch::MeasureGpu {
@@ -383,27 +463,41 @@ impl Measuring {
                 cpu: Some(median),
                 gpu: None,
             },
+            Launch::TryGpu { .. } => Record {
+                launch: if share >= DRAWS_THE_FRAMES && after_cpu(median, over_share, budget) {
+                    Launch::Use(Rasterizer::Gpu)
+                } else {
+                    Launch::MeasureCpuAfterGpu { gpu: median, share }
+                },
+                cpu: None,
+                gpu: Some(median),
+            },
+            Launch::MeasureCpuAfterGpu { gpu, share } => Record {
+                launch: Launch::Use(after_gpu_leaning(
+                    median,
+                    after_cpu(median, over_share, budget),
+                    gpu,
+                    share,
+                    budget,
+                    leans,
+                )),
+                cpu: Some(median),
+                gpu: Some(gpu),
+            },
             Launch::MeasureGpu {
                 cpu, cpu_settled, ..
-            } => {
-                #[expect(clippy::cast_precision_loss, reason = "forty samples")]
-                let share = self.gpu_drawn as f64 / self.samples.len() as f64;
-                Record {
-                    launch: Launch::Use(after_gpu_leaning(
-                        cpu,
-                        cpu_settled,
-                        median,
-                        share,
-                        budget,
-                        leans_gpu(
-                            crate::device_tier::device_facts().tier,
-                            crate::device_tier::device_class(),
-                        ),
-                    )),
-                    cpu: Some(cpu),
-                    gpu: Some(median),
-                }
-            }
+            } => Record {
+                launch: Launch::Use(after_gpu_leaning(
+                    cpu,
+                    cpu_settled,
+                    median,
+                    share,
+                    budget,
+                    leans,
+                )),
+                cpu: Some(cpu),
+                gpu: Some(median),
+            },
             Launch::Use(_) => return true,
         };
         self.calibration.store(record);
@@ -454,17 +548,22 @@ fn render(key: &str, record: Record) -> String {
     let (state, cpu) = match record.launch {
         Launch::Use(rasterizer) => (rasterizer.name().to_string(), record.cpu),
         Launch::MeasureCpu => ("measure-cpu".to_string(), record.cpu),
+        Launch::TryGpu { .. } => ("try-gpu".to_string(), None),
+        Launch::MeasureCpuAfterGpu { .. } => ("measure-cpu-after-gpu".to_string(), None),
         Launch::MeasureGpu { cpu, .. } => ("measure-gpu".to_string(), Some(cpu)),
     };
-    let mut text = format!("vieww-rasterizer 1\nkey={key}\nstate={state}\n");
+    let mut text = format!("{HEADER}\nkey={key}\nstate={state}\n");
     if let Launch::MeasureGpu {
         cpu_settled: true, ..
     } = record.launch
     {
         text.push_str("cpu_settled=1\n");
     }
-    if let Launch::MeasureGpu { tries, .. } = record.launch {
+    if let Launch::MeasureGpu { tries, .. } | Launch::TryGpu { tries } = record.launch {
         text.push_str(&format!("tries={tries}\n"));
+    }
+    if let Launch::MeasureCpuAfterGpu { share, .. } = record.launch {
+        text.push_str(&format!("gpu_share={share:.3}\n"));
     }
     if let Some(cpu) = cpu {
         text.push_str(&format!("cpu_ms={:.3}\n", ms(cpu)));
@@ -477,7 +576,7 @@ fn render(key: &str, record: Record) -> String {
 
 fn parse(text: &str, key: &str) -> Option<Record> {
     let mut lines = text.lines();
-    if lines.next()? != "vieww-rasterizer 1" {
+    if lines.next()? != HEADER {
         return None;
     }
     let mut fields = std::collections::HashMap::new();
@@ -497,16 +596,22 @@ fn parse(text: &str, key: &str) -> Option<Record> {
             .map(|v| Duration::from_secs_f64(v / 1000.0))
     };
     let (cpu, gpu) = (duration("cpu_ms"), duration("gpu_ms"));
+    let tries = fields
+        .get("tries")
+        .and_then(|tries| tries.parse().ok())
+        .unwrap_or(0);
     let launch = match *fields.get("state")? {
+        "try-gpu" => Launch::TryGpu { tries },
+        "measure-cpu-after-gpu" => Launch::MeasureCpuAfterGpu {
+            gpu: gpu?,
+            share: fields.get("gpu_share")?.parse().ok()?,
+        },
         "cpu" => Launch::Use(Rasterizer::Cpu),
         "gpu" => Launch::Use(Rasterizer::Gpu),
         "measure-gpu" => Launch::MeasureGpu {
             cpu: cpu?,
             cpu_settled: fields.get("cpu_settled") == Some(&"1"),
-            tries: fields
-                .get("tries")
-                .and_then(|tries| tries.parse().ok())
-                .unwrap_or(0),
+            tries,
         },
         _ => return None,
     };
@@ -518,11 +623,16 @@ fn describe(record: Record, budget: Duration, how: &str) -> String {
     let numbers = match (record.cpu, record.gpu) {
         (Some(cpu), Some(gpu)) => format!("cpu {:.2} ms, gpu {:.2} ms", ms(cpu), ms(gpu)),
         (Some(cpu), None) => format!("cpu {:.2} ms", ms(cpu)),
+        (None, Some(gpu)) => format!("gpu {:.2} ms", ms(gpu)),
         _ => "no measurement".to_string(),
     };
     let what = match record.launch {
         Launch::Use(rasterizer) => rasterizer.name().to_string(),
         Launch::MeasureCpu => "cpu, measuring".to_string(),
+        Launch::TryGpu { .. } => "gpu, measuring".to_string(),
+        Launch::MeasureCpuAfterGpu { .. } => {
+            "gpu for now; the cpu is measured next launch".to_string()
+        }
         Launch::MeasureGpu { .. } => "cpu for now; the gpu is measured next launch".to_string(),
     };
     format!("{what} ({how}: {numbers}; budget {:.2} ms)", ms(budget))
@@ -550,6 +660,11 @@ pub(crate) fn announce_launch(calibration: &Calibration, launch: Launch) {
             }
         }
         Launch::MeasureCpu => "cpu, measuring (first launch with this build here)".to_string(),
+        Launch::TryGpu { .. } => "gpu, measuring (first launch with this build here)".to_string(),
+        Launch::MeasureCpuAfterGpu { gpu, .. } => format!(
+            "cpu, measuring (the gpu path measured {:.2} ms last launch)",
+            ms(gpu)
+        ),
         Launch::MeasureGpu { cpu, .. } => format!(
             "gpu, measuring (the cpu path measured {:.2} ms last launch)",
             ms(cpu)
@@ -562,6 +677,7 @@ fn describe_cached(rasterizer: Rasterizer, record: Record) -> String {
     let numbers = match (record.cpu, record.gpu) {
         (Some(cpu), Some(gpu)) => format!("cpu {:.2} ms, gpu {:.2} ms", ms(cpu), ms(gpu)),
         (Some(cpu), None) => format!("cpu {:.2} ms", ms(cpu)),
+        (None, Some(gpu)) => format!("gpu {:.2} ms", ms(gpu)),
         _ => "no numbers".to_string(),
     };
     format!("{} (calibrated earlier: {numbers})", rasterizer.name())
@@ -865,6 +981,72 @@ mod tests {
         }
         assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An Android phone's launches: a calibration whose first is the GPU, at
+    /// 120 Hz, and one launch's sixty frames.
+    fn gpu_first(name: &str) -> Calibration {
+        let dir = std::env::temp_dir().join(format!("vieww-raster-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        Calibration {
+            first: Launch::TryGpu { tries: 0 },
+            ..Calibration::new(dir.join("rasterizer-test.txt"), 1080, 2316)
+        }
+    }
+
+    fn play(calibration: &Calibration, frames: usize, work: f64) -> Launch {
+        let launch = calibration.launch();
+        calibration.attempt(launch);
+        if let Some(mut measuring) = Measuring::start(calibration.clone(), launch) {
+            let gpu = launch.rasterizer() == Rasterizer::Gpu;
+            for _ in 0..frames {
+                measuring.observe(ms(work), gpu, ms(HZ120));
+            }
+        }
+        launch
+    }
+
+    const LAUNCH: usize = WARM_UP as usize + SAMPLES;
+
+    #[test]
+    fn a_phone_whose_gpu_is_comfortable_never_draws_a_frame_on_the_cpu() {
+        let calibration = gpu_first("first");
+        assert_eq!(play(&calibration, LAUNCH, 2.2), Launch::TryGpu { tries: 0 });
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Gpu));
+    }
+
+    #[test]
+    fn a_gpu_that_struggles_first_is_compared_with_the_cpu() {
+        // LG Stylo 5's shape: neither is good, and the CPU is no worse.
+        let calibration = gpu_first("struggles");
+        play(&calibration, LAUNCH, 40.0);
+        let second = play(&calibration, LAUNCH, 5.0);
+        assert!(
+            matches!(second, Launch::MeasureCpuAfterGpu { gpu, share }
+                if gpu == ms(40.0) && share > 0.99),
+            "{second:?}"
+        );
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        // And one where the CPU turns out to be worse still.
+        let calibration = gpu_first("struggles-less");
+        play(&calibration, LAUNCH, 7.0);
+        play(&calibration, LAUNCH, 14.0);
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Gpu));
+    }
+
+    #[test]
+    fn a_driver_that_crashes_is_given_up_on_and_an_app_closed_early_is_not() {
+        // The process dies before twenty frames: three times and no more.
+        let calibration = gpu_first("crashes");
+        for tries in 0..MAX_TRIES {
+            assert_eq!(play(&calibration, 3, 2.0), Launch::TryGpu { tries });
+        }
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        // Opened for a glance and closed, as often as somebody likes.
+        let calibration = gpu_first("glances");
+        for _ in 0..MAX_TRIES * 2 {
+            assert_eq!(play(&calibration, 30, 2.0), Launch::TryGpu { tries: 0 });
+        }
     }
 
     #[test]

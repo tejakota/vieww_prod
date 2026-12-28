@@ -1050,7 +1050,12 @@ mod demo {
             // (FW-11b). `after_frame` for the same reason, and cheap when
             // nothing is typing: one signal read and a compare per frame.
             .after_frame(suite.ime_probe());
-        let app = if prefer_gpu { app.prefer_gpu() } else { app };
+        // Said either way: left alone, a phone measures both.
+        let app = if prefer_gpu {
+            app.prefer_gpu()
+        } else {
+            app.prefer_cpu()
+        };
         let app = if auto { app.auto_rasterizer() } else { app };
         let result = app.run_android(android, |driver| {
             // `FrameDriver::set_root`, *not* `driver.elements().set_root`.

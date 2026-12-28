@@ -1702,7 +1702,7 @@ impl NativeRenderer {
                                 let (mask, gx, gy) = match placed {
                                     super::glyph_raster::Glyph::NoOutline => continue,
                                     super::glyph_raster::Glyph::Blank => continue,
-                                    super::glyph_raster::Glyph::Inked { raster, x, y } => {
+                                    super::glyph_raster::Glyph::Inked { raster, x, y, .. } => {
                                         let Some(mask) = raster.as_gray() else {
                                             continue;
                                         };
@@ -1837,6 +1837,7 @@ impl NativeRenderer {
                             raster: super::glyph_raster::Rasterized::Lcd(mask),
                             x,
                             y,
+                            ..
                         } => {
                             // The LCD path: same clip machinery, same
                             // position arithmetic, a three-channel view and
@@ -1874,6 +1875,7 @@ impl NativeRenderer {
                             raster: super::glyph_raster::Rasterized::Gray(mask),
                             x,
                             y,
+                            ..
                         } => {
                             // The gray path, unchanged — which includes being
                             // what an LCD renderer draws inside layers, and
