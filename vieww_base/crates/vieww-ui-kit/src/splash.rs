@@ -62,9 +62,19 @@ pub fn tile(book: &mut Sketchbook, rect: Rect, radius: f32, color: Color, p: f32
         return;
     }
     let scale = 0.5 + 0.5 * p;
-    let (cx, cy) = ((rect.left + rect.right) / 2.0, (rect.top + rect.bottom) / 2.0);
-    let (w, h) = ((rect.right - rect.left) * scale / 2.0, (rect.bottom - rect.top) * scale / 2.0);
-    book.rrect(Rect::new(cx - w, cy - h, cx + w, cy + h), radius * scale, faded(color, p));
+    let (cx, cy) = (
+        (rect.left + rect.right) / 2.0,
+        (rect.top + rect.bottom) / 2.0,
+    );
+    let (w, h) = (
+        (rect.right - rect.left) * scale / 2.0,
+        (rect.bottom - rect.top) * scale / 2.0,
+    );
+    book.rrect(
+        Rect::new(cx - w, cy - h, cx + w, cy + h),
+        radius * scale,
+        faded(color, p),
+    );
 }
 
 /// `color` at `p` of its own opacity.
@@ -87,7 +97,9 @@ pub struct Splash {
 
 impl fmt::Debug for Splash {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Splash").field("name", &self.name).finish_non_exhaustive()
+        f.debug_struct("Splash")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
     }
 }
 
@@ -101,7 +113,13 @@ impl Splash {
         ink: Color,
         mark: impl Fn(&mut Sketchbook, f32, f32) + 'static,
     ) -> Self {
-        Self { name, ground, ink, mark: Rc::new(mark), cover: Duration::ZERO }
+        Self {
+            name,
+            ground,
+            ink,
+            mark: Rc::new(mark),
+            cover: Duration::ZERO,
+        }
     }
 
     /// Hold on the bare ground for `cover` before playing: the time the
@@ -122,7 +140,14 @@ impl Splash {
     /// The finished mark alone, `side` square: what the app icon is made of.
     #[must_use]
     pub fn mark(&self, side: f32) -> WidgetNode {
-        Painting::sized(Size::new(side, side), Mark { draw: Rc::clone(&self.mark), t: 1.0 }).into()
+        Painting::sized(
+            Size::new(side, side),
+            Mark {
+                draw: Rc::clone(&self.mark),
+                t: 1.0,
+            },
+        )
+        .into()
     }
 
     /// For `FrameDriver::set_around`: the splash over whatever root is set.
@@ -135,7 +160,10 @@ impl Splash {
                 .children(vec![
                     app,
                     Positioned::fill()
-                        .child(Overlay { splash: self.clone(), up: up.clone() })
+                        .child(Overlay {
+                            splash: self.clone(),
+                            up: up.clone(),
+                        })
                         .into(),
                 ])
                 .into()
@@ -149,7 +177,10 @@ impl Splash {
         let named = arrive(t, NAME.0, NAME.1);
         let mark = Painting::sized(
             Size::new(side, side),
-            Mark { draw: Rc::clone(&self.mark), t: ((t - MARK.0) / (MARK.1 - MARK.0)).clamp(0.0, 1.0) },
+            Mark {
+                draw: Rc::clone(&self.mark),
+                t: ((t - MARK.0) / (MARK.1 - MARK.0)).clamp(0.0, 1.0),
+            },
         );
         let name = Text::new(self.name).style(
             TextStyle::new((side * 0.24).clamp(20.0, 40.0))
@@ -167,7 +198,12 @@ impl Splash {
                     .into(),
             ]);
         Opacity::new(1.0 - exit)
-            .child(Container::new().color(self.ground).alignment(Alignment::CENTER).child(column))
+            .child(
+                Container::new()
+                    .color(self.ground)
+                    .alignment(Alignment::CENTER)
+                    .child(column),
+            )
             .into()
     }
 }
@@ -238,7 +274,9 @@ struct Mark {
 
 impl fmt::Debug for Mark {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Mark").field("t", &self.t).finish_non_exhaustive()
+        f.debug_struct("Mark")
+            .field("t", &self.t)
+            .finish_non_exhaustive()
     }
 }
 
@@ -248,7 +286,10 @@ impl Painter for Mark {
     }
 
     fn should_repaint(&self, previous: &dyn Painter) -> bool {
-        previous.as_any().downcast_ref::<Self>().is_none_or(|p| (p.t - self.t).abs() > f32::EPSILON)
+        previous
+            .as_any()
+            .downcast_ref::<Self>()
+            .is_none_or(|p| (p.t - self.t).abs() > f32::EPSILON)
     }
 
     fn as_any(&self) -> &dyn Any {

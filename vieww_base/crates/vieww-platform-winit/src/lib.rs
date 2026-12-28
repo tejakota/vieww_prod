@@ -198,8 +198,7 @@ pub use windows::PlatformWindows;
 pub use cpu_time::process_cpu_time;
 pub use device_tier::{
     default_quality_profile, device_class, device_facts, device_facts_status, launch_screen_cover,
-    resolve_tier,
-    DeviceFacts, DeviceTier,
+    resolve_tier, DeviceFacts, DeviceTier,
 };
 pub use drag::OsDragStarter;
 pub use governor::{

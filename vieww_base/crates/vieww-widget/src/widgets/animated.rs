@@ -243,7 +243,9 @@ impl AnimatedState {
             // Only when told to start somewhere else. Otherwise a fresh element
             // is already where it belongs and has nothing to travel.
             pending: (start - widget.target).abs() > f32::EPSILON,
-            clock: widget.longest_step.map(|longest| LagSmoothing::new(longest, longest)),
+            clock: widget
+                .longest_step
+                .map(|longest| LagSmoothing::new(longest, longest)),
         }
     }
 

@@ -14,6 +14,8 @@
 //! only moment the studio can *know* which compiler built the host is now.
 //! `compile::Toolchain::discover` compares this against the `rustc` it finds.
 
+// `pub` there is for the library, which shares the file.
+#[allow(unreachable_pub)]
 #[path = "src/app_icon.rs"]
 mod app_icon;
 
@@ -104,8 +106,8 @@ fn windows_icon() {
         bitmap.extend(32u16.to_le_bytes());
         bitmap.extend([0; 24]);
         for row in app_icon::draw(side).chunks_exact(side as usize * 4).rev() {
-            for pixel in row.chunks_exact(4) {
-                bitmap.extend([pixel[2], pixel[1], pixel[0], pixel[3]]);
+            for &[red, green, blue, alpha] in row.as_chunks().0 {
+                bitmap.extend([blue, green, red, alpha]);
             }
         }
         let mask = side.div_ceil(32) * 4 * side;
@@ -113,7 +115,11 @@ fn windows_icon() {
 
         let shown = u8::try_from(side).unwrap_or(0); // 0 says 256
         group.extend([shown, shown, 0, 0, 1, 0, 32, 0]);
-        group.extend(u32::try_from(bitmap.len()).expect("an icon is small").to_le_bytes());
+        group.extend(
+            u32::try_from(bitmap.len())
+                .expect("an icon is small")
+                .to_le_bytes(),
+        );
         group.extend(id.to_le_bytes());
         resource(&mut res, ICON, id, &bitmap);
     }
