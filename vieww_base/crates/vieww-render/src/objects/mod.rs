@@ -48,6 +48,7 @@ mod text;
 mod transform;
 mod vector_image;
 mod viewport;
+mod wrap;
 
 pub use align::RenderAlign;
 pub use aspect_ratio::{RenderAspectRatio, FALLBACK_RATIO};
@@ -98,3 +99,4 @@ pub use text::RenderText;
 pub use transform::RenderTransform;
 pub use vector_image::RenderVectorImage;
 pub use viewport::RenderViewport;
+pub use wrap::RenderWrap;

@@ -23,11 +23,11 @@
 
 use vieww_foundation::{Alignment, Border, Color, EdgeInsets, Offset};
 use vieww_widget::prelude::*;
-use vieww_widget::{widget_node_from, Container, SizedBox};
+use vieww_widget::{widget_node_from, Container};
 
 use crate::state::{NameKind, Studio};
 use crate::theme::StudioTheme;
-use crate::ui::chrome::{clickable, hairline, label};
+use crate::ui::chrome::{hairline, label};
 
 const WIDTH: f32 = 196.0;
 const ROW: f32 = 28.0;
@@ -57,9 +57,19 @@ impl Widget for ContextMenuLayer {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
-        let Some(menu) = self.studio.context_menu.get() else {
-            return SizedBox::shrink().into();
-        };
+        // `None` once it is dismissed: `floating` keeps the menu that was
+        // open on screen for the frames in which it leaves.
+        crate::ui::floating::floating(self.menu(ctx))
+    }
+}
+
+widget_node_from!(ContextMenuLayer);
+
+impl ContextMenuLayer {
+    /// The menu, while there is one.
+    fn menu(&self, ctx: &BuildContext) -> Option<crate::ui::floating::Floating> {
+        use crate::ui::floating::{Floating, Place};
+        let menu = self.studio.context_menu.get()?;
         let chrome = *StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
 
@@ -111,46 +121,33 @@ impl Widget for ContextMenuLayer {
         let at = place(menu.at, size, height);
 
         let studio = self.studio.clone();
-        Stack::new()
-            .alignment(Alignment::TOP_LEFT)
-            .children(children![
+        let panel = Container::new()
+            .color(chrome.chrome_2)
+            .radius(8.0)
+            .width(WIDTH)
+            .border(Border {
+                color: chrome.line,
+                width: 1.0,
+            })
+            .padding(EdgeInsets::symmetric(0.0, 6.0))
+            .child(
+                Flex::column()
+                    .main_axis_size(MainAxisSize::Min)
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(column),
+            );
+        Some(
+            // It opens at the pointer, so it grows out of the pointer: a few
+            // pixels up and to the left of where it settles.
+            Floating::new(Place::At(at), panel)
+                .from(Offset::new(-4.0, -6.0))
                 // Clicking anywhere else dismisses, which is what a context
                 // menu is expected to do and the opposite of the rule
                 // `ui::dialog` follows — nothing is lost by dismissing this.
-                Positioned::new()
-                    .left(0.0)
-                    .right(0.0)
-                    .top(0.0)
-                    .bottom(0.0)
-                    .child(clickable(
-                        move || Container::new().color(Color::TRANSPARENT).into(),
-                        move || studio.close_context_menu(),
-                    )),
-                Positioned::new().left(at.dx).top(at.dy).child(
-                    Container::new()
-                        .color(chrome.chrome_2)
-                        .radius(8.0)
-                        .width(WIDTH)
-                        .border(Border {
-                            color: chrome.line,
-                            width: 1.0,
-                        })
-                        .padding(EdgeInsets::symmetric(0.0, 6.0))
-                        .child(
-                            Flex::column()
-                                .main_axis_size(MainAxisSize::Min)
-                                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                                .children(column)
-                        )
-                ),
-            ])
-            .into()
+                .dismiss(Color::TRANSPARENT, move || studio.close_context_menu()),
+        )
     }
-}
 
-widget_node_from!(ContextMenuLayer);
-
-impl ContextMenuLayer {
     fn items(&self, path: &std::path::Path, is_dir: bool) -> Vec<Item> {
         let mut items: Vec<Item> = Vec::new();
 

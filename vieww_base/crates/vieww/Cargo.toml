@@ -28,6 +28,10 @@ vieww-element.workspace = true
 vieww-gestures.workspace = true
 vieww-render.workspace = true
 vieww-text.workspace = true
+# The shared kit: tokens, components, and the motion, gesture and sensor
+# layer (`flow`, `layer`, `sense`). Re-exported as `vieww::ui_kit` so an app
+# that depends on the umbrella alone (Wright) moves the way the others do.
+vieww-ui-kit.workspace = true
 vieww-spatial.workspace = true
 
 # **The harness this crate's own suite runs on.**

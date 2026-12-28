@@ -102,6 +102,9 @@ fn record(scene: &Scene, out: &std::path::Path, step: u64, light: bool) {
     // No splash: it is two and a half seconds of an animation that has its own
     // probe, and it would be the only thing in every scene's first sixty frames.
     studio.splash.set(false);
+    // The chrome's motion is the thing being photographed (it is off for a
+    // shell built headless — see `Studio::chrome_motion`).
+    studio.chrome_motion.set(true);
     driver.set_root(Shell {
         studio: studio.clone(),
     });
@@ -192,6 +195,78 @@ mod at {
 
 fn scenes() -> Vec<Scene> {
     vec![
+        // The panes (UX-04): each one shut and opened again, so both the
+        // journey out and the journey back are on film. The editor beside
+        // them reflows every frame, which is what there is to look at.
+        Scene {
+            name: "right-pane",
+            length: 2200,
+            beats: vec![
+                (200, Box::new(|s, _| s.right_open.set(false))),
+                (1200, Box::new(|s, _| s.right_open.set(true))),
+            ],
+        },
+        Scene {
+            name: "sidebar",
+            length: 2200,
+            beats: vec![
+                (200, Box::new(|s, _| s.sidebar_width.set(0.0))),
+                (
+                    1200,
+                    Box::new(|s, _| s.sidebar_width.set(viewwstudio::state::OPEN_SIDEBAR)),
+                ),
+            ],
+        },
+        Scene {
+            name: "panel",
+            length: 2200,
+            beats: vec![
+                (200, Box::new(|s, _| s.panel_open.set(false))),
+                (1200, Box::new(|s, _| s.panel_open.set(true))),
+            ],
+        },
+        // Everything that floats (UX-04): each one opened and dismissed, so
+        // the arrival and the leaving are both on film.
+        Scene {
+            name: "menu",
+            length: 1400,
+            beats: vec![
+                (
+                    200,
+                    Box::new(|s, _| s.open_menu(Some(viewwstudio::command::Menu::File))),
+                ),
+                (800, Box::new(|s, _| s.open_menu(None))),
+            ],
+        },
+        Scene {
+            name: "context-menu",
+            length: 1400,
+            beats: vec![
+                (
+                    200,
+                    Box::new(|s, _| {
+                        s.open_context_menu(Offset::new(420.0, 360.0), PathBuf::from("lib.rs"));
+                    }),
+                ),
+                (800, Box::new(|s, _| s.close_context_menu())),
+            ],
+        },
+        Scene {
+            name: "dialog",
+            length: 1400,
+            beats: vec![
+                (200, Box::new(|s, _| s.about.set(true))),
+                (800, Box::new(|s, _| s.about.set(false))),
+            ],
+        },
+        Scene {
+            name: "picker",
+            length: 1400,
+            beats: vec![
+                (200, Box::new(|s, _| s.open_picker())),
+                (800, Box::new(|s, _| s.close_picker())),
+            ],
+        },
         Scene {
             name: "tabs",
             length: 2400,

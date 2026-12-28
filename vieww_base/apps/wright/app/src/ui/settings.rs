@@ -557,15 +557,7 @@ fn builtin(ui: &Ui, p: &Pal, cfg: &Config) -> Vec<WidgetNode> {
             "speech to text"
         };
         let mut block = vec![
-            row(
-                space::M,
-                vec![
-                    b(m.id.to_string(), size::BODY, p.ink),
-                    badge,
-                    gap(),
-                    row(space::S, actions),
-                ],
-            ),
+            spread(vec![b(m.id.to_string(), size::BODY, p.ink), badge], actions),
             para(m.about.to_string(), size::SMALL, p.muted),
             mono(
                 format!(
@@ -600,32 +592,37 @@ fn builtin(ui: &Ui, p: &Pal, cfg: &Config) -> Vec<WidgetNode> {
     let (form_on, form_off) = (f.clone(), f.clone());
     let project = ui.current_session().map(|s| (*s.project).clone());
     let project2 = project.clone();
-    rows.push(row(
-        space::M,
-        vec![
-            t("When a model has no key:", size::SMALL, p.ink),
-            button(
-                p,
-                "Use the built-in model",
-                if on { Look::Primary } else { Look::Secondary },
-                true,
-                move || {
-                    form_on.edit_file(|c| c.builtin_fallback = Some(true));
-                    form_on.reload(project.as_deref());
-                },
-            ),
-            button(
-                p,
-                "Stop and ask for a key",
-                if on { Look::Secondary } else { Look::Primary },
-                true,
-                move || {
-                    form_off.edit_file(|c| c.builtin_fallback = Some(false));
-                    form_off.reload(project2.as_deref());
-                },
-            ),
-        ],
-    ));
+    // The question and its two answers share a line where the sheet is wide
+    // enough for all three, and the answers drop under the question where
+    // it is not ([`roomy`]).
+    let answers = vec![
+        button(
+            p,
+            "Use the built-in model",
+            if on { Look::Primary } else { Look::Secondary },
+            true,
+            move || {
+                form_on.edit_file(|c| c.builtin_fallback = Some(true));
+                form_on.reload(project.as_deref());
+            },
+        ),
+        button(
+            p,
+            "Stop and ask for a key",
+            if on { Look::Secondary } else { Look::Primary },
+            true,
+            move || {
+                form_off.edit_file(|c| c.builtin_fallback = Some(false));
+                form_off.reload(project2.as_deref());
+            },
+        ),
+    ];
+    // Wrapped: the question and its two answers are one line where the
+    // sheet has room for all three, and go onto as many lines as they need
+    // where it has not.
+    let mut line = vec![t("When a model has no key:", size::SMALL, p.ink)];
+    line.extend(answers);
+    rows.push(flow(space::M, line));
     rows
 }
 
@@ -705,21 +702,12 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
                 form.reload(project.as_deref());
             }));
         }
+        let mut title = vec![b(prov.name.clone(), size::BODY, p.ink), badge];
+        if mine.contains(&prov.name) {
+            title.push(pill("yours", p.accent_ink, p.accent_soft));
+        }
         let mut block = vec![
-            row(
-                space::M,
-                vec![
-                    b(prov.name.clone(), size::BODY, p.ink),
-                    badge,
-                    if mine.contains(&prov.name) {
-                        pill("yours", p.accent_ink, p.accent_soft)
-                    } else {
-                        SizedBox::shrink().into()
-                    },
-                    gap(),
-                    row(space::S, actions),
-                ],
-            ),
+            spread(title, actions),
             copyable_mono(
                 match &prov.reasoning {
                     Some(r) => format!(
@@ -805,20 +793,22 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
             ),
         ],
     ));
-    rows.push(row(
-        space::M,
-        vec![
-            grow(field(ui, p, "Name", &f.new_name, "local", false)),
-            grow(field(
-                ui,
-                p,
-                "Address",
-                &f.new_base,
-                "http://127.0.0.1:11434/v1",
-                false,
-            )),
-        ],
-    ));
+    // Side by side where there is room for two fields, one above the other
+    // where there is not: each field keeps a width it can be typed into.
+    let name = field(ui, p, "Name", &f.new_name, "local", false);
+    let address = field(
+        ui,
+        p,
+        "Address",
+        &f.new_base,
+        "http://127.0.0.1:11434/v1",
+        false,
+    );
+    rows.push(if roomy(ui) {
+        row(space::M, vec![grow(name), grow(address)])
+    } else {
+        column(space::M, vec![name, address])
+    });
     rows.push(field(
         ui,
         p,
@@ -876,11 +866,15 @@ fn models(ui: &Ui, p: &Pal) -> WidgetNode {
                 }
                 form.reload(project.as_deref());
             }),
-            t(
-                "Local addresses need no key; anything else gets a keychain entry to fill in.",
+            // A paragraph that takes what the button leaves and wraps in
+            // it: as one unbroken line it ran off the side of a narrow
+            // sheet.
+            grow(para(
+                "Local addresses need no key; anything else gets a keychain entry to fill in."
+                    .to_string(),
                 size::SMALL,
                 p.muted,
-            ),
+            )),
         ],
     ));
     stretch(space::M, rows)
@@ -1273,8 +1267,10 @@ fn agents_and_tools(ui: &Ui, p: &Pal) -> WidgetNode {
             ));
         }
     }
-    rows.push(row(
-        space::S,
+    // The sentence over the command, not beside it: together they are wider
+    // than the page in anything but a large window.
+    rows.push(column(
+        space::XS,
         vec![
             t(
                 "Add an MCP server, pinned to its exact version:",
@@ -1436,16 +1432,72 @@ fn appearance(ui: &Ui, p: &Pal) -> WidgetNode {
             button(p, "Dark", if mode == Mode::Dark { Look::Primary } else { Look::Secondary }, true, move || dark.set_look(Mode::Dark, dark.accent.get())),
             button(p, "Light", if mode == Mode::Light { Look::Primary } else { Look::Secondary }, true, move || light.set_look(Mode::Light, light.accent.get())),
         ]),
+        section(p, "Motion and effects", "Wright watches how fast this computer draws. When frames run late it first drops soft shadows and fades, then stops pages sliding, and brings them back when there is room. On battery it pauses idle motion. Or choose for yourself."),
+        quality_row(ui, p),
+        t(ui.quality_now.get(), size::SMALL, p.muted),
         section(p, "Accent colour", "Any colour. The logo, the background mark, buttons, highlights and the live parts of the engine all follow it."),
-        row(space::XL, vec![
-            ColorPicker::new(accent).presets(presets).show_sliders(true).on_color_changed(move |c| pick.set_look(pick.mode.get(), c)).into(),
-            column(space::M, vec![
-                super::logo::tile(88.0, p.accent, p.on_accent),
-                row(space::XS, vec![super::logo::Mark::solid(p.accent_ink).widget(22.0), b("wright", size::LEAD, p.ink)]),
-                mono(theme::hex(accent), size::SMALL, p.muted),
-            ]),
-        ]),
+        accent_row(ui, p, accent, presets, pick),
     ])
+}
+
+/// The colour picker beside what it colours; under it where the sheet is
+/// too narrow for both ([`roomy`]).
+fn accent_row(ui: &Ui, p: &Pal, accent: Color, presets: Vec<Color>, pick: Ui) -> WidgetNode {
+    let picker: WidgetNode = ColorPicker::new(accent)
+        .presets(presets)
+        .show_sliders(true)
+        .on_color_changed(move |c| pick.set_look(pick.mode.get(), c))
+        .into();
+    let sample = vec![
+        super::logo::tile(88.0, p.accent, p.on_accent),
+        row(
+            space::XS,
+            vec![
+                super::logo::Mark::solid(p.accent_ink).widget(22.0),
+                b("wright", size::LEAD, p.ink),
+            ],
+        ),
+        mono(theme::hex(accent), size::SMALL, p.muted),
+    ];
+    if roomy(ui) {
+        row(space::XL, vec![picker, column(space::M, sample)])
+    } else {
+        column(space::L, vec![picker, row(space::L, sample)])
+    }
+}
+
+/// Automatic, or one of the three levels pinned.
+fn quality_row(ui: &Ui, p: &Pal) -> WidgetNode {
+    use vieww_platform_winit::{QualityChoice, QualityLevel};
+    let chosen = ui.quality_choice.get();
+    let option = |label: &str, choice: QualityChoice| -> WidgetNode {
+        let set = ui.clone();
+        let look = if chosen == choice {
+            Look::Primary
+        } else {
+            Look::Secondary
+        };
+        button(p, label, look, true, move || set.set_quality(choice))
+    };
+    // Wrapped: four on a line where the sheet is wide enough, fewer where
+    // it is not.
+    flow(
+        space::M,
+        vec![
+            option("Automatic", QualityChoice::Automatic),
+            option("Everything", QualityChoice::Pinned(QualityLevel::Full)),
+            option("Fewer effects", QualityChoice::Pinned(QualityLevel::Lean)),
+            option("No sliding", QualityChoice::Pinned(QualityLevel::Still)),
+        ],
+    )
+}
+
+/// Whether the window is wide enough for a settings page to keep a sentence
+/// and its buttons on one line. Under it the page is still whole: those
+/// lines stack. (The page's own column is the window less the sheet's
+/// margins, its padding and the list of sections: about 380 points.)
+fn roomy(ui: &Ui) -> bool {
+    ui.size.get().width >= 980.0
 }
 
 /// Office machines. A network that inspects HTTPS re-signs every site
@@ -1807,14 +1859,9 @@ fn fleet(ui: &Ui, p: &Pal) -> WidgetNode {
             }));
         }
         let mut block = vec![
-            row(
-                space::M,
-                vec![
-                    b(r.name.clone(), size::BODY, p.ink),
-                    pill(label, fg, bg),
-                    gap(),
-                    row(space::S, actions),
-                ],
+            spread(
+                vec![b(r.name.clone(), size::BODY, p.ink), pill(label, fg, bg)],
+                actions,
             ),
             copyable_mono(
                 format!(

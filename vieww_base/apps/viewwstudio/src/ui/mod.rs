@@ -14,6 +14,8 @@ pub mod dialog;
 pub mod divider;
 pub mod editor;
 pub mod find_bar;
+pub mod fit;
+pub mod floating;
 pub mod icons;
 pub mod icons_filled;
 pub mod inspector;
@@ -40,7 +42,15 @@ pub use shortcuts::Shortcuts;
 
 use crate::state::{Studio, MAX_SIDEBAR, MIN_PANE, MIN_SIDEBAR};
 use crate::theme::StudioTheme;
-use crate::ui::chrome::{card, space, CARD_GAP};
+use crate::ui::chrome::{card, space, CARD_FRAME, CARD_GAP};
+use vieww_ui_kit::layer::{Edge, Reveal};
+
+thread_local! {
+    /// The sidebar's width when it was last open, so it can be drawn at that
+    /// width while it slides shut (its stored width is already zero by then).
+    static SIDEBAR_WAS: std::cell::Cell<f32> =
+        const { std::cell::Cell::new(crate::state::OPEN_SIDEBAR) };
+}
 
 /// The whole application: keys, theme, chrome, overlay host, and the bands.
 #[derive(Debug)]
@@ -57,7 +67,7 @@ impl Widget for Shell {
         WidgetKind::Composed
     }
 
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
         // **The theme, with the token editor's overrides applied.**
         //
         // `theme_data(dark)` and `studio_theme(dark)` are still the base — see
@@ -81,15 +91,24 @@ impl Widget for Shell {
         // anything below here may want one.
         let services = self.studio.services.as_ref().clone();
 
-        // Reduce motion is deliberately *not* set from the studio's own
-        // setting: `preview_reduce_motion` is about the previewed screen, and
-        // the preview publishes its own below. The studio's chrome has one
-        // animation — the press wash — and turning it off is not a setting
-        // anybody has asked for.
+        // Reduce motion is deliberately *not* set from the studio's
+        // `preview_reduce_motion`: that is about the previewed screen, and
+        // the preview publishes its own below.
+        //
+        // **It is the OS's preference, passed on, and the chrome's own
+        // switch.** This value replaces the one the platform published, and
+        // for as long as it was `..default()` it replaced a person's "reduce
+        // motion" with `false`. The framework's own animations never noticed
+        // (they settle through the driver's ticker registry), but anything
+        // that reads the inherited value did not hear the preference at all
+        // — which is every spring in `vieww_ui_kit`, and so every pane that
+        // now slides. `chrome_motion` is the studio's half: off for a shell
+        // built headless, where a pane on its way is not what was asked for.
+        let os = vieww_widget::AccessibilityOf::of(ctx);
         let accessibility = vieww_foundation::Accessibility {
             text_scale: self.studio.ui_scale(),
             high_contrast: self.studio.high_contrast.get(),
-            ..vieww_foundation::Accessibility::default()
+            reduce_motion: os.reduce_motion || !self.studio.chrome_motion.get(),
         };
 
         // The shortcut layer is **outside** the theme, and that is not an
@@ -316,28 +335,67 @@ impl Widget for Workspace {
         // nothing. `Command::ToggleActivityBar` (Ctrl+Alt+U, the View menu)
         // is the switch; the choice persists in the settings file beside
         // `right_open`.
+        //
+        // **It slides out of the left wall and back** (`layer::Reveal`), the
+        // card and its gap as one piece, and the reveal is what takes them
+        // out of the tree once they are shut.
         let mut row: Vec<WidgetNode> = Vec::new();
-        if self.studio.activity_bar_open.get() {
-            row.push(
+        row.push(
+            Reveal::new(
+                self.studio.activity_bar_open.get(),
+                activity_bar::WIDTH + CARD_FRAME + CARD_GAP,
+                Flex::row()
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(children![
+                        card(
+                            &chrome,
+                            chrome.chrome_0,
+                            activity_bar::ActivityBar {
+                                studio: self.studio.clone(),
+                            },
+                        ),
+                        space(CARD_GAP),
+                    ]),
+            )
+            .key("activity-bar")
+            .into(),
+        );
+        // **The sidebar collapses to a width of zero** (see
+        // `Command::ToggleSidebar`), and used to do it in one frame. It
+        // slides now: the reveal holds the pane at the width it last had
+        // while it shuts, and the divider beside it stays where it is.
+        //
+        // **As drawn, not as asked** (`ui::fit`): in a window too narrow for
+        // the panes and the editor's smallest width the sidebar narrows, and
+        // then is put away, without its stored width changing — so it comes
+        // back as it was when the window widens.
+        let fitted = self.studio.fitted_panes();
+        let (widest_sidebar, _) = fit::widest(
+            self.studio.window_size.get().width,
+            self.studio.activity_bar_open.get(),
+            fitted,
+        );
+        let stored = fitted.sidebar;
+        let width = SIDEBAR_WAS.with(|was| {
+            if stored > 0.0 {
+                was.set(stored);
+            }
+            was.get()
+        });
+        row.push(
+            Reveal::new(
+                stored > 0.0,
+                width + CARD_FRAME,
                 card(
                     &chrome,
-                    chrome.chrome_0,
-                    activity_bar::ActivityBar {
+                    chrome.chrome_1,
+                    sidebar::Sidebar {
                         studio: self.studio.clone(),
+                        width: Some(width),
                     },
-                )
-                .into(),
-            );
-            row.push(space(CARD_GAP));
-        }
-        row.push(
-            card(
-                &chrome,
-                chrome.chrome_1,
-                sidebar::Sidebar {
-                    studio: self.studio.clone(),
-                },
+                ),
             )
+            .key("sidebar")
             .into(),
         );
         row.push(
@@ -345,9 +403,18 @@ impl Widget for Workspace {
                 width: self.studio.sidebar_width.clone(),
                 grows: divider::Grows::Leading,
                 min: MIN_SIDEBAR,
-                max: MAX_SIDEBAR,
+                // No wider than the editor can spare: the edge stops where
+                // the hand would otherwise pull it out from under itself.
+                max: MAX_SIDEBAR.min(widest_sidebar),
                 active: self.studio.sidebar_dragging.clone(),
                 hovered: self.studio.sidebar_seam_hovered.clone(),
+                armed: self.studio.seam_armed.clone(),
+                // Pushed past its smallest size, or thrown at the wall: the
+                // sidebar shuts, the way `Command::ToggleSidebar` shuts it.
+                on_collapse: Some({
+                    let studio = self.studio.clone();
+                    divider::Collapse::new(move |_began| studio.sidebar_width.set(0.0))
+                }),
             }
             .into(),
         );
@@ -399,8 +466,25 @@ impl Widget for MainColumn {
                 },
             ))
             .into()];
-        if self.studio.right_open.get() {
-            row.push(
+        // **It slides in from the right wall** (`layer::Reveal`), the divider
+        // and the card as one piece. Still absent when shut: the reveal
+        // leaves a closed pane out of the tree.
+        //
+        // Drawn as the window allows (`ui::fit`): narrower than asked, or
+        // put away, where the editor would otherwise go under its smallest.
+        let fitted = self.studio.fitted_panes();
+        let (_, widest_right) = fit::widest(
+            self.studio.window_size.get().width,
+            self.studio.activity_bar_open.get(),
+            fitted,
+        );
+        // Shut, it is drawn (while it slides away) at the width it was
+        // asked to have.
+        let right_width = fitted
+            .right
+            .unwrap_or_else(|| self.studio.preview_width.get());
+        {
+            let pane: Vec<WidgetNode> = vec![
                 divider::VerticalDivider {
                     width: self.studio.preview_width.clone(),
                     grows: divider::Grows::Trailing,
@@ -420,20 +504,49 @@ impl Widget for MainColumn {
                     // sliver. The floor keeps the bound above `MIN_PANE` on a
                     // window too small for the ratio to clear it, because a max
                     // below the min is a divider that cannot move at all.
-                    max: (self.studio.window_size.get().width * 0.7).max(MIN_PANE * 2.0),
+                    //
+                    // And no wider than the editor can spare (`ui::fit`).
+                    max: (self.studio.window_size.get().width * 0.7)
+                        .max(MIN_PANE * 2.0)
+                        .min(widest_right),
                     active: self.studio.preview_dragging.clone(),
                     hovered: self.studio.preview_seam_hovered.clone(),
+                    armed: self.studio.seam_armed.clone(),
+                    // The pane shuts at the width it had before the drag, so
+                    // opening it again is not a second job. (The reveal
+                    // keeps the edge where it is while the width goes back:
+                    // `Reveal`'s extent may change while it shuts.)
+                    on_collapse: Some({
+                        let studio = self.studio.clone();
+                        divider::Collapse::new(move |began: f32| {
+                            if began >= MIN_PANE {
+                                studio.preview_width.set(began);
+                            }
+                            studio.right_open.set(false);
+                        })
+                    }),
                 }
                 .into(),
-            );
-            row.push(
                 card(
                     &chrome,
                     chrome.chrome_1,
                     preview::PreviewPane {
                         studio: self.studio.clone(),
+                        width: Some(right_width),
                     },
                 )
+                .into(),
+            ];
+            row.push(
+                Reveal::new(
+                    fitted.right.is_some(),
+                    divider::WIDTH + right_width + CARD_FRAME,
+                    Flex::row()
+                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                        .children(pane),
+                )
+                .from(Edge::End)
+                .key("right-pane")
                 .into(),
             );
         }
@@ -461,6 +574,17 @@ impl Widget for MainColumn {
                     max: crate::state::max_panel(self.studio.window_size.get().height),
                     active: self.studio.panel_dragging.clone(),
                     hovered: self.studio.panel_seam_hovered.clone(),
+                    armed: self.studio.seam_armed.clone(),
+                    // As the right pane: shut at the height it had.
+                    on_collapse: Some({
+                        let studio = self.studio.clone();
+                        divider::Collapse::new(move |began: f32| {
+                            if began >= crate::state::MIN_PANEL {
+                                studio.panel_height.set(began);
+                            }
+                            studio.panel_open.set(false);
+                        })
+                    }),
                 }
                 .into(),
             );

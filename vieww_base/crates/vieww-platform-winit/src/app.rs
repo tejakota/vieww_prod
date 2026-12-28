@@ -395,6 +395,8 @@ impl WindowIcon {
 pub struct App {
     title: String,
     size: Size,
+    /// The smallest the window may be made — see [`App::min_size`].
+    min_size: Option<Size>,
     background: Color,
     /// The window's icon, when the application supplies one — see [`App::icon`].
     icon: Option<WindowIcon>,
@@ -492,6 +494,7 @@ impl App {
         Self {
             title: "vieww".to_owned(),
             size: Size::new(800.0, 600.0),
+            min_size: None,
             background: Color::WHITE,
             icon: None,
             theme: None,
@@ -579,6 +582,24 @@ impl App {
     #[must_use]
     pub const fn size(mut self, size: Size) -> Self {
         self.size = size;
+        self
+    }
+
+    /// The smallest the window may be made, in logical pixels.
+    ///
+    /// An interface is laid out for a range of sizes, and the bottom of that
+    /// range is a fact about the application: under it something no longer
+    /// fits. Stating it here keeps a person from dragging the window to a
+    /// size the application has never been checked at, which is what turns
+    /// "fits every size from this one up" into something a test can hold.
+    ///
+    /// Like [`size`](Self::size) it is a request to a desktop window manager
+    /// (a tiling one may still give less) and means nothing on a phone. A
+    /// window opened smaller than this — a second window with a size of its
+    /// own — is left alone.
+    #[must_use]
+    pub const fn min_size(mut self, size: Size) -> Self {
+        self.min_size = Some(size);
         self
     }
 
@@ -1374,6 +1395,9 @@ struct WindowState {
     driver: FrameDriver,
     gpu: Option<Gpu>,
     input: PointerTranslator,
+    /// Wheel notches being eased and a trackpad scroll gliding on after its
+    /// lift — see [`crate::wheel`].
+    wheel: crate::wheel::Wheel,
     /// Modifier state, which `winit` reports as changes rather than per event.
     keys: KeyTranslator,
     scale: Scale,
@@ -1759,6 +1783,15 @@ impl WindowState {
         // the tree this frame shows. After the present it would leave the
         // previous build on screen until something else asked for a frame — on
         // an idle screen, indefinitely.
+        // What a wheel notch still owes, or a glide's next step: delivered
+        // here so the frame about to be built shows it (`crate::wheel`).
+        if let Some((at, delta)) = self.wheel.step(shared.epoch.elapsed()) {
+            let event = vieww_foundation::ScrollEvent::new(at, delta, shared.epoch.elapsed());
+            if !self.driver.handle_scroll(&event) {
+                // Nothing there scrolls (any more): stop asking.
+                self.wheel.stop();
+            }
+        }
         // Sensor readings first, so a hook sees this frame's tilt.
         crate::sensors::pump();
         // And the answers to permission dialogs that have closed.
@@ -1789,6 +1822,11 @@ impl WindowState {
         let stats = self
             .driver
             .drive(&mut self.scheduler, now, || epoch.elapsed());
+        // After `drive`, which consumed this frame's request: the wheel's
+        // next step needs the next frame.
+        if self.wheel.is_active() {
+            self.scheduler.request_frame();
+        }
         if !self.presented && stats.is_some() {
             crate::startup::mark("first build and layout");
         }
@@ -2083,6 +2121,11 @@ impl WindowState {
         // ⌘-click possible for an application without every recogniser, every
         // widget and every event constructor learning about a keyboard.
         let event = event.with_modifiers(self.keys.modifiers());
+        // A press is a hand on the content: whatever was gliding stops under
+        // it, as it does on every touch screen.
+        if event.phase == vieww_foundation::PointerPhase::Down {
+            self.wheel.stop_glide();
+        }
         self.driver.handle_pointer(&event);
         self.scheduler.request_frame();
         // **A tap is how focus moves on a phone**, and this was missing for as
@@ -2626,6 +2669,17 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             f64::from(size.width),
             f64::from(size.height),
         ));
+        // The application's stated minimum (`App::min_size`), for a window
+        // that was not itself asked to be smaller than it.
+        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        let attributes = match self.shared.config.min_size {
+            Some(min) if size.width >= min.width && size.height >= min.height => attributes
+                .with_min_inner_size(LogicalSize::new(
+                    f64::from(min.width),
+                    f64::from(min.height),
+                )),
+            _ => attributes,
+        };
         // **FW-05: the window-independent half of the Vulkan bring-up starts
         // before the window does.** `VulkanDevice::for_window` cannot begin
         // until the window's handles exist — the `VkSurfaceKHR` is made from
@@ -2725,6 +2779,10 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             .then(|| self.calibration(width, height))
             .flatten();
         let launch = calibration.as_ref().map(Calibration::launch);
+        if let (Some(calibration), Some(launch)) = (&calibration, launch) {
+            // Before anything of the GPU's is touched.
+            calibration.attempt(launch);
+        }
         let planned = match (launch, self.auto_planned) {
             (Some(launch), _) => launch.rasterizer() == Rasterizer::Gpu,
             (None, Some(planned)) => planned,
@@ -3097,6 +3155,7 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             driver,
             gpu: None,
             input,
+            wheel: crate::wheel::Wheel::new(),
             keys: KeyTranslator::new(),
             scale,
             accessibility,
@@ -3865,19 +3924,39 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                     }
                 }
             }
-            WindowEvent::MouseWheel { delta, .. } => {
+            WindowEvent::MouseWheel { delta, phase, .. } => {
                 let window = &mut self.windows[index];
-                let delta = match delta {
-                    MouseScrollDelta::LineDelta(x, y) => WheelDelta::Lines(x, y),
+                // Through `crate::wheel` first: a notch is kept and handed
+                // out over the next frames (`WindowState::draw`), a
+                // trackpad's pixels pass straight through and may glide on
+                // after the lift. With no cursor there is nowhere to scroll.
+                let now_pixels = window.input.cursor().and_then(|at| match delta {
+                    MouseScrollDelta::LineDelta(x, y) => {
+                        window.wheel.lines(x, y, crate::input::LINE_HEIGHT, at)
+                    }
                     MouseScrollDelta::PixelDelta(position) => {
                         let scale = window.scale.factor();
-                        WheelDelta::Pixels((position.x as f32) / scale, (position.y as f32) / scale)
+                        window.wheel.pixels(
+                            vieww_foundation::Offset::new(
+                                (position.x as f32) / scale,
+                                (position.y as f32) / scale,
+                            ),
+                            phase.into(),
+                            at,
+                            now,
+                        )
                     }
-                };
-                if let Some(event) = window.input.scroll(delta, now) {
-                    if window.driver.handle_scroll(&event) {
-                        window.scheduler.request_frame();
+                });
+                if let Some(pixels) = now_pixels {
+                    let delta = WheelDelta::Pixels(pixels.dx, pixels.dy);
+                    if let Some(event) = window.input.scroll(delta, now) {
+                        if window.driver.handle_scroll(&event) {
+                            window.scheduler.request_frame();
+                        }
                     }
+                }
+                if window.wheel.is_active() {
+                    window.scheduler.request_frame();
                 }
             }
             WindowEvent::CursorLeft { .. } => {

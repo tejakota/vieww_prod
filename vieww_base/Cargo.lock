@@ -6431,6 +6431,7 @@ dependencies = [
  "vieww-spatial",
  "vieww-test-harness",
  "vieww-text",
+ "vieww-ui-kit",
  "vieww-video",
  "vieww-widget",
 ]
@@ -6932,6 +6933,7 @@ dependencies = [
  "vieww-animation",
  "vieww-element",
  "vieww-foundation",
+ "vieww-render",
  "vieww-widget",
 ]
 
@@ -6999,6 +7001,7 @@ dependencies = [
  "vieww-element",
  "vieww-foundation",
  "vieww-gestures",
+ "vieww-gpu",
  "vieww-hardware",
  "vieww-image",
  "vieww-paint",
@@ -7008,6 +7011,7 @@ dependencies = [
  "vieww-say-codegen",
  "vieww-test-harness",
  "vieww-text",
+ "vieww-ui-kit",
  "vieww-widget",
 ]
 

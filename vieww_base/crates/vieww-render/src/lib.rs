@@ -62,6 +62,7 @@ pub mod objects;
 pub mod overflow;
 mod owner;
 mod pointer;
+mod reach;
 mod semantics;
 pub mod sliver;
 mod tree;
@@ -83,6 +84,7 @@ pub use owner::{
     set_render_panic_sink, set_unregistered_render_object_sink, DiagnosticSink, RenderOwner,
 };
 pub use pointer::{Dispatched, PointerRouter};
+pub use reach::TapTarget;
 pub use semantics::{
     Announcement, Liveness, Role, SemanticAction, Semantics, SemanticsNode, SemanticsTree,
 };

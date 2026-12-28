@@ -50,3 +50,11 @@ vieww-platform-winit = { path = "../../../crates/vieww-platform-winit", optional
 [lib]
 name = "wright"
 path = "src/lib.rs"
+
+# The real shell in a real window, timed on the CPU or the GPU rasterizer
+# (`cargo run -p wright --features ui --release --example window_bench -- gpu`).
+# Needs the window, so it is only built with the `ui` feature.
+[[example]]
+name = "window_bench"
+path = "examples/window_bench.rs"
+required-features = ["ui"]

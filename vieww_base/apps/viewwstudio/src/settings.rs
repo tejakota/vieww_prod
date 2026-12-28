@@ -249,6 +249,10 @@ pub struct Settings {
     /// being reordered or a stop being adjusted. An unknown name falls back to
     /// the default accent rather than refusing to load the file.
     pub accent: String,
+    /// How much of the chrome's motion and effects to draw: `auto` (follow
+    /// the frames this machine draws), `full`, `lean` or `still`. Anything
+    /// else reads as `auto`. See `vieww_platform_winit::governor`.
+    pub motion: String,
     /// The chrome's language by code (`en`, `es`; ST-16). Unknown codes
     /// fall back to English.
     pub language: String,
@@ -335,6 +339,7 @@ impl Default for Settings {
             large_ui: false,
             high_contrast: false,
             accent: crate::theme::accent_name(crate::theme::ACCENT).to_owned(),
+            motion: "auto".to_owned(),
             language: "en".to_owned(),
             lint: true,
             theme: "dark".to_owned(),
@@ -384,6 +389,13 @@ impl Settings {
                 .get("accent")
                 .filter(|name| !name.is_empty())
                 .map_or_else(|| fallback.accent.clone(), str::to_owned),
+            motion: record
+                .get("motion")
+                .and_then(vieww_platform_winit::QualityChoice::from_name)
+                .map_or_else(
+                    || fallback.motion.clone(),
+                    |choice| choice.name().to_owned(),
+                ),
             language: record
                 .get("language")
                 .map_or_else(|| fallback.language.clone(), str::to_owned),
@@ -449,6 +461,7 @@ impl Settings {
         record.put_bool("large_ui", self.large_ui);
         record.put_bool("high_contrast", self.high_contrast);
         record.put("accent", self.accent.clone());
+        record.put("motion", self.motion.clone());
         record.put("language", self.language.clone());
         record.put_bool("lint", self.lint);
         record.put("theme", self.theme.clone());

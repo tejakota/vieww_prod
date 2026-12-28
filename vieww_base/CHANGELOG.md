@@ -15,6 +15,17 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 - **HTTPS and WSS in `vieww-network`** (`tls` feature, off by default; `vieww/tls` forwards it): `tcp::fetch`, `TcpClient` and `WebSocket::connect` carry `https://` and `wss://` over rustls (TLS 1.2 and 1.3), the certificate checked against the server's name and against `tcp::Trust` — Mozilla's roots by default, a private authority's by `Trust::with_pem` / `Trust::only_pem` (`fetch_trusting`, `TcpClient::with_trust`, `WebSocket::connect_trusting`). Without the feature an `https` URL is still refused by name. A request's own `User-Agent` is now sent in place of the default. 4 tests against a local TLS server.
 - **`vieww-platform-web-dom` draws paintings**: a sized `Painting` becomes an `<img>` with its `Sketchbook` as an SVG data URL; an image whose source or label changes is patched in place; and a box of fixed size passes that size to its one child, as tight constraints do. 2 tests.
+- **Panes, sheets and pop-ups that arrive and leave** (UX-04): `vieww_ui_kit::layer` — `Reveal` (a pane that opens along one axis, pushing its neighbours), `Sheet` (a modal that slides in over a scrim, follows a drag and is thrown away), `Pop` (a menu, palette or toast that eases in and out) and `travels`. Each takes `open` and keeps its child in the tree until it has left. `vieww::ui_kit` re-exports the kit from the umbrella.
+- **Quality that follows the frames a device draws**: `vieww_platform_winit::governor` (`QualityGovernor`, `App::govern_quality`). Late frames drop the paid-for effects, then travel; room to spare brings them back on a quiet frame; a failed step up doubles the wait. A battery pauses idle motion; battery saver and thermal pressure cap the level. `QualityProfile` gains `layer_motion`, `without_effects`, `allows_layer_motion` and `shadow`, and `Container` draws a hard-edged shadow where blurred ones are off. `VIEWW_QUALITY=auto|full|lean|still`.
+- **The power source**: `vieww_platform_winit::power` reads battery or mains and the OS's battery saver on Linux (sysfs), Windows (`GetSystemPowerStatus`) and macOS (IOKit, `NSProcessInfo`).
+- **Smooth wheel, gliding trackpad**: a mouse wheel notch is handed out over a few frames instead of as one 40-pixel jump, and on Wayland (where the compositor sends no momentum) a two-finger scroll glides on after the lift. `VIEWW_WHEEL=raw` delivers reports as before (`vieww_platform_winit::wheel`).
+- **`App::min_size`**: the smallest a window may be made.
+- **A finger's reach** (`RenderTree::hit_test_reaching`, `FrameDriver::hit_test_for`): a touch or pen press beside a small control goes to the nearest one within the theme's touch target. The reach existed and was lost over any painted background, which is every real screen. A mouse is unchanged. `FrameDriver::tap_targets` lists every target with its measured reach; `a_finger_can_press_everything` holds the studio and Wright to it.
+- **The pointer's approach** (UX-05): `PointerSense`, and `vieww_ui_kit::near` — `Near`, `Spotlight`.
+- **`Wrap`**, a row that breaks; `Pop::showing`, `Present`, `Timed` and `on_pixel` in `vieww_ui_kit`.
+- **The studio in small windows and under the hand**: a 960x600 floor with a fit test, springs and swipes on the page tracks, dividers that can be pushed or thrown shut, pinch to size the code, overlays that ease, a Motion and effects setting.
+- **Real input in CI**: `ci/tools/with-headless-gnome.sh`, `ci/tools/mutter-input.py`.
+- **Studio panes slide**: the activity bar, sidebar, right pane and bottom panel open and shut on `Reveal`; the OS's reduce-motion preference now reaches the chrome; the quality governor is installed (`tests/pane_motion.rs`, `docs/UX-RULES.md`).
 - **Image to 3D** (`vieww-mesh::relief`): `heightmap_relief` (a plane displaced by a picture's shading — emboss, terrain, intaglio) and `silhouette_solid` (a watertight, rounded solid grown from an image's alpha silhouette, optionally sculpted by its shading into a bas-relief). The builders take a `vieww-foundation::Image` and return the same `Mesh` the loaders produce. 5 tests, including an edge-pairing proof of watertightness.
 - **Say grows** (ST-20): `an image "…"`, `a scroll view:`, `a set of tabs:` with `a tab "…":`, a `the theme:` block over the host's colour slots, fade and slide transitions that now play, and `rust:` / ```` ```rust ```` blocks passed through verbatim. `compile_with` and `Options::asset_root`; `docs/guide/say.md`.
 - **Studio performance tools** (ST-09): Preview: Performance Overlay (the window's frame times over the previewed screen) and Preview: Attribute This Frame (the screen's text/shadow/rest breakdown, and a cost on every Inspector row). `RenderTree::paint_subtree`, `FrameDriver::render_of`.
@@ -137,6 +148,11 @@ tag needs a `## [x.y.z]` section here before it is pushed.
   scratch); it now sorts in place. Clips and step sequencers gain
   `events_into` for allocation-free dispatch (AU-18).
 - `84-particles-retarget` captured a different picture on every run.
+
+### Changed
+
+- **GPU frames of moving panels cost the processor 2 ms to plan, not 330**: a rounded clip, a card's border and a large shadow are masked along their edges only, the mask atlas packs by height, and sliding panes sit on whole pixels. Same pixels, to 1/255.
+- **`App::auto_rasterizer`** gives up on a GPU after three launches that never finished measuring it (a driver that takes the process down no longer does so for ever), and on a desktop no longer measures again for every window size. The studio and Wright use it.
 
 ## [0.1.0] - unreleased
 

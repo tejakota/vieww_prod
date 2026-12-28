@@ -344,6 +344,10 @@ impl RenderObject for RenderSlider {
         );
     }
 
+    fn takes_taps(&self) -> bool {
+        self.is_enabled()
+    }
+
     fn hit_test_self(&self, _point: Offset, _size: Size) -> bool {
         // The whole strip, not the track and not the thumb: a finger aiming at a
         // 4px line will miss it, and a slider that only responds to a direct hit

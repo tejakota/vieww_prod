@@ -131,8 +131,51 @@ pub fn grow(child: impl Into<WidgetNode>) -> WidgetNode {
     Flexible::expanded(1).child(child).into()
 }
 
+/// Things in a line that goes onto the next when it runs out of room: a
+/// question with its answers, a set of choices. A `row` that can break.
+pub fn flow(spacing: f32, items: Vec<WidgetNode>) -> WidgetNode {
+    Wrap::new()
+        .spacing(spacing)
+        .run_spacing(space::S)
+        .cross_alignment(WrapCrossAlignment::Center)
+        .children(items)
+        .into()
+}
+
+/// A title with what can be done to it: `leading` at the reading edge and
+/// `trailing` pushed to the far one while there is room for both on a line,
+/// and `trailing` on a line of its own under it where there is not. Each
+/// side wraps within itself too, so three badges or three buttons in a
+/// narrow card go onto more lines rather than under its edge.
+///
+/// What `row(.., [title, gap(), buttons])` was for, without the overflow: a
+/// row cannot break, so in a window narrower than its children the last
+/// button was cut off.
+pub fn spread(leading: Vec<WidgetNode>, trailing: Vec<WidgetNode>) -> WidgetNode {
+    let side = |spacing: f32, items: Vec<WidgetNode>| -> WidgetNode {
+        Wrap::new()
+            .spacing(spacing)
+            .run_spacing(space::S)
+            .cross_alignment(WrapCrossAlignment::Center)
+            .children(items)
+            .into()
+    };
+    Wrap::new()
+        .spacing(space::M)
+        .run_spacing(space::S)
+        .alignment(WrapAlignment::SpaceBetween)
+        .cross_alignment(WrapCrossAlignment::Center)
+        .children(vec![side(space::M, leading), side(space::S, trailing)])
+        .into()
+}
+
 pub fn gap() -> WidgetNode {
     grow(SizedBox::new())
+}
+
+/// `child` at exactly this width, as tall as it needs to be.
+pub fn sized_width(w: f32, child: impl Into<WidgetNode>) -> WidgetNode {
+    SizedBox::width(w).child(child).into()
 }
 
 pub fn sized(w: f32, h: f32, child: impl Into<WidgetNode>) -> WidgetNode {
@@ -176,8 +219,28 @@ pub fn fade(alpha: f32, child: impl Into<WidgetNode>) -> WidgetNode {
     Opacity::new(alpha).child(child).into()
 }
 
+thread_local! {
+    /// Device pixels in a point, on the screen the window is on.
+    static DENSITY: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+/// Told by [`Ui::pump`](super::Ui::pump), before every frame.
+pub fn set_density(ratio: f32) {
+    if ratio.is_finite() && ratio > 0.0 {
+        DENSITY.set(ratio);
+    }
+}
+
+/// `v` on a whole device pixel, so that what a page in flight draws is what
+/// it drew last frame, somewhere else (`vieww::ui_kit::layer::on_pixel`,
+/// for the parts of Wright that are functions rather than widgets).
+fn on_pixel(v: f32) -> f32 {
+    let ratio = DENSITY.get();
+    (v * ratio).round() / ratio
+}
+
 pub fn shift(dx: f32, dy: f32, child: impl Into<WidgetNode>) -> WidgetNode {
-    Transformed::translate(Offset::new(dx, dy))
+    Transformed::translate(Offset::new(on_pixel(dx), on_pixel(dy)))
         .child(child)
         .into()
 }
@@ -207,8 +270,8 @@ pub fn at_keyed(
 ) -> WidgetNode {
     Positioned::new()
         .key(key.into())
-        .left(left)
-        .top(top)
+        .left(on_pixel(left))
+        .top(on_pixel(top))
         .width(w)
         .height(h)
         .child(child)
@@ -278,6 +341,19 @@ pub fn card(p: &Pal, child: impl Into<WidgetNode>) -> WidgetNode {
                 .padding(EdgeInsets::symmetric(space::XL, space::L))
                 .child(child),
         )
+        .into()
+}
+
+/// A card that lights a little, in the accent, as the pointer comes to it and
+/// under the pointer while it is on it: what can be opened answers before it
+/// is touched. Exactly `child` where the device has no effects to spare, and
+/// for a finger, which has no approach to read (`vieww::ui_kit::near`).
+pub fn lit(p: &Pal, child: impl Into<WidgetNode>) -> WidgetNode {
+    vieww::ui_kit::near::Spotlight::new(child)
+        .color(p.accent.with_alpha(34))
+        .radius(150.0)
+        .reach(28.0)
+        .corner(corner::CARD)
         .into()
 }
 
@@ -977,6 +1053,8 @@ pub struct Spring {
     kick: Option<(u64, f32)>,
     /// Follow the target exactly (a finger is on it).
     held: bool,
+    /// This spring carries a whole page or pane (see [`travel`](Self::travel)).
+    travel: bool,
     key: Option<Key>,
     builder: Rc<dyn Fn(f32) -> WidgetNode>,
 }
@@ -991,6 +1069,7 @@ impl Spring {
             damping: 2.0 * 420f32.sqrt() * 0.78,
             kick: None,
             held: false,
+            travel: false,
             key: None,
             builder: Rc::new(|_| SizedBox::shrink().into()),
         }
@@ -1015,6 +1094,14 @@ impl Spring {
     /// Track the target exactly while `held` (a finger dragging it).
     pub fn held(mut self, held: bool) -> Spring {
         self.held = held;
+        self
+    }
+    /// This spring moves a whole page or pane, not a control. Such a move
+    /// redraws most of the window every frame, so on a computer that was
+    /// measured dropping frames through it (the quality governor's "still"
+    /// level) the page arrives in place instead of travelling late.
+    pub fn travel(mut self) -> Spring {
+        self.travel = true;
         self
     }
     pub fn key(mut self, key: impl Into<Key>) -> Spring {
@@ -1160,8 +1247,10 @@ impl Widget for Spring {
         // going. The framework settles its own animations through its
         // ticker registry; a spring keeps its own state, so it reads the
         // preference here (it is inherited, and the driver re-publishes it
-        // the moment the person changes it).
-        if vieww::widget::AccessibilityOf::of(ctx).reduce_motion {
+        // the moment the person changes it). A spring that carries a page
+        // also lands at once where the device may not travel.
+        let reduce = vieww::widget::AccessibilityOf::of(ctx).reduce_motion;
+        if reduce || (self.travel && !vieww::ui_kit::layer::travels(ctx)) {
             if let Some(h) = ctx.state_handle() {
                 if let Some(st) = h.borrow_mut().as_any_mut().downcast_mut::<SpringState>() {
                     st.x = self.target;
@@ -1195,18 +1284,56 @@ pub fn arrive(key: impl Into<Key>, child: impl Into<WidgetNode>) -> WidgetNode {
 }
 
 /// Moves smoothly to `target`; `snap` jumps instead (a finger is dragging).
+///
+/// Every glide in Wright carries something large — the page track, the
+/// postcard, a reply card turning over — so it also jumps where the device
+/// may not travel ([`vieww::ui_kit::layer::travels`]).
 pub fn glide(
     target: f32,
     ms: u64,
     snap: bool,
     build: impl Fn(f32) -> WidgetNode + 'static,
 ) -> WidgetNode {
-    Animated::new(target)
-        .duration(Duration::from_millis(if snap { 0 } else { ms }))
-        .curve(Curve::EASE_OUT)
-        .build(build)
-        .into()
+    Glide {
+        target,
+        ms,
+        snap,
+        build: Rc::new(build),
+    }
+    .into()
 }
+
+struct Glide {
+    target: f32,
+    ms: u64,
+    snap: bool,
+    build: Rc<dyn Fn(f32) -> WidgetNode>,
+}
+
+impl std::fmt::Debug for Glide {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Glide({})", self.target)
+    }
+}
+
+impl Widget for Glide {
+    fn debug_name(&self) -> &'static str {
+        "Glide"
+    }
+    fn kind(&self) -> WidgetKind<'_> {
+        WidgetKind::Composed
+    }
+    fn build(&self, ctx: &Ctx) -> WidgetNode {
+        let still = self.snap || !vieww::ui_kit::layer::travels(ctx);
+        let build = Rc::clone(&self.build);
+        Animated::new(self.target)
+            .duration(Duration::from_millis(if still { 0 } else { self.ms }))
+            .curve(Curve::EASE_OUT)
+            .build(move |v| build(v))
+            .into()
+    }
+}
+vieww::widget::widget_node_from!(Glide);
 
 // ── scrolling ────────────────────────────────────────────────────
 

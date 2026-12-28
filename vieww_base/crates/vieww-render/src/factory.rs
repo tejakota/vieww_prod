@@ -501,6 +501,16 @@ impl RenderFactory {
                 widget.stack_fit(),
             )
         });
+        // The direction decides which edge a line starts from.
+        factory.register_with_context::<vieww_widget::Wrap, _>(|widget, scope| {
+            crate::RenderWrap::new(
+                widget.child_spacing(),
+                widget.line_spacing(),
+                widget.line_alignment(),
+                widget.line_cross_alignment(),
+                ambient_direction(scope),
+            )
+        });
         factory.register::<Semantics, _>(|widget| {
             let mut object = RenderSemantics::new(match widget.semantic_role() {
                 SemanticRole::Group => Role::Group,

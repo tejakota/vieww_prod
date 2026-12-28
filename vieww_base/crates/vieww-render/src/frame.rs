@@ -229,6 +229,10 @@ pub struct FrameDriver {
     /// hover is delivered as enter and leave rather than as a position, and
     /// there is nothing else that knows what has already been entered.
     hovered: Vec<RenderId>,
+    /// Where the pointer is, for the widgets that respond to its approach —
+    /// see [`vieww_widget::pointer_sense`]. Published to the tree like the
+    /// quality profile, and fed by [`handle_hover`](Self::handle_hover).
+    pointer: vieww_widget::PointerSense,
     /// Which render object the keyboard is talking to.
     focus: FocusManager,
     /// The objects that asked for focus on mount and have been given it —
@@ -417,6 +421,7 @@ impl FrameDriver {
             frame_errors: Vec::new(),
             pointers: PointerRouter::new(),
             hovered: Vec::new(),
+            pointer: vieww_widget::PointerSense::new(),
             focus: FocusManager::new(),
             autofocused: std::collections::HashSet::new(),
             keyboard_driven: false,
@@ -732,6 +737,9 @@ impl FrameDriver {
     /// Returns whether anything's hover state changed, so a caller can skip
     /// asking for a frame when nothing did.
     pub fn handle_hover(&mut self, position: Option<Offset>) -> bool {
+        // The approach first: zones are told how near the pointer is whether
+        // or not what is *under* it changed (`vieww_widget::pointer_sense`).
+        let neared = self.pointer.moved(position);
         let now: Vec<RenderId> = match position {
             Some(position) => {
                 let tree = self.owner.tree();
@@ -746,7 +754,7 @@ impl FrameDriver {
             None => Vec::new(),
         };
         if now == self.hovered {
-            return false;
+            return neared;
         }
 
         let tree = self.owner.tree();
@@ -769,6 +777,13 @@ impl FrameDriver {
         }
         self.hovered = now;
         true
+    }
+
+    /// Where the pointer is, shared with the widgets that respond to its
+    /// approach. The same handle the tree reads through `inherit`.
+    #[must_use]
+    pub const fn pointer_sense(&self) -> &vieww_widget::PointerSense {
+        &self.pointer
     }
 
     /// The pointer shape for whatever is under `position`.
@@ -1139,7 +1154,10 @@ impl FrameDriver {
                 self.capture,
                 Inherited::new(
                     self.file_drag,
-                    Inherited::new(self.accessibility, Inherited::new(self.quality, root)),
+                    Inherited::new(
+                        self.accessibility,
+                        Inherited::new(self.quality, Inherited::new(self.pointer.clone(), root)),
+                    ),
                 ),
             ),
         ));
@@ -1270,6 +1288,23 @@ impl FrameDriver {
         self.owner.hit_test(point)
     }
 
+    /// What a press at `point` by this kind of pointer reaches: exactly what
+    /// is under a mouse, and for a finger or a pen the nearest target within
+    /// reach when it landed beside one
+    /// ([`RenderTree::hit_test_reaching`](crate::RenderTree::hit_test_reaching)).
+    #[must_use]
+    pub fn hit_test_for(
+        &self,
+        point: Offset,
+        kind: vieww_foundation::PointerDeviceKind,
+    ) -> HitTestResult {
+        if kind == vieww_foundation::PointerDeviceKind::Mouse {
+            self.owner.hit_test(point)
+        } else {
+            self.owner.tree().hit_test_reaching(point)
+        }
+    }
+
     /// Feed one pointer event in, and deliver whatever gestures come out.
     ///
     /// Returns what was dispatched, so a caller can see the disambiguation rather
@@ -1293,7 +1328,7 @@ impl FrameDriver {
         // Only a press. A move or a release changing focus would take the
         // keyboard away mid-drag.
         if event.phase == PointerPhase::Down {
-            let hits = self.owner.hit_test(event.position);
+            let hits = self.hit_test_for(event.position, event.kind);
             // Scope-aware: with a modal open, a press outside its subtree moves
             // no focus at all. See `FocusManager::reachable_focusable_in`.
             let target = self.focus.reachable_focusable_in(self.owner.tree(), &hits);

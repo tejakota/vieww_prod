@@ -24,6 +24,7 @@ fn setup() -> (FrameDriver, Studio) {
         .set(Some(Preview::from_widget(counter::screen())));
     driver.set_root(PreviewPane {
         studio: studio.clone(),
+        width: None,
     });
     driver.draw_frame();
     (driver, studio)

@@ -90,6 +90,7 @@ pub use vieww_physics as physics;
 pub use vieww_render as render;
 pub use vieww_spatial as spatial;
 pub use vieww_text as text;
+pub use vieww_ui_kit as ui_kit;
 pub use vieww_video as video;
 pub use vieww_widget as widget;
 

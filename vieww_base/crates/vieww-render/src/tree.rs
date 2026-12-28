@@ -2111,6 +2111,165 @@ impl RenderTree {
         result
     }
 
+    /// [`hit_test`](Self::hit_test) for a fingertip: a press that lands beside
+    /// a small control still comes to it.
+    ///
+    /// # Why `hit_test`'s own second pass is not enough
+    ///
+    /// It runs only when the press landed on *nothing*, and on a real screen a
+    /// press always lands on something: the card the button sits on, the page
+    /// behind the card. So the reach every small control has
+    /// ([`RenderObject::hit_bounds`]) worked in a test with an empty
+    /// background and nowhere else.
+    ///
+    /// # The rule
+    ///
+    /// Where the finger landed wins if it is itself a target. Otherwise the
+    /// press goes to the **nearest** target within reach, so two controls
+    /// side by side share the space between them. A target is left out when
+    /// - it is not on screen to be pressed (clipped, covered, switched off);
+    /// - what the finger landed on is drawn over it: a press near the edge of
+    ///   a menu never reaches a button on the page underneath.
+    ///
+    /// A small control *inside* a large tappable one — the cross on a card —
+    /// keeps its reach as long as the outer one is at least twice as large on
+    /// some axis, which leaves it plenty of itself to be pressed on.
+    ///
+    /// A mouse does not go through here. Its pointer is one pixel, and a click
+    /// that acts on something beside it is a bug report.
+    #[must_use]
+    pub fn hit_test_reaching(&self, point: Offset) -> HitTestResult {
+        let exact = self.hit_test(point);
+        let Some(root) = self.root else {
+            return exact;
+        };
+        let landed: Vec<RenderId> = exact.entries().iter().map(|entry| entry.id).collect();
+        let on = landed
+            .iter()
+            .copied()
+            .find(|&id| self.object(id).is_some_and(RenderObject::takes_taps));
+
+        let mut near = Vec::new();
+        self.targets_near(root, point, &mut Vec::new(), &mut near);
+        near.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+        for candidate in near {
+            if landed.contains(&candidate.id) {
+                continue;
+            }
+            if let Some(on) = on {
+                let outer = self.node(on).size;
+                let wide = outer.width >= 2.0 * candidate.reach.width
+                    || outer.height >= 2.0 * candidate.reach.height;
+                if !wide || !candidate.path.contains(&on) {
+                    continue;
+                }
+            }
+            if self.is_drawn_under(&candidate.path, &landed) {
+                continue;
+            }
+            // Pressed at the nearest point of its own picture, is it what is
+            // there? Asks clipping, covering and `takes_pointers` at once.
+            let there = self.hit_test(candidate.nearest);
+            if !there.entries().iter().any(|entry| entry.id == candidate.id) {
+                continue;
+            }
+            // Its own chain first, then whatever else is under the finger, so
+            // a drag or a scroll that starts here is still in the contest.
+            let mut result = there;
+            for entry in exact.entries() {
+                if !result.entries().iter().any(|had| had.id == entry.id) {
+                    result.push(entry.id, entry.local);
+                }
+            }
+            return result;
+        }
+        exact
+    }
+
+    /// Whether what was `landed` on is painted over the branch `path` leads
+    /// down: they part at a stack, and the landed branch is the later layer.
+    fn is_drawn_under(&self, path: &[RenderId], landed: &[RenderId]) -> bool {
+        let Some(split) = path.iter().rposition(|id| landed.contains(id)) else {
+            return false;
+        };
+        let Some(&branch) = path.get(split + 1) else {
+            return false;
+        };
+        if !self
+            .object(path[split])
+            .is_some_and(RenderObject::layers_children)
+        {
+            return false;
+        }
+        let children = &self.node(path[split]).children;
+        let ours = children.iter().position(|&child| child == branch);
+        let theirs = children.iter().position(|child| landed.contains(child));
+        matches!((ours, theirs), (Some(ours), Some(theirs)) if theirs > ours)
+    }
+
+    /// Every target whose reach covers `point` while its picture does not.
+    fn targets_near(
+        &self,
+        id: RenderId,
+        point: Offset,
+        path: &mut Vec<RenderId>,
+        out: &mut Vec<NearTarget>,
+    ) {
+        let node = self.node(id);
+        let Some(object) = node.object.as_deref() else {
+            return;
+        };
+        let local = point - node.offset;
+        let transform = object.transform();
+        let tight = Rect::from_origin_size(Offset::ZERO, node.size);
+        let bounds = object.hit_bounds(node.size);
+        if !object.takes_pointers()
+            || (transform.is_none() && !bounds.inflate(self.max_hit_slop).contains(local))
+        {
+            return;
+        }
+        let local = match transform {
+            Some(transform) => match transform.invert() {
+                Some(inverse) => inverse.apply(local),
+                None => return,
+            },
+            None => local,
+        };
+        path.push(id);
+        if object.takes_taps() && bounds.contains(local) && !tight.contains(local) {
+            // Half a point inside its edge, or its middle if it is thinner.
+            let into = |at: f32, extent: f32| {
+                let inset = 0.5_f32.min(extent / 2.0);
+                at.clamp(inset, extent - inset)
+            };
+            let mut nearest = Offset::new(
+                into(local.dx, node.size.width),
+                into(local.dy, node.size.height),
+            );
+            let away = local - nearest;
+            for &step in path.iter().rev() {
+                let node = self.node(step);
+                if let Some(transform) = node.object.as_deref().and_then(RenderObject::transform) {
+                    nearest = transform.apply(nearest);
+                }
+                nearest = nearest + node.offset;
+            }
+            out.push(NearTarget {
+                id,
+                path: path.clone(),
+                nearest,
+                distance: away.dx.hypot(away.dy),
+                reach: Size::new(bounds.width(), bounds.height()),
+            });
+        }
+        if !self.skips_children(id) {
+            for &child in &node.children {
+                self.targets_near(child, local, path, out);
+            }
+        }
+        path.pop();
+    }
+
     fn hit_test_node(
         &self,
         id: RenderId,
@@ -2309,6 +2468,18 @@ impl std::fmt::Debug for RenderTree {
             .field("root", &self.root)
             .finish()
     }
+}
+
+/// A target beside the finger. See [`RenderTree::hit_test_reaching`].
+struct NearTarget {
+    id: RenderId,
+    /// From the root down to it.
+    path: Vec<RenderId>,
+    /// The point of its picture nearest the finger, on the surface.
+    nearest: Offset,
+    distance: f32,
+    /// The size of the area it may be reached across.
+    reach: Size,
 }
 
 /// How far outside its own box an object asked to be reachable.

@@ -62,6 +62,11 @@ pub const CARD_GAP: f32 = 6.0;
 /// The same light direction is what the [`elevation`](StudioTheme::elevation)
 /// shadow and the [`rim`](StudioTheme::rim) highlight assume: lit from the top,
 /// shadow cast downward. Three cues, one story.
+/// How much wider and taller a [`card`] is than what is in it: its border
+/// and the one-pixel padding that keeps the child off it, on both sides.
+/// For whoever has to say a card's outer size in advance (`layer::Reveal`).
+pub const CARD_FRAME: f32 = 2.0;
+
 #[must_use]
 pub fn card(chrome: &StudioTheme, background: Color, child: impl Into<WidgetNode>) -> Container {
     Container::new()

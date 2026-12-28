@@ -22,7 +22,7 @@ use crate::ui::icons;
 
 /// Header height, matching the tab strip's so the two line up across the split.
 const HEADER: f32 = 34.0;
-const ROW: f32 = 22.0;
+const ROW: f32 = 24.0;
 /// The most search hits drawn at once. Past this the list is longer than
 /// anyone reads and the caption says how many were left out.
 const MAX_HITS: usize = 200;
@@ -30,6 +30,10 @@ const MAX_HITS: usize = 200;
 #[derive(Debug)]
 pub struct Sidebar {
     pub studio: Studio,
+    /// The width to draw at, when it is not the one in the state: the pane
+    /// is collapsed (its stored width is zero) but still sliding shut, and
+    /// has to stay itself until it is gone.
+    pub width: Option<f32>,
 }
 
 impl Widget for Sidebar {
@@ -45,7 +49,9 @@ impl Widget for Sidebar {
         let chrome = StudioTheme::of(ctx);
         let theme = ThemeData::of(ctx);
         let view = self.studio.view.get();
-        let width = self.studio.sidebar_width.get();
+        // Read either way, so a change to the stored width rebuilds this.
+        let stored = self.studio.sidebar_width.get();
+        let width = self.width.unwrap_or(stored);
 
         // **Collapsed means not built.**
         //
@@ -63,10 +69,23 @@ impl Widget for Sidebar {
         // **The views are pages on one track** (`ui::slide`): choosing
         // another slides the one being left out and the one chosen in, in
         // activity-bar order, instead of swapping them in a frame.
-        let track =
-            crate::ui::slide::track(ctx, "sidebar", view.index(), chrome.chrome_1, |index| {
-                self.page(&chrome, &theme, View::ALL[index])
-            });
+        //
+        // **And two fingers move it.** A sideways swipe over the sidebar
+        // drags the view and lets go onto the one beside it; the lists
+        // inside keep every vertical wheel. Reading `track_poke` is what
+        // gets the neighbour built the moment a swipe starts (`ui::slide`).
+        let _ = self.studio.track_poke.get();
+        let swipe = self.studio.track_swipe(View::ALL.len(), |studio, page| {
+            studio.view.set(View::ALL[page]);
+        });
+        let track = crate::ui::slide::track_swiped(
+            ctx,
+            "sidebar",
+            view.index(),
+            chrome.chrome_1,
+            swipe,
+            |index| self.page(&chrome, &theme, View::ALL[index]),
+        );
 
         Container::new()
             .color(chrome.chrome_1)
@@ -1785,12 +1804,13 @@ impl Sidebar {
                 )
                 .into(),
             );
-            picker.push(space(5.0));
         }
         rows.push(
             Container::new()
                 .padding(EdgeInsets::only(12.0, 0.0, 12.0, 8.0))
-                .child(Flex::row().children(picker))
+                // Wrapped: the groups are wider than the sidebar's smallest
+                // width, and the last one ran under the card's clip there.
+                .child(Wrap::new().spacing(5.0).run_spacing(5.0).children(picker))
                 .into(),
         );
 
@@ -2099,6 +2119,24 @@ impl Sidebar {
                         ))
                 ),
                 accent_swatches(&self.studio, chrome, colors),
+                section_title("Motion and effects", colors),
+                // **How much the chrome moves is this machine's to decide, and
+                // a person's to overrule.** Left on Automatic the studio drops
+                // soft shadows, then sliding panes, when its own frames run
+                // late, and brings them back when there is room
+                // (`vieww_platform_winit::governor`). The sentence under the
+                // choices says which of those it is doing now and why, so
+                // "why did my panes stop sliding" has an answer on screen.
+                motion_row(&self.studio, colors),
+                WidgetNode::from(
+                    Container::new()
+                        .padding(EdgeInsets::only(12.0, 4.0, 12.0, 2.0))
+                        .child(label(
+                            &self.studio.motion_now.get(),
+                            11.0,
+                            colors.on_surface_variant,
+                        ))
+                ),
                 section_title("Accessibility", colors),
                 // The caret blink is the one thing in this window that asks for a
                 // frame twice a second forever, and a blinking caret is a real
@@ -2957,7 +2995,15 @@ fn requirement_row(
                                 ))
                             },
                             space(6.0),
-                            label(requirement.name, 11.5, colors.on_surface),
+                            // Flexible, so a long name wraps inside a narrow
+                            // sidebar instead of running under its clip: the
+                            // longest ("Android command-line tools") is
+                            // wider than the sidebar's smallest width.
+                            Flexible::expanded(1).child(label(
+                                requirement.name,
+                                11.5,
+                                colors.on_surface
+                            )),
                         ]),
                     space(2.0),
                     Text::new(elide(&detail, 46))
@@ -3208,6 +3254,56 @@ fn note(colors: ColorScheme, text: &str) -> WidgetNode {
 /// Every choice is a button and the current one is filled. A stepper would need
 /// a bound, a wrap rule and two more hit targets to say the same thing, and
 /// with three to five options there is nothing a stepper buys.
+/// Automatic, or one of the three levels pinned.
+///
+/// Words rather than numbers, and they wrap: four chips need about 300
+/// points on one line and the sidebar's floor leaves 154.
+fn motion_row(studio: &Studio, colors: ColorScheme) -> WidgetNode {
+    use vieww_platform_winit::{QualityChoice, QualityLevel};
+    let chosen = studio.motion.get();
+    let chips: Vec<WidgetNode> = [
+        ("Automatic", QualityChoice::Automatic),
+        ("Everything", QualityChoice::Pinned(QualityLevel::Full)),
+        ("Fewer effects", QualityChoice::Pinned(QualityLevel::Lean)),
+        ("No sliding", QualityChoice::Pinned(QualityLevel::Still)),
+    ]
+    .into_iter()
+    .map(|(name, choice)| {
+        let picked = chosen == choice;
+        let studio = studio.clone();
+        Semantics::button(name)
+            .child(clickable(
+                move || {
+                    Container::new()
+                        .radius(4.0)
+                        .color(if picked {
+                            colors.primary
+                        } else {
+                            colors.surface_variant
+                        })
+                        .padding(EdgeInsets::symmetric(7.0, 3.0))
+                        .child(label(
+                            name,
+                            10.5,
+                            if picked {
+                                colors.on_primary
+                            } else {
+                                colors.on_surface_variant
+                            },
+                        ))
+                        .into()
+                },
+                move || studio.set_motion(choice),
+            ))
+            .into()
+    })
+    .collect();
+    Container::new()
+        .padding(EdgeInsets::symmetric(12.0, 0.0))
+        .child(Wrap::new().spacing(4.0).run_spacing(4.0).children(chips))
+        .into()
+}
+
 fn choice_row(
     title: &str,
     choices: &[f32],
@@ -3229,7 +3325,16 @@ fn choice_row(
                         } else {
                             colors.surface_variant
                         })
-                        .padding(EdgeInsets::symmetric(7.0, 3.0))
+                        // Wide enough that a finger can pick one of the row:
+                        // a single digit on its own is seven points.
+                        .padding(EdgeInsets::symmetric(
+                            if format!("{choice}").len() == 1 {
+                                13.0
+                            } else {
+                                8.0
+                            },
+                            5.0,
+                        ))
                         .child(label(
                             // Trimmed rather than `{:.1}`: "13" and "1.3" are
                             // both what somebody wrote, and "13.0" is neither.
@@ -3268,9 +3373,10 @@ fn choice_row(
                     Container::new()
                         .padding(EdgeInsets::only(0.0, 0.0, 0.0, 4.0))
                         .child(label(title, 12.0, colors.on_surface)),
-                    Flex::row()
-                        .cross_axis_alignment(CrossAxisAlignment::Center)
-                        .children(chips),
+                    // Wrapped, so a row of choices longer than a narrow
+                    // sidebar goes onto a second line instead of under the
+                    // card's clip.
+                    Wrap::new().run_spacing(8.0).children(chips),
                 ]),
         )
         .into()

@@ -28,6 +28,7 @@ fn setup() -> (FrameDriver, Studio) {
     studio.toggle_device_matrix();
     driver.set_root(PreviewPane {
         studio: studio.clone(),
+        width: None,
     });
     driver.draw_frame();
     (driver, studio)

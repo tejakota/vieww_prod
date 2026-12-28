@@ -5,6 +5,7 @@
 //!  ui-open          the sessions in the row, in order (one folder per line)
 //!  ui-saved         sessions closed into Saved, most recent first
 //!  ui-theme         dark | light
+//!  ui-quality       auto | full | lean | still (motion and effects)
 //!  ui-projects-dir  where new sessions create their folders (~/Wright by default)
 //! ```
 //!
@@ -32,6 +33,20 @@ pub fn first_launch() -> bool {
     }
     let _ = std::fs::write(marker, "1\n");
     true
+}
+
+/// Who decides how much motion and effect the window draws: the quality
+/// governor (`auto`, the default) or a level the person pinned.
+pub fn quality_choice() -> vieww_platform_winit::QualityChoice {
+    std::fs::read_to_string(file("ui-quality"))
+        .ok()
+        .as_deref()
+        .and_then(vieww_platform_winit::QualityChoice::from_name)
+        .unwrap_or_default()
+}
+
+pub fn set_quality_choice(choice: vieww_platform_winit::QualityChoice) {
+    let _ = std::fs::write(file("ui-quality"), format!("{}\n", choice.name()));
 }
 
 pub fn read_list(name: &str) -> Vec<PathBuf> {

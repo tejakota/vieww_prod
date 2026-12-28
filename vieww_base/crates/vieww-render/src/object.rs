@@ -647,6 +647,24 @@ pub trait RenderObject: Any + Debug + 'static {
         Rect::from_origin_size(Offset::ZERO, size)
     }
 
+    /// Whether a tap here does something: this is a *target*, as opposed to a
+    /// surface that only draws, drags or scrolls.
+    ///
+    /// What a finger's reach is measured to. A press that lands beside a small
+    /// control lands *on* something — a card, a page background — and only this
+    /// tells that apart from a press on another control. See
+    /// [`RenderTree::hit_test_reaching`](crate::RenderTree::hit_test_reaching).
+    fn takes_taps(&self) -> bool {
+        false
+    }
+
+    /// Whether its children are layers, each drawn over the ones before it,
+    /// rather than laid out beside one another. A finger that lands on a later
+    /// layer does not reach a control on an earlier one.
+    fn layers_children(&self) -> bool {
+        false
+    }
+
     /// Whether replacing `self` with `new` could change geometry.
     ///
     /// Rebuilding a composed widget produces an entirely new widget subtree, so

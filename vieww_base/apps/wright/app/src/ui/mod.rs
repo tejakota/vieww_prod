@@ -190,6 +190,8 @@ pub struct Ui {
     pub engine_scroll: kit::ScrollState,
     /// The Engine view's side panel (inspector or editor) scrolls on its own.
     pub panel_scroll: kit::ScrollState,
+    /// The Help sheet's list of gestures and shortcuts.
+    pub help_scroll: kit::ScrollState,
     /// The Engine view's edit mode: cards can be changed, added, removed.
     pub editing_plan: Signal<bool>,
     /// The library menu is open.
@@ -199,6 +201,15 @@ pub struct Ui {
     pub goal_field: Signal<TextEditingValue>,
     pub fields_for: Signal<Option<String>>,
     pub size: Rc<Cell<Size>>,
+    /// The quality governor: how much motion and effect this computer is
+    /// asked to draw (`vieww_platform_winit::governor`). The window installs
+    /// it; headless (tests, snapshots) it governs nothing.
+    pub quality: vieww_platform_winit::QualityGovernor,
+    /// Who decides: the governor, or a level pinned in Settings.
+    pub quality_choice: Signal<vieww_platform_winit::QualityChoice>,
+    /// The governor's one-line state, refreshed when it changes, so the
+    /// Appearance page can say what is in force and why.
+    pub quality_now: Signal<String>,
     inner: Rc<Inner>,
 }
 
@@ -223,6 +234,22 @@ impl Ui {
         rt: &vieww::element::Runtime,
         project: Option<PathBuf>,
         live: Arc<AtomicBool>,
+    ) -> Ui {
+        // Headless: a governor over the full profile that nothing feeds.
+        Ui::with_quality(
+            rt,
+            project,
+            live,
+            vieww_platform_winit::QualityGovernor::over(vieww::foundation::QualityProfile::HIGH),
+        )
+    }
+
+    /// As [`new`](Self::new), with the governor the window installed.
+    pub fn with_quality(
+        rt: &vieww::element::Runtime,
+        project: Option<PathBuf>,
+        live: Arc<AtomicBool>,
+        quality: vieww_platform_winit::QualityGovernor,
     ) -> Ui {
         let (mode, accent) = theme::load();
         let mut open = store::read_list("ui-open");
@@ -278,12 +305,16 @@ impl Ui {
             home_scroll: kit::ScrollState::new(rt),
             engine_scroll: kit::ScrollState::new(rt),
             panel_scroll: kit::ScrollState::new(rt),
+            help_scroll: kit::ScrollState::new(rt),
             editing_plan: rt.signal(false),
             library_open: rt.signal(false),
             name_field: rt.signal(TextEditingValue::new("")),
             goal_field: rt.signal(TextEditingValue::new("")),
             fields_for: rt.signal(None),
             size: Rc::new(Cell::new(Size::new(1280.0, 800.0))),
+            quality_choice: rt.signal(quality.choice()),
+            quality_now: rt.signal(quality_sentence(&quality)),
+            quality,
             inner: Rc::new(Inner {
                 started: Instant::now(),
                 splash_ms: Cell::new(SPLASH_FIRST_MS),
@@ -468,6 +499,15 @@ impl Ui {
             self.engine.set(EngineView::Hidden);
         }
         self.overview.set(on);
+    }
+
+    /// Pin how much motion and effect the window draws, or hand the choice
+    /// back to the governor. Remembered between launches.
+    pub fn set_quality(&self, choice: vieww_platform_winit::QualityChoice) {
+        self.quality.choose(choice);
+        store::set_quality_choice(choice);
+        self.quality_choice.set(choice);
+        self.quality_now.set(quality_sentence(&self.quality));
     }
 
     pub fn set_look(&self, mode: Mode, accent: Color) {
@@ -792,6 +832,7 @@ impl Ui {
     /// Before each frame: drain workers into signals, settle a swipe whose
     /// fingers lifted, tick the clock while anything is live.
     pub fn pump(&self, driver: &mut FrameDriver) {
+        kit::set_density(driver.view_metrics().device_pixel_ratio);
         let now = Instant::now();
         let dt = self
             .inner
@@ -802,6 +843,13 @@ impl Ui {
             self.inner.flinging.set(true);
         } else {
             self.inner.flinging.set(false);
+        }
+        // What the governor settled on, for the Appearance page. Compared
+        // first: a signal written every frame would rebuild its readers
+        // every frame.
+        let quality = quality_sentence(&self.quality);
+        if quality != self.quality_now.peek() {
+            self.quality_now.set(quality);
         }
         for s in self.sessions.get() {
             s.pump();
@@ -1134,9 +1182,22 @@ fn window(project: Option<PathBuf>) -> i32 {
     // platforms that put a picture there (Windows and X11, in the bar;
     // macOS, the Dock). The shell's own top bar, one strip down, starts with
     // the page title — it does not repeat the brand.
+    // Quality follows the frames this computer draws, the power it is on and
+    // what the person chose in Settings (`vieww_platform_winit::governor`).
+    let quality = vieww_platform_winit::QualityGovernor::new();
+    if std::env::var_os("VIEWW_QUALITY").is_none() {
+        quality.choose(store::quality_choice());
+    }
     let app = vieww_platform_winit::App::new()
         .title("wright")
-        .size(Size::new(1280.0, 800.0));
+        .size(Size::new(1280.0, 800.0))
+        // The smallest window every screen and sheet is checked at
+        // (`ui::tests::everything_fits_from_the_smallest_window_up`).
+        .min_size(MIN_WINDOW)
+        // Drawn by the processor or the GPU, whichever this machine is faster
+        // with: measured over the first two launches and kept.
+        .auto_rasterizer()
+        .govern_quality(&quality);
     let app = match shell::window_icon() {
         Some(icon) => app.icon(icon),
         None => app,
@@ -1174,7 +1235,7 @@ fn window(project: Option<PathBuf>) -> i32 {
         })
         .run(move |driver| {
             shell::register(driver);
-            let u = Ui::new(driver.elements().runtime(), project, live);
+            let u = Ui::with_quality(driver.elements().runtime(), project, live, quality);
             u.choose_splash(store::first_launch());
             if let Some(c) = clipboard.clone() {
                 kit::init_copy(driver.elements().runtime(), c);
@@ -1189,6 +1250,21 @@ fn window(project: Option<PathBuf>) -> i32 {
             1
         }
     }
+}
+
+/// The smallest window Wright lays out for: half of a 1366-wide laptop
+/// screen (683), which is where a window snapped to one side ends up. Every
+/// screen, sheet and card fits from here up (`tests::everything_fits_…`
+/// walks them), and the window cannot be dragged smaller.
+///
+/// It was 960 by 600 while a line of buttons could not break. Now that one
+/// can (`kit::flow`, `kit::spread`, on the framework's `Wrap`), what used to
+/// run off the side of a narrow sheet goes onto a second line instead.
+pub const MIN_WINDOW: Size = Size::new(680.0, 500.0);
+
+/// What the governor is doing, as a sentence for the Appearance page.
+fn quality_sentence(quality: &vieww_platform_winit::QualityGovernor) -> String {
+    quality.sentence()
 }
 
 #[cfg(test)]

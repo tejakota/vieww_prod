@@ -26,6 +26,13 @@
 //! | `max_blur_px` | blur radius ceiling | 0 | 12 | no cap |
 //! | `shadow_blur` | blurred drop shadows; off = hard-edged offset | off | on | on |
 //! | `ambient_motion` | drift, glows, idle "breathing" | off | on | on |
+//! | `layer_motion` | whole panes and pages travelling (slide, flip) | on | on | on |
+//!
+//! `layer_motion` is on in every tier: a tier is a guess made before the first
+//! frame, and a pane that slides is the interface explaining itself. It goes
+//! off only on evidence — the platform's quality governor turns it off when
+//! this device's frames are late even with the effects above gone — and then
+//! a pane arrives in place instead of travelling late.
 //!
 //! A desktop never reduces `resolution_scale` or `max_internal_scale`: a
 //! 2-core laptop reads as `Low` by the RAM/core rule, and a blurry window on
@@ -113,6 +120,12 @@ pub struct QualityProfile {
     /// separate from reduce-motion, which is a person's request; this is the
     /// device's budget. Either one being "no" stops the motion.
     pub ambient_motion: bool,
+    /// Whole panes, sheets and pages may travel: slide, flip, be thrown. A
+    /// move that covers most of the surface re-draws most of its pixels every
+    /// frame, so on a device that cannot hold its frame rate through one the
+    /// honest answer is to arrive in place. Off only on measured evidence
+    /// (the platform's quality governor); every tier starts with it on.
+    pub layer_motion: bool,
 }
 
 impl QualityProfile {
@@ -126,6 +139,7 @@ impl QualityProfile {
         max_blur_px: 0.0,
         shadow_blur: false,
         ambient_motion: false,
+        layer_motion: true,
     };
 
     /// The Medium tier: the A36 / iPhone 13 class, where measurements already
@@ -140,6 +154,7 @@ impl QualityProfile {
         max_blur_px: 12.0,
         shadow_blur: true,
         ambient_motion: true,
+        layer_motion: true,
     };
 
     /// The High tier: everything passes with room, so nothing is scaled.
@@ -151,6 +166,7 @@ impl QualityProfile {
         max_blur_px: f32::INFINITY,
         shadow_blur: true,
         ambient_motion: true,
+        layer_motion: true,
     };
 
     /// The profile a tier gets on a phone. Kept for callers that predate
@@ -203,6 +219,98 @@ impl QualityProfile {
     #[must_use]
     pub const fn allows_ambient_motion(&self, reduce_motion: bool) -> bool {
         self.ambient_motion && !reduce_motion
+    }
+
+    /// Whether a pane, sheet or page may travel to its place, given the
+    /// person's reduce-motion preference. Either one can stop it, and a piece
+    /// that is told no arrives where it was going with no journey.
+    #[must_use]
+    pub const fn allows_layer_motion(&self, reduce_motion: bool) -> bool {
+        self.layer_motion && !reduce_motion
+    }
+
+    /// This profile with every paid-for effect gone: no blur, hard-edged
+    /// shadows, no fades worth an offscreen layer, no ambient motion. What a
+    /// device falls back to when its frames are late; resolution and travel
+    /// are left as they were.
+    #[must_use]
+    pub const fn without_effects(self) -> Self {
+        Self {
+            backdrop_blur: false,
+            max_blur_px: 0.0,
+            shadow_blur: false,
+            ambient_motion: false,
+            ..self
+        }
+    }
+
+    /// This profile with the effects a device can *earn*: a tier that starts
+    /// with none (the low one) gets the medium tier's — soft shadows, fade
+    /// layers, idle motion, blur up to its ceiling. Resolution, travel and
+    /// the tier itself stay as they were, and a profile that already pays
+    /// for an effect is returned as it is.
+    ///
+    /// A tier is a guess from RAM and cores made before the first frame. It
+    /// is the right place to *start*; whether a four-core laptop can afford a
+    /// soft shadow is something its frames say better than its core count,
+    /// and `vieww_platform_winit::governor` is what listens to them.
+    #[must_use]
+    pub const fn with_earned_effects(self) -> Self {
+        if self.has_effects() {
+            return self;
+        }
+        Self {
+            backdrop_blur: Self::MEDIUM.backdrop_blur,
+            max_blur_px: Self::MEDIUM.max_blur_px,
+            shadow_blur: Self::MEDIUM.shadow_blur,
+            ambient_motion: Self::MEDIUM.ambient_motion,
+            ..self
+        }
+    }
+
+    /// The shadow this profile draws where `shadow` was asked for.
+    ///
+    /// With blurred shadows allowed (or nothing to blur) it is the one asked
+    /// for. Without, it is the hard-edged form: no blur, an offset of at most
+    /// [`HARD_SHADOW_OFFSET`](Self::HARD_SHADOW_OFFSET) pixels the same way,
+    /// and a lighter tint — a blurred shadow spreads its darkness over its
+    /// blur, and the same darkness in a crisp sliver reads as a second
+    /// border. `Container` applies this itself, so an app's `.shadow(..)`
+    /// follows the device with no change at the call site.
+    #[must_use]
+    pub fn shadow(&self, shadow: crate::Shadow) -> crate::Shadow {
+        if self.shadow_blur || shadow.blur <= 0.0 {
+            return shadow;
+        }
+        let length = shadow.offset.distance();
+        let offset = if length > Self::HARD_SHADOW_OFFSET {
+            let k = Self::HARD_SHADOW_OFFSET / length;
+            crate::Offset::new(shadow.offset.dx * k, shadow.offset.dy * k)
+        } else {
+            shadow.offset
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "three fifths of a u8 is a u8"
+        )]
+        let alpha = (f32::from(shadow.color.a) * 0.6).round() as u8;
+        crate::Shadow {
+            color: shadow.color.with_alpha(alpha),
+            offset,
+            blur: 0.0,
+            ..shadow
+        }
+    }
+
+    /// The longest offset a hard-edged shadow keeps, in logical pixels.
+    pub const HARD_SHADOW_OFFSET: f32 = 2.0;
+
+    /// Whether this profile pays for any effect that
+    /// [`without_effects`](Self::without_effects) would remove.
+    #[must_use]
+    pub const fn has_effects(&self) -> bool {
+        self.backdrop_blur || self.shadow_blur || self.ambient_motion
     }
 }
 
@@ -286,6 +394,88 @@ mod tests {
         assert!(QualityProfile::HIGH.allows_ambient_motion(false));
         assert!(!QualityProfile::HIGH.allows_ambient_motion(true));
         assert!(!QualityProfile::LOW.allows_ambient_motion(false));
+    }
+
+    #[test]
+    fn every_tier_starts_with_travel_and_reduce_motion_stops_it() {
+        for profile in [
+            QualityProfile::LOW,
+            QualityProfile::MEDIUM,
+            QualityProfile::HIGH,
+        ] {
+            assert!(profile.allows_layer_motion(false));
+            assert!(!profile.allows_layer_motion(true));
+        }
+    }
+
+    #[test]
+    fn a_shadow_keeps_its_blur_only_where_blur_is_allowed() {
+        let asked = crate::Shadow::new(
+            crate::Color::rgba(0, 0, 0, 90),
+            crate::Offset::new(0.0, 20.0),
+            60.0,
+        );
+        assert_eq!(QualityProfile::HIGH.shadow(asked), asked);
+        assert_eq!(QualityProfile::MEDIUM.shadow(asked), asked);
+
+        let hard = QualityProfile::LOW.shadow(asked);
+        assert_eq!(hard.blur, 0.0);
+        assert_eq!(
+            hard.offset,
+            crate::Offset::new(0.0, 2.0),
+            "same way, shorter"
+        );
+        assert_eq!(hard.color.a, 54);
+        assert_eq!(hard.spread, asked.spread);
+
+        // A shadow that was already hard is nobody's to change.
+        let crisp = crate::Shadow::new(
+            crate::Color::rgba(0, 0, 0, 40),
+            crate::Offset::new(0.0, 1.0),
+            0.0,
+        );
+        assert_eq!(QualityProfile::LOW.shadow(crisp), crisp);
+    }
+
+    #[test]
+    fn without_effects_keeps_resolution_and_travel() {
+        let lean = QualityProfile::HIGH.without_effects();
+        assert!(!lean.has_effects());
+        assert_eq!(lean.clamp_blur(24.0), None);
+        assert_eq!(lean.resolution_scale, QualityProfile::HIGH.resolution_scale);
+        assert!(lean.layer_motion);
+        assert!(QualityProfile::HIGH.has_effects());
+        assert!(!QualityProfile::LOW.has_effects());
+    }
+
+    #[test]
+    fn a_tier_with_no_effects_can_earn_the_next_ones() {
+        let low = QualityProfile::for_device(DeviceTier::Low, DeviceClass::Desktop);
+        let earned = low.with_earned_effects();
+        assert!(earned.shadow_blur && earned.backdrop_blur && earned.ambient_motion);
+        assert_eq!(
+            earned.clamp_blur(40.0),
+            Some(QualityProfile::MEDIUM.max_blur_px)
+        );
+        // What a frame costs in pixels is still the tier's decision.
+        assert_eq!(earned.resolution_scale, low.resolution_scale);
+        assert_eq!(earned.tier, DeviceTier::Low);
+        // And giving them up again is exactly where it started.
+        assert_eq!(earned.without_effects(), low);
+        // On a phone the low tier keeps its half resolution through it.
+        assert_eq!(
+            QualityProfile::LOW.with_earned_effects().resolution_scale,
+            QualityProfile::LOW.resolution_scale
+        );
+        // A tier that already pays for effects earns nothing new.
+        assert_eq!(
+            QualityProfile::MEDIUM.with_earned_effects(),
+            QualityProfile::MEDIUM
+        );
+        assert_eq!(
+            QualityProfile::HIGH.with_earned_effects(),
+            QualityProfile::HIGH
+        );
     }
 
     #[test]

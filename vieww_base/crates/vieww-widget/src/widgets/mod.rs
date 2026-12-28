@@ -66,6 +66,7 @@ mod text;
 mod text_field;
 mod transformed;
 mod viewport;
+mod wrap;
 
 // `charts.rs` and `widgets/directionality.rs` were deleted in patch 5: the
 // first is superseded by `line_chart.rs`, which draws the same `LineChart` and
@@ -134,3 +135,4 @@ pub use transformed::Transformed;
 pub use viewport::{ScrollExtents, Viewport};
 pub use vieww_animation::{AnimationController, Curve, Lerp, Tween};
 pub use vieww_foundation::{FontWeight, TextStyle};
+pub use wrap::{Wrap, WrapAlignment, WrapCrossAlignment};

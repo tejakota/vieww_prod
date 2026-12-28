@@ -51,6 +51,9 @@ vieww-animation.workspace = true
 # JSONL to `<workspace>/.vieww/collab.log`; named here for the same reason
 # every other direct call is named.
 vieww-collab.workspace = true
+# The shared motion layer: the panes open and close on `layer::Reveal`, the
+# same piece Wright's sheets are made of (UX-04).
+vieww-ui-kit.workspace = true
 # The DOM backend, for `viewwstudio-cli html`: the same walk `mytlabs`
 # ships its static snapshot through, pointed at a compiled screen instead
 # of an in-crate page. Not a new dependency in the tree — `vieww-element`
@@ -88,6 +91,7 @@ tree-sitter-yaml = "0.7"
 tree-sitter-md = "0.5"
 
 [dev-dependencies]
+vieww-gpu.workspace = true
 vieww-test-harness.workspace = true
 # ST-18: the studio's own a11y gate. The audit walks the semantics tree of
 # the *studio's* chrome — the flagship application proving the framework's

@@ -85,9 +85,24 @@ fn main() {
         std::rc::Rc::new(std::cell::RefCell::new(None));
     let for_close = std::rc::Rc::clone(&quit_gate);
 
+    // Quality follows the frames this machine draws and the power it is on
+    // (`vieww_platform_winit::governor`): where frames run late the soft
+    // shadows go first, then the panes stop sliding, and both come back when
+    // there is room. `VIEWW_QUALITY=full|lean|still` pins a level.
+    let quality = vieww_platform_winit::QualityGovernor::new();
+
     let app = App::new()
         .title("vieww Studio")
         .size(window_size)
+        // The smallest window the shell is laid out for (`ui::fit`): the
+        // editor at its smallest beside one pane. It cannot be dragged
+        // smaller, so nothing is ever laid out into room it does not have.
+        .min_size(viewwstudio::ui::fit::MIN_WINDOW)
+        .govern_quality(&quality)
+        // Drawn by the processor or the GPU, whichever this machine is faster
+        // with: the first launch measures one, the second the other, and the
+        // answer is kept (`vieww_platform_winit::rasterizer_choice`).
+        .auto_rasterizer()
         .background(viewwstudio::StudioTheme::dark().chrome_0)
         // **The guard that did not exist.** Before this, clicking the window's
         // close button on a modified buffer lost it: no dialog, no autosave, no
@@ -123,6 +138,7 @@ fn main() {
     let shared: std::rc::Rc<std::cell::RefCell<Option<Studio>>> =
         std::rc::Rc::new(std::cell::RefCell::new(None));
     let for_hook = std::rc::Rc::clone(&shared);
+    let for_pinch = std::rc::Rc::clone(&shared);
     // ST-09: the window's own frame log, for the performance overlay over
     // the previewed screen.
     let for_frames = std::rc::Rc::clone(&shared);
@@ -139,6 +155,15 @@ fn main() {
         std::cell::RefCell::new(None);
 
     let result = app
+        // A two-finger pinch on the trackpad sizes the code, or zooms the
+        // previewed device when the pointer is over it (`Studio::pinch`).
+        .on_pinch(move |pinch| {
+            let ended = pinch.phase == vieww_platform_winit::PinchPhase::Ended;
+            for_pinch
+                .borrow()
+                .as_ref()
+                .is_some_and(|studio| studio.pinch(pinch.delta, ended))
+        })
         .on_frame(move |log| {
             if let Some(studio) = for_frames.borrow().as_ref() {
                 studio.note_frames(log.work_samples(), log.budget());
@@ -158,6 +183,9 @@ fn main() {
                 //    looking at rather than adding to it — see
                 //    `Studio::drain_build_errors`.
                 studio.drain_build_errors(driver);
+                // What the governor is doing, for Settings: a comparison on
+                // every frame and a write only when the sentence changes.
+                studio.refresh_motion();
                 // Before the poll, because the poll is what swaps the screen:
                 // this takes the state off the tree the user has been touching,
                 // while it is still the tree. A `Cell` read on every frame that
@@ -262,6 +290,9 @@ fn main() {
             let mut studio = Studio::with_workspace(&runtime, workspace.clone())
                 .with_toolchain(toolchain.clone(), session.take())
                 .with_waker(waker.clone())
+                // The governor that watches this window's frames, so
+                // Settings can say what it is doing and pin a level.
+                .with_quality(quality.clone())
                 .with_services(services.clone())
                 .with_workspace_bundle(workspace_bundle.clone());
             // **Surface unregistered-render-object warnings in the Problems
@@ -325,6 +356,10 @@ fn main() {
                 });
                 diagnostics.set(Rc::new(next));
             })));
+            // Where the pointer is, for a pinch to know which pane it is
+            // over. The same handle the tree reads; nothing is copied per
+            // frame.
+            *studio.pointer.borrow_mut() = Some(driver.pointer_sense().clone());
             // Without this a fling scrolls under the finger and stops dead the
             // moment it lifts: `Tickers` is what advances the simulation.
             studio.editor_scroll.attach(driver.tickers());
@@ -371,6 +406,9 @@ fn main() {
             if studio.should_welcome() {
                 studio.welcome.set(true);
             }
+            // A window is where the chrome's motion belongs: panes slide,
+            // layers ease in. (Headless it stays off — see the field.)
+            studio.chrome_motion.set(true);
             *shared.borrow_mut() = Some(studio.clone());
             *quit_gate.borrow_mut() = Some(studio.clone());
             // **Render once, now.**

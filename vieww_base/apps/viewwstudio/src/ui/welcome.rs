@@ -52,8 +52,19 @@ impl Widget for Welcome {
     }
 
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        // `floating` keeps the card on screen while it leaves.
+        crate::ui::floating::floating(self.card(ctx))
+    }
+}
+
+widget_node_from!(Welcome);
+
+impl Welcome {
+    /// The welcome card over its scrim, while it is up.
+    fn card(&self, ctx: &BuildContext) -> Option<crate::ui::floating::Floating> {
+        use crate::ui::floating::{Floating, Place};
         if !self.studio.welcome.get() {
-            return SizedBox::shrink().into();
+            return None;
         }
         let chrome = *StudioTheme::of(ctx);
         let colors = ThemeData::of(ctx).colors;
@@ -203,42 +214,29 @@ impl Widget for Welcome {
         column.push(self.footer(colors, chrome));
 
         let studio = self.studio.clone();
-        Stack::new()
-            .alignment(Alignment::TOP_CENTER)
-            .children(children![
-                Positioned::new()
-                    .left(0.0)
-                    .right(0.0)
-                    .top(0.0)
-                    .bottom(0.0)
-                    .child(clickable(
-                        move || Container::new().color(Color::rgba(0, 0, 0, 110)).into(),
-                        move || studio.welcome.set(false),
-                    )),
-                Positioned::new().top(56.0).child(
-                    Container::new()
-                        .color(chrome.chrome_2)
-                        .radius(12.0)
-                        .width(WIDTH)
-                        .border(Border {
-                            color: chrome.line,
-                            width: 1.0,
-                        })
-                        .child(
-                            Flex::column()
-                                .main_axis_size(MainAxisSize::Min)
-                                .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                                .children(column)
-                        )
-                ),
-            ])
-            .into()
+        let card = Container::new()
+            .color(chrome.chrome_2)
+            .radius(12.0)
+            .width(WIDTH)
+            .border(Border {
+                color: chrome.line,
+                width: 1.0,
+            })
+            .child(
+                Flex::column()
+                    .main_axis_size(MainAxisSize::Min)
+                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                    .children(column),
+            );
+        Some(
+            Floating::new(Place::TopCenter(56.0), card)
+                .from(Offset::new(0.0, -14.0))
+                .dismiss(Color::rgba(0, 0, 0, 110), move || {
+                    studio.welcome.set(false);
+                }),
+        )
     }
-}
 
-widget_node_from!(Welcome);
-
-impl Welcome {
     /// The chords worth learning on day one, rendered for *this* platform.
     ///
     /// Read from `Command::chord` rather than typed here, so a shortcut that
@@ -378,8 +376,18 @@ impl Widget for About {
     }
 
     fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+        // Eased in and out like every other dialog (`ui::dialog::modal`).
+        crate::ui::dialog::modal(self.card())
+    }
+}
+
+widget_node_from!(About);
+
+impl About {
+    /// The About card, while it is up.
+    fn card(&self) -> Option<WidgetNode> {
         if !self.studio.about.get() {
-            return SizedBox::shrink().into();
+            return None;
         }
         let closing = self.studio.clone();
         let copying = self.studio.clone();
@@ -392,7 +400,7 @@ impl Widget for About {
         )
         .items(crate::about::lines());
         dialog.footnote = None;
-        dialog
+        let dialog = dialog
             .action(crate::ui::dialog::Action::new(
                 "Close",
                 crate::ui::dialog::Tone::Primary,
@@ -414,9 +422,7 @@ impl Widget for About {
                     let report = crate::diagnostics::report(&diagnosing);
                     diagnosing.copy_text(&report);
                 },
-            ))
-            .into()
+            ));
+        Some(dialog.into())
     }
 }
-
-widget_node_from!(About);
