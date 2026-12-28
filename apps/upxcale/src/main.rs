@@ -57,6 +57,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let waker: Arc<dyn FrameWaker> = Arc::new(app.waker());
 
     let report = app.run(move |driver| {
+        let splash = upxcale::splash::splash().around(driver.elements().runtime());
+        driver.set_around(Some(splash));
         let state = boot(driver, waker);
         *pump.borrow_mut() = Some(Pump::new(state));
     })?;

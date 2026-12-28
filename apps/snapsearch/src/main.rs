@@ -13,7 +13,7 @@ fn main() {
     #[cfg(target_os = "ios")]
     snapsearch::hosted::ios_photos();
     let (app, slot) = snapsearch::app::configure(App::new());
-    let result = app.run(move |driver| snapsearch::app::build_root(driver, &slot));
+    let result = app.run(move |driver| snapsearch::app::launch(driver, &slot));
     match result {
         Ok(report) => println!("{report}"),
         Err(err) => eprintln!("SnapSearch failed to start: {err}"),

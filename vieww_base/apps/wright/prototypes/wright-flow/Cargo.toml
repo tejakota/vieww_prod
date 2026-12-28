@@ -32,6 +32,8 @@ publish = false
 [dependencies]
 # The umbrella crate: widgets, layout, painting and the element tree.
 vieww = { path = "../../../../crates/vieww" }
+# The launch splash the apps share.
+vieww-ui-kit = { path = "../../../../crates/vieww-ui-kit" }
 
 # The window, the event loop and the GPU surface. Separate from `vieww` because
 # a vieww tree can be driven headlessly — by a test, or by another host — and

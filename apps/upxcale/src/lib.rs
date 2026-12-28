@@ -36,6 +36,7 @@ pub mod icons;
 pub mod photos;
 pub mod render;
 pub mod screens;
+pub mod splash;
 pub mod state;
 pub mod theme;
 pub mod upscale;

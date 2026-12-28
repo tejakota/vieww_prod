@@ -13,6 +13,7 @@ pub mod hosted;
 pub mod library;
 pub mod photo;
 pub mod screens;
+pub mod splash;
 pub mod state;
 pub mod theme;
 pub mod widgets;
@@ -57,7 +58,10 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     let (app, slot) = app::configure(vieww_platform_winit::App::new());
     // A Firebase Game Loop launch plays the per-app scenario (CI-01); the
     // sheet phase opens and closes the search sheet.
-    let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "snapsearch") {
+    let farm = vieww_platform_winit::farm::Farm::from_launch(&android, "snapsearch");
+    // A farm run measures the app; the splash would be in its first frames.
+    let measured = farm.is_some();
+    let app = match farm {
         Some(farm) => {
             let slot = slot.clone();
             farm.sheet(move |open| {
@@ -79,7 +83,13 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         // names.
         None => app.auto_rasterizer(),
     };
-    let result = app.run_android(android, move |driver| app::build_root(driver, &slot));
+    let result = app.run_android(android, move |driver| {
+        if measured {
+            app::build_root(driver, &slot);
+        } else {
+            app::launch(driver, &slot);
+        }
+    });
     if let Err(err) = result {
         eprintln!("SnapSearch failed to start: {err}");
     }

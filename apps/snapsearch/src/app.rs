@@ -159,6 +159,13 @@ pub fn configure(app: App) -> (App, SharedState) {
     (app, slot)
 }
 
+/// [`build_root`] as a person launches the app: under its splash.
+pub fn launch(driver: &mut FrameDriver, slot: &SharedState) {
+    let splash = crate::splash::splash().around(driver.elements().runtime());
+    driver.set_around(Some(splash));
+    build_root(driver, slot);
+}
+
 /// Builds the initial widget tree. Called once, from inside `App::run`/
 /// `App::run_android`'s build closure.
 pub fn build_root(driver: &mut FrameDriver, slot: &SharedState) {

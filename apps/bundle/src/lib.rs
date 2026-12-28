@@ -9,6 +9,7 @@
 //! scenario, and [`APPS`] decides which app each one opens (`farm.rs`).
 
 pub mod home;
+pub mod splash;
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -208,6 +209,16 @@ impl Bundle {
         driver.set_root(home::screen(self));
     }
 
+    /// The home screen as a person launches the bundle: under the splash.
+    /// Opening an app takes the splash's wrapper away for good.
+    pub fn launch(&self, driver: &mut FrameDriver) {
+        self.clear(driver);
+        self.scroll.attach(driver.tickers());
+        let splash = splash::splash().around(driver.elements().runtime());
+        driver.set_around(Some(splash));
+        driver.remount(home::screen(self));
+    }
+
     /// Open an app now. `handle` is the way home; a farm run, which measures
     /// the app alone, goes without.
     pub fn show(&self, driver: &mut FrameDriver, index: usize, handle: bool) {
@@ -272,7 +283,7 @@ pub fn run() {
     let result = app.run(move |driver| {
         let dir = vieww_platform_winit::storage::data_dir().join("vieww-bundle");
         let bundle = Bundle::new(driver.elements().runtime(), dir, waker);
-        bundle.show_home(driver);
+        bundle.launch(driver);
         *slot.borrow_mut() = Some(bundle);
     });
     match result {
@@ -319,7 +330,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         let bundle = Bundle::new(driver.elements().runtime(), dir, waker, for_bundle);
         match first {
             Some(index) => bundle.show(driver, index, false),
-            None => bundle.show_home(driver),
+            None => bundle.launch(driver),
         }
         *slot.borrow_mut() = Some(bundle);
     });
@@ -400,6 +411,22 @@ mod tests {
             }
         }
         assert_eq!(phone.bundle.tried.peek().len(), APPS.len());
+    }
+
+    #[test]
+    fn the_splash_plays_once_and_then_the_list_works() {
+        let mut phone = Phone::new("splash");
+        phone.bundle.launch(&mut phone.driver);
+        phone.frames(3);
+        // A tap ends the splash and opens nothing under it.
+        phone.tap(195.0, 190.0);
+        assert_eq!(phone.bundle.open(), None, "a tap went through the splash");
+        phone.tap(195.0, 190.0);
+        assert!(phone.bundle.open().is_some(), "the list does not answer after the splash");
+        phone.bundle.go_home();
+        phone.frames(3);
+        phone.tap(195.0, 190.0);
+        assert!(phone.bundle.open().is_some(), "the splash came back with the home screen");
     }
 
     #[test]

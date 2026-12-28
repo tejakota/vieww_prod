@@ -21,6 +21,7 @@ pub mod hosted;
 pub mod kit;
 pub mod screens;
 pub mod shell;
+pub mod splash;
 pub mod state;
 
 /// Android calls this, not `main`: the activity loads the `cdylib` and the

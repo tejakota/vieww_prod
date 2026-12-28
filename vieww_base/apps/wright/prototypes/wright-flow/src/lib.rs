@@ -11,6 +11,7 @@ use vieww::prelude::*;
 use vieww_platform_winit::App;
 
 pub mod screens;
+pub mod splash;
 
 /// The window's size at startup. Phone-shaped, because the screen in
 /// `screens/home.rs` is laid out for one — change both together.
@@ -57,6 +58,13 @@ pub fn mount(driver: &mut FrameDriver) {
     driver.set_root(WidgetNode::new(screens::home::screen()));
 }
 
+/// Mount the first screen as a person launches it: under the splash.
+pub fn launch(driver: &mut FrameDriver) {
+    let splash = splash::splash().around(driver.elements().runtime());
+    driver.set_around(Some(splash));
+    mount(driver);
+}
+
 /// Start on a desktop, where the process owns its own event loop.
 ///
 /// Gated off wasm32 for the same reason `app` is: there is no event loop to
@@ -64,7 +72,7 @@ pub fn mount(driver: &mut FrameDriver) {
 /// entry point.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
-    match app().run(mount) {
+    match app().run(launch) {
         Ok(report) => println!("{report}"),
         Err(error) => eprintln!("wright-flow failed to start: {error}"),
     }
@@ -92,7 +100,7 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
         // so the same screen does not sit on two different grounds depending
         // on which one opened it.
         .background(theme().colors.surface)
-        .mount_with(mount)
+        .mount_with(launch)
         .map(std::mem::forget)
         .map_err(|error| wasm_bindgen::JsValue::from_str(&error.to_string()))
 }
@@ -106,7 +114,7 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
 #[cfg(target_os = "android")]
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
-    if let Err(error) = app().run_android(android, mount) {
+    if let Err(error) = app().run_android(android, launch) {
         // No stdout on a device. `android_logger` is initialised by the
         // platform crate, so this reaches `adb logcat`.
         log::error!("wright-flow failed to start: {error}");
