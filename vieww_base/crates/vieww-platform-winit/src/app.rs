@@ -4040,6 +4040,18 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
             {
                 if event.state.is_pressed() && !event.repeat {
                     let window = &mut self.windows[index];
+                    // A native activity is offered Back before the keyboard
+                    // is, so putting the keyboard away — what Back means while
+                    // it is up, in every other app — is this window's to do.
+                    #[cfg(target_os = "android")]
+                    if window.driver.accepts_text()
+                        && window.driver.view_metrics().view_insets.bottom > 0.0
+                    {
+                        window.driver.set_focus(None);
+                        window.sync_ime();
+                        window.scheduler.request_frame();
+                        return;
+                    }
                     let went_back = self
                         .shared
                         .config
