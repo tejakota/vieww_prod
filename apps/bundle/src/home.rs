@@ -12,7 +12,7 @@ use crate::{Bundle, Entry, Go, APPS};
 
 pub const GROUND: Color = Color::rgb(0x0E, 0x10, 0x16);
 const CARD: Color = Color::rgb(0x1A, 0x1D, 0x27);
-const INK: Color = Color::rgb(0xF2, 0xF4, 0xF8);
+pub const INK: Color = Color::rgb(0xF2, 0xF4, 0xF8);
 const MUTED: Color = Color::rgb(0xA3, 0xAA, 0xB8);
 
 fn text(s: impl Into<String>, size: f32, weight: FontWeight, color: Color) -> Text {

@@ -169,8 +169,11 @@ pub fn open(store_dir: &Path) -> Result<(Store, UserId), String> {
 }
 
 /// The app object for a store, and how to mount it once the window exists.
+///
+/// `splash` is off for a farm run, which measures the app.
 fn app_for(
     store_dir: &Path,
+    splash: bool,
 ) -> Result<(vieww_platform_winit::App, impl FnOnce(&mut FrameDriver)), String> {
     let (store, me) = open(store_dir)?;
     let store = std::cell::RefCell::new(Some(store));
@@ -204,6 +207,10 @@ fn app_for(
         })
         .on_back(move |_driver| for_back.borrow().as_ref().is_some_and(Ui::back));
     let mount = move |driver: &mut FrameDriver| {
+        if splash {
+            let splash = crate::splash::splash().around(driver.elements().runtime());
+            driver.set_around(Some(splash));
+        }
         let u = mount(driver, store.borrow_mut().take().expect("one window"), me);
         u.start_sample();
         // The accelerometer only where idle motion is in the device's budget.
@@ -219,7 +226,7 @@ fn app_for(
 pub fn window(store_dir: &Path) -> Result<(), String> {
     #[cfg(target_os = "ios")]
     vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::IosServices));
-    let (app, mount) = app_for(store_dir)?;
+    let (app, mount) = app_for(store_dir, true)?;
     app.run(mount).map(|_| ()).map_err(|e| {
         format!("could not open a window ({e}); try `three-app <store> --snapshot <dir>`")
     })
@@ -235,8 +242,9 @@ pub fn android(android: vieww_platform_winit::AndroidApp) -> Result<(), String> 
         .internal_data_path()
         .ok_or("no private files directory")?
         .join("three-store");
-    let (app, mount) = app_for(&dir)?;
-    let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "three") {
+    let farm = vieww_platform_winit::farm::Farm::from_launch(&android, "three");
+    let (app, mount) = app_for(&dir, farm.is_none())?;
+    let app = match farm {
         Some(farm) => farm.install(app),
         // Not a farm run: let the framework measure this phone and choose
         // the CPU or the GPU rasteriser (`App::auto_rasterizer`). Nothing

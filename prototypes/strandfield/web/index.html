@@ -11,15 +11,26 @@
 <link rel="stylesheet" href="icons.css">
 </head>
 <body>
+<div id="splash" class="brand-field" aria-hidden="true"><div class="tile"><i class="ic ic-zap"></i></div><div class="word">Strandfield</div></div>
 <div id="app"><p id="boot">Loading Strandfield…</p></div>
 <script type="module">
-  import init, { strand_swipe, strand_action } from './strandfield.js';
-  import { wire } from './strand.js';
-  wire({ swipe: strand_swipe, action: strand_action });
-  init().catch((e) => {
+  const splash = document.getElementById('splash');
+  const done = () => splash.classList.add('done');
+  // A click or any key ends it: nobody should wait for a logo.
+  splash.addEventListener('pointerdown', done);
+  addEventListener('keydown', done, { once: true });
+  // `import()`, not a static import: a file that is missing is caught here
+  // too, and the splash never stays up over the message.
+  try {
+    const [app, { wire }] = await Promise.all([import('./strandfield.js'), import('./strand.js')]);
+    wire({ swipe: app.strand_swipe, action: app.strand_action });
+    await app.default();
+    setTimeout(done, Math.max(0, 600 - performance.now()));
+  } catch (e) {
     const boot = document.getElementById('boot');
     if (boot) boot.textContent = 'Strandfield could not start: ' + e;
-  });
+    done();
+  }
 </script>
 </body>
 </html>

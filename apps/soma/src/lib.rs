@@ -38,6 +38,7 @@ pub mod figure;
 pub mod safety;
 pub mod screens;
 pub mod search;
+pub mod splash;
 
 /// Soma opened inside a bundle (`vieww_platform_winit::hosted`).
 #[cfg(not(target_arch = "wasm32"))]
@@ -631,6 +632,13 @@ pub fn mount(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
     state
 }
 
+/// Mount the app as a person launches it: under its splash.
+pub fn launch(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
+    let splash = splash::splash().around(driver.elements().runtime());
+    driver.set_around(Some(splash));
+    mount(driver)
+}
+
 /// Start on a desktop, where the process owns its own event loop.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
@@ -642,7 +650,7 @@ pub fn run() {
     let for_back = Rc::clone(&slot);
     let app = app().on_back(move |_| for_back.borrow().as_deref().is_some_and(system_back));
     match app.run(move |driver| {
-        *slot.borrow_mut() = Some(mount(driver));
+        *slot.borrow_mut() = Some(launch(driver));
     }) {
         Ok(report) => println!("{report}"),
         Err(error) => eprintln!("soma failed to start: {error}"),
@@ -661,7 +669,7 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     WebApp::new(surface)
         .background(theme().colors.surface)
         .mount_with(|driver| {
-            mount(driver);
+            launch(driver);
         })
         .map(std::mem::forget)
         .map_err(|error| wasm_bindgen::JsValue::from_str(&error.to_string()))
@@ -680,7 +688,10 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     ));
     let slot: Rc<RefCell<Option<Rc<AppState>>>> = Rc::new(RefCell::new(None));
     let for_back = Rc::clone(&slot);
-    let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "soma") {
+    let farm = vieww_platform_winit::farm::Farm::from_launch(&android, "soma");
+    // A farm run measures the app; the splash would be in its first frames.
+    let measured = farm.is_some();
+    let app = match farm {
         Some(farm) => {
             let slot = Rc::clone(&slot);
             farm.sheet(move |open| {
@@ -704,7 +715,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     };
     let app = app.on_back(move |_| for_back.borrow().as_deref().is_some_and(system_back));
     if let Err(error) = app.run_android(android, move |driver| {
-        *slot.borrow_mut() = Some(mount(driver));
+        *slot.borrow_mut() = Some(if measured { mount(driver) } else { launch(driver) });
     }) {
         log::error!("soma failed to start: {error}");
     }

@@ -23,6 +23,8 @@
 //! [`near`] is the desktop's sensor: controls that notice the pointer coming
 //! (UX-05).
 //!
+//! [`splash`] is the launch splash the apps share: each brings its own mark.
+//!
 //! # Not here
 //!
 //! Sheets, tiles and the photo grid are still per-app: they differ in
@@ -33,6 +35,7 @@ pub mod flow;
 pub mod layer;
 pub mod near;
 pub mod sense;
+pub mod splash;
 
 use std::rc::Rc;
 

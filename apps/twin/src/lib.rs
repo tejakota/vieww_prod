@@ -38,6 +38,7 @@ pub mod life;
 mod pixel;
 pub mod scene;
 mod screens;
+pub mod splash;
 
 pub use life::Life;
 pub use pixel::{morse_runs as pixel_runs, Avatar, Morse};
@@ -753,6 +754,14 @@ fn start(driver: &mut vieww::FrameDriver, slot: &Slot) {
     *slot.borrow_mut() = Some(state);
 }
 
+/// [`start`] as a person launches it: under the splash.
+#[cfg(not(target_arch = "wasm32"))]
+fn launch(driver: &mut vieww::FrameDriver, slot: &Slot) {
+    let splash = splash::splash().around(driver.elements().runtime());
+    driver.set_around(Some(splash));
+    start(driver, slot);
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
     use vieww_platform_winit::App;
@@ -761,7 +770,7 @@ pub fn run() {
         vieww_platform_winit::mobile_services::IosServices,
     ));
     let (app, slot) = configure(App::new().size(SURFACE));
-    match app.run(move |driver| start(driver, &slot)) {
+    match app.run(move |driver| launch(driver, &slot)) {
         Ok(report) => println!("{report}"),
         Err(error) => eprintln!("twin failed to start: {error}"),
     }
@@ -778,7 +787,7 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
         vieww_platform_winit::mobile_services::AndroidServices::new(&android),
     ));
     let (app, slot) = configure(vieww_platform_winit::App::new());
-    if let Err(error) = app.run_android(android, move |driver| start(driver, &slot)) {
+    if let Err(error) = app.run_android(android, move |driver| launch(driver, &slot)) {
         eprintln!("twin failed to start: {error}");
     }
 }

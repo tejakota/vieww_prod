@@ -219,7 +219,10 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     // A Firebase Game Loop launch plays the per-app scenario (CI-01); the
     // sheet phase opens the photo picker and dismisses it.
     let farm_state: Rc<RefCell<Option<AppState>>> = Rc::new(RefCell::new(None));
-    let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "upxcale") {
+    let farm = vieww_platform_winit::farm::Farm::from_launch(&android, "upxcale");
+    // A farm run measures the app; the splash would be in its first frames.
+    let measured = farm.is_some();
+    let app = match farm {
         Some(farm) => {
             let slot = Rc::clone(&farm_state);
             farm.sheet(move |open| {
@@ -252,6 +255,10 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     android_photos(&android);
 
     if let Err(error) = app.run_android(android, move |driver| {
+        if !measured {
+            let splash = crate::splash::splash().around(driver.elements().runtime());
+            driver.set_around(Some(splash));
+        }
         let state = boot_with(driver, waker, services);
         *farm_state.borrow_mut() = Some(state.clone());
         *pump.borrow_mut() = Some(Pump::new(state));
