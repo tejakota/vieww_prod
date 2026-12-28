@@ -1,17 +1,17 @@
-# 3 · Build — FAILURE
+# 3 · Build — SUCCESS
 
-- branch: `claude/u-app`  sha: `e25d5f03c854d9ba5de081db28dfa9b0c601a2ee`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52359101764
+- branch: `claude/u-app`  sha: `096e1a83a1c1cc619f7871f8557e9e147be3aab2`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52360839723
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / U · apk | FAIL | U · apk |
+| phase-1 / U · apk | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| phase-2 | skipped |  |
-| phase-3 | skipped |  |
 | results / publish | running |  |
+| phase-3 | skipped |  |
+| phase-2 | skipped |  |
 
 ## Steps
 
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / U · apk — FAIL
+### phase-1 / U · apk — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- FAIL: U · apk
+- PASS: U · apk
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -50,8 +50,8 @@
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - PASS: Post Run actions/setup-java@v4
-- skipped: Post Python for the runner (self-host machines)
-- skipped: Post Python for the runner (GitHub's machines)
+- PASS: Post Python for the runner (self-host machines)
+- PASS: Post Python for the runner (GitHub's machines)
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
@@ -59,15 +59,11 @@
 
 ### phase-1 / matrix.title — skipped
 
-### phase-2 — skipped
+### results / publish — running
+- running: Set up job
 
 ### phase-3 — skipped
 
-### results / publish — running
-- PASS: Set up job
-- running: Collect the run
-- running: Run actions/checkout@v4
-- running: Per-app scorecard
-- running: Write to the ci-results branch
+### phase-2 — skipped
 
 - artifacts: U-android-apk 
