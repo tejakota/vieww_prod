@@ -146,7 +146,9 @@ set -e
 echo "APK files produced:"
 find target -type f -name '*.apk' -print || true
 
-apk="$(find target -type f -name '*.apk' | head -n 1)"
+# cargo-apk leaves the unsigned, unaligned archive beside the signed one;
+# which of the two a bare find names first is the filesystem's choice.
+apk="$(find target -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
 if [ -z "$apk" ]; then
   echo "::error::No APK was produced anywhere under target/"
   exit 1

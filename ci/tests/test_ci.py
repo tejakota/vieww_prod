@@ -160,7 +160,7 @@ class Planner(unittest.TestCase):
         rc, out = plan("devices", {"linux": True, "windows": False, "mac": False, "suite": "everything",
                                    "usb_phone": False, "farm": "Android", "farm_low": True})
         self.assertEqual(rc, 0, out)
-        self.assertIn("U · farm-phones", out)
+        self.assertIn("vieww · farm-phones", out)
         self.assertNotIn("farm-iphones", out)
         rc, out = plan("devices", {"linux": True, "farm": "off"}, ref="refs/heads/topic")
         self.assertNotEqual(rc, 0)
