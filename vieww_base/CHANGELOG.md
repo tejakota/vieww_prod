@@ -39,6 +39,9 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 ### Fixed (this batch)
 
+- **An application's own fonts stay** once the system font scan finishes. `App` starts the scan before the application is built, so it always ended after the application's `set_fonts` and replaced it: an app that shipped a typeface showed it briefly and then changed to the phone's. The scanned faces now go behind the application's (`FontStore::add_fallback`, `RenderTree::add_fallback_fonts`).
+- **Android's keyboard is asked for on the UI thread, for the view that has focus**, trying the content view and the window after it (`soft_keyboard`). `winit` names the decor view only, implicitly, and some versions of Android drop that request. A tap on a field whose keyboard was put away asks again.
+- **A form can show one caret**: `TextField::cursor_when_focused` draws it only while the field has the keyboard (`RenderObject::set_focused`).
 - Web audio never rendered in a browser: timing each block with `Instant` trapped on wasm.
 - Say: files with more than one screen, or with a dialog, generated Rust that did not compile; `a fixed area` and `a list of text` defaults did not compile; a loop variable was read as an editing value; the home screen was assumed to be called "Home".
 - Say error messages no longer say "a an image".

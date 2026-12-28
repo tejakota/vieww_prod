@@ -1117,7 +1117,10 @@ impl App {
         self.android = Some(android.clone());
 
         let event_loop = EventLoop::<UserEvent>::with_user_event()
-            .with_android_app(android)
+            .with_android_app({
+                crate::soft_keyboard::remember(&android);
+                android
+            })
             .build()
             .map_err(|error| PlatformError::EventLoop(error.to_string()))?;
         self.run_on(event_loop, build)
@@ -2128,6 +2131,17 @@ impl WindowState {
         }
         self.driver.handle_pointer(&event);
         self.scheduler.request_frame();
+        // The person can put the keyboard away without the field losing focus,
+        // and a second tap on it is how they ask for it back. `sync_ime` sees
+        // no change there, so it is asked for again here.
+        #[cfg(target_os = "android")]
+        if event.phase == vieww_foundation::PointerPhase::Up
+            && self.ime_open
+            && self.driver.accepts_text()
+        {
+            crate::soft_keyboard::show();
+            self.inset_watch.disturbed();
+        }
         // **A tap is how focus moves on a phone**, and this was missing for as
         // long as the IME has existed. `sync_ime` used to be called only after
         // a key event and an IME event, which is enough on a desktop: tap a
@@ -2325,6 +2339,15 @@ impl WindowState {
 
         let wanted = self.driver.accepts_text();
         if wanted != self.ime_open {
+            // On Android `winit`'s own request is for a view that may not be
+            // the one the input method serves; see `soft_keyboard`.
+            #[cfg(target_os = "android")]
+            if wanted {
+                crate::soft_keyboard::show();
+            } else {
+                gpu.window.set_ime_allowed(false);
+            }
+            #[cfg(not(target_os = "android"))]
             gpu.window.set_ime_allowed(wanted);
             self.ime_open = wanted;
             // The keyboard is about to animate in or out, and the height it

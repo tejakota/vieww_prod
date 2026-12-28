@@ -272,6 +272,7 @@ fn field(app: &Rc<App>, name: &'static str, kind: Entry, placeholder: &str) -> W
         .size(14.0)
         .color(INK)
         .cursor(CORAL, 2.0)
+        .cursor_when_focused()
         .obscure(kind == Entry::Secret)
         .on_changed(Rc::new(move |v: TextEditingValue| typed.text(name).set(v)));
     let field: WidgetNode = if lines { SizedBox::height(150.0).child(field).into() } else { field.single_line().into() };
@@ -1622,10 +1623,10 @@ fn tab_bar(app: &Rc<App>, showing: usize, inset: f32) -> WidgetNode {
             let go = app.clone();
             let color = if index == showing { CORAL } else { MUTED };
             grow(
-                Press::new(Center::new().child(Flex::column().spacing(3.0).cross_axis_alignment(CrossAxisAlignment::Center).children(vec![
+                Press::new(Padding::new(EdgeInsets::only(0.0, 3.0, 0.0, 0.0)).child(Center::new().child(Flex::column().main_axis_size(MainAxisSize::Min).spacing(3.0).cross_axis_alignment(CrossAxisAlignment::Center).children(vec![
                     icon(to.icon(), 22.0, color),
                     Text::new(to.name().to_owned()).style(style(11.0, FontWeight::Medium, color, 0.2)).into(),
-                ])))
+                ]))))
                 .label(to.name())
                 .on_tap(move || go.go(to))
                 .into(),
@@ -1642,7 +1643,7 @@ fn tab_bar(app: &Rc<App>, showing: usize, inset: f32) -> WidgetNode {
         }
         parts.push(
             Flexible::expanded(1000)
-                .child(Center::new().child(Container::new().width(28.0).height(3.0).decoration(BoxDecoration::new().color(CORAL).radius(1.5))))
+                .child(Container::new().height(3.0).color(CORAL))
                 .into(),
         );
         if before < 4000 {

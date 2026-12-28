@@ -160,6 +160,15 @@ pub trait RenderObject: Any + Debug + 'static {
         let _ = visible;
     }
 
+    /// Whether the keyboard is on this object, however it got there.
+    ///
+    /// Unlike [`set_focus_visible`](Self::set_focus_visible), a tap counts: a
+    /// text field that hides its caret while it is not being typed into has to
+    /// show it after one. A default no-op.
+    fn set_focused(&self, focused: bool) {
+        let _ = focused;
+    }
+
     /// Whether this object's subtree keeps its own recording.
     ///
     /// A boundary gets a [`Layer`](vieww_paint::Layer): repaints inside it stop

@@ -474,3 +474,57 @@ fn a_mistyped_password_is_caught_before_it_makes_an_account() {
     phone.enter("asha", "correct horse battery", true);
     assert_eq!(phone.status(), Status::SignedIn);
 }
+
+/// The phone's sign-in, as fingers find it: a tap anywhere on a box gives
+/// that box the keyboard, what is typed lands in it, and one caret shows.
+#[test]
+fn every_box_at_sign_in_can_be_tapped_and_typed_into() {
+    use vieww::foundation::{ImeEvent, Offset, PointerDeviceKind, PointerEvent, PointerId, Size};
+    let server = server();
+    let mut driver = vieww::FrameDriver::new(Size::new(390.0, 844.0));
+    let pump = Pump::new();
+    let host = Host { remote: Some(Rc::new(Direct(server.api.clone()))), spawn: Some(pump.spawner()), ..Host::default() };
+    let app = build(driver.elements().runtime(), Motion::Still, today(), Saved::fresh(), host);
+    let app = travelnn::attach(&mut driver, app);
+    app.show_joining(true);
+    let mut now = std::time::Duration::ZERO;
+    let mut frame = |driver: &mut vieww::FrameDriver| {
+        now += std::time::Duration::from_millis(16);
+        driver.draw_frame_at(now);
+        now
+    };
+    for _ in 0..4 {
+        frame(&mut driver);
+    }
+    let boxes: Vec<_> = driver
+        .semantics()
+        .nodes()
+        .iter()
+        .filter(|n| format!("{:?}", n.role) == "TextField")
+        .map(|n| n.bounds)
+        .collect();
+    assert_eq!(boxes.len(), 3);
+    // The caret is the one bar two pixels wide.
+    let carets = |driver: &vieww::FrameDriver| {
+        driver.scene().fills().iter().filter(|(rect, _)| (rect.width() - 2.0).abs() < 0.01 && rect.height() > 10.0).count()
+    };
+    assert_eq!(carets(&driver), 0, "nothing is being typed into yet");
+    for (index, name) in ["username", "password", "again"].iter().enumerate() {
+        let b = boxes[index];
+        let middle = Offset::new((b.left + b.right) / 2.0, (b.top + b.bottom) / 2.0);
+        for at in [middle, Offset::new(b.left + 6.0, b.top - 9.0)] {
+            driver.set_focus(None);
+            let t = frame(&mut driver);
+            driver.handle_pointer(&PointerEvent::down(PointerId(1), at, t).with_kind(PointerDeviceKind::Touch));
+            let t = frame(&mut driver);
+            driver.handle_pointer(&PointerEvent::up(PointerId(1), at, t).with_kind(PointerDeviceKind::Touch));
+            frame(&mut driver);
+            assert!(driver.accepts_text(), "{name} has the keyboard");
+            assert_eq!(carets(&driver), 1, "and {name} alone shows a caret");
+            let before = app.text(name).peek().text.chars().count();
+            driver.handle_ime(&ImeEvent::Commit("x".to_owned()));
+            frame(&mut driver);
+            assert_eq!(app.text(name).peek().text.chars().count(), before + 1, "{name} took the letter");
+        }
+    }
+}

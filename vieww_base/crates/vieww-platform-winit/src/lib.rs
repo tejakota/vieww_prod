@@ -113,6 +113,8 @@ mod keys;
 mod latency;
 mod lifecycle;
 pub mod locale;
+#[cfg(target_os = "android")]
+mod soft_keyboard;
 // The machine's displays: enumeration as a snapshot, and change events as a
 // diff between two. Public because `App::on_monitor_change` hands its types
 // to application code and a caller should not need a second route to them.

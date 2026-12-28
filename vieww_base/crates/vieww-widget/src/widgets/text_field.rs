@@ -86,6 +86,7 @@ pub struct TextField {
     cursor_width: f32,
     selection_color: Option<Color>,
     show_cursor: bool,
+    cursor_when_focused: bool,
     on_changed: Option<Handler<TextEditingValue>>,
     /// Where a *pointer* reports what it selected, when the caller wants that
     /// separately from [`on_changed`](Self::on_changed).
@@ -132,6 +133,7 @@ impl TextField {
             cursor_width: 2.0,
             selection_color: None,
             show_cursor: true,
+            cursor_when_focused: false,
             on_changed: None,
             on_selection: None,
             on_add_caret: None,
@@ -207,6 +209,17 @@ impl TextField {
     #[must_use]
     pub const fn show_cursor(mut self, show: bool) -> Self {
         self.show_cursor = show;
+        self
+    }
+
+    /// Draw the caret only while this field has the keyboard.
+    ///
+    /// For a form: with several fields on screen, each drawing its own caret,
+    /// nothing says which one is being typed into. Off by default, because a
+    /// lone search box has always shown its caret from the start.
+    #[must_use]
+    pub const fn cursor_when_focused(mut self) -> Self {
+        self.cursor_when_focused = true;
         self
     }
 
@@ -564,6 +577,11 @@ impl TextField {
     #[must_use]
     pub fn text_spans(&self) -> Option<&[TextSpan]> {
         self.spans.as_deref()
+    }
+
+    #[must_use]
+    pub const fn cursor_only_when_focused(&self) -> bool {
+        self.cursor_when_focused
     }
 
     #[must_use]
