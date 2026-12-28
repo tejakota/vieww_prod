@@ -2863,6 +2863,7 @@ dependencies = [
  "vieww-render",
  "vieww-spatial",
  "vieww-text",
+ "vieww-ui-kit",
  "vieww-video",
  "vieww-widget",
 ]
