@@ -3518,6 +3518,7 @@ dependencies = [
  "travelnn-crypto",
  "travelnn-server",
  "vieww",
+ "vieww-gpu",
  "vieww-image",
  "vieww-paint",
  "vieww-platform-web",

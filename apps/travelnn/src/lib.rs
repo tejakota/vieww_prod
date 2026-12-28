@@ -239,20 +239,22 @@ impl std::fmt::Debug for Jobs {
 
 impl Ticker for Jobs {
     fn tick(&mut self, _now: Duration) -> bool {
-        let (Some(client), Some(store)) = (self.client.clone(), self.store.clone()) else {
+        let Some(store) = self.store.clone() else {
             return false;
         };
-        let mut changed = false;
+        let mut changed = store.land();
+        let Some(client) = self.client.clone() else {
+            if changed {
+                self.rev.update(|r| *r += 1);
+            }
+            return changed;
+        };
         for (_, download) in &mut self.active {
             changed |= download.step(&*client, &store);
         }
         if !self.live.finished() {
-            let landed = self.live.progress.done;
             changed |= self.live.step(&*client, &store);
             self.refused.extend(self.live.take_failed());
-            if self.live.progress.done != landed {
-                store.refresh();
-            }
         }
         let (done, going): (Vec<_>, Vec<_>) = std::mem::take(&mut self.active).into_iter().partition(|(_, d)| d.finished());
         self.active = going;
@@ -269,7 +271,7 @@ impl Ticker for Jobs {
     }
 
     fn is_animating(&self) -> bool {
-        !self.active.is_empty() || !self.live.finished()
+        !self.active.is_empty() || !self.live.finished() || self.store.as_ref().is_some_and(|s| s.is_decoding())
     }
 
     /// A download is work, not decoration: reduced motion does not stop it.
@@ -1214,7 +1216,9 @@ impl App {
         jobs.live.want(tiles.into_iter().filter(|t| !store.has(*t) && !refused.contains(t)));
     }
 
+    /// The tiles kept here. Reading this follows them as they are decoded.
     pub(crate) fn tile_store(&self) -> Option<Rc<TileStore>> {
+        let _ = self.jobs.borrow().rev.get();
         self.jobs.borrow().store.clone()
     }
 }
@@ -1262,6 +1266,9 @@ pub struct Host {
     /// Writes what the person has told the app somewhere that lasts.
     pub save: Option<Saver>,
     pub client: Option<Rc<dyn HttpClient>>,
+    /// Reads, decodes and writes map tiles beside the frames. Without it
+    /// that happens in place, as tests and pictures want.
+    pub workers: Option<std::sync::Arc<dyn vieww::foundation::task::Spawn>>,
     /// Puts text on the clipboard; `true` if it did.
     pub copy: Option<Copier>,
     /// Asks for a file, where there is a way to.
@@ -1380,7 +1387,13 @@ impl account::Remote for SocketRemote {
 pub fn build(rt: &Runtime, motion: Motion, today: Day, saved: Saved, host: Host) -> Rc<App> {
     let view = rt.signal(View::india(Size::new(SURFACE.width, 520.0)));
     let (year, month, _) = today.civil();
-    let store = host.dir.as_ref().map(|dir| Rc::new(TileStore::new(dir.join("tiles"))));
+    let store = host.dir.as_ref().map(|dir| {
+        let dir = dir.join("tiles");
+        Rc::new(match host.workers.clone() {
+            Some(workers) => TileStore::with_workers(dir, workers),
+            None => TileStore::new(dir),
+        })
+    });
     let jobs_rev = rt.signal(0u64);
     let (remote, keep, cost) = (host.remote.clone(), host.keep.clone(), host.cost.unwrap_or_default());
     let app = Rc::new(App {
@@ -1598,6 +1611,9 @@ fn start(driver: &mut vieww::FrameDriver, slot: &Slot) {
     let dir = data_dir();
     let host = Host {
         client: Some(Rc::new(vieww::network::tcp::TcpClient::default())),
+        // Two: a row of tiles is read as it comes on screen, and the frames
+        // keep the fast cores.
+        workers: Some(std::sync::Arc::new(vieww::foundation::task::Pool::with_threads(2))),
         save: Some({
             let dir = dir.clone();
             Rc::new(move |saved: &Saved| saved.save(&dir).map_err(|e| e.to_string()))
@@ -1916,6 +1932,8 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     let api = js_sys::Reflect::get(&window, &JsValue::from_str("TRAVELNN_API")).ok().and_then(|v| v.as_string()).unwrap_or_else(|| "/v1".to_owned());
     let remote: Rc<dyn account::Remote> = Rc::new(FetchRemote { base: api.trim_end_matches('/').to_owned() });
     let host = Host {
+        // The browser fetches and decodes its own tiles.
+        workers: None,
         dir: None,
         client: None,
         save: Some(Rc::new(|saved: &Saved| {

@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use vieww::foundation::{Color, Dash, DragDetails, EdgeInsets, FontWeight, Offset, Path, Rect, ScaleDetails, Size, Sketchbook, StrokeStyle, TapDetails};
+use vieww::foundation::{Color, Dash, DragDetails, EdgeInsets, FontWeight, Offset, Path, Rect, ScaleDetails, Size, Sketchbook, StrokeStyle, TapDetails, ViewMetrics};
 use vieww::prelude::*;
 use vieww::widget::{Painter, Painting};
 
@@ -202,11 +202,20 @@ impl Painter for Chart {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let z = (view.zoom.round() as u8).min(18);
             if z >= 3 {
+                store.begin_drawing();
+                let (mut sharp, mut soft) = (Vec::new(), Vec::new());
                 for tile in visible_tiles(view, size, z) {
-                    if let Some(image) = store.image(tile) {
-                        let (a, b) = (on(tile.corner()), on(TileId { z, x: tile.x + 1, y: tile.y + 1 }.corner()));
-                        book.image(Rect::new(a.dx, a.dy, b.dx, b.dy), image);
+                    match store.ready(tile) {
+                        Some(image) => sharp.push((tile, image)),
+                        // Until it is, the same ground from further out.
+                        None => soft.extend(store.stand_in(tile)),
                     }
+                }
+                soft.sort_by_key(|(t, _)| (t.z, t.x, t.y));
+                soft.dedup_by_key(|(t, _)| *t);
+                for (tile, image) in soft.into_iter().chain(sharp) {
+                    let (a, b) = (on(tile.corner()), on(TileId { z: tile.z, x: tile.x + 1, y: tile.y + 1 }.corner()));
+                    book.image(Rect::new(a.dx, a.dy, b.dx, b.dy), image);
                 }
             }
         }
@@ -313,7 +322,7 @@ fn label(text: &str, strong: bool) -> WidgetNode {
 /// trip, framed on it.
 pub fn picture(chart: Chart, size: Size) -> WidgetNode {
     let mut layers: Vec<WidgetNode> = Vec::new();
-    let names = names_for(&chart, size);
+    let names = names_for(&chart, size, 1.0);
     layers.push(Painting::sized(size, chart).into());
     layers.extend(names);
     SizedBox::from_size(size)
@@ -323,7 +332,12 @@ pub fn picture(chart: Chart, size: Size) -> WidgetNode {
 
 /// The names a chart shows: the trip's stops always; every place once the
 /// map is close enough for them not to pile up.
-fn names_for(chart: &Chart, size: Size) -> Vec<WidgetNode> {
+///
+/// Placed on whole device pixels, `ratio` of them to a point: a name that
+/// rides a fraction of one along with the map has every letter drawn afresh
+/// on every frame of a drag, and shimmers.
+fn names_for(chart: &Chart, size: Size, ratio: f32) -> Vec<WidgetNode> {
+    let on_pixel = |v: f32| if ratio > 0.0 { (v * ratio).round() / ratio } else { v };
     let mut names: Vec<(LatLon, &str, bool)> = Vec::new();
     let stops: &[LatLon] = if chart.route.len() > 2 { &chart.route[1..chart.route.len() - 1] } else { &[] };
     for (index, place) in PLACES.iter().enumerate() {
@@ -368,10 +382,10 @@ fn names_for(chart: &Chart, size: Size) -> Vec<WidgetNode> {
         if let Some(index) = spots.iter().position(clear) {
             let spot = spots[index];
             taken.push(spot);
-            let at = Positioned::new().top(spot.top);
+            let at = Positioned::new().top(on_pixel(spot.top));
             // Anchored on the side nearest the dot, so a width guessed a
             // little wrong never leaves a gap.
-            let at = if index == 1 { at.right(size.width - spot.right) } else { at.left(spot.left) };
+            let at = if index == 1 { at.right(on_pixel(size.width - spot.right)) } else { at.left(on_pixel(spot.left)) };
             out.push(at.child(label(name, strong)).into());
         }
     }
@@ -392,7 +406,8 @@ impl Widget for MapView {
     fn kind(&self) -> WidgetKind<'_> {
         WidgetKind::Composed
     }
-    fn build(&self, _ctx: &BuildContext) -> WidgetNode {
+    fn build(&self, ctx: &BuildContext) -> WidgetNode {
+        let ratio = ctx.inherit_or(ViewMetrics::default()).device_pixel_ratio;
         let app = self.app.clone();
         let view = app.view.get();
         let picked = app.spot.get();
@@ -436,7 +451,7 @@ impl Widget for MapView {
                 tiles: tiles.clone(),
                 ..Chart::of(view, trip.as_ref(), home)
             };
-            let names = names_for(&chart, size);
+            let names = names_for(&chart, size, ratio);
             let mut layers: Vec<WidgetNode> = vec![Painting::new(chart).into()];
             layers.extend(names);
             // OpenStreetMap asks to be credited wherever its map is shown.
@@ -525,7 +540,7 @@ mod tests {
         assert!(count(&with) >= 10, "{}", count(&with));
         assert_eq!(with.route.len(), 4);
         assert_eq!(with.leaps, vec![false, false, false]);
-        assert_eq!(names_for(&with, BOX).len(), 3, "Mysuru, Coorg and Bengaluru");
+        assert_eq!(names_for(&with, BOX, 1.0).len(), 3, "Mysuru, Coorg and Bengaluru");
     }
 
     #[test]

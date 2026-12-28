@@ -91,8 +91,13 @@ travelnn-server = { path = "server" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 vieww-paint = { path = "../../vieww_base/crates/vieww-paint", features = ["native"] }
 vieww-render = { path = "../../vieww_base/crates/vieww-render" }
+# `examples/bench.rs`: what a frame asks of the GPU path, with no GPU.
+vieww-gpu = { path = "../../vieww_base/crates/vieww-gpu" }
 
+# As every other app here: the framework is optimised in a debug build too, or
+# a debug APK is unusable on any phone and says nothing about the app.
 [profile.dev.package."*"]
+opt-level = 2
 debug = 0
 
 # >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
