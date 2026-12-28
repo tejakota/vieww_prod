@@ -32,6 +32,12 @@ vieww-platform-web-dom = { path = "../../vieww_base/crates/vieww-platform-web-do
 vieww = { path = "../../vieww_base/crates/vieww", features = ["tls"] }
 vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
 
+# A farm run narrates itself through `log`, which on Android goes nowhere
+# until a logger is installed.
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"
+log = "0.4"
+
 # The browser half: the canvas platform, the page's storage and clipboard.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 vieww-platform-web = { path = "../../vieww_base/crates/vieww-platform-web" }

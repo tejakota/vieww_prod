@@ -886,6 +886,21 @@ impl App {
         self.glide_to(self.fit_view(trip, self.map_box.get(), 72.0));
     }
 
+    /// What a farm run's sheet phase shows: the map, travelling from a town
+    /// out to all of India, which redraws every shape and name on it each
+    /// frame; then Home again.
+    #[doc(hidden)]
+    pub fn show_for_measuring(&self, map: bool) {
+        if map {
+            self.go(Screen::Map);
+            self.auto_fit.set(false);
+            self.view.set(View::at((10.09, 77.06), 9.0));
+            self.frame(None);
+        } else {
+            self.go(Screen::Home);
+        }
+    }
+
     /// Call `hook` with the view each time the map is drawn.
     pub fn watch_view(&self, hook: impl Fn(View, Size) + 'static) {
         *self.on_view.borrow_mut() = Some(Rc::new(hook));
@@ -1722,9 +1737,38 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     }
     let _ = ANDROID_APP.set(android.clone());
     vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::AndroidServices::new(&android)));
+    android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info));
     let (app, slot) = configure(vieww_platform_winit::App::new());
-    if let Err(error) = app.run_android(android, move |driver| launch(driver, &slot)) {
-        eprintln!("travelnn failed to start: {error}");
+    // A Firebase Game Loop launch measures the app (CI-01) and ends itself.
+    // Its scroll phase is Home; its sheet phase is the map, travelling.
+    let farm = vieww_platform_winit::farm::Farm::from_launch(&android, "travelnn");
+    let measured = farm.is_some();
+    let app = match farm {
+        Some(farm) => {
+            let slot = slot.clone();
+            farm.sheet(move |open| {
+                if let Some((app, _)) = slot.borrow().as_ref() {
+                    app.show_for_measuring(open);
+                }
+            })
+            .install(app)
+        }
+        // The framework chooses the rasteriser: a phone's default.
+        None => app,
+    };
+    let result = app.run_android(android, move |driver| {
+        if measured {
+            // No splash in the numbers, and no sign-in in the way.
+            start(driver, &slot);
+            if let Some((app, _)) = slot.borrow().as_ref() {
+                app.preview.set(true);
+            }
+        } else {
+            launch(driver, &slot);
+        }
+    });
+    if let Err(error) = result {
+        log::error!("travelnn failed to start: {error}");
     }
 }
 

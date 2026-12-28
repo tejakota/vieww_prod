@@ -137,24 +137,35 @@ pub(super) fn shape_bytes(coverage: &[f32]) -> Vec<u8> {
     static BYTES: OnceLock<[u8; TOP + 1]> = OnceLock::new();
     #[expect(clippy::cast_precision_loss, reason = "a small table")]
     let bytes = BYTES.get_or_init(|| std::array::from_fn(|l| shape_byte(l as f32 / TOP as f32)));
-    coverage
-        .iter()
-        .map(|&c| {
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                clippy::cast_precision_loss,
-                reason = "clamped to the table"
-            )]
-            let level = {
-                let scaled = c.clamp(0.0, 1.0) * TOP as f32;
-                let whole = scaled as usize;
-                // `f32::round`, for a value that is never negative.
-                whole + usize::from(scaled - whole as f32 >= 0.5)
-            };
-            bytes[level.min(TOP)]
-        })
-        .collect()
+    let byte = |&c: &f32| {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss,
+            reason = "clamped to the table"
+        )]
+        let level = {
+            let scaled = c.clamp(0.0, 1.0) * TOP as f32;
+            let whole = scaled as usize;
+            // `f32::round`, for a value that is never negative.
+            whole + usize::from(scaled - whole as f32 >= 0.5)
+        };
+        bytes[level.min(TOP)]
+    };
+    let mut out = Vec::with_capacity(coverage.len());
+    // Sixteen at a time, because most sixteens are all empty or all full.
+    let (chunks, rest) = coverage.as_chunks::<16>();
+    for chunk in chunks {
+        if chunk.iter().all(|c| *c <= 0.0) {
+            out.extend_from_slice(&[0; 16]);
+        } else if chunk.iter().all(|c| *c >= 1.0) {
+            out.extend_from_slice(&[255; 16]);
+        } else {
+            out.extend(chunk.iter().map(byte));
+        }
+    }
+    out.extend(rest.iter().map(byte));
+    out
 }
 
 /// Coverage as a byte, **without** the gamma: what clip masks and shadows

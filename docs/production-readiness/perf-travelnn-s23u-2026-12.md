@@ -44,5 +44,10 @@ The GPU could not draw 12 frames of the run before, and draws all of them now.
 
 - **Measure it on the phone.** The GPU's own time (fill, blending, present) is not in any number above.
   `adb logcat | grep 'vieww: rasterizer'` says which path a launch took and what it measured.
-- The first frame of a page with much new text is still 10 to 18 ms here: glyphs drawn for the first time.
+- The first frame of a page with much new text took 10 to 18 ms here. A crisp letter now starts at the nearest quarter
+  of a pixel, so a page's letters share rasters: opening a trip went from 18 to 11 ms at worst, offline maps from 16
+  to 4, the calendar from 13 to 7. A trip's first frame is still over 8.3 ms.
+- One thread does the input, the tree, the plan and the submit. Native toolkits draw on another.
+- `2 · Devices` has "App on Firebase Test Lab · travelnn" (from main only): Home scrolled, then the map travelling, on
+  the CPU, on the GPU and as the framework chooses.
 - iPhones still start on the CPU: their numbers for the Metal path are older than it is.
