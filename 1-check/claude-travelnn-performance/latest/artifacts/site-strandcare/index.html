@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strandcare prototype</title>
+<meta name="claude:search" content="Strandcare, a working prototype of a home care operations suite built with the vieww Rust UI framework and rendered as ordinary HTML. A sign-in page with a live preview of a visit going from scheduled to ready to bill, then thirteen connected sections: a day board of caregiver visits, a phone-framed visit app with slide to check out, dictated clinical notes, clinical photos with consent, care plans, a family portal, billing against authorised hours, workforce compliance, an assistant that drafts messages, client records and an audit log, on sample data for a fictional Arizona agency. Deep teal navigation rail, light and dark themes, charts and icons.">
+<meta name="color-scheme" content="light dark">
+<link rel="preload" href="fonts/vw-Geist-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="strand.css">
+<link rel="stylesheet" href="icons.css">
+</head>
+<body>
+<div id="splash" class="brand-care" aria-hidden="true"><div class="tile"><i class="ic ic-heart-pulse"></i></div><div class="word">Strandcare</div></div>
+<div id="app"><p id="boot">Loading Strandcare…</p></div>
+<script type="module">
+  const splash = document.getElementById('splash');
+  const done = () => splash.classList.add('done');
+  // A click or any key ends it: nobody should wait for a logo.
+  splash.addEventListener('pointerdown', done);
+  addEventListener('keydown', done, { once: true });
+  // `import()`, not a static import: a file that is missing is caught here
+  // too, and the splash never stays up over the message.
+  try {
+    const [app, { wire }] = await Promise.all([import('./strandcare.js'), import('./strand.js')]);
+    wire({ swipe: app.strand_swipe, action: app.strand_action });
+    await app.default();
+    setTimeout(done, Math.max(0, 600 - performance.now()));
+  } catch (e) {
+    const boot = document.getElementById('boot');
+    if (boot) boot.textContent = 'Strandcare could not start: ' + e;
+    done();
+  }
+</script>
+</body>
+</html>
