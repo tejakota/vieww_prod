@@ -193,7 +193,7 @@ impl RenderObject for RenderRichText {
     }
 
     fn layout(&mut self, ctx: &mut LayoutCtx<'_>, constraints: Constraints) -> Size {
-        let paragraph = Paragraph::layout_aligned(
+        let mut paragraph = Paragraph::layout_aligned(
             ctx.fonts_mut(),
             &self.spans,
             constraints.max_width,
@@ -201,6 +201,34 @@ impl RenderObject for RenderRichText {
             self.direction,
         );
         let size = constraints.constrain(paragraph.size());
+        // **Aligned text is aligned inside its own box.** The shaper centres
+        // (or end-aligns) each line within the width it was *offered*; the box
+        // this reports is the width the text *took*. Under a loose constraint
+        // those differ, and the glyphs sat in the offered width while the
+        // parent placed the smaller box — so a centred label in a centring
+        // container was moved twice and ended against the right edge, cut
+        // off: every primary button in U, the segmented control in vavlt
+        // (2026-12-28). Shaping once more at the width taken puts the lines
+        // where the box is. A box the constraint forces wider than the text
+        // (a stretched label) keeps the offered width, and its centring.
+        let leads = self
+            .align
+            .leading_fraction(self.direction.unwrap_or(vieww_foundation::TextDirection::Ltr));
+        if leads > 0.0 && constraints.max_width.is_finite() && size.width < constraints.max_width {
+            // The same lines: the width taken is the widest of them, so
+            // nothing wraps that did not wrap before. The sliver is for the
+            // shaper's own rounding of that width.
+            let fitted = Paragraph::layout_aligned(
+                ctx.fonts_mut(),
+                &self.spans,
+                size.width + 0.01,
+                self.align,
+                self.direction,
+            );
+            if (fitted.size().height - paragraph.size().height).abs() < 0.5 {
+                paragraph = fitted;
+            }
+        }
         self.shaped = Some(paragraph);
         size
     }

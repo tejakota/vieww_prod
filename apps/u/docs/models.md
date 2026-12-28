@@ -49,7 +49,7 @@ directory. A file that fails its digest is refused by name
 ## Running the benchmark (Phase 2's exit criterion)
 
 ```sh
-cd vieww_base/examples/u/crates/u-ml-runtime
+cd apps/u/crates/u-ml-runtime
 cargo run --release --features model --example bench -- --models ~/.u/models
 ```
 

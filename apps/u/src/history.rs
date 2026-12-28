@@ -76,7 +76,7 @@ impl HistoryScreen {
         let mut column = Flex::column()
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .spacing(12.0)
-            .children(children![header(&state, self.saved_only, ctx)]);
+            .children(children![]);
 
         if records.is_empty() {
             column = column.push(empty_card(self.saved_only));
@@ -101,7 +101,19 @@ impl HistoryScreen {
             .on_drag(state.hist.on_drag())
             .on_drag_end(state.hist.on_drag_end())
             .on_extents(state.hist.on_extents())
-            .child(Padding::new(EdgeInsets::symmetric(0.0, 4.0)).child(column));
+            .child(
+                // As the workspace: the header is a design-wide box, and the
+                // rows under it keep the 24-point margin every screen keeps.
+                Padding::new(EdgeInsets::symmetric(0.0, 4.0)).child(
+                    Flex::column()
+                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                        .spacing(12.0)
+                        .children(children![
+                            header(&state, self.saved_only, ctx),
+                            Padding::new(EdgeInsets::symmetric(24.0, 0.0)).child(column),
+                        ]),
+                ),
+            );
 
         // The way back: the same swipe every pushed room leaves by.
         let travel = Rc::new(Cell::new(0.0_f32));

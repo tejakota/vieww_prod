@@ -173,7 +173,13 @@ pub struct Log {
     file: Option<PathBuf>,
     /// The events the file held, in order, as loaded.
     history: Vec<Event>,
+    /// The key each event's line is sealed under before it is written, when
+    /// the log has one ([`Log::at_sealed`]).
+    key: Option<sealed::Key>,
 }
+
+/// The name the log's lines are sealed under.
+const SEALED_AS: &str = "u/events";
 
 impl Log {
     /// The log at `path`: every event the file holds, in order.
@@ -185,6 +191,27 @@ impl Log {
     /// because appending this format to a future one would corrupt it.
     #[must_use]
     pub fn at(path: PathBuf) -> Self {
+        Self::open(path, None)
+    }
+
+    /// The log at `path`, with every event's line sealed under `key`: the
+    /// name a person gave, each answer, each setting — none of it on the
+    /// disk in a form anything but this key reads. The header stays plain;
+    /// it says only which format the file is. A log from before there was a
+    /// key is read as it is and sealed in place.
+    #[must_use]
+    pub fn at_sealed(path: PathBuf, key: sealed::Key) -> Self {
+        Self::open(path, Some(key))
+    }
+
+    fn open(path: PathBuf, key: Option<sealed::Key>) -> Self {
+        // A sealed line that does not open is skipped as a half-written one
+        // is: it is not this log's line.
+        let reveal = |line: &str| match &key {
+            Some(key) => sealed::open_line(key, SEALED_AS, line).ok(),
+            None => Some(line.to_owned()),
+        };
+        let mut plain_lines = false;
         let (history, writable) = match std::fs::read_to_string(&path) {
             // Nothing there yet: a fresh log, and one this build may write.
             Err(_) => (Vec::new(), true),
@@ -194,17 +221,39 @@ impl Log {
                     // An empty file is a fresh log, not a foreign one.
                     None => (Vec::new(), true),
                     Some(header) if header == HEADER => {
-                        (lines.filter_map(Event::decode).collect(), true)
+                        let lines: Vec<&str> = lines.filter(|line| !line.is_empty()).collect();
+                        plain_lines = lines.iter().any(|line| !sealed::is_sealed_line(line));
+                        let events = lines
+                            .iter()
+                            .filter_map(|line| reveal(line))
+                            .filter_map(|line| Event::decode(&line))
+                            .collect();
+                        (events, true)
                     }
                     // A format this build does not know: leave it alone.
                     Some(_) => (Vec::new(), false),
                 }
             }
         };
-        Self {
+        let log = Self {
             file: writable.then_some(path),
             history,
+            key,
+        };
+        // A log from before the key: written back whole, sealed, so the
+        // plain lines do not stay on the disk beside the sealed ones.
+        if let (Some(path), Some(key), true) = (&log.file, &log.key, plain_lines) {
+            let mut text = format!("{HEADER}\n");
+            for event in &log.history {
+                text.push_str(&sealed::seal_line(key, SEALED_AS, &event.encode()));
+                text.push('\n');
+            }
+            let partial = path.with_extension("partial");
+            if std::fs::write(&partial, text).and_then(|()| std::fs::rename(&partial, path)).is_err() {
+                complain(&format!("sealing {}", path.display()));
+            }
         }
+        log
     }
 
     /// A log that keeps nothing: no file is read, none is written. For the
@@ -216,6 +265,7 @@ impl Log {
         Self {
             file: None,
             history: Vec::new(),
+            key: None,
         }
     }
 
@@ -256,7 +306,10 @@ impl Log {
                 if fresh {
                     writeln!(file, "{HEADER}")?;
                 }
-                writeln!(file, "{}", event.encode())
+                match &self.key {
+                    Some(key) => writeln!(file, "{}", sealed::seal_line(key, SEALED_AS, &event.encode())),
+                    None => writeln!(file, "{}", event.encode()),
+                }
             });
         if let Err(error) = appended {
             complain(&format!("appending {}: {error}", path.display()));
@@ -385,5 +438,31 @@ mod tests {
         assert!(log.history().is_empty());
         // Appending to nothing is not an error; it is the point.
         log.append(&Event::Calm(true));
+    }
+
+    #[test]
+    fn a_sealed_log_keeps_no_readable_line_and_seals_an_old_log_in_place() {
+        let path = TempLog::new("sealed");
+        // A log from before there was a key.
+        Log::at(path.0.clone()).append(&Event::Named("Teja Kota".to_owned()));
+        assert!(std::fs::read_to_string(&path.0).expect("read").contains("Teja"));
+
+        let key = sealed::Key::generate();
+        let log = Log::at_sealed(path.0.clone(), key.clone());
+        assert_eq!(log.history(), [Event::Named("Teja Kota".to_owned())]);
+        log.append(&Event::Toned(2));
+        let text = std::fs::read_to_string(&path.0).expect("read");
+        assert_eq!(text.lines().next(), Some(HEADER));
+        assert!(!text.contains("Teja") && !text.contains("tone"), "{text}");
+        assert!(text.lines().skip(1).all(sealed::is_sealed_line));
+
+        // The same key reads both events back; another reads neither, and a
+        // log opened without a key reads no sealed line as an event.
+        assert_eq!(
+            Log::at_sealed(path.0.clone(), key).history(),
+            [Event::Named("Teja Kota".to_owned()), Event::Toned(2)]
+        );
+        assert!(Log::at_sealed(path.0.clone(), sealed::Key::generate()).history().is_empty());
+        assert!(Log::at(path.0.clone()).history().is_empty());
     }
 }

@@ -61,6 +61,7 @@ pub mod engine;
 pub mod events;
 pub mod history;
 pub mod home;
+pub mod mark;
 pub mod neurons;
 pub mod palette;
 pub mod settings;
@@ -159,6 +160,9 @@ pub struct AppState {
     pub haptics: Signal<bool>,
     /// Dim the neuron field — the app's own reduced-motion switch.
     pub calm: Signal<bool>,
+    /// How the phone is leaning: the companion leans with it. Level on a
+    /// desktop, under reduced motion, and while calm animations are on.
+    pub tilt: vieww_ui_kit::sense::Tilt,
     /// Require a fingerprint — or face, where that is what the phone has —
     /// to open U. Real on Android (§8's biometric lock, gated at startup by
     /// the unlock screen); on a device with no sensor the setting is kept
@@ -243,6 +247,26 @@ impl AppState {
             choice,
         });
         self.burst.set(1.0);
+        self.pulse(vieww_foundation::mobile::HapticPattern::Medium);
+    }
+
+    /// A pulse under the finger, when the person has haptics on — the
+    /// settings screen's "A pulse when a memory lands", which until
+    /// 2026-12-28 was a switch connected to nothing.
+    pub fn pulse(&self, pattern: vieww_foundation::mobile::HapticPattern) {
+        if self.haptics.peek() {
+            vieww_ui_kit::sense::buzz(pattern);
+        }
+    }
+
+    /// Lean with the phone, or stop: only where idle motion is in budget
+    /// and the person has not asked for calm.
+    pub fn follow_tilt(&self, ambient: bool) {
+        if ambient && !self.calm.peek() {
+            let _ = self.tilt.listen(&*vieww_platform_winit::sensors::device());
+        } else {
+            self.tilt.stop();
+        }
     }
 
     /// Pass on the question: noted nothing, counted nothing, next question.
@@ -340,6 +364,13 @@ impl AppState {
 
     /// Dim or brighten the neuron field.
     pub fn set_calm(&self, on: bool) {
+        // Calm is also "do not lean": the sensor is let go, and taken up
+        // again when calm is switched off.
+        if on {
+            self.tilt.stop();
+        } else {
+            let _ = self.tilt.listen(&*vieww_platform_winit::sensors::device());
+        }
         self.commit(events::Event::Calm(on));
     }
 
@@ -438,6 +469,8 @@ impl AppState {
         let mut engine = self.engine.borrow_mut();
         let _ = engine.save_decision();
         self.saved.set(true);
+        drop(engine);
+        self.pulse(vieww_foundation::mobile::HapticPattern::Medium);
     }
 
     /// Bring a past decision back to the workspace: the fields the person
@@ -626,6 +659,7 @@ pub fn mount_with(
         daily: runtime.signal(4.0_f32),
         haptics: runtime.signal(true),
         calm: runtime.signal(false),
+        tilt: vieww_ui_kit::sense::Tilt::new(&runtime),
         biometric: runtime.signal(true),
         sessions: runtime.signal(0u32),
         answers: runtime.signal(0u32),
@@ -677,6 +711,10 @@ pub fn mount_with(
     state.scroll.attach(driver.tickers());
     state.work.attach(driver.tickers());
     state.hist.attach(driver.tickers());
+    // The companion leans with the phone, where the device's tier has room
+    // for motion nobody asked for and the person has not asked for calm.
+    state.tilt.attach(driver.tickers());
+    state.follow_tilt(driver.quality().ambient_motion);
 
     *slot.borrow_mut() = Some(state);
     slot
@@ -866,7 +904,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // A store that cannot be opened is said and fallen back from — the
     // person still gets the app, on a memory that keeps nothing, rather
     // than a window that never comes.
-    let engine = engine_at(data.join("u-store"));
+    // Everything U keeps is sealed under a key made on this machine the
+    // first time it runs (`sealed`). No key — a directory that cannot be
+    // written — is said, and the session keeps nothing: U does not fall back
+    // to writing a person's decisions in the clear.
+    let key = device_key(&data);
+    let engine = engine_at(data.join("u-store"), key.clone());
     // The platform services, plus U's own: the biometric bridge (the honest
     // refusal on a desktop — no sensor exists to check).
     #[cfg(target_os = "android")]
@@ -877,14 +920,34 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .title("U")
         .size(SURFACE)
         .theme(palette::theme())
+        .auto_rasterizer()
         .run(|driver| {
             driver.set_fonts(fonts());
-            let log = events::Log::at(vieww_platform_winit::data_dir().join("u-events.log"));
+            let log = match key {
+                Some(key) => events::Log::at_sealed(
+                    vieww_platform_winit::data_dir().join("u-events.log"),
+                    key,
+                ),
+                None => events::Log::volatile(),
+            };
             let shared = mount_with(driver, log, engine, services.clone());
             driver.set_root(Inherited::new(services, root(&shared)));
         })?;
     println!("{report}");
     Ok(())
+}
+
+/// The key U seals everything under, kept in `dir` and made there the first
+/// time. `None`, said aloud, when it can be neither read nor made: the
+/// session then keeps nothing rather than keeping it readable.
+fn device_key(dir: &std::path::Path) -> Option<sealed::Key> {
+    match sealed::Key::load_or_create(dir) {
+        Ok(key) => Some(key),
+        Err(error) => {
+            eprintln!("U: no key to seal with ({error}); this session keeps nothing");
+            None
+        }
+    }
 }
 
 /// The services U runs on: the platform's own, plus the biometric
@@ -928,14 +991,17 @@ fn services_with() -> SharedServices {
 /// the `model` feature — the model this machine's cohort allows, if its
 /// verified weights are present. Failure to open a model is not failure
 /// to open the app: the baseline answers, and the reason is said.
-fn engine_at(store_dir: std::path::PathBuf) -> engine::Engine {
+fn engine_at(store_dir: std::path::PathBuf, key: Option<sealed::Key>) -> engine::Engine {
+    let Some(key) = key else {
+        return engine::Engine::scratch();
+    };
     #[cfg(feature = "model")]
     {
-        if let Some(engine) = engine_with_model(&store_dir) {
+        if let Some(engine) = engine_with_model(&store_dir, key.clone()) {
             return engine;
         }
     }
-    engine::Engine::at(&store_dir).unwrap_or_else(|error| {
+    engine::Engine::at_sealed(&store_dir, key).unwrap_or_else(|error| {
         eprintln!(
             "U: the decision memory could not be opened ({error}); this session keeps nothing"
         );
@@ -949,7 +1015,7 @@ fn engine_at(store_dir: std::path::PathBuf) -> engine::Engine {
 /// takes over — when the weights are absent, the digest is wrong, or the
 /// tokenizer will not open: every one a fact to say, not a wall to hit.
 #[cfg(feature = "model")]
-fn engine_with_model(store_dir: &std::path::Path) -> Option<engine::Engine> {
+fn engine_with_model(store_dir: &std::path::Path, key: sealed::Key) -> Option<engine::Engine> {
     use u_ml_runtime::{cohort, Manifest, Qwen, Runtime as _, TokenizerManifest};
 
     let dir = std::env::var_os("U_MODELS_DIR")
@@ -978,7 +1044,7 @@ fn engine_with_model(store_dir: &std::path::Path) -> Option<engine::Engine> {
                     "U: {} loaded, under this machine's cohort caps",
                     qwen.name()
                 );
-                return engine::Engine::at_with(store_dir, Box::new(qwen)).ok();
+                return engine::Engine::at_sealed_with(store_dir, key, Box::new(qwen)).ok();
             }
             Err(error) => {
                 eprintln!(
@@ -1007,10 +1073,12 @@ fn android_main(android: AndroidApp) {
     // is attached there may not be one; the run keeps nothing rather than
     // refusing to start, and says so where a person can read it.
     let internal = android.internal_data_path();
-    let log = match &internal {
-        Some(dir) => events::Log::at(dir.join("u-events.log")),
-        None => {
-            log::warn!("U: no internal data path; this session keeps nothing");
+    // The key everything is sealed under lives there too (`device_key`).
+    let key = internal.as_deref().and_then(device_key);
+    let log = match (&internal, &key) {
+        (Some(dir), Some(key)) => events::Log::at_sealed(dir.join("u-events.log"), key.clone()),
+        _ => {
+            log::warn!("U: no data path or no key; this session keeps nothing");
             events::Log::volatile()
         }
     };
@@ -1018,27 +1086,52 @@ fn android_main(android: AndroidApp) {
     // reasons it would be on a desktop: a schema from a newer build is
     // left untouched rather than half-read, and the app opens on a memory
     // that keeps nothing rather than not at all.
-    let engine = match &internal {
-        Some(dir) => engine::Engine::at(dir.join("u-store")).unwrap_or_else(|error| {
+    let engine = match (&internal, key) {
+        (Some(dir), Some(key)) => engine::Engine::at_sealed(dir.join("u-store"), key).unwrap_or_else(|error| {
             log::warn!(
                 "U: the decision memory could not be opened ({error}); this session keeps nothing"
             );
             engine::Engine::scratch()
         }),
-        None => engine::Engine::scratch(),
+        _ => engine::Engine::scratch(),
     };
     // The services, with the biometric bridge loaded against this very
     // activity — the shim's class loader needs the activity's own.
     let services = services_with(Some(&android));
-    let result = App::new()
-        .title("U")
-        .size(SURFACE)
-        .theme(palette::theme())
-        .run_android(android, move |driver| {
-            driver.set_fonts(fonts());
-            let shared = mount_with(driver, log, engine, services.clone());
-            driver.set_root(Inherited::new(services, root(&shared)));
-        });
+    vieww_ui_kit::sense::set_haptics(Rc::new(
+        vieww_platform_winit::mobile_services::AndroidServices::new(&android),
+    ));
+    let app = App::new().title("U").size(SURFACE).theme(palette::theme());
+    // A Firebase Game Loop launch plays the farm's scenario, as every app in
+    // this folder does: its sheet phase opens the ask sheet and closes it.
+    // Any other launch lets the framework measure this phone and choose the
+    // CPU or the GPU rasteriser (`App::auto_rasterizer`); a farm run keeps
+    // the path its scenario names.
+    let mounted: Rc<RefCell<Option<Shared>>> = Rc::new(RefCell::new(None));
+    let app = match vieww_platform_winit::farm::Farm::from_launch(&android, "u") {
+        Some(farm) => {
+            let slot = Rc::clone(&mounted);
+            farm.sheet(move |open| {
+                let Some(shared) = slot.borrow().clone() else {
+                    return;
+                };
+                let state = take(&shared);
+                if open {
+                    state.nav.push(ask_route(shared));
+                } else {
+                    state.nav.pop();
+                }
+            })
+            .install(app)
+        }
+        None => app.auto_rasterizer(),
+    };
+    let result = app.run_android(android, move |driver| {
+        driver.set_fonts(fonts());
+        let shared = mount_with(driver, log, engine, services.clone());
+        *mounted.borrow_mut() = Some(shared.clone());
+        driver.set_root(Inherited::new(services, root(&shared)));
+    });
     if let Err(error) = result {
         // A phone discards stderr; this is the only way the reason for an
         // activity that opened and vanished reaches anybody.

@@ -82,7 +82,34 @@ impl Engine {
     /// # Errors
     /// As [`Self::at`].
     pub fn at_with(dir: impl AsRef<Path>, runtime: Box<dyn Runtime>) -> Result<Self, Error> {
-        let store = Store::at(dir)?;
+        Self::on(Store::at(dir)?, runtime)
+    }
+
+    /// Open the engine at a data directory with its whole memory sealed
+    /// under `key` — what the app itself opens. A memory written before
+    /// there was a key is sealed in place the first time.
+    ///
+    /// # Errors
+    /// As [`Self::at`]; a memory sealed under another key reads as a
+    /// persona that cannot be read whole.
+    pub fn at_sealed(dir: impl AsRef<Path>, key: sealed::Key) -> Result<Self, Error> {
+        Self::at_sealed_with(dir, key, Box::new(Deterministic::default()))
+    }
+
+    /// [`Self::at_sealed`] on an explicitly chosen runtime.
+    ///
+    /// # Errors
+    /// As [`Self::at_sealed`].
+    pub fn at_sealed_with(
+        dir: impl AsRef<Path>,
+        key: sealed::Key,
+        runtime: Box<dyn Runtime>,
+    ) -> Result<Self, Error> {
+        Self::on(Store::at_sealed(dir, key)?, runtime)
+    }
+
+    /// The engine over an opened store.
+    fn on(store: Store, runtime: Box<dyn Runtime>) -> Result<Self, Error> {
         let persona = store.load_persona()?;
         // The next decision's id: one past the newest on disk, so ids stay
         // monotonic across restarts without a counter file.

@@ -120,6 +120,10 @@ pub struct SavedRecord {
 #[derive(Debug, Clone)]
 pub struct Store {
     dir: PathBuf,
+    /// The key everything is sealed under before it is written, when the
+    /// store has one ([`Store::at_sealed`]). Without one — a scratch store,
+    /// a test — the files are the plain JSON they always were.
+    key: Option<sealed::Key>,
 }
 
 impl Store {
@@ -147,7 +151,43 @@ impl Store {
                 reads: SCHEMA,
             });
         }
-        Ok(Self { dir })
+        Ok(Self { dir, key: None })
+    }
+
+    /// Open (or create) the store at `dir`, with everything in it sealed
+    /// under `key`: no decision, assessment, verdict or preference is on the
+    /// disk in a form anything but this key can read. A store from before —
+    /// plain JSON lines — is sealed in place the first time it is opened
+    /// this way, so nothing readable is left behind.
+    ///
+    /// # Errors
+    /// As [`Self::at`].
+    pub fn at_sealed(dir: impl AsRef<Path>, key: sealed::Key) -> Result<Self, Error> {
+        let mut store = Self::at(dir)?;
+        if let Ok(entries) = fs::read_dir(&store.dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let kind = path.file_stem().and_then(|stem| stem.to_str()).unwrap_or_default().to_owned();
+                if path.extension().is_some_and(|ext| ext == "jsonl") {
+                    let _ = sealed::seal_lines_in_place(&key, &path, &line_name(&kind));
+                }
+            }
+        }
+        store.key = Some(key);
+        // The persona, read through the key (an old plain file reads as it
+        // is) and written straight back sealed.
+        if store.dir.join("persona.json").exists() {
+            if let Ok(persona) = store.load_persona() {
+                let _ = store.save_persona(&persona);
+            }
+        }
+        Ok(store)
+    }
+
+    /// Whether this store seals what it writes.
+    #[must_use]
+    pub const fn is_sealed(&self) -> bool {
+        self.key.is_some()
     }
 
     /// Append a record to its `kind`'s file — one line, flushed before
@@ -157,7 +197,12 @@ impl Store {
     /// The filesystem's own failure, as [`Error::Corrupt`].
     pub fn append<T: serde::Serialize>(&self, kind: &str, record: &T) -> Result<(), Error> {
         let path = self.dir.join(format!("{kind}.jsonl"));
-        append_line(&path, record).map_err(|_| Error::Corrupt { recovered: 0 })
+        let line = serde_json::to_string(record).map_err(|_| Error::Corrupt { recovered: 0 })?;
+        let line = match &self.key {
+            Some(key) => sealed::seal_line(key, &line_name(kind), &line),
+            None => line,
+        };
+        append_line(&path, &line).map_err(|_| Error::Corrupt { recovered: 0 })
     }
 
     /// Read every record of a `kind`, skipping corrupt lines and reporting
@@ -189,7 +234,16 @@ impl Store {
             if line.trim().is_empty() {
                 continue;
             }
-            if let Ok(record) = serde_json::from_str(line) {
+            // A sealed line that does not open is a corrupt line: survived,
+            // like any other, never guessed at.
+            let line = match &self.key {
+                Some(key) => match sealed::open_line(key, &line_name(kind), line) {
+                    Ok(line) => line,
+                    Err(_) => continue,
+                },
+                None => line.to_owned(),
+            };
+            if let Ok(record) = serde_json::from_str(&line) {
                 records.push(record);
                 recovered += 1;
             }
@@ -219,8 +273,16 @@ impl Store {
         let final_path = self.dir.join("persona.json");
         let stage = self.dir.join("persona.json.new");
         let json = serde_json::to_string(persona).map_err(|_| Error::Corrupt { recovered: 0 })?;
-        fs::write(&stage, json).map_err(|_| Error::Corrupt { recovered: 0 })?;
-        fs::rename(&stage, &final_path).map_err(|_| Error::Corrupt { recovered: 0 })?;
+        match &self.key {
+            Some(key) => {
+                sealed::write(key, &final_path, PERSONA_NAME, json.as_bytes())
+                    .map_err(|_| Error::Corrupt { recovered: 0 })?;
+            }
+            None => {
+                fs::write(&stage, json).map_err(|_| Error::Corrupt { recovered: 0 })?;
+                fs::rename(&stage, &final_path).map_err(|_| Error::Corrupt { recovered: 0 })?;
+            }
+        }
         Ok(())
     }
 
@@ -234,9 +296,24 @@ impl Store {
         if !path.exists() {
             return Ok(Persona::default());
         }
-        let text = fs::read_to_string(&path).map_err(|_| Error::Corrupt { recovered: 0 })?;
+        let text = match &self.key {
+            Some(key) => String::from_utf8(
+                sealed::read(key, &path, PERSONA_NAME).map_err(|_| Error::Corrupt { recovered: 0 })?,
+            )
+            .map_err(|_| Error::Corrupt { recovered: 0 })?,
+            None => fs::read_to_string(&path).map_err(|_| Error::Corrupt { recovered: 0 })?,
+        };
         serde_json::from_str(&text).map_err(|_| Error::Corrupt { recovered: 0 })
     }
+}
+
+/// The name the persona is sealed under.
+const PERSONA_NAME: &str = "u-memory/persona";
+
+/// The name a `kind`'s lines are sealed under: a line of one file does not
+/// open as a line of another.
+fn line_name(kind: &str) -> String {
+    format!("u-memory/{kind}")
 }
 
 /// Read a schema marker's `"schema"` field.
@@ -252,13 +329,12 @@ fn write_schema(path: &Path) -> std::io::Result<()> {
     writeln!(file, "{{\"schema\":{SCHEMA}}}")
 }
 
-/// Append one serialised record as a line, flushed.
-fn append_line<T: serde::Serialize>(path: &Path, record: &T) -> std::io::Result<()> {
+/// Append one line, flushed.
+fn append_line(path: &Path, line: &str) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(path)?;
-    let line = serde_json::to_string(record).map_err(|e| std::io::Error::other(e.to_string()))?;
     writeln!(file, "{line}")?;
     file.flush()
 }
@@ -398,5 +474,39 @@ mod tests {
         let marker = store.dir.join("schema.json");
         assert!(marker.exists());
         assert_eq!(read_schema(&marker), Some(SCHEMA));
+    }
+
+    #[test]
+    fn a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place() {
+        let dir = scratch_dir();
+        // A store from before: plain lines, a plain persona.
+        let plain = Store::at(&dir).unwrap();
+        plain.append("decisions", &decision(7, "whether to move to the coast")).unwrap();
+        plain.save_persona(&Persona::default()).unwrap();
+        assert!(fs::read_to_string(dir.join("decisions.jsonl")).unwrap().contains("coast"));
+
+        let key = sealed::Key::generate();
+        let store = Store::at_sealed(&dir, key.clone()).unwrap();
+        assert!(store.is_sealed());
+        store.append("decisions", &decision(8, "whether to lend the money")).unwrap();
+        for file in ["decisions.jsonl", "persona.json"] {
+            let bytes = fs::read(dir.join(file)).unwrap();
+            let text = String::from_utf8_lossy(&bytes);
+            assert!(!text.contains("coast") && !text.contains("money") && !text.contains('{'), "{file}: {text}");
+        }
+        // Read back whole, the old decision and the new.
+        let (records, recovered) = store.load::<DecisionRecord>("decisions").unwrap();
+        assert_eq!(recovered, 2);
+        assert_eq!(records[0].id, 7);
+        assert_eq!(records[1].id, 8);
+        assert_eq!(store.load_persona().unwrap(), Persona::default());
+        // Another key reads nothing, and says so as corruption rather than
+        // inventing an empty memory over a full one.
+        let other = Store::at_sealed(&dir, sealed::Key::generate()).unwrap();
+        assert_eq!(other.load::<DecisionRecord>("decisions").unwrap().1, 0);
+        assert!(other.load_persona().is_err());
+        // The right key still does, after the wrong one looked.
+        let again = Store::at_sealed(&dir, key).unwrap();
+        assert_eq!(again.load::<DecisionRecord>("decisions").unwrap().1, 2);
     }
 }

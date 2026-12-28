@@ -7,6 +7,36 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+# Its own workspace root, like every app here: the app and the six crates of
+# its decision engine. It came out of `vieww_base/examples/` (2026-12-28), and
+# what it used to inherit from the framework's workspace is stated here.
+[workspace]
+members = [
+    "crates/u-core",
+    "crates/u-decision",
+    "crates/u-persona",
+    "crates/u-memory",
+    "crates/u-feedback",
+    "crates/u-ml-runtime",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+doc_markdown = "allow"
+
 # Android does not call `main`; the activity loads this library and calls
 # `android_main` inside it — the same reason `examples/android.rs` is a cdylib.
 # `lib` stays in the list so the desktop binary in `src/main.rs` can link the
@@ -20,16 +50,20 @@ name = "u"
 path = "src/main.rs"
 
 [dependencies]
-vieww.workspace = true
-vieww-foundation.workspace = true
-vieww-widget.workspace = true
-vieww-element.workspace = true
-vieww-animation.workspace = true
-vieww-platform-winit.workspace = true
+vieww = { path = "../../vieww_base/crates/vieww" }
+vieww-foundation = { path = "../../vieww_base/crates/vieww-foundation" }
+vieww-widget = { path = "../../vieww_base/crates/vieww-widget" }
+vieww-element = { path = "../../vieww_base/crates/vieww-element" }
+vieww-animation = { path = "../../vieww_base/crates/vieww-animation" }
+vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
 # Inter, embedded as `include_bytes!` and handed to the driver's `set_fonts`:
 # the reference screens are set in Inter, and the app is an exact clone of
 # them. The faces live in `assets/fonts/` beside this manifest.
-vieww-text.workspace = true
+vieww-text = { path = "../../vieww_base/crates/vieww-text" }
+# The motion, gesture and sensor layer every app in this folder moves on:
+# here, the accelerometer the companion leans with and the haptics the
+# settings screen promises.
+vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
 # The decision backend, as path crates under `crates/` — U's engine room,
 # not part of the framework. They are workspace members too (so a plain
 # `cargo test` covers them), but an APK build resolves exactly these six
@@ -40,6 +74,9 @@ u-persona = { path = "crates/u-persona" }
 u-memory = { path = "crates/u-memory" }
 u-feedback = { path = "crates/u-feedback" }
 u-ml-runtime = { path = "crates/u-ml-runtime" }
+# The key everything U keeps is sealed under before it is written: the event
+# log here, the decision store in `u-memory`.
+sealed = { path = "../sealed" }
 
 # Phase 2, opted into per §10's release gates: a desktop build may grow
 # the model (`cargo run -p u --release --features model`) and every APK
@@ -69,8 +106,8 @@ android-build = "0.1"
 # itself, so an APK build never resolves any of it.
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
-vieww-paint = { workspace = true, features = ["native"] }
-vieww-render.workspace = true
+vieww-paint = { path = "../../vieww_base/crates/vieww-paint", features = ["native"] }
+vieww-render = { path = "../../vieww_base/crates/vieww-render" }
 
 # A different package id from every other vieww demo app, because an id is an
 # install slot: sharing one with `dev.vieww.demo` would mean installing one
@@ -111,3 +148,25 @@ config_changes = "orientation|screenSize|smallestScreenSize|keyboardHidden|scree
 
 [lints]
 workspace = true
+
+# >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = "symbols"
+
+[profile.dist.package."*"]
+opt-level = "s"
+[profile.dist.package.vieww-paint]
+opt-level = 3
+[profile.dist.package.vieww-hal]
+opt-level = 3
+[profile.dist.package.vieww-text]
+opt-level = 3
+[profile.dist.package.vieww-effects]
+opt-level = 3
+# <<< vieww app dist profile <<<

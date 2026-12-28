@@ -271,7 +271,7 @@ fn portrait(state: &AppState, t: f32) -> WidgetNode {
                             )
                             .push(
                                 place(127.0, top_of(66.0, 22.0)).width(190.0).child(
-                                    TextField::new(state.name.get())
+                                    TextField::new(state.name.get()).cursor_when_focused()
                                         .size(22.0)
                                         .color(INK)
                                         .placeholder("Your name")

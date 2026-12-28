@@ -63,7 +63,6 @@ impl WorkspaceScreen {
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .spacing(14.0)
             .children(children![
-                header(&state, ctx),
                 situation_card(&state),
                 assess_button(&self.shared, ctx),
                 optional_card(&state),
@@ -124,7 +123,22 @@ impl WorkspaceScreen {
             .on_drag(scroll.on_drag())
             .on_drag_end(scroll.on_drag_end())
             .on_extents(scroll.on_extents())
-            .child(Padding::new(EdgeInsets::symmetric(0.0, 4.0)).child(column));
+            .child(
+                // The header is a design-wide box with its own coordinates;
+                // everything under it keeps the 24-point margin the header,
+                // home and settings all keep. The cards used to run from one
+                // edge of the screen to the other, borders and corners cut
+                // off by the glass.
+                Padding::new(EdgeInsets::symmetric(0.0, 4.0)).child(
+                    Flex::column()
+                        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+                        .spacing(14.0)
+                        .children(children![
+                            header(&state, ctx),
+                            Padding::new(EdgeInsets::symmetric(MARGIN, 0.0)).child(column),
+                        ]),
+                ),
+            );
 
         // The way back: the mirror of the swipe that opened settings.
         // Leaving also abandons whatever the engine is still deciding
@@ -152,6 +166,9 @@ impl WorkspaceScreen {
         )
     }
 }
+
+/// The margin either side of the room's cards, as on every other screen.
+const MARGIN: f32 = 24.0;
 
 // ---- the header --------------------------------------------------------------
 
@@ -236,7 +253,7 @@ fn situation_card(state: &AppState) -> WidgetNode {
                 .children(children![
                     label("THE SITUATION"),
                     SizedBox::height(132.0).child(
-                        TextField::new(state.situation.get())
+                        TextField::new(state.situation.get()).cursor_when_focused()
                             .size(12.5)
                             .color(INK)
                             .placeholder(
@@ -314,7 +331,7 @@ fn optional_field(
                     .letter_spacing(1.5)
                     .color(Color::rgb(112, 126, 152)),
             ),
-            TextField::new(value)
+            TextField::new(value).cursor_when_focused()
                 .size(11.5)
                 .color(INK)
                 .placeholder(whisper)
@@ -417,7 +434,7 @@ fn follow_up_card(shared: &Shared, state: &AppState, question: &str) -> WidgetNo
                         .spacing(10.0)
                         .children(children![
                             Flexible::expanded(1).child(
-                                TextField::new(state.follow_up.get())
+                                TextField::new(state.follow_up.get()).cursor_when_focused()
                                     .size(11.5)
                                     .color(INK)
                                     .placeholder("Your answer — or leave it")

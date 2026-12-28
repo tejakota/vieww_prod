@@ -95,7 +95,13 @@ pub struct Life {
     pub spot: Spot,
     seen: u64,
     path: Option<PathBuf>,
+    /// The key the life is sealed under when it is written. None for a life
+    /// that is not kept: a test's, or a phone that could not make one.
+    key: Option<sealed::Key>,
 }
+
+/// The name the life is sealed under.
+const SEALED_AS: &str = "twin/life";
 
 impl Life {
     #[must_use]
@@ -116,22 +122,37 @@ impl Life {
             spot: Spot::Gate,
             seen: now,
             path: None,
+            key: None,
         }
     }
 
     /// The life kept in `dir`, or a new one that will be. Time passes for the
     /// twin while the app is closed; see [`Life::catch_up`].
+    ///
+    /// **Everything the twin knows is sealed before it is written**: what its
+    /// person is called, every note, every line said to it, under a key made
+    /// in `dir` the first time (`sealed`). It was plain, pretty-printed JSON
+    /// until 2026-12-28; a life from before is read as it is and written
+    /// back sealed, here, on the way in. A phone on which no key can be made
+    /// keeps the twin for the session and writes nothing: it does not fall
+    /// back to writing a person down in the clear.
     #[must_use]
     pub fn open(dir: &Path, now: u64) -> Self {
         let path = dir.join("life.json");
-        let kept = std::fs::read_to_string(&path).ok().and_then(|text| Self::parse(&text));
+        let key = sealed::Key::load_or_create(dir).ok();
+        let kept = key
+            .as_ref()
+            .and_then(|key| sealed::read(key, &path, SEALED_AS).ok())
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .and_then(|text| Self::parse(&text));
         // A file that will not read is set aside, not written over: it is
         // somebody's twin.
-        if kept.is_none() && path.exists() {
+        if kept.is_none() && key.is_some() && path.exists() {
             let _ = std::fs::rename(&path, dir.join("life.unread.json"));
         }
         let mut life = kept.unwrap_or_else(|| Self::new(fresh_seed(now), now));
-        life.path = Some(path);
+        life.path = key.is_some().then_some(path);
+        life.key = key;
         life.catch_up(now);
         life.save();
         life
@@ -514,10 +535,8 @@ impl Life {
         }
         // Written beside and moved over, so a phone that dies mid-write
         // still has the last whole life.
-        let partial = path.with_extension("partial");
-        if std::fs::write(&partial, self.to_json().pretty()).is_ok() {
-            let _ = std::fs::rename(&partial, path);
-        }
+        let Some(key) = &self.key else { return };
+        let _ = sealed::write(key, path, SEALED_AS, self.to_json().pretty().as_bytes());
     }
 
     fn to_json(&self) -> Json {
@@ -609,6 +628,7 @@ impl Life {
             spot: Spot::from_name(&string(&json, "spot")?),
             seen: at(&json, "seen")?,
             path: None,
+            key: None,
         })
     }
 }
@@ -800,6 +820,35 @@ mod tests {
         let fresh = Life::open(&dir, NOW);
         assert!(fresh.notes.is_empty());
         assert!(dir.join("life.unread.json").exists(), "the old file is set aside, not lost");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn what_the_twin_knows_is_not_readable_on_the_disk_and_an_old_life_is_sealed() {
+        let dir = std::env::temp_dir().join(format!("twin-sealed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut l = Life::open(&dir, NOW);
+        say(&mut l, "i am afraid of the interview on friday");
+        let on_disk = std::fs::read(dir.join("life.json")).unwrap();
+        assert!(sealed::is_sealed(&on_disk));
+        assert!(!String::from_utf8_lossy(&on_disk).contains("interview"));
+        assert_eq!(Life::open(&dir, NOW), l);
+
+        // A life from before the key: plain JSON. It is read, and what is
+        // written back is sealed.
+        let plain = l.to_json().pretty();
+        std::fs::write(dir.join("life.json"), &plain).unwrap();
+        assert!(plain.contains("interview"));
+        let back = Life::open(&dir, NOW);
+        assert_eq!(back, l);
+        assert!(sealed::is_sealed(&std::fs::read(dir.join("life.json")).unwrap()));
+
+        // Without the key the file says nothing: another phone's key reads a
+        // new twin, and the sealed one is set aside, not written over.
+        std::fs::remove_file(dir.join(sealed::KEY_FILE)).unwrap();
+        let stranger = Life::open(&dir, NOW);
+        assert!(stranger.notes.is_empty());
+        assert!(dir.join("life.unread.json").exists());
         let _ = std::fs::remove_dir_all(dir);
     }
 

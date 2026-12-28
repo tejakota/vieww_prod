@@ -54,7 +54,7 @@ client story. Crate → role, verified against the actual crate docs:
 
 **Precedents already in this repo, which this concept builds directly on:**
 
-- **`vieww_base/examples/u/`** — the closest ancestor. It already runs a
+- **`apps/u/`** — the closest ancestor. It already runs a
   *local ML brain* (`u-ml-runtime`: Candle, GGUF with digest verification,
   Qwen3-0.6B, worker thread, cancellation), a versioned *memory store*
   (`u-memory`), a *persona* with dimensions, confidence, provenance and

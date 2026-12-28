@@ -15,3 +15,5 @@ u-core = { path = "../u-core" }
 u-persona = { path = "../u-persona" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# Everything this crate writes is sealed first when the store is given a key.
+sealed = { path = "../../../sealed" }

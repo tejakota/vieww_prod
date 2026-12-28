@@ -6,7 +6,7 @@ name = "Android APK (arm64)"
 
 [defaults]
 shell = "bash"
-working-directory = "vieww_base"
+working-directory = "apps/u"
 
 [env]
 CARGO_TERM_COLOR = "always"

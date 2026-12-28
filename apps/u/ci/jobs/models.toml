@@ -6,7 +6,7 @@ name = "Real weights, real decisions"
 
 [defaults]
 shell = "bash"
-working-directory = "vieww_base/examples/u/crates/u-ml-runtime"
+working-directory = "apps/u/crates/u-ml-runtime"
 
 [env]
 CARGO_TERM_COLOR = "always"

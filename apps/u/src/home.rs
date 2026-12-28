@@ -152,12 +152,12 @@ impl HomeScreen {
             )
             // The companion — the mark the splash assembles, at the exact
             // slot it never leaves: centre (210, 373), 276 across.
-            .push(place(72.0, 235.0).child(neurons::companion(
-                276.0,
-                t,
-                burst,
-                if calm { 1.0 } else { 0.0 },
-                intro.reveal,
+            // It leans with the phone, eight points at full tilt: the one
+            // thing in the room that knows which way the hand is holding it.
+            .push(place(72.0, 235.0).child(vieww_ui_kit::sense::Lean::new(
+                &state.tilt,
+                8.0,
+                neurons::companion(276.0, t, burst, if calm { 1.0 } else { 0.0 }, intro.reveal),
             )))
             .push(below_slot(&intro, t))
             .push(arrive(intro.blocks[3], 14.0, action(&self.shared, ctx, t)))
@@ -389,23 +389,16 @@ fn top_bar(shared: &Shared, ctx: &BuildContext, t: f32) -> WidgetNode {
         .child(
             Stack::new()
                 .fit(StackFit::Expand)
-                .push(place(20.0, 27.0).child(neurons::sigil(34.0, t, 0.0)))
+                // The mark is the letter, so no second "U" is set beside it:
+                // the sign, and under the name it stands for, what it is.
+                .push(place(10.0, 17.0).child(crate::mark::mark(58.0, t)))
                 .push(
-                    place(64.0, top_of(51.0, 24.0)).child(
-                        Text::new("U").style(
-                            TextStyle::new(24.0)
-                                .weight(FontWeight::Bold)
-                                .letter_spacing(-1.0)
-                                .color(INK),
-                        ),
-                    ),
-                )
-                .push(
-                    place(65.0, top_of(65.0, 7.5)).child(
+                    place(72.0, top_of(50.0, 9.0)).child(
                         Text::new("PERSONA").style(
-                            TextStyle::new(7.5)
-                                .letter_spacing(1.6)
-                                .color(Color::rgb(115, 130, 156)),
+                            TextStyle::new(9.0)
+                                .weight(FontWeight::Medium)
+                                .letter_spacing(2.2)
+                                .color(Color::rgb(150, 163, 188)),
                         ),
                     ),
                 )

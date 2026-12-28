@@ -23,6 +23,7 @@ on:
           - bundle
           - Market Watch
           - mytlabs
+          - sealed
           - snapsearch
           - soma
           - strandcare

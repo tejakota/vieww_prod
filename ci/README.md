@@ -23,7 +23,7 @@ A project is a folder with a `ci.toml`. Today:
 | vieww-audio, vieww-audio-plugin | `vieww_base/crates/…` | library |
 | viewwstudio, wright | `vieww_base/apps/…` | desktop-app |
 | wright-flow | `vieww_base/apps/wright/prototypes/wright-flow` | desktop-app |
-| U | `vieww_base/examples/u` | mobile-app |
+| U | `apps/u` | mobile-app |
 | mytlabs, viewwsite, wrightsite | `vieww_base/apps/…` | site |
 | vavlt, snapsearch, three, upxcale | `apps/…` | mobile-app |
 

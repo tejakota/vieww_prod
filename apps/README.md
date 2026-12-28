@@ -54,6 +54,7 @@ over); `three` renders its captures through the framework's own 3D stack
 | **upxcale** (`upxcale/`) | photo upscaler — Lanczos-3 resampler + unsharp mask behind a real render flow (grid → picker → progress → compare); takes the person's own photos and saves to their gallery. | enriched round 2: landing masthead with a live count chip, fresh-tile success mark, ramped AFTER chip on the compare stage; 21 tests pass |
 | **SnapSearch** (`snapsearch/`) | find a photo by describing it, or by handing it one. Joint embedding space; an on-device CLIP model (TinyCLIP ViT-40M/32) in every phone build; reads the phone's own photo library. | round 3: the Space view — the library placed on a deterministic `vieww-dataviz::force` map of its own embeddings, kNN cosine links, mean-colour dots, viridis match rings, tap-to-open; 43 tests |
 | **twin** (`twin/`) | a pixel twin that learns the person it belongs to, and lives in a small world while they are away. See `twin/CONCEPT.md` for where it is headed. | a working twin on one phone (`src/life.rs`): tell it things and ask for them back, correct or drag its personality and it speaks differently, walk it about by tapping the ground, signal to it in Morse and feel it answer; saved between launches. Rules over a memory, not a language model. No server, so no other people's twins and nothing to encrypt yet. |
+| **U** (`u/`) | an offline decision companion: bring any situation, read back an assessment; a persona it learns a question at a time. The app and the six crates of its decision engine (`crates/`), its own workspace. | moved here from `vieww_base/examples/u` (2026-12-28). A new mark (the letter holding an eye) as launcher icon and at the top of home; primary buttons' labels centred and the workspace's and history's cards given the margin the other rooms keep; the companion leans with the phone; the haptics setting fires haptics; everything it keeps is sealed (`sealed/`). 94 tests. Not yet run on a phone from here. |
 | **travelnn** (`travelnn/`) | trips planned from the leave you actually have: holidays (from a company's PDF or Excel list) and leaves in, long breaks and a route for each out, on OpenStreetMap. The website is the same screens through `vieww-platform-web-dom`. | accounts, sync and group plans, everything encrypted on the device; a Rust API (`server/`, or `worker/` and `pages/` on Cloudflare) in front of Qdrant; 86 tests. Phone builds not yet run on a phone. |
 
 ## renders/
@@ -93,3 +94,14 @@ which composes the sheet and the GIF from the screenshot tool's own
 output (`shots/`, `target/screens`, `target/moment`) — the two-pass
 palette, floyd-steinberg-dithered GIF recipe and the dark-plate sheet
 layout live in one script per app rather than in a session's history.
+
+## sealed/
+
+What an app keeps about a person, encrypted before it is written anywhere:
+a key made on the device, AES-256-GCM sealing bound to each record's name,
+sealed files and sealed lines for append-only logs, and the `Record` a
+database is handed (an opaque owner, a kind, a name, ciphertext). U's event
+log and decision store and twin's memory are kept through it; a file from
+before is read once and written back sealed. Nothing in it opens a
+connection: `Remote` is the seam a database client implements. Its own
+module documentation says what this protects and what it does not.
