@@ -63,6 +63,11 @@
   streaming reply, swiping pages, dragging the deck and editing in the
   Engine view. The editors read the blueprint from disk once per change
   instead of once per frame.
+- **Fixed: WSL's messages read as `W i n d o w s   S u b s y s t e m …`
+  on Windows.** `wsl.exe` writes its own messages in UTF-16; Wright read
+  them as UTF-8, so the one message saying what to install was
+  unreadable (in `wright doctor` and every refused command). Wright now
+  asks WSL for UTF-8 and reads either.
 - **Fixed: schedules in a named time zone failed on Windows.** Windows
   ships no IANA zone database, so `tz="Asia/Kolkata"` was refused there
   (and in containers without tzdata). Wright now carries every zone's
