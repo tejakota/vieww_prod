@@ -199,6 +199,9 @@ pub use device_tier::{
     DeviceFacts, DeviceTier,
 };
 pub use drag::OsDragStarter;
+pub use governor::{
+    Conditions, Governor, QualityChoice, QualityGovernor, QualityLevel, QualityReason,
+};
 pub use input::{PointerTranslator, TouchPhase};
 pub use keys::{ime, KeyTranslator};
 pub use latency::{InputLatencyLog, InputLatencyReport, UNANSWERED_AFTER};
@@ -207,9 +210,6 @@ pub use monitors::{MonitorChange, MonitorInfo};
 pub use os_accessibility::{
     from_android, from_gnome, from_ios, from_macos, from_web, from_windows, ios_text_scale,
     with_overrides, AccessibilityWatch,
-};
-pub use governor::{
-    Conditions, Governor, QualityChoice, QualityGovernor, QualityLevel, QualityReason,
 };
 pub use perf_hint::perf_hint_status;
 pub use power::{power_reading, PowerReading};
