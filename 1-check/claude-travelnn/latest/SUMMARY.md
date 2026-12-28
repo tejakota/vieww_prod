@@ -1,7 +1,7 @@
 # 1 · Check — SUCCESS
 
-- branch: `claude/travelnn`  sha: `bba52b43b22d06b7fe10369bca3dd257116d4844`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52283654149
+- branch: `claude/travelnn`  sha: `ef5aa76397484ccc9fcccd6e3598c7e8308db1a5`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52313641691
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -9,9 +9,9 @@
 | phase-1 / travelnn · check | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-2 | skipped |  |
 | results / publish | running |  |
 | phase-3 | skipped |  |
-| phase-2 | skipped |  |
 
 ## Steps
 
@@ -59,11 +59,15 @@
 
 ### phase-1 / matrix.title — skipped
 
+### phase-2 — skipped
+
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-3 — skipped
-
-### phase-2 — skipped
 
 - artifacts: 
