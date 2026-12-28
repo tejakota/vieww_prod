@@ -115,6 +115,10 @@ impl GestureRecognizer for ScaleRecognizer {
         "ScaleRecognizer"
     }
 
+    fn is_multi_pointer(&self) -> bool {
+        true
+    }
+
     fn wants(&self, event: &PointerEvent) -> bool {
         // The primary button only. A right-drag is not a drag, and a
         // middle-click held is not a long press — both are gestures an

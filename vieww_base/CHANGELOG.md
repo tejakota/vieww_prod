@@ -33,6 +33,7 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 - Say error messages no longer say "a an image".
 
 ### Fixed
+- **A pinch reaches `on_scale_start` / `on_scale_update` / `on_scale_end`.** Every pointer's press made recognisers of its own, so no `ScaleRecognizer` in a mounted tree ever heard of a second finger and the handlers were never called. `PointerRouter` now gives two fingers on one object to one recogniser, ending the first finger's drag if it had begun one. `GestureRecognizer::is_multi_pointer`, `GestureArena::winner`; 4 whole-stack tests (`crates/vieww/tests/two_fingers.rs`).
 - **Headset and Bluetooth media keys while the app is open (Android)**: winit marks every key but volume as handled, so Android never routed play/pause/next to the media session while a vieww app had focus. The platform crate now forwards media keys to the audio session itself (Galaxy A73, Device Farm run 40818820451). The session's remote-command queue is bounded.
 - **Device Farm audio pass on Android 9**: media keys go straight to `media dispatch` below API 29 and stderr is kept, so a refusal is seen (the Stylo 5's `cmd media_session` failed silently in run 40810844722). The Galaxy S26 Ultra's CPU known-failure entry is removed: it passed three runs in a row.
 - **The iOS example builds everywhere again**: its audio-check call is iOS-only (Framework checks on ad768f4 failed clippy and the cross type-check on it).

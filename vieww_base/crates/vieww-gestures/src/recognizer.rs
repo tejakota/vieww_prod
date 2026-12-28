@@ -88,6 +88,14 @@ pub trait GestureRecognizer: Debug {
     /// Returns what to tell the arena, or `None` to stay undecided.
     fn handle(&mut self, event: &PointerEvent, sink: Sink<'_>) -> Option<GestureDisposition>;
 
+    /// `true` for a gesture made of more than one pointer.
+    ///
+    /// A router that gives each pointer recognisers of its own has to know
+    /// which of them can only ever work with the other finger's events too.
+    fn is_multi_pointer(&self) -> bool {
+        false
+    }
+
     /// Dispositions for pointers *other* than the one just handled.
     ///
     /// Drained after every [`handle`](Self::handle) and [`tick`](Self::tick).
