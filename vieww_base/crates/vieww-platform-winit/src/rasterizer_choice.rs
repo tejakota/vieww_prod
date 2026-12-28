@@ -53,11 +53,11 @@
 //! (2026-12-28) for exactly this.
 //!
 //! So there the first launch tries the GPU, and if that is comfortable and
-//! paced — the bar [`after_cpu`] holds the CPU path to — it is the answer and
+//! paced — the bar `after_cpu` holds the CPU path to — it is the answer and
 //! nothing else is measured. If it is not, the next launch measures the CPU
-//! path and [`after_gpu`] decides between them as ever. A driver that takes
-//! the process down before it has drawn [`WARM_UP`] frames is given up on
-//! after [`MAX_TRIES`] launches, as before. iPhones and desktops keep the
+//! path and `after_gpu` decides between them as ever. A driver that takes
+//! the process down before it has drawn `WARM_UP` frames is given up on
+//! after `MAX_TRIES` launches, as before. iPhones and desktops keep the
 //! order above: the numbers for them do not say the same.
 //!
 //! Until 2026-10-23 a settled CPU was the answer and the GPU was never
