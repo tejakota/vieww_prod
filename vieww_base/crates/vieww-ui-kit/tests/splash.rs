@@ -104,6 +104,13 @@ fn it_plays_in_full_once_the_launch_screen_has_cleared() {
 }
 
 #[test]
+fn a_slow_first_frame_does_not_use_it_up() {
+    let mut app = App::launch(PHONE, false);
+    app.now += Duration::from_secs(2);
+    assert!(app.playing(), "the splash was over before it was seen");
+}
+
+#[test]
 fn a_tap_ends_it_and_goes_no_further() {
     let mut app = App::launch(PHONE, false);
     app.tap();

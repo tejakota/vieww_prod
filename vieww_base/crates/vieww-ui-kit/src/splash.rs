@@ -35,6 +35,10 @@ use vieww_widget::{
 /// How long a splash plays, the fade included.
 pub const DURATION: Duration = Duration::from_millis(600);
 
+/// The furthest one frame may move a splash on. An app's first frames are its
+/// slowest, and at their own pace they would play it before it was seen.
+pub const LONGEST_STEP: Duration = Duration::from_millis(100);
+
 /// Shares of [`DURATION`]: the mark arrives, then the name, then both go.
 const MARK: (f32, f32) = (0.0, 0.50);
 const NAME: (f32, f32) = (0.18, 0.55);
@@ -193,6 +197,7 @@ impl Widget for Overlay {
         Animated::new(1.0)
             .from(-cover)
             .duration(splash.cover + DURATION)
+            .forgive_stalls(LONGEST_STEP)
             // The easing is each piece's own (`arrive`).
             .curve(Curve::Linear)
             .build(move |t| {

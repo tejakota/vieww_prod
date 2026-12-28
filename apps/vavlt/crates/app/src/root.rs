@@ -114,6 +114,10 @@ impl Scrolls {
 /// How long the startup animation plays (VA-01: it was 1,450 ms).
 pub const SPLASH_DURATION: std::time::Duration = std::time::Duration::from_millis(600);
 
+/// The furthest one frame may move the splash on: a cold start's first frames
+/// are slow, and would play it before it was seen.
+pub const SPLASH_LONGEST_STEP: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// Set once this process has shown (or been asked about) its splash.
 static SPLASH_SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

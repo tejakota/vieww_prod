@@ -53,6 +53,6 @@ pub mod ui;
 
 pub use model::{AuditKind, AuditRow, Estimate, Photo, PhotoState, RunResult, Screen, Tab, Thumb};
 pub use platform::{mime_of, GiveBack, Platform};
-pub use root::{splash_visible, splash_wanted, Scrolls, VavltApp, SPLASH_DURATION};
+pub use root::{splash_visible, splash_wanted, Scrolls, VavltApp, SPLASH_DURATION, SPLASH_LONGEST_STEP};
 pub use state::{Message, Pump, VavltState, MAX_PICK};
 pub use theme::{FormFactor, VavltColors, VavltMetrics, VavltTheme};

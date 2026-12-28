@@ -185,16 +185,17 @@ pub fn device_facts_status() -> Option<String> {
 /// How long the system's own launch screen still covers the app after the
 /// app's first frame; zero where there is none.
 ///
-/// Android 12 (API 31) shows one for every app and fades it out once the app
-/// has drawn; iOS cross-fades from its launch screen. Neither tells native
-/// code when it has gone. What an app shows in this time nobody sees, so a
-/// launch animation waits it out (`vieww_ui_kit::splash::Splash::after`).
+/// Android 12 (API 31) shows one for every app and fades it out as the window
+/// opens; iOS cross-fades from its launch screen. Neither tells native code
+/// when it has gone, so this is about how long the fade outlasts a first
+/// frame, not a measurement. A launch animation waits it out
+/// (`vieww_ui_kit::splash::Splash::after`).
 #[must_use]
 pub fn launch_screen_cover() -> std::time::Duration {
     let millis = if cfg!(target_os = "ios") {
         250
     } else if cfg!(target_os = "android") && device_facts().api_level.is_some_and(|api| api >= 31) {
-        450
+        200
     } else {
         0
     };

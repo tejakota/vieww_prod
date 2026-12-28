@@ -25,6 +25,7 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
+use vieww_animation::clock::LagSmoothing;
 use vieww_animation::{
     AnimationController, AnimationStatus, Curve, Lerp, Motion, Ticker, Tickers, Tween,
 };
@@ -36,6 +37,8 @@ struct Driven<T: 'static> {
     controller: AnimationController,
     tween: Tween<T>,
     signal: Signal<T>,
+    /// See [`Animation::forgive_stalls`].
+    clock: Option<LagSmoothing>,
 }
 
 impl<T: Lerp + 'static> Driven<T> {
@@ -47,6 +50,7 @@ impl<T: Lerp + 'static> Driven<T> {
 
 impl<T: Lerp + 'static> Ticker for Driven<T> {
     fn tick(&mut self, now: Duration) -> bool {
+        let now = self.clock.as_mut().map_or(now, |clock| clock.tick(now));
         let changed = self.controller.tick(now);
         if changed {
             self.publish();
@@ -122,6 +126,7 @@ impl<T: Lerp + 'static> Animation<T> {
                 controller: AnimationController::new(duration),
                 tween,
                 signal: signal.clone(),
+                clock: None,
             })),
             signal,
         }
@@ -131,6 +136,18 @@ impl<T: Lerp + 'static> Animation<T> {
     #[must_use]
     pub fn curve(self, curve: Curve) -> Self {
         self.inner.borrow_mut().controller.set_curve(curve);
+        self
+    }
+
+    /// Let no single frame move this on by more than `longest`.
+    ///
+    /// For motion that must be *seen* rather than be on time: a launch
+    /// animation runs while the application is still loading, and on the
+    /// frame's own clock one slow frame swallows it whole. Time starts at the
+    /// first frame that ticks it, so start it with `forward(Duration::ZERO)`.
+    #[must_use]
+    pub fn forgive_stalls(self, longest: Duration) -> Self {
+        self.inner.borrow_mut().clock = Some(LagSmoothing::new(longest, longest));
         self
     }
 
