@@ -1,17 +1,17 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/u-app`  sha: `096e1a83a1c1cc619f7871f8557e9e147be3aab2`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52360839723
+- branch: `claude/u-app`  sha: `abf1949c7a8b294f059c090e1d0e5de54414eac4`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52364233148
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / U · apk | PASS |  |
+| phase-1 / bundle · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-2 | skipped |  |
 | results / publish | running |  |
 | phase-3 | skipped |  |
-| phase-2 | skipped |  |
 
 ## Steps
 
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / U · apk — PASS
+### phase-1 / bundle · android — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: U · apk
+- PASS: bundle · android
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -59,11 +59,11 @@
 
 ### phase-1 / matrix.title — skipped
 
+### phase-2 — skipped
+
 ### results / publish — running
 - running: Set up job
 
 ### phase-3 — skipped
 
-### phase-2 — skipped
-
-- artifacts: U-android-apk 
+- artifacts: bundle-android-apk 
