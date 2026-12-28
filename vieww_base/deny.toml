@@ -166,10 +166,13 @@ name = "unicode-ident"
 allow = ["Unicode-3.0", "MIT", "Apache-2.0"]
 
 # `webpki-roots` is Mozilla's root certificate list as data, under the licence
-# Mozilla's CA programme data carries (CDLA-Permissive-2.0: permissive, with
-# no conditions on the binary). It is in the graph only with `vieww-network`'s
-# `tls` feature, which is off by default; named here, for that crate alone, so
-# the feature can be checked without widening the allow list.
+# Mozilla's CA programme data carries (CDLA-Permissive-2.0: permissive, not
+# copyleft). It has one condition: whoever shares the data makes the licence's
+# text available with it. A binary built with TLS carries the list, so an app
+# that ships one should show that text among its open-source notices. It is in
+# the graph only with `vieww-network`'s `tls` feature, which is off by default;
+# named here, for that crate alone, so the feature can be checked without
+# widening the allow list.
 [[licenses.exceptions]]
 name = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]
