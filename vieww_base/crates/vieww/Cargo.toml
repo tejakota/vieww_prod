@@ -49,6 +49,9 @@ default = []
 # by `vieww-hal`'s raw Vulkan swapchain in `vieww-platform-winit` — vello is
 # gone; see `docs/RENDERER-MIGRATION.md`.
 native = ["vieww-paint/native"]
+# `https://` and `wss://` in `vieww::network::tcp` (rustls). Off by default:
+# an app that never leaves `http://` or the browser does not carry it.
+tls = ["vieww-network/tls"]
 
 # `native` is off by default so a cross-build stays small, which means the
 # default docs would describe a framework that cannot reach a screen. docs.rs

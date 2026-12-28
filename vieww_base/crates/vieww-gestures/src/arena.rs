@@ -91,6 +91,8 @@ struct Contest {
     /// still be open — a sweep is what closes it.
     closed: bool,
     resolved: bool,
+    /// Who it was resolved to, if to anyone.
+    winner: Option<MemberId>,
 }
 
 /// One arena per live pointer.
@@ -147,6 +149,12 @@ impl GestureArena {
             .map_or(&[], |contest| &contest.members)
     }
 
+    /// Who has already won this pointer, while it is still down.
+    #[must_use]
+    pub fn winner(&self, pointer: PointerId) -> Option<MemberId> {
+        self.contests.get(&pointer)?.winner
+    }
+
     /// Enter a recogniser into the contest for `pointer`.
     ///
     /// Ignored once the pointer is up **or the gesture has been awarded**: a
@@ -180,6 +188,7 @@ impl GestureArena {
             decided: Vec::new(),
             closed: false,
             resolved: false,
+            winner: None,
         });
         if contest.closed || contest.resolved || contest.decided.contains(&member) {
             return;
@@ -225,6 +234,7 @@ impl GestureArena {
                 // `resolved: true` so a recogniser joining later is refused
                 // rather than starting a second contest on a decided pointer.
                 contest.resolved = true;
+                contest.winner = Some(member);
                 members
                     .into_iter()
                     .map(|id| ArenaOutcome {
@@ -251,6 +261,7 @@ impl GestureArena {
                     let winner = contest.members.remove(0);
                     contest.decided.push(winner);
                     contest.resolved = true;
+                    contest.winner = Some(winner);
                     outcomes.push(ArenaOutcome {
                         pointer,
                         member: winner,

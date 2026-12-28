@@ -355,6 +355,27 @@ impl Inner {
                 }
             }
         }
+        // An image's source, or a link's target: the element is kept when
+        // its tag is, so without this a picture that changed (an icon
+        // recoloured, a chart redrawn) went on showing the first one.
+        if old.href != new.href {
+            let name = if new.tag == "img" { "src" } else { "href" };
+            match &new.href {
+                Some(href) => element.set_attribute(name, href)?,
+                None => element.remove_attribute(name)?,
+            }
+        }
+        if old.label != new.label {
+            let name = if new.tag == "img" {
+                "alt"
+            } else {
+                "aria-label"
+            };
+            match &new.label {
+                Some(label) => element.set_attribute(name, label)?,
+                None => element.remove_attribute(name)?,
+            }
+        }
         if old.iframe != new.iframe {
             // A changed embed is a *reload* — the browser replaces the
             // frame's content — which is exactly what a `src` change means
