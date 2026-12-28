@@ -256,7 +256,9 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
 
     if let Err(error) = app.run_android(android, move |driver| {
         if !measured {
-            let splash = crate::splash::splash().around(driver.elements().runtime());
+            let splash = crate::splash::splash()
+                .after(vieww_platform_winit::launch_screen_cover())
+                .around(driver.elements().runtime());
             driver.set_around(Some(splash));
         }
         let state = boot_with(driver, waker, services);

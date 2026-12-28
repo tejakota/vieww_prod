@@ -14,7 +14,8 @@
 //! in a test or for a screenshot shares `mount` and wants no splash.
 //!
 //! It follows the rules vavlt's set (VA-01): 600 ms at most, a tap or any key
-//! ends it, and it is never shown under reduced motion. It takes itself off
+//! ends it, and it is never shown under reduced motion. Where the system has
+//! a launch screen of its own it plays once that has cleared ([`Splash::after`]). It takes itself off
 //! the screen, and asks for no frames once it has.
 
 use std::any::Any;
@@ -77,6 +78,7 @@ pub struct Splash {
     ground: Color,
     ink: Color,
     mark: Draw,
+    cover: Duration,
 }
 
 impl fmt::Debug for Splash {
@@ -95,7 +97,28 @@ impl Splash {
         ink: Color,
         mark: impl Fn(&mut Sketchbook, f32, f32) + 'static,
     ) -> Self {
-        Self { name, ground, ink, mark: Rc::new(mark) }
+        Self { name, ground, ink, mark: Rc::new(mark), cover: Duration::ZERO }
+    }
+
+    /// Hold on the bare ground for `cover` before playing: the time the
+    /// system's own launch screen still hides the app once it is drawing.
+    /// An app passes `vieww_platform_winit::launch_screen_cover()`.
+    #[must_use]
+    pub fn after(mut self, cover: Duration) -> Self {
+        self.cover = cover;
+        self
+    }
+
+    /// The colour behind the mark: the app icon's ground too.
+    #[must_use]
+    pub fn ground(&self) -> Color {
+        self.ground
+    }
+
+    /// The finished mark alone, `side` square: what the app icon is made of.
+    #[must_use]
+    pub fn mark(&self, side: f32) -> WidgetNode {
+        Painting::sized(Size::new(side, side), Mark { draw: Rc::clone(&self.mark), t: 1.0 }).into()
     }
 
     /// For `FrameDriver::set_around`: the splash over whatever root is set.
@@ -166,15 +189,17 @@ impl Widget for Overlay {
             return SizedBox::shrink().into();
         }
         let (splash, up) = (self.splash.clone(), self.up.clone());
+        let cover = splash.cover.as_secs_f32() / DURATION.as_secs_f32();
         Animated::new(1.0)
-            .from(0.0)
-            .duration(DURATION)
+            .from(-cover)
+            .duration(splash.cover + DURATION)
             // The easing is each piece's own (`arrive`).
             .curve(Curve::Linear)
             .build(move |t| {
                 if t >= 1.0 {
                     return SizedBox::shrink().into();
                 }
+                let t = t.max(0.0);
                 let (tapped, typed, splash) = (up.clone(), up.clone(), splash.clone());
                 // It takes the press or key that ends it: one that leaked
                 // through would open whatever is underneath, unseen.

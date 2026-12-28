@@ -94,6 +94,9 @@ fn main() {
     let app = App::new()
         .title("vieww Studio")
         .size(window_size)
+        // The title bar and taskbar (Windows, X11) and the Dock, for a studio
+        // that was not installed: an installed one has its own icon file.
+        .icon(vieww_platform_winit::WindowIcon::new(64, 64, viewwstudio::app_icon::draw(64)))
         // The smallest window the shell is laid out for (`ui::fit`): the
         // editor at its smallest beside one pane. It cannot be dragged
         // smaller, so nothing is ever laid out into room it does not have.

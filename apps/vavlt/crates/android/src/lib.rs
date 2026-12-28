@@ -39,7 +39,6 @@ use std::sync::mpsc::Sender;
 #[cfg(target_os = "android")]
 use std::sync::Arc;
 #[cfg(target_os = "android")]
-use std::time::Duration;
 
 #[cfg(target_os = "android")]
 use vavlt_app::{Message, Platform, Pump, Scrolls, VavltApp, VavltState};
@@ -211,7 +210,8 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
             let splash = driver
                 .animation(Tween::new(0.0_f32, 1.0_f32), vavlt_app::SPLASH_DURATION)
                 .curve(Curve::EASE_IN_OUT);
-            splash.forward(Duration::ZERO);
+            // From when the system's own launch screen has cleared.
+            splash.forward(vieww_platform_winit::launch_screen_cover());
             splash.attach(driver.tickers());
             driver.set_root(VavltApp::new_with_splash(state, scrolls, splash));
         } else {

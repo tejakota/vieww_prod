@@ -14,3 +14,8 @@ ios = { package = "snapsearch", bundle_id = "dev.snapsearch.app", binary = "snap
 # platform crates need a phone toolchain and are left out.
 [test]
 args = "--workspace"
+
+# The app icon and launch screen: icon/mark.png on this colour (the splash's).
+# After changing either: python3 ci/lib/app_icons.py write snapsearch
+[icon]
+ground = "#121020"

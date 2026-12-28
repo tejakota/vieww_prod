@@ -70,6 +70,8 @@ vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit", 
 [package.metadata.android]
 package = "dev.snapsearch.app"
 build_targets = ["aarch64-linux-android"]
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "icon/res"
 apk_name = "snapsearch"
 
 # Reading the person's photo library — the point of the app. Android 13 split
@@ -89,7 +91,8 @@ target_sdk_version = 34
 
 [package.metadata.android.application]
 label = "SnapSearch"
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
 orientation = "portrait"

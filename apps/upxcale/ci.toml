@@ -14,3 +14,8 @@ ios = { package = "upxcale", bundle_id = "dev.upxcale.app", binary = "upxcale" }
 # platform crates need a phone toolchain and are left out.
 [test]
 args = "--workspace"
+
+# The app icon and launch screen: icon/mark.png on this colour (the splash's).
+# After changing either: python3 ci/lib/app_icons.py write upxcale
+[icon]
+ground = "#000000"

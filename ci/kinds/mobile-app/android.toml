@@ -16,6 +16,10 @@ ANDROID_PLATFORM = "34"
 ANDROID_BUILD_TOOLS = "34.0.0"
 
 [[step]]
+name = "App icon and launch screen present"
+run = 'python3 ci/lib/app_icons.py check "${{ matrix.workdir }}"'
+
+[[step]]
 name = "Install Rust toolchain"
 run = '''
 rustup toolchain install "$RUST_VERSION" --profile minimal
@@ -224,6 +228,8 @@ stage="$RUNNER_TEMP/${{ matrix.app }}-android"
 mkdir -p "$stage"
 cp "$apk" "$stage/${{ matrix.apk_name }}.apk"
 (cd "$stage" && sha256sum "${{ matrix.apk_name }}.apk" > SHA256SUMS)
+# The icon is in what ships, not only in the tree.
+python3 "$GITHUB_WORKSPACE/ci/lib/app_icons.py" apk "$stage/${{ matrix.apk_name }}.apk"
 # Which key signed it, in the artifact (FW-06).
 "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs \
   "$stage/${{ matrix.apk_name }}.apk" | tee "$stage/SIGNER.txt"

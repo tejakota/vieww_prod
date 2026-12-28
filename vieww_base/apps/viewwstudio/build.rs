@@ -14,8 +14,13 @@
 //! only moment the studio can *know* which compiler built the host is now.
 //! `compile::Toolchain::discover` compares this against the `rustc` it finds.
 
+#[path = "src/app_icon.rs"]
+mod app_icon;
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=src/app_icon.rs");
+    windows_icon();
     build_identifier();
     link_arg_rpath();
     // ST-14: the repository this build will be published to, for the updater.
@@ -52,6 +57,72 @@ fn main() {
         "cargo:rustc-env=VIEWWSTUDIO_HOST={}",
         std::env::var("TARGET").unwrap_or_else(|_| "unknown".into())
     );
+}
+
+/// Put the icon inside the Windows executable, where Explorer, a shortcut and
+/// the taskbar look for it.
+///
+/// A `.res` file, which the MSVC linker takes like any object: a list of
+/// resources, each a small header and its bytes. Written here rather than by
+/// `rc.exe` from a `.ico`, so a build needs no extra crate and no picture in
+/// the repository. The GNU linker wants COFF instead and gets no icon.
+fn windows_icon() {
+    let is = |key: &str, value: &str| std::env::var(key).is_ok_and(|v| v == value);
+    if !is("CARGO_CFG_TARGET_OS", "windows") || !is("CARGO_CFG_TARGET_ENV", "msvc") {
+        return;
+    }
+    const ICON: u16 = 3;
+    const GROUP_ICON: u16 = 14;
+    fn resource(out: &mut Vec<u8>, kind: u16, id: u16, data: &[u8]) {
+        let length = u32::try_from(data.len()).expect("an icon is small");
+        out.extend(length.to_le_bytes());
+        out.extend(32u32.to_le_bytes()); // this header
+        for number in [kind, id] {
+            out.extend([0xFF, 0xFF]); // a number, not a name
+            out.extend(number.to_le_bytes());
+        }
+        out.extend([0; 4]); // data version
+        out.extend(0x1030u16.to_le_bytes()); // moveable, pure, discardable
+        out.extend(0x0409u16.to_le_bytes()); // US English
+        out.extend([0; 8]); // version, characteristics
+        out.extend(data);
+        out.resize(out.len().next_multiple_of(4), 0);
+    }
+
+    let sizes = [16u32, 32, 48, 64, 256];
+    let mut res = Vec::new();
+    resource(&mut res, 0, 0, &[]); // what marks the file as 32-bit resources
+    let mut group = vec![0, 0, 1, 0, sizes.len() as u8, 0];
+    for (id, side) in (1u16..).zip(sizes) {
+        // A BITMAPINFOHEADER, the picture bottom row first as BGRA, and the
+        // old one-bit mask, empty: the alpha channel is what is used.
+        let mut bitmap = Vec::new();
+        bitmap.extend(40u32.to_le_bytes());
+        bitmap.extend(side.to_le_bytes());
+        bitmap.extend((side * 2).to_le_bytes()); // picture and mask
+        bitmap.extend(1u16.to_le_bytes());
+        bitmap.extend(32u16.to_le_bytes());
+        bitmap.extend([0; 24]);
+        for row in app_icon::draw(side).chunks_exact(side as usize * 4).rev() {
+            for pixel in row.chunks_exact(4) {
+                bitmap.extend([pixel[2], pixel[1], pixel[0], pixel[3]]);
+            }
+        }
+        let mask = side.div_ceil(32) * 4 * side;
+        bitmap.resize(bitmap.len() + mask as usize, 0);
+
+        let shown = u8::try_from(side).unwrap_or(0); // 0 says 256
+        group.extend([shown, shown, 0, 0, 1, 0, 32, 0]);
+        group.extend(u32::try_from(bitmap.len()).expect("an icon is small").to_le_bytes());
+        group.extend(id.to_le_bytes());
+        resource(&mut res, ICON, id, &bitmap);
+    }
+    resource(&mut res, GROUP_ICON, 1, &group);
+
+    let path = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"))
+        .join("icon.res");
+    std::fs::write(&path, res).expect("writing the icon resource");
+    println!("cargo:rustc-link-arg-bins={}", path.display());
 }
 
 /// Bake an absolute path to the toolchain's `libstd` into every binary.

@@ -1681,7 +1681,9 @@ fn start(driver: &mut vieww::FrameDriver, slot: &Slot) {
 /// [`start`] as a person launches it: under the splash.
 #[cfg(not(target_arch = "wasm32"))]
 fn launch(driver: &mut vieww::FrameDriver, slot: &Slot) {
-    let splash = splash::splash().around(driver.elements().runtime());
+    let splash = splash::splash()
+        .after(vieww_platform_winit::launch_screen_cover())
+        .around(driver.elements().runtime());
     driver.set_around(Some(splash));
     start(driver, slot);
 }

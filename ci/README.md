@@ -59,6 +59,14 @@ With no jobs of its own a project gets its **kind's** jobs
 | mobile-app | an APK and an IPA from `[build] android = {…}` / `ios = {…}` (Build; Check thorough) |
 | site | `build-site.sh` → `dist/` (Check, Build), and Release ▸ Publish deploys it to `[deploy] cloudflare_pages` |
 
+A mobile-app build fails without an app icon. The icon and the launch screen
+of both systems come from one picture and one colour: put the mark, on nothing
+and at least 1024 pixels square, at `<app>/icon/mark.png`, the colour behind it
+in `ci.toml` as `[icon]` `ground = "#RRGGBB"`, run
+`python3 ci/lib/app_icons.py write <name>` and commit what it writes. Then
+point `[package.metadata.android]` at it, as `apps/twin/Cargo.toml` does
+(`resources`, and the application's `theme` and `icon`).
+
 A project's own jobs replace its kind's for their stage; `kind_jobs = false`
 turns the kind's off, `kind_jobs = ["check"]` keeps only those.
 

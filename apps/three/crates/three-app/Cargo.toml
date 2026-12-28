@@ -35,6 +35,8 @@ hosted = []
 package = "dev.three.app"
 apk_name = "three"
 build_targets = ["aarch64-linux-android"]
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "../../icon/res"
 
 [package.metadata.android.sdk]
 # vieww's platform crate targets API 24; nothing in this app needs newer.
@@ -43,7 +45,8 @@ target_sdk_version = 34
 
 [package.metadata.android.application]
 label = "3"
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 
 # No `uses_permission`: there is no ARCore adapter (docs/DEVICE-ADAPTERS.md),
 # so on Android the app never opens the camera and must not ask for it.

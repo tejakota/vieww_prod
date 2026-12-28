@@ -32,6 +32,8 @@ crate-type = ["cdylib", "rlib"]
 package = "dev.upxcale.app"
 apk_name = "upxcale"
 build_targets = ["aarch64-linux-android"]
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "icon/res"
 
 # The person's own photos, to choose from. Asked for when they tap "Use your
 # own photos", never at launch. Saving a result needs no permission.
@@ -49,7 +51,8 @@ target_sdk_version = 34
 
 [package.metadata.android.application]
 label = "upxcale"
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
 orientation = "portrait"

@@ -214,7 +214,9 @@ impl Bundle {
     pub fn launch(&self, driver: &mut FrameDriver) {
         self.clear(driver);
         self.scroll.attach(driver.tickers());
-        let splash = splash::splash().around(driver.elements().runtime());
+        let splash = splash::splash()
+            .after(vieww_platform_winit::launch_screen_cover())
+            .around(driver.elements().runtime());
         driver.set_around(Some(splash));
         driver.remount(home::screen(self));
     }

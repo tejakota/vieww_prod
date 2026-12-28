@@ -15,22 +15,28 @@ use vieww_widget::GestureDetector;
 struct App {
     driver: FrameDriver,
     taps: Rc<Cell<u32>>,
-    /// How many times the mark has been drawn.
+    /// How many times the mark has moved.
     drawn: Rc<Cell<u32>>,
     now: Duration,
 }
 
 impl App {
     fn launch(size: Size, reduce_motion: bool) -> Self {
+        Self::launch_after(Duration::ZERO, size, reduce_motion)
+    }
+
+    fn launch_after(cover: Duration, size: Size, reduce_motion: bool) -> Self {
         let (taps, drawn) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
         let mut driver = FrameDriver::new(size);
         driver.set_accessibility(Accessibility { reduce_motion, ..Accessibility::default() });
-        let count = Rc::clone(&drawn);
+        let (count, last) = (Rc::clone(&drawn), Cell::new(f32::NAN));
         let splash = Splash::new("app", Color::BLACK, Color::WHITE, move |book, side, t| {
-            count.set(count.get() + 1);
+            if last.replace(t).to_bits() != t.to_bits() {
+                count.set(count.get() + 1);
+            }
             tile(book, Rect::new(0.0, 0.0, side, side), 4.0, Color::WHITE, t);
         });
-        let splash = splash.around(driver.elements().runtime());
+        let splash = splash.after(cover).around(driver.elements().runtime());
         driver.set_around(Some(splash));
         let tapped = Rc::clone(&taps);
         driver.set_root(
@@ -59,7 +65,7 @@ impl App {
         self.run(Duration::from_millis(20));
     }
 
-    /// Whether the splash is on screen: it is moving, so it is drawing.
+    /// Whether the splash is on screen: it is moving.
     fn playing(&mut self) -> bool {
         let before = self.drawn.get();
         self.run(Duration::from_millis(30));
@@ -79,6 +85,22 @@ fn it_plays_then_leaves_the_app_alone() {
     assert!(!app.driver.tickers().is_animating(), "a finished splash still asks for frames");
     app.tap();
     assert_eq!(app.taps.get(), 1, "a finished splash still takes taps");
+}
+
+#[test]
+fn it_plays_in_full_once_the_launch_screen_has_cleared() {
+    let cover = Duration::from_millis(400);
+    let mut app = App::launch_after(cover, PHONE, false);
+    assert!(!app.playing(), "it plays behind the system's launch screen");
+    app.run(cover);
+    assert!(app.playing());
+    app.tap();
+    assert_eq!(app.taps.get(), 0, "the tap reached the app underneath");
+    let mut app = App::launch_after(cover, PHONE, false);
+    app.run(cover + DURATION);
+    assert!(!app.driver.tickers().is_animating());
+    app.tap();
+    assert_eq!(app.taps.get(), 1);
 }
 
 #[test]

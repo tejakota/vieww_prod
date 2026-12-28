@@ -597,6 +597,7 @@ dependencies = [
  "twin",
  "upxcale",
  "vavlt-android",
+ "vavlt-app",
  "vavlt-ios",
  "vieww",
  "vieww-gpu",
