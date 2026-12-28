@@ -611,9 +611,9 @@ fn platform_screen() -> WidgetNode {
 // ---- rendering ---------------------------------------------------------
 
 fn fonts() -> FontStore {
-    const REGULAR: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Regular.ttf");
-    const MEDIUM: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Medium.ttf");
-    const BOLD: &[u8] = include_bytes!("../../u/assets/fonts/Inter-Bold.ttf");
+    const REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.ttf");
+    const MEDIUM: &[u8] = include_bytes!("../assets/fonts/Inter-Medium.ttf");
+    const BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.ttf");
     let mut faces = vec![REGULAR.to_vec(), MEDIUM.to_vec(), BOLD.to_vec()];
     let mono = std::fs::read("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf").ok();
     let has_mono = mono.is_some();
