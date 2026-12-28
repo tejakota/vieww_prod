@@ -52,6 +52,7 @@ pub mod store;
 pub mod team;
 pub mod tls;
 pub mod tz;
+pub mod tz_rules;
 pub mod update;
 pub mod voice;
 #[cfg(windows)]
