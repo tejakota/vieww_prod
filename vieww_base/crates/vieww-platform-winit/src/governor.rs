@@ -74,7 +74,7 @@
 //! # What else it listens to
 //!
 //! [`Conditions`], read from `crate::power` and `crate::thermal` every
-//! [`POLL`](crate::power::POLL) on a frame that is being drawn anyway:
+//! [`POLL`] on a frame that is being drawn anyway:
 //!
 //! | condition | effect |
 //! |---|---|

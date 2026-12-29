@@ -40,7 +40,7 @@ Depends: libc6 (>= 2.35)
 Recommends: libxkbcommon0, libwayland-client0 | libx11-6, libsecret-tools, zenity | kdialog
 Section: devel
 Priority: optional
-Homepage: https://github.com/tejakota/vieww_artifacts
+Homepage: https://github.com/tejakota/vieww_prod
 Description: Describe the outcome; agents build, check and deliver it.
  Wright turns what you describe into a typed plan, shows exactly what
  will run and what it may touch, and only after you approve does a

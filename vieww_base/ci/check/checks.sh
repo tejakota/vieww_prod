@@ -189,6 +189,13 @@ vieww_prune "$root" doc
 stage "docs (markdown, broken relative links)"
 check python3 -I ci/check/docs-links.py
 
+# Everything a publish needs that no build shows: metadata, licence and README
+# in every crate, the publish order, and a lockfile that matches the
+# manifests. Only the release workflow asked, so all four were stale by the
+# time a release was rehearsed (2026-12-17).
+stage "publishable (metadata, licences, READMEs, publish order; packages every crate)"
+check bash ci/release/publish-check.sh
+
 # **The declared minimum is a promise to every consumer, and nothing was keeping
 # it.** Every stage above builds on whatever `stable` currently is, so the
 # workspace could start using a feature stabilised last month and stay green

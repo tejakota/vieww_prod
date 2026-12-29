@@ -1,0 +1,16 @@
+name: An idea
+description: Something vieww should do, or do better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to build, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: What would you like to write?
+      description: The code you wish worked, if you have it in mind.
+      render: rust

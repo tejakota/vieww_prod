@@ -83,28 +83,21 @@ anything where you want the framework to stay out of the way of a custom
 design system; accessibility, which is a first-class crate rather than an
 afterthought.
 
-**Not there yet:** the GPU renderer is real and covers the whole scene
-language — shapes, gradients, images, shadows, clips, layers, blend modes,
-filters, text — and it can drive a window ([`App::prefer_gpu`]), drawing
-straight into the swapchain. It is verified correct on real drivers (Intel and
-NVIDIA on Linux, Adreno on Android) and measured on one phone, where it draws
-the demo 1.7x faster than the CPU rasterizer (21.0 ms against 36.4 ms on an
-Adreno 612) — still over a 60 Hz budget there. No desktop GPU timing exists
-yet, and it is not the default anywhere. The CPU rasterizer is
-what a window uses by default, what every screenshot in this repository was
-drawn with, and fast — but it is a software rasterizer with a software
-rasterizer's ceiling, and two of its heaviest gallery screens are over a
-60 Hz full-repaint budget.
+**Not there yet:**
 
-macOS and Windows are real code that has only been compiled on Linux-hosted
-cross-checks and CI runners, never by a person on the machine;
-`ci/check/platform-check.sh` is one command each that says so precisely.
-Android and iOS build green on CI runners (the four apps under `apps/`), but
-no frame has reached a device. The web backend is compiled, gated and
-canvas-certified byte-for-byte against the native rasterizer, and the
-certification is scripted for all three Playwright engines — Chromium,
-Firefox and WebKit — in `framework-checks`' web leg; the runs live on that
-workflow's dispatches rather than on every push.
+- **The GPU is not the default.** It draws the whole scene language, on Vulkan,
+  Metal, Direct3D 12 and WebGPU, and is held to the CPU renderer's pixels by
+  tests. A window still draws on the CPU unless you call `App::prefer_gpu`, or
+  `App::auto_rasterizer`, which measures both on the device and keeps the
+  faster. The CPU renderer is fast for what it is; full repaints of the
+  heaviest gallery screens can still miss 60 Hz on an old laptop.
+- **Some platforms are younger than others.** Linux and Android have had the
+  most use on real machines. Windows (Direct3D 12) has run on one laptop, macOS
+  (Metal) on one Mac, and iOS on phones in device clouds and the simulator.
+- **Screen readers are proven on Android only.** The same semantics are
+  published on the desktop and iOS, and nobody has yet confirmed what Orca,
+  Narrator or VoiceOver says.
+- **Dragging a file out** of a window to another application works nowhere yet.
 
 If you need a hard 120 Hz guarantee today, this is not the
 framework yet, and it is better to know that now.

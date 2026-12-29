@@ -21,7 +21,11 @@ sudo apt-get install -y --no-install-recommends \
 
 [[step]]
 name = "Rust toolchain (from rust-toolchain.toml)"
-run = "rustup toolchain install"
+run = '''
+rustup toolchain install
+# And the oldest one the manifests promise, or `checks` skips building on it.
+rustup toolchain install "$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)" --profile minimal
+'''
 
 [[step]]
 name = "Quick checks"

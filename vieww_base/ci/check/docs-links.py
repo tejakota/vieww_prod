@@ -39,7 +39,7 @@ SKIP = ("http://", "https://", "mailto:", "#")
 def check_root(root: Path) -> list[str]:
     """One markdown root; returns a list of complaint lines (empty = clean)."""
     complaints = []
-    for doc in sorted(root.rglob("*.md")):
+    for doc in sorted(root.rglob("*.md")) if root.is_dir() else [root]:
         fence = False
         for number, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
             if line.lstrip().startswith("```"):
@@ -62,8 +62,11 @@ def main(argv: list[str]) -> int:
     roots = [Path(a).resolve() for a in argv[1:]] or [
         base / "docs",
         base.parent / "docs",
+        # The pages somebody meets first, which are not under either.
+        *sorted(base.glob("*.md")),
+        *sorted(base.parent.glob("[A-Z]*.md")),
     ]
-    complaints = [c for root in roots if root.is_dir() for c in check_root(root)]
+    complaints = [c for root in roots if root.exists() for c in check_root(root)]
     for complaint in complaints:
         print(f"docs-links: {complaint}")
     if complaints:

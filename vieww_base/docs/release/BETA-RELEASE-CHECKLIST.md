@@ -16,7 +16,7 @@ This beta is certified with the machines at hand:
 |---|---|---|
 | Linux, CPU pass | Your laptop | `ci/vieww gate --mode cpu` |
 | Linux, GPU pass | The same laptop, afterwards | `ci/vieww gate --mode gpu`. This is the narrow GPU slice; see below. |
-| Windows, CPU pass | GitHub-hosted runner | Actions → **release-gate** → Run workflow |
+| Windows, CPU pass | GitHub-hosted runner | Actions → **4 · Release** → Run workflow |
 | macOS, CPU pass | GitHub-hosted runner | Same workflow run as Windows |
 | macOS, GPU pass (Apple paravirtual GPU through MoltenVK) | GitHub-hosted runner | Same workflow run. Pixels are valid evidence; timings are not. |
 | Linux export route (Android `.apk`, Windows cross `.exe`) | GitHub-hosted Ubuntu runner | Same workflow run, job `linux-export`. Your laptop's gate also runs it if the Android toolchain is installed. |

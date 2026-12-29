@@ -515,8 +515,10 @@ pub const MAX_PLAUSIBLE_PASS: Duration = Duration::from_secs(1);
 /// subtraction, so a real counter wrap *between two good readings* — which a
 /// masked `wrapping_sub` resolves correctly — is kept, while upper-bit garbage
 /// and unwritten slots (a zero tick after a non-zero one reads as a wrap of
-/// nearly the whole counter) are not. `None` means "drop this frame's pass
-/// times"; the caller counts it.
+/// nearly the whole counter) are not. A frame whose readings are all the same
+/// is not one the GPU drew in no time but a counter that stands still, as the
+/// virtual GPU of a macOS virtual machine does, and is not a measurement
+/// either. `None` means "drop this frame's pass times"; the caller counts it.
 #[must_use]
 pub fn resolve_pass_times(
     kinds: &[PassKind],
@@ -525,6 +527,9 @@ pub fn resolve_pass_times(
     period_ns: f32,
 ) -> Option<GpuPassTimes> {
     if ticks.len() != kinds.len() + 1 || !period_ns.is_finite() || period_ns <= 0.0 {
+        return None;
+    }
+    if ticks.iter().all(|tick| tick & mask == ticks[0] & mask) {
         return None;
     }
     let mut times = GpuPassTimes::default();
@@ -5244,6 +5249,17 @@ mod tests {
         );
         assert!(resolve_pass_times(&[PassKind::Draw], &[1, 2], mask, f32::NAN).is_none());
         assert!(resolve_pass_times(&[PassKind::Draw], &[1, 2], mask, 0.0).is_none());
+    }
+
+    #[test]
+    fn a_counter_that_stands_still_is_no_measurement() {
+        use super::{resolve_pass_times, PassKind};
+        let kinds = [PassKind::Draw, PassKind::Blit];
+        for tick in [0, 77] {
+            assert!(resolve_pass_times(&kinds, &[tick; 3], u64::MAX, 1.0).is_none());
+        }
+        // One kind may still take less than a tick of a counter that runs.
+        assert!(resolve_pass_times(&kinds, &[5, 5, 6], u64::MAX, 1.0).is_some());
     }
 
     #[test]

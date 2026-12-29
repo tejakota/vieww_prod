@@ -24,5 +24,5 @@ fi
 tag="${GITHUB_REF_NAME#v}"
 ver=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
 [ "$tag" = "$ver" ] || { echo "tag v$tag does not match workspace version $ver" >&2; exit 1; }
-cargo publish --workspace --locked
+bash ci/release/publish.sh
 '''

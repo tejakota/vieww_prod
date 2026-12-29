@@ -1,5 +1,7 @@
 [workspace]
-resolver = "2"
+# Version 2, and new dependency versions are chosen to build on `rust-version`
+# (an update took a crate that needs 1.90 and broke the declared minimum).
+resolver = "3"
 members = [
     "examples/market-watch",
     "crates/vieww-foundation",
@@ -160,9 +162,9 @@ license = "Apache-2.0"
 # true`); `ci/release/publish-check.sh` fails if one does not.
 repository = "https://github.com/tejakota/vieww_prod"
 homepage = "https://github.com/tejakota/vieww_prod"
+readme = "README.md"
 # Resolved against the workspace root when inherited, so all twelve crates put
 # the same front page on crates.io rather than each carrying a copy.
-readme = "README.md"
 # crates.io takes at most five keywords and two of these are the words somebody
 # would actually search. The five slots go to the words a UI-framework seeker
 # actually types, and the list stays honest — this is not a port of anything.
