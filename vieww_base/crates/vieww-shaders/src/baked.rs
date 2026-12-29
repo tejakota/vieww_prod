@@ -96,6 +96,7 @@ mod tests {
             library::CLEAR_WGSL,
             library::SOLID_WGSL,
             library::SCENE_WGSL,
+            library::FLAT_WGSL,
             library::POST_WGSL,
             library::UNLIT3D_WGSL,
             library::LIT3D_WGSL,
@@ -130,7 +131,7 @@ mod tests {
         }
         assert_eq!(
             all().len(),
-            14,
+            15,
             "a new shaders/*.wgsl needs a library constant and this list"
         );
     }

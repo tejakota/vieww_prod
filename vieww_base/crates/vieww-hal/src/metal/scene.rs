@@ -641,6 +641,7 @@ impl MetalSceneRenderer {
                     first_index,
                     index_count,
                     scissor: rect,
+                    flat: _,
                 } => {
                     if open != Some(*target) {
                         end_current(&mut encoder);

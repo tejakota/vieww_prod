@@ -186,6 +186,11 @@ pub struct DrawRun {
     /// whole target. Already intersected with the frame, every enclosing clip
     /// and every enclosing layer.
     pub scissor: Option<Rect>,
+    /// Every triangle of it is one opaque flat colour with no mask, so a
+    /// backend may draw it with nothing fetched and nothing blended
+    /// (`vieww_shaders::library::FLAT_WGSL`). Drawn as any other run it is the
+    /// same pixels.
+    pub flat: bool,
 }
 
 /// An integral device-pixel rectangle, `x0..x1` × `y0..y1`.
@@ -525,6 +530,34 @@ impl Builder {
         indices: &[u32],
         scissor: Rect,
     ) {
+        self.push_run(constants, corners, indices, scissor, false);
+    }
+
+    /// Opaque interiors: `rects` of one colour, in a flat run.
+    #[expect(clippy::cast_precision_loss, reason = "device pixels")]
+    fn push_flat(&mut self, color: [f32; 4], rects: &[PixelRect], scissor: Rect) {
+        for r in rects.iter().filter(|r| !r.is_empty()) {
+            let [x0, y0, x1, y1] = [r.x0, r.y0, r.x1, r.y1].map(|v| v as f32);
+            self.push_run(
+                DrawConstants::solid(color, [0.0; 4]),
+                [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+                    .into_iter()
+                    .map(|p| (p, [0.0; 2])),
+                &[0, 1, 2, 0, 2, 3],
+                scissor,
+                true,
+            );
+        }
+    }
+
+    fn push_run(
+        &mut self,
+        constants: DrawConstants,
+        corners: impl Iterator<Item = ([f32; 2], [f32; 2])>,
+        indices: &[u32],
+        scissor: Rect,
+        flat: bool,
+    ) {
         let base = u32::try_from(self.plan.vertices.len()).unwrap_or(u32::MAX);
         let before = self.plan.vertices.len();
         // The mesh's own entry, shared by every vertex below — the index a
@@ -550,13 +583,14 @@ impl Builder {
         let growable = self.plan.runs.len() > self.open_run;
         match self.plan.runs.last_mut() {
             // Only runs that are not sealed into an earlier step may grow.
-            Some(run) if growable && run.scissor == scissor => {
+            Some(run) if growable && run.scissor == scissor && run.flat == flat => {
                 run.index_count += added;
             }
             _ => self.plan.runs.push(DrawRun {
                 first_index,
                 index_count: added,
                 scissor,
+                flat,
             }),
         }
     }
@@ -860,7 +894,7 @@ fn plan_with(
                 shadow,
                 transform,
                 clip,
-                ..
+                covered,
             } => {
                 let Some(p) = planner.as_mut() else {
                     out.plan.note(Unsupported::Shadow);
@@ -887,6 +921,23 @@ fn plan_with(
                         .map(Some)
                         .collect()
                 };
+                // **A covered shadow is only its fringe.** The command promises
+                // an opaque fill of the same rectangle next, under the same
+                // clip, and that fill's core replaces whatever is under it.
+                // `NativeRenderer` leaves the same pixels out, for the same
+                // reason. Under a shaped clip the fill is partial along the
+                // clip's edge, so nothing is left out there.
+                let hidden = (*covered
+                    && !shadow.is_inset
+                    && clip.shapes().is_empty()
+                    && is_axis_aligned_uniform(*transform))
+                .then(|| {
+                    Core::of(
+                        device_rect(*rect, *transform),
+                        (*radius * transform.a.abs()).max(0.0),
+                    )
+                })
+                .flatten();
                 let pieces =
                     match p.shadow_pieces(*rect, *radius, shadow, *transform, local_surface) {
                         Some(pieces) => pieces,
@@ -934,23 +985,29 @@ fn plan_with(
                             color,
                         }),
                         _ => {
-                            #[expect(clippy::cast_precision_loss, reason = "device pixels")]
-                            let (x0, y0, x1, y1) = (
-                                patch.x0 as f32,
-                                patch.y0 as f32,
-                                patch.x1 as f32,
-                                patch.y1 as f32,
-                            );
                             let mask =
                                 coverage.map_or([0.0; 4], |m| [m.offset[0], m.offset[1], 1.0, 0.0]);
-                            out.push_mesh(
-                                DrawConstants::solid(decoded_rgba(shadow.color), mask),
-                                [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+                            let constants = DrawConstants::solid(decoded_rgba(shadow.color), mask);
+                            let mut quad = |r: PixelRect| {
+                                let r = r.to_rect();
+                                out.push_mesh(
+                                    constants,
+                                    [
+                                        [r.left, r.top],
+                                        [r.right, r.top],
+                                        [r.right, r.bottom],
+                                        [r.left, r.bottom],
+                                    ]
                                     .into_iter()
                                     .map(|p| (p, [0.0; 2])),
-                                &[0, 1, 2, 0, 2, 3],
-                                scissor.to_rect(),
-                            );
+                                    &[0, 1, 2, 0, 2, 3],
+                                    scissor.to_rect(),
+                                );
+                            };
+                            match hidden {
+                                Some(core) => core.around(scissor).for_each(&mut quad),
+                                None => quad(patch),
+                            }
                         }
                     }
                     let top = stack.last_mut().expect("root frame");
@@ -1299,6 +1356,98 @@ fn ring_bands(command: &Command) -> Option<[PixelRect; 4]> {
             ..outer
         },
     ])
+}
+
+/// The whole pixels an analytic shape covers completely, as three rectangles
+/// that do not overlap: the full-width band between its corners, and what is
+/// above and below it between them.
+///
+/// Every pixel of it has coverage one by [`shape_distance`] — with a pixel to
+/// spare along an edge that is not on the grid, so rounding in the shader
+/// cannot say 254/255 — so an opaque fill there is its colour, and nothing
+/// under it shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Core {
+    middle: PixelRect,
+    above: PixelRect,
+    below: PixelRect,
+}
+
+/// A core smaller than this is not worth its own quads.
+const CORE_FROM: i64 = 64 * 64;
+
+impl Core {
+    #[expect(clippy::cast_possible_truncation, reason = "bounded device pixels")]
+    fn of(rect: Rect, radius: f32) -> Option<Self> {
+        let sane = |v: f32| v.is_finite() && v.abs() < 1.0e6;
+        if ![rect.left, rect.top, rect.right, rect.bottom, radius]
+            .into_iter()
+            .all(sane)
+        {
+            return None;
+        }
+        let low = |v: f32| v.ceil() as i32 + i32::from(v.fract() != 0.0);
+        let high = |v: f32| v.floor() as i32 - i32::from(v.fract() != 0.0);
+        let (x0, y0) = (low(rect.left), low(rect.top));
+        let (x1, y1) = (high(rect.right), high(rect.bottom));
+        let top = y0.max(low(rect.top + radius));
+        let bottom = y1.min(high(rect.bottom - radius));
+        if x0 >= x1 || top >= bottom {
+            return None;
+        }
+        let left = x0.max(low(rect.left + radius)).min(x1);
+        let right = x1.min(high(rect.right - radius)).max(left);
+        let core = Self {
+            middle: PixelRect {
+                x0,
+                y0: top,
+                x1,
+                y1: bottom,
+            },
+            above: PixelRect {
+                x0: left,
+                y0,
+                x1: right,
+                y1: top,
+            },
+            below: PixelRect {
+                x0: left,
+                y0: bottom,
+                x1: right,
+                y1,
+            },
+        };
+        let area = i64::from(core.middle.width()) * i64::from(core.middle.height());
+        (area >= CORE_FROM).then_some(core)
+    }
+
+    const fn rects(self) -> [PixelRect; 3] {
+        [self.middle, self.above, self.below]
+    }
+
+    /// `outer` without the core, as rectangles that do not overlap.
+    fn around(self, outer: PixelRect) -> impl Iterator<Item = PixelRect> {
+        let Self {
+            middle,
+            above,
+            below,
+        } = self;
+        let band = |x0, y0, x1, y1| PixelRect { x0, y0, x1, y1 };
+        let far = i32::MAX / 4;
+        [
+            band(-far, -far, far, above.y0),
+            band(-far, above.y0, above.x0, above.y1),
+            band(above.x1, above.y0, far, above.y1),
+            band(-far, middle.y0, middle.x0, middle.y1),
+            band(middle.x1, middle.y0, far, middle.y1),
+            band(-far, below.y0, below.x0, below.y1),
+            band(below.x1, below.y0, far, below.y1),
+            band(-far, below.y1, far, far),
+        ]
+        .into_iter()
+        .map(move |r| r.intersect(outer))
+        .filter(|r| !r.is_empty())
+    }
 }
 
 /// Whether every pixel of `r` lies wholly inside the rounded rectangle.
@@ -2483,6 +2632,28 @@ fn emit_shape_painted(
             shape,
             mask,
         };
+        // **An opaque shape is a flat interior and a thin rim.** Only the rim
+        // has a partial pixel to compute or anything to blend with; the rest
+        // is one colour, and is most of what a screen is made of.
+        if paint.color.a == 255 && mask[2] < 0.5 {
+            if let Some(core) = Core::of(rect, radius) {
+                out.push_flat(constants.color, &core.rects(), scissor);
+                for r in core.around(PixelRect::round_out(rect)) {
+                    let r = r.to_rect();
+                    out.quad(
+                        constants,
+                        [
+                            ([r.left, r.top], [0.0; 2]),
+                            ([r.right, r.top], [0.0; 2]),
+                            ([r.right, r.bottom], [0.0; 2]),
+                            ([r.left, r.bottom], [0.0; 2]),
+                        ],
+                        scissor,
+                    );
+                }
+                return;
+            }
+        }
         out.quad(
             constants,
             [
@@ -3160,6 +3331,93 @@ mod tests {
         let mid = shape_distance(Offset::new(5.0, 20.0), rect, radius);
         let off = shape_distance(Offset::new(5.0, 10.0), rect, radius);
         assert!(mid < off);
+    }
+
+    // ------------------------------------------------ the opaque interior
+
+    /// The three facts the flat pipeline rests on, over a spread of sizes,
+    /// phases and radii: the core and what is around it tile the shape's pixels
+    /// exactly once, every core pixel is wholly inside, and no pixel the shape
+    /// touches is left out of the two.
+    #[test]
+    #[expect(clippy::cast_precision_loss, reason = "small test coordinates")]
+    fn a_shapes_core_is_wholly_inside_and_tiles_with_its_rim() {
+        let mut some = 0;
+        for (l, t) in [(0.0, 0.0), (3.25, 7.5), (10.9, 2.01), (-20.4, -9.0)] {
+            for (w, h) in [(300.0, 64.0), (90.5, 91.25), (200.0, 30.0), (66.6, 130.0)] {
+                for radius in [0.0, 0.5, 11.0, 14.0, 32.0, 45.0, 500.0] {
+                    let rect = Rect::new(l, t, l + w, t + h);
+                    let radius: f32 = f32::min(radius, w.min(h) / 2.0);
+                    let Some(core) = Core::of(rect, radius) else {
+                        continue;
+                    };
+                    some += 1;
+                    let outer = PixelRect::round_out(rect);
+                    let rim: Vec<_> = core.around(outer).collect();
+                    for y in outer.y0 - 2..outer.y1 + 2 {
+                        for x in outer.x0 - 2..outer.x1 + 2 {
+                            let has =
+                                |r: &PixelRect| x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
+                            let inside = core.rects().iter().filter(|r| has(r)).count();
+                            let around = rim.iter().filter(|r| has(r)).count();
+                            assert_eq!(
+                                inside + around,
+                                usize::from(has(&outer)),
+                                "{rect:?} r{radius}: ({x}, {y})"
+                            );
+                            let d = shape_distance(
+                                Offset::new(x as f32 + 0.5, y as f32 + 0.5),
+                                rect,
+                                radius,
+                            );
+                            if inside == 1 {
+                                assert!(d <= -0.5 + 1e-4, "{rect:?} r{radius}: ({x}, {y}) {d}");
+                            } else if around == 0 {
+                                assert!(d >= 0.5 - 1e-4, "{rect:?} r{radius}: ({x}, {y}) {d}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(some > 50, "only {some} shapes had a core");
+    }
+
+    #[test]
+    fn a_shape_with_no_sane_core_has_none() {
+        for (rect, radius) in [
+            (Rect::new(0.0, 0.0, 20.0, 20.0), 0.0),
+            (Rect::new(0.0, 0.0, 100.0, 100.0), 50.0),
+            (Rect::new(0.0, 0.0, f32::INFINITY, 100.0), 0.0),
+            (Rect::new(f32::NAN, 0.0, 100.0, 100.0), 0.0),
+            (Rect::new(0.0, 0.0, 100.0, 100.0), f32::NAN),
+        ] {
+            assert_eq!(Core::of(rect, radius), None, "{rect:?} {radius}");
+        }
+    }
+
+    /// Only an opaque, unmasked, single-colour fill has a flat run.
+    #[test]
+    fn only_opaque_unmasked_fills_are_flat() {
+        let flat = |color: Color, clip: Clip| {
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillRect {
+                rect: Rect::new(10.0, 10.0, 190.0, 190.0),
+                paint: Paint::solid(color),
+                transform: Transform::IDENTITY,
+                clip,
+            });
+            let plan = Planner::new().plan(&scene, 200.0, 200.0);
+            plan.runs.iter().any(|r| r.flat)
+        };
+        let mut shaped = Clip::NONE;
+        shaped.add_path(vieww_foundation::Path::rounded_rect(
+            Rect::new(40.0, 40.0, 160.0, 160.0),
+            60.0,
+        ));
+        assert!(flat(Color::rgb(9, 9, 9), Clip::NONE));
+        assert!(!flat(Color::rgba(9, 9, 9, 254), Clip::NONE));
+        assert!(!flat(Color::rgb(9, 9, 9), shaped));
     }
 
     // ------------------------------------------------- the rounded-rect probe

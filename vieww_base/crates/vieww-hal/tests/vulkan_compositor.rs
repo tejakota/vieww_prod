@@ -538,6 +538,80 @@ fn every_shadow_variant_matches() {
     }
 }
 
+/// A card as an interface draws one: a shadow, then an opaque rounded fill.
+fn card_scene(rect: Rect, radius: f32, clip: &Clip, covered: bool, opaque: bool) -> Scene {
+    let mut scene = Scene::default();
+    backdrop(&mut scene);
+    scene.push_command(Command::DrawShadow {
+        rect,
+        radius,
+        shadow: Shadow::new(Color::rgba(10, 20, 40, 140), Offset::new(0.0, 3.0), 8.0),
+        transform: Transform::IDENTITY,
+        clip: clip.clone(),
+        covered,
+    });
+    scene.push_command(Command::FillPath {
+        path: Path::rounded_rect(rect, radius),
+        paint: Paint::solid(Color::rgba(250, 251, 253, if opaque { 255 } else { 254 })),
+        transform: Transform::IDENTITY,
+        clip: clip.clone(),
+    });
+    scene
+}
+
+/// The opaque interior goes down a second pipeline that neither computes
+/// coverage nor blends, and a covered shadow skips the pixels under it. Both
+/// are the whole-shape draw, byte for byte — against the uncovered shadow, and
+/// against the same card at alpha 254, which has no interior and is one step
+/// off at most.
+#[test]
+#[ignore = "needs a Vulkan loader + ICD; run with `cargo test -p vieww-hal --features vulkan -- --ignored --test-threads=1`"]
+fn an_opaque_cards_flat_interior_is_the_same_pixels() {
+    let Some(mut gpu) = gpu() else {
+        return;
+    };
+    let whole = Clip::NONE;
+    let cut = rect_clip(Rect::new(0.0, 20.0, 128.0, 70.0));
+    let fractional = rect_clip(Rect::new(14.3, 20.4, 101.7, 70.6));
+    let shaped = rounded_clip(Rect::new(8.0, 8.0, 120.0, 88.0), 30.0);
+    let mut cases = 0;
+    for rect in [
+        Rect::new(10.0, 8.0, 118.0, 88.0),
+        Rect::new(10.25, 8.5, 117.75, 87.125),
+        Rect::new(-40.0, 10.0, 170.0, 200.0),
+    ] {
+        for radius in [0.0, 1.0, 11.0, 14.5, 38.0] {
+            for clip in [&whole, &cut, &fractional, &shaped] {
+                let mut draw = |scene: &Scene| {
+                    let mut planner = Planner::new();
+                    let plan = planner.plan(scene, WIDTH as f32, HEIGHT as f32);
+                    assert!(plan.is_complete());
+                    let flat = plan.runs.iter().any(|r| r.flat);
+                    let pixels = gpu
+                        .renderer
+                        .render_planned(&planner, &plan, WIDTH, HEIGHT, Color::WHITE)
+                        .expect("GPU render");
+                    (pixels, flat)
+                };
+                let name = format!("{rect:?} r{radius} {clip:?}");
+                let (covered, flat) = draw(&card_scene(rect, radius, clip, true, true));
+                let (uncovered, _) = draw(&card_scene(rect, radius, clip, false, true));
+                let (plain, plain_flat) = draw(&card_scene(rect, radius, clip, false, false));
+                assert!(!plain_flat, "{name}: a translucent fill has no interior");
+                cases += usize::from(flat);
+                assert!(covered == uncovered, "{name}: the hidden shadow shows");
+                let worst = covered
+                    .iter()
+                    .zip(&plain)
+                    .map(|(a, b)| a.abs_diff(*b))
+                    .max();
+                assert!(worst <= Some(2), "{name}: {worst:?} from the whole shape");
+            }
+        }
+    }
+    assert!(cases > 30, "only {cases} cases had an interior");
+}
+
 #[test]
 #[ignore = "needs a Vulkan loader + ICD; run with `cargo test -p vieww-hal --features vulkan -- --ignored --test-threads=1`"]
 fn a_shadow_inside_a_translucent_layer_matches() {

@@ -661,6 +661,7 @@ impl<B: GpuBridge> WebGpuSceneRenderer<B> {
                     first_index,
                     index_count,
                     scissor: rect,
+                    flat: _,
                 } => {
                     if open != Some(*target) {
                         self.bridge.pass_begin(self.texture(*target), None);
@@ -1959,6 +1960,7 @@ mod tests {
                 first_index: 0,
                 index_count: 3,
                 scissor: None,
+                flat: false,
             }],
             steps,
             target_depth,

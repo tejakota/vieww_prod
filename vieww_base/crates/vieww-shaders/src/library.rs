@@ -54,6 +54,10 @@ pub const SOLID_WGSL: &str = include_str!("../shaders/solid.wgsl");
 /// file itself for the four materials and why every texture is fetched rather
 /// than sampled.
 pub const SCENE_WGSL: &str = include_str!("../shaders/scene.wgsl");
+/// The opaque, flat-coloured part of the same mesh, for a second pipeline that
+/// neither fetches nor blends: `scene`'s SOLID material at full alpha, pixel for
+/// pixel. See the file's header for what it saves.
+pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
 /// Offscreen compositing for `vieww_gpu::Step`: copy, three-box blur passes,
 /// colour matrix, mask multiply, all 28 blend modes, and the shadow
 /// seed/inset/tint operations. See the file's header for the mode table.
@@ -124,6 +128,7 @@ impl ShaderLibrary {
             ShaderSource::new_static("clear", CLEAR_WGSL),
             ShaderSource::new_static("solid", SOLID_WGSL),
             ShaderSource::new_static("scene", SCENE_WGSL),
+            ShaderSource::new_static("flat", FLAT_WGSL),
             ShaderSource::new_static("post", POST_WGSL),
             ShaderSource::new_static("gradient", GRADIENT_WGSL),
             ShaderSource::new_static("image", IMAGE_WGSL),
@@ -186,13 +191,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_new_library_has_exactly_the_eleven_built_ins() {
+    fn a_new_library_has_exactly_the_twelve_built_ins() {
         let library = ShaderLibrary::new();
-        assert_eq!(library.len(), 11);
+        assert_eq!(library.len(), 12);
         for name in [
             "clear",
             "solid",
             "scene",
+            "flat",
             "post",
             "gradient",
             "image",
@@ -274,6 +280,7 @@ mod tests {
             ("clear", CLEAR_WGSL),
             ("solid", SOLID_WGSL),
             ("scene", SCENE_WGSL),
+            ("flat", FLAT_WGSL),
             ("post", POST_WGSL),
             ("gradient", GRADIENT_WGSL),
             ("image", IMAGE_WGSL),
@@ -322,6 +329,7 @@ mod tests {
             ("clear", CLEAR_WGSL),
             ("solid", SOLID_WGSL),
             ("scene", SCENE_WGSL),
+            ("flat", FLAT_WGSL),
             ("post", POST_WGSL),
             ("gradient", GRADIENT_WGSL),
             ("image", IMAGE_WGSL),

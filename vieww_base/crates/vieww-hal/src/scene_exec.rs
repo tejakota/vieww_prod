@@ -238,6 +238,11 @@ pub enum SceneOp {
         first_index: u32,
         index_count: u32,
         scissor: PixelRect,
+        /// Every triangle of it is one opaque flat colour
+        /// ([`vieww_gpu::DrawRun::flat`]): a backend may draw it with
+        /// `flat.wgsl` and no blending. Drawn through the scene pipeline it is
+        /// the same pixels.
+        flat: bool,
     },
     /// One post pass, drawn once per scissor. Never emitted with empty
     /// `scissors` — a pass that touches nothing does not even open its
@@ -464,6 +469,7 @@ pub fn frame_passes(
                                         first_index,
                                         index_count,
                                         scissor: s,
+                                        flat: run.flat,
                                     });
                                 }
                             }
@@ -472,6 +478,7 @@ pub fn frame_passes(
                                 first_index: run.first_index,
                                 index_count: run.index_count,
                                 scissor: s,
+                                flat: run.flat,
                             }),
                         }
                     }
@@ -1432,6 +1439,7 @@ mod tests {
                 first_index: 0,
                 index_count: 3,
                 scissor: None,
+                flat: false,
             }],
             steps,
             target_depth,
@@ -1516,7 +1524,8 @@ mod tests {
                 target: TargetId::Level(0),
                 first_index: 0,
                 index_count: 3,
-                scissor: rect(0, 0, 100, 100)
+                scissor: rect(0, 0, 100, 100),
+                flat: false,
             }
         );
         assert_eq!(frame.redrawn, Redrawn::Full);
@@ -1815,7 +1824,8 @@ mod tests {
                 target: TargetId::Level(0),
                 first_index: 0,
                 index_count: 3,
-                scissor: damage
+                scissor: damage,
+                flat: false,
             }
         );
     }

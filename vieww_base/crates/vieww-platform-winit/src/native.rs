@@ -2404,11 +2404,12 @@ impl NativeRenderer {
                         "chosen by measurement"
                     };
                     if retained_small {
-                        note_gpu_route(&format!(
-                            "blit: small damage ({:.1}% of the surface) on a direct-route device \
-                             keeps the retained frame and copies the damage alone",
-                            share * 100.0
-                        ));
+                        // No share in it: it differs every frame, and this
+                        // line is printed whenever it changes.
+                        note_gpu_route(
+                            "blit: small damage on a direct-route device keeps the retained \
+                             frame and copies the damage alone",
+                        );
                     } else if direct && self.gpu_route.is_auto() {
                         note_gpu_route(&format!(
                             "direct: depth-0 opaque frame rendered into the swapchain image; \
@@ -2469,18 +2470,21 @@ impl NativeRenderer {
                         self.gpu_route.observe(gpu);
                     }
                     // And for the resolution in use, whatever the route: a
-                    // flat frame at full size counts once its route is
-                    // settled, not while the slower one is being tried, and
-                    // not on the retained path, whose small frames are cheap
-                    // at any size.
+                    // whole flat frame at full size counts once its route is
+                    // settled, not while the slower one is being tried. A
+                    // small-damage frame counts too — small is not cheap on
+                    // every phone (Redmi Note 7: 12% of the screen, 19 ms) —
+                    // and is marked, since a cheap one is no evidence that a
+                    // whole one would be.
                     let lane = if plan.target_depth == 0 {
                         crate::gpu_resolution::Lane::Flat
                     } else {
                         crate::gpu_resolution::Lane::Layered
                     };
-                    if !retained_small && (!eligible || self.gpu_route.is_settled()) {
+                    if retained_small || !eligible || self.gpu_route.is_settled() {
                         let gpu = self.stages.gpu_passes.map_or(Duration::ZERO, |p| p.total());
-                        self.gpu_resolution.observe(lane, render_scale, gpu);
+                        let whole = share > crate::gpu_route::SMALL_SHARE;
+                        self.gpu_resolution.observe(lane, render_scale, gpu, whole);
                     }
                     self.gpu_lane = lane;
                     crate::quality::note_gpu_scale(render_scale);

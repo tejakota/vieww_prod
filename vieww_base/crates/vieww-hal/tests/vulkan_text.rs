@@ -267,12 +267,12 @@ fn text_near_the_top_edge_is_not_vertically_mirrored() {
 
 /// Text and shapes in one scene, which is what every real screen is.
 ///
-/// The property under test is the one the shared white texel buys: a fill and
-/// a glyph go through the same pipeline, in one batch, and the fill is
-/// unaffected by the coverage multiply.
+/// The property under test is that a fill never splits the text on it: a
+/// panel's opaque interior is one flat draw, and its rim and every glyph share
+/// the batch after it.
 #[test]
 #[ignore = "needs a Vulkan ICD"]
-fn a_label_on_a_panel_is_one_batch_and_still_matches() {
+fn a_label_on_a_panel_is_one_batch_over_a_flat_interior() {
     let Some((_lock, _device, mut renderer)) = try_renderer() else {
         return;
     };
@@ -298,13 +298,10 @@ fn a_label_on_a_panel_is_one_batch_and_still_matches() {
     let mut planner = Planner::new();
     let plan = planner.plan(&scene, WIDTH as f32, HEIGHT as f32);
     assert!(plan.is_complete(), "{:?}", plan.unsupported);
-    assert_eq!(
-        plan.draw_call_count(),
-        1,
-        "a panel and the label on it share a scissor, so they must share a \
-         draw call — this is the entire reason solid geometry samples a \
-         reserved full-coverage texel instead of using a second pipeline"
-    );
+    // The panel's opaque interior, then everything else it and the label need:
+    // two draws however many glyphs there are.
+    assert_eq!(plan.draw_call_count(), 2);
+    assert!(plan.runs[0].flat && !plan.runs[1].flat);
 
     let gpu = renderer
         .render_planned(&planner, &plan, WIDTH, HEIGHT, clear)

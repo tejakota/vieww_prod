@@ -115,12 +115,17 @@ impl LaneState {
     }
 
     /// One frame's GPU time. Returns whether a settled answer changed.
-    fn observe(&mut self, gpu: Duration, interval: Duration, scale: f32) -> bool {
+    fn observe(&mut self, gpu: Duration, interval: Duration, scale: f32, whole: bool) -> bool {
         if let Phase::Hold { left } = &mut self.phase {
             *left = left.saturating_sub(1);
             if *left == 0 {
                 self.begin(Phase::Measure);
             }
+            return false;
+        }
+        // Small frames say when full size is too slow; they cannot say that a
+        // whole frame would fit it.
+        if self.phase == Phase::Measure && self.reduced && !whole {
             return false;
         }
         self.samples.push(gpu);
@@ -233,8 +238,9 @@ impl ResolutionChooser {
     }
 
     /// A frame of `lane` was drawn at `scale` and the renderer's latest GPU
-    /// time is `gpu` (zero when it has none).
-    pub(crate) fn observe(&mut self, lane: Lane, scale: f32, gpu: Duration) {
+    /// time is `gpu` (zero when it has none). `whole` is false for a frame
+    /// that redrew only a little of the screen.
+    pub(crate) fn observe(&mut self, lane: Lane, scale: f32, gpu: Duration, whole: bool) {
         let Resolution::UpTo(reduced) = self.resolution else {
             return;
         };
@@ -256,7 +262,7 @@ impl ResolutionChooser {
             return;
         }
         let interval = self.interval;
-        if self.lane(lane).observe(gpu, interval, reduced) {
+        if self.lane(lane).observe(gpu, interval, reduced, whole) {
             self.save();
         }
     }
@@ -327,7 +333,7 @@ mod tests {
         for _ in 0..frames {
             let scale = c.scale(lane);
             soft += usize::from(scale < 1.0);
-            c.observe(lane, scale, if scale < 1.0 { reduced } else { full });
+            c.observe(lane, scale, if scale < 1.0 { reduced } else { full }, true);
         }
         soft
     }
@@ -401,12 +407,33 @@ mod tests {
             let mut c = at(60.0, resolution);
             for gpu in [us(40_000), us(1_000)] {
                 for _ in 0..5_000 {
-                    c.observe(Lane::Flat, scale, gpu);
+                    c.observe(Lane::Flat, scale, gpu, true);
                 }
                 assert_eq!(c.scale(Lane::Flat), scale);
                 assert_eq!(c.scale(Lane::Layered), scale);
             }
         }
+    }
+
+    /// The Redmi Note 7's live list: a twelfth of the screen a frame, and the
+    /// GPU over its time all the same. Those frames must be able to step it
+    /// down, and however cheap they get, never back up.
+    #[test]
+    fn small_frames_can_step_down_and_never_up() {
+        let mut c = at(60.0, Resolution::UpTo(0.75));
+        let small = |c: &mut ResolutionChooser, frames: usize, full, reduced| {
+            for _ in 0..frames {
+                let scale = c.scale(Lane::Flat);
+                let gpu = if scale < 1.0 { reduced } else { full };
+                c.observe(Lane::Flat, scale, gpu, false);
+            }
+        };
+        small(&mut c, 300, us(19_200), us(13_000));
+        assert_eq!(c.scale(Lane::Flat), 0.75);
+        small(&mut c, 50_000, us(1_000), us(500));
+        assert_eq!(c.scale(Lane::Flat), 0.75);
+        draw(&mut c, Lane::Flat, 2_000, us(8_000), us(6_000));
+        assert_eq!(c.scale(Lane::Flat), 1.0);
     }
 
     #[test]

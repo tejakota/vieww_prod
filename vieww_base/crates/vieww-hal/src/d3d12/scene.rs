@@ -1144,6 +1144,7 @@ impl D3d12SceneRenderer {
                         first_index,
                         index_count,
                         scissor: rect,
+                        flat: _,
                     } => {
                         self.bind_target(&list, &mut states, &mut open, *target);
                         if bound != Bound::Scene {

@@ -130,6 +130,8 @@ struct DirectRoute {
     /// needs.
     rp_clear: vk::RenderPass,
     scene_pipeline: vk::Pipeline,
+    /// See [`SceneRenderer::flat_pipeline`].
+    flat_pipeline: vk::Pipeline,
     post_replace: vk::Pipeline,
     post_over: vk::Pipeline,
     /// `(index, generation, view, framebuffer)` per swapchain image of the
@@ -221,6 +223,9 @@ pub struct SceneRenderer {
     rp_clear: vk::RenderPass,
 
     scene_pipeline: vk::Pipeline,
+    /// `flat.wgsl` with blending off, on the scene pipeline's layout: the
+    /// opaque interiors, which are most of a screen.
+    flat_pipeline: vk::Pipeline,
     scene_layout: vk::PipelineLayout,
     scene_set_layout: vk::DescriptorSetLayout,
     scene_pool: vk::DescriptorPool,
@@ -709,7 +714,9 @@ impl Slot {
 #[derive(Clone, Copy, PartialEq)]
 enum Bound {
     None,
-    Scene,
+    /// The scene set and buffers, under the scene pipeline or — `true` — the
+    /// flat one, which shares its layout.
+    Scene(bool),
     /// The post pipeline, and whether it is the blending (`over`) one.
     Post(bool),
 }
@@ -958,6 +965,12 @@ impl SceneRenderer {
                 Stage::Fragment,
                 "fs_main",
             ),
+            (vieww_shaders::library::FLAT_WGSL, Stage::Vertex, "vs_main"),
+            (
+                vieww_shaders::library::FLAT_WGSL,
+                Stage::Fragment,
+                "fs_main",
+            ),
         ];
         let mut shaders = Vec::new();
         for (source, stage, entry) in sources {
@@ -1010,6 +1023,15 @@ impl SceneRenderer {
             &[scene_binding],
             &scene_attributes,
             true,
+        )?;
+        let flat_pipeline = create_pipeline(
+            (&handle, device.pipeline_cache()),
+            rp_load,
+            scene_layout,
+            (shaders[4], shaders[5]),
+            &[scene_binding],
+            &scene_attributes,
+            false,
         )?;
         let post_replace = create_pipeline(
             (&handle, device.pipeline_cache()),
@@ -1140,6 +1162,7 @@ impl SceneRenderer {
             rp_load,
             rp_clear,
             scene_pipeline,
+            flat_pipeline,
             scene_layout,
             scene_set_layout,
             scene_pool,
@@ -2284,6 +2307,15 @@ impl SceneRenderer {
             &attributes,
             true,
         )?;
+        let flat_pipeline = create_pipeline(
+            (&self.device, cache),
+            rp_clear,
+            scene_layout,
+            (shaders[4], shaders[5]),
+            &[binding],
+            &attributes,
+            false,
+        )?;
         let post_replace = create_pipeline(
             (&self.device, cache),
             rp_clear,
@@ -2312,7 +2344,12 @@ impl SceneRenderer {
             unsafe {
                 self.device.destroy_render_pass(old.rp_load, None);
                 self.device.destroy_render_pass(old.rp_clear, None);
-                for pipeline in [old.scene_pipeline, old.post_replace, old.post_over] {
+                for pipeline in [
+                    old.scene_pipeline,
+                    old.flat_pipeline,
+                    old.post_replace,
+                    old.post_over,
+                ] {
                     self.device.destroy_pipeline(pipeline, None);
                 }
             }
@@ -2322,6 +2359,7 @@ impl SceneRenderer {
             rp_load,
             rp_clear,
             scene_pipeline,
+            flat_pipeline,
             post_replace,
             post_over,
             frames: Vec::new(),
@@ -3268,14 +3306,24 @@ impl SceneRenderer {
         };
         // The pipelines this frame binds: the swapchain-format set on the
         // direct route, the `RGBA16F` set on every other.
-        let (scene_pipeline, post_replace, post_over) = if direct_frame.is_some() {
+        let (scene_pipeline, flat_pipeline, post_replace, post_over) = if direct_frame.is_some() {
             let route = self
                 .direct
                 .as_ref()
                 .expect("a direct frame means the route exists");
-            (route.scene_pipeline, route.post_replace, route.post_over)
+            (
+                route.scene_pipeline,
+                route.flat_pipeline,
+                route.post_replace,
+                route.post_over,
+            )
         } else {
-            (self.scene_pipeline, self.post_replace, self.post_over)
+            (
+                self.scene_pipeline,
+                self.flat_pipeline,
+                self.post_replace,
+                self.post_over,
+            )
         };
         let mut rec = Recorder {
             open: None,
@@ -3288,6 +3336,7 @@ impl SceneRenderer {
                 .unwrap_or_else(|| full_rect(width, height)),
             direct: direct_frame,
             scene_pipeline,
+            flat_pipeline,
             post_replace,
             post_over,
         };
@@ -3338,12 +3387,29 @@ impl SceneRenderer {
                     first_index,
                     index_count,
                     scissor,
+                    flat,
                 } => {
                     self.mark(PassKind::Draw);
                     rec.ensure_open(self, *target);
-                    if bound != Bound::Scene {
-                        self.bind_scene(rec.scene_pipeline);
-                        bound = Bound::Scene;
+                    if bound != Bound::Scene(*flat) {
+                        let pipeline = if *flat {
+                            rec.flat_pipeline
+                        } else {
+                            rec.scene_pipeline
+                        };
+                        if matches!(bound, Bound::Scene(_)) {
+                            // One layout, so the set and the buffers stay.
+                            unsafe {
+                                self.device.cmd_bind_pipeline(
+                                    self.cmd(),
+                                    vk::PipelineBindPoint::GRAPHICS,
+                                    pipeline,
+                                );
+                            }
+                        } else {
+                            self.bind_scene(pipeline);
+                        }
+                        bound = Bound::Scene(*flat);
                     }
                     unsafe {
                         self.device
@@ -4028,6 +4094,8 @@ struct Recorder {
     /// The scene pipeline this frame binds: the swapchain-format one when
     /// `direct`, the `RGBA16F` one otherwise.
     scene_pipeline: vk::Pipeline,
+    /// And its flat one.
+    flat_pipeline: vk::Pipeline,
     post_replace: vk::Pipeline,
     post_over: vk::Pipeline,
 }
@@ -4179,7 +4247,12 @@ impl Drop for SceneRenderer {
                 self.device.destroy_semaphore(semaphore, None);
             }
             self.device.destroy_command_pool(self.command_pool, None);
-            for pipeline in [self.scene_pipeline, self.post_replace, self.post_over] {
+            for pipeline in [
+                self.scene_pipeline,
+                self.flat_pipeline,
+                self.post_replace,
+                self.post_over,
+            ] {
                 self.device.destroy_pipeline(pipeline, None);
             }
             self.device.destroy_pipeline_layout(self.scene_layout, None);
@@ -4205,7 +4278,12 @@ impl Drop for SceneRenderer {
                 }
                 self.device.destroy_render_pass(direct.rp_load, None);
                 self.device.destroy_render_pass(direct.rp_clear, None);
-                for pipeline in [direct.scene_pipeline, direct.post_replace, direct.post_over] {
+                for pipeline in [
+                    direct.scene_pipeline,
+                    direct.flat_pipeline,
+                    direct.post_replace,
+                    direct.post_over,
+                ] {
                     self.device.destroy_pipeline(pipeline, None);
                 }
             }
