@@ -127,17 +127,16 @@ function sparkPath(hist: readonly number[], w: number, h: number) {
 // A plain Component: when its view model is the same object as last time,
 // Valdi skips onRender() entirely, so only ticked rows re-render.
 //
-// `lazy` is what Valdi's own guide asks for on the children of a very large
-// list (docs/docs/migrate-from-flutter.md): a row's layout waits until the row
-// is on screen. It needs a height that does not depend on the row's content,
-// which the card has.
+// Not `lazy`, which Valdi's guide offers for very large lists
+// (docs/docs/migrate-from-flutter.md): with it on the card, no row was ever
+// drawn (Galaxy A35, 2026-12-29), and the empty list scored 119 fps.
 
 class Row extends Component<{ quote: Quote; font: string }> {
   onRender() {
     const { quote: q, font } = this.viewModel;
     const ch = change(q);
     const tone = ch >= 0 ? UP : DOWN;
-    <view style={card} lazy={true}>
+    <view style={card}>
       <view style={avatar} backgroundColor={q.hue}>
         <label value={q.symbol.slice(0, 2)} color='white' font={`${font}-bold 13`} />
       </view>

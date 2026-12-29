@@ -157,6 +157,7 @@ pub mod drag;
 pub mod farm;
 mod frame_budget;
 pub mod governor;
+mod gpu_resolution;
 mod gpu_route;
 /// An application run inside another: what a bundle of apps is made of.
 pub mod hosted;

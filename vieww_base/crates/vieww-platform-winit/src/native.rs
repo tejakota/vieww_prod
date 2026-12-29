@@ -1012,6 +1012,11 @@ pub struct NativeRenderer {
     /// Which route a frame that may go direct takes — fixed, or measured on
     /// this device. See [`crate::gpu_route`].
     gpu_route: crate::gpu_route::RouteChooser,
+    /// The resolution a GPU frame draws at — see [`crate::gpu_resolution`].
+    gpu_resolution: crate::gpu_resolution::ResolutionChooser,
+    /// Whether the last GPU frame had layers: the kind this frame is taken to
+    /// be, because its scale is chosen before it is planned.
+    gpu_lane: crate::gpu_resolution::Lane,
     /// Small-damage frames on a direct-route device take the blit route's
     /// retained damage path instead — see [`crate::gpu_route::SmallDamage`].
     small_damage: crate::gpu_route::SmallDamage,
@@ -1397,6 +1402,10 @@ impl NativeRenderer {
             shadow: None,
             gpu_frame_current: None,
             gpu_route: crate::gpu_route::RouteChooser::new(gpu_route_mode()),
+            gpu_resolution: crate::gpu_resolution::ResolutionChooser::new(
+                crate::quality::gpu_resolution(),
+            ),
+            gpu_lane: crate::gpu_resolution::Lane::Flat,
             small_damage: crate::gpu_route::SmallDamage::default(),
             #[cfg(any(target_os = "ios", target_os = "macos"))]
             metal: None,
@@ -1918,6 +1927,14 @@ impl NativeRenderer {
         }
     }
 
+    /// The panel's own frame interval, which decides whether a GPU frame is
+    /// fast enough — not the rate the window has fallen to. Told before a
+    /// frame; a value that has not changed costs nothing.
+    pub(crate) fn set_panel_interval(&mut self, interval: Duration) {
+        self.gpu_route.set_interval(interval);
+        self.gpu_resolution.set_interval(interval);
+    }
+
     /// Rasterise on the GPU when the scene plans complete, on the CPU when it
     /// does not, and present either way through the same swapchain.
     ///
@@ -1991,8 +2008,10 @@ impl NativeRenderer {
                     });
                     // An earlier launch's answer on this GPU and driver,
                     // so this one starts on it (`crate::gpu_route`).
-                    self.gpu_route
-                        .remember(crate::gpu_route::memory_key(&device.driver_key()));
+                    let key = crate::gpu_route::memory_key(&device.driver_key());
+                    self.gpu_resolution
+                        .remember(crate::gpu_route::memory_file(), key.clone());
+                    self.gpu_route.remember(key);
                 }
                 Err(error) => {
                     self.gpu_unavailable = true;
@@ -2060,7 +2079,7 @@ impl NativeRenderer {
             _ => false,
         };
         let render_scale = if direct_route {
-            crate::quality::gpu_scale().unwrap_or(1.0)
+            self.gpu_resolution.scale(self.gpu_lane)
         } else {
             1.0
         };
@@ -2449,6 +2468,22 @@ impl NativeRenderer {
                         let gpu = self.stages.gpu_passes.map_or(Duration::ZERO, |p| p.total());
                         self.gpu_route.observe(gpu);
                     }
+                    // And for the resolution in use, whatever the route: a
+                    // flat frame at full size counts once its route is
+                    // settled, not while the slower one is being tried, and
+                    // not on the retained path, whose small frames are cheap
+                    // at any size.
+                    let lane = if plan.target_depth == 0 {
+                        crate::gpu_resolution::Lane::Flat
+                    } else {
+                        crate::gpu_resolution::Lane::Layered
+                    };
+                    if !retained_small && (!eligible || self.gpu_route.is_settled()) {
+                        let gpu = self.stages.gpu_passes.map_or(Duration::ZERO, |p| p.total());
+                        self.gpu_resolution.observe(lane, render_scale, gpu);
+                    }
+                    self.gpu_lane = lane;
+                    crate::quality::note_gpu_scale(render_scale);
                     let presenting = Instant::now();
                     device
                         .present_acquired(swapchain, image)

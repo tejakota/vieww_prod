@@ -1877,6 +1877,13 @@ impl WindowState {
         let mut gpu_redrawn = None;
         let mut presented_nothing = false;
         let presented = if gpu.planned {
+            // What the GPU's route and resolution are judged against: the
+            // panel, also while the cadence has the window below it.
+            gpu.renderer
+                .set_panel_interval(self.cadence.as_ref().map_or_else(
+                    || self.scheduler.budget(),
+                    |c| Duration::from_secs_f32(1.0 / c.panel_hz()),
+                ));
             gpu.renderer
                 .present_planned(
                     &mut gpu.surface,

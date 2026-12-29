@@ -432,6 +432,12 @@ fn shaped_clips_on_draws_and_on_layers_match() {
     assert_parity("shaped-clips", &scene, Color::WHITE, 2, 0);
 }
 
+fn rect_clip(rect: Rect) -> Clip {
+    let mut clip = Clip::NONE;
+    clip.add_rect(rect);
+    clip
+}
+
 fn shadow_scene(shadow: Shadow, transform: Transform, clip: Clip) -> Scene {
     let mut scene = Scene::default();
     fill(
@@ -499,6 +505,26 @@ fn every_shadow_variant_matches() {
             Shadow::new(dark, Offset::new(0.0, 8.0), 20.0),
             Transform::IDENTITY,
             rounded_clip(Rect::new(20.0, 20.0, 108.0, 90.0), 24.0),
+        ),
+        // A list viewport's own clip: a plain rectangle, no mask. The card is
+        // cut by it, half and then wholly, at whole and fractional rows.
+        (
+            "shadow-rect-clip-cut",
+            Shadow::new(dark, Offset::new(0.0, 6.0), 16.0),
+            Transform::IDENTITY,
+            rect_clip(Rect::new(0.0, 48.0, 128.0, 96.0)),
+        ),
+        (
+            "shadow-rect-clip-fractional",
+            Shadow::new(dark, Offset::new(0.0, 6.0), 16.0),
+            Transform::IDENTITY,
+            rect_clip(Rect::new(10.4, 0.0, 128.0, 60.3)),
+        ),
+        (
+            "shadow-rect-clip-outside",
+            Shadow::new(dark, Offset::new(0.0, 6.0), 16.0),
+            Transform::IDENTITY,
+            rect_clip(Rect::new(0.0, 74.0, 128.0, 96.0)),
         ),
     ];
     for (name, shadow, transform, clip) in cases {

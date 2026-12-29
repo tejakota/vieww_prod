@@ -30,11 +30,18 @@
 //! earned its default and **a phone no longer needs an environment variable
 //! to pass its budget.**
 //!
+//! That measurement is the **low** tier's. The medium tier's 0.75 was carried
+//! over from it unmeasured, and on a Galaxy A35 it was slower than full
+//! resolution (`crate::gpu_resolution` has the numbers). So a medium phone
+//! starts at full resolution, and its scale is what it may step down to when
+//! its own GPU times say it must.
+//!
 //! `VIEWW_GPU_SCALE` is now an override: `off` (or `1`) forces full
 //! resolution, `auto` or unset takes the tier's profile, a number between 0.25
 //! and 1.0 forces that scale. Desktops resolve to full resolution through
 //! [`QualityProfile::for_device`] whatever their tier says.
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::OnceLock;
 
 use crate::device_tier::{default_quality_profile, device_facts, DeviceTier};
@@ -83,12 +90,58 @@ pub(crate) fn resolve_scale(request: ScaleRequest, profile: QualityProfile) -> O
     (scale < 1.0).then_some(scale)
 }
 
-/// The resolution scale the GPU path renders at this process: `None` is full
-/// resolution. The tier's profile is the default; `VIEWW_GPU_SCALE` overrides
-/// it. Read once, before any thread that could set the environment races it.
-pub(crate) fn gpu_scale() -> Option<f32> {
-    static SCALE: OnceLock<Option<f32>> = OnceLock::new();
-    *SCALE.get_or_init(|| resolve_scale(scale_request(), default_quality_profile()))
+/// How the GPU path picks the resolution it draws at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Resolution {
+    /// The screen's own, always.
+    Full,
+    /// This share of it, always.
+    Fixed(f32),
+    /// The screen's own, down to this share if the GPU cannot hold the
+    /// panel's rate ([`crate::gpu_resolution`]).
+    UpTo(f32),
+}
+
+/// What `request` means on a device with `profile`: a scale somebody asked for
+/// is kept to, a low phone keeps its measured one, and any other phone's is
+/// the least it may step down to.
+pub(crate) fn resolve_resolution(request: ScaleRequest, profile: QualityProfile) -> Resolution {
+    match resolve_scale(request, profile) {
+        None => Resolution::Full,
+        Some(scale) if request == ScaleRequest::Auto && profile.tier != DeviceTier::Low => {
+            Resolution::UpTo(scale)
+        }
+        Some(scale) => Resolution::Fixed(scale),
+    }
+}
+
+/// How this process picks the GPU path's resolution. The tier's profile is
+/// the default; `VIEWW_GPU_SCALE` overrides it. Read once, before any thread
+/// that could set the environment races it.
+pub(crate) fn gpu_resolution() -> Resolution {
+    static RESOLUTION: OnceLock<Resolution> = OnceLock::new();
+    *RESOLUTION.get_or_init(|| resolve_resolution(scale_request(), default_quality_profile()))
+}
+
+/// The scale of the last frame the GPU path drew, as `f32` bits; zero before
+/// the first. For [`gpu_scale_status`] only.
+static DRAWN_SCALE: AtomicU32 = AtomicU32::new(0);
+
+/// The GPU path drew a frame at `scale`.
+pub(crate) fn note_gpu_scale(scale: f32) {
+    DRAWN_SCALE.store(scale.to_bits(), Ordering::Relaxed);
+}
+
+/// The scale the GPU path draws at now, `None` at full resolution.
+fn gpu_scale() -> Option<f32> {
+    match gpu_resolution() {
+        Resolution::Full => None,
+        Resolution::Fixed(scale) => Some(scale),
+        Resolution::UpTo(_) => {
+            let drawn = f32::from_bits(DRAWN_SCALE.load(Ordering::Relaxed));
+            (drawn > 0.0 && drawn < 1.0).then_some(drawn)
+        }
+    }
 }
 
 /// A scale asked for from inside the process, ahead of the environment: a
@@ -138,7 +191,10 @@ pub fn gpu_scale_status() -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_scale_request, resolve_scale, QualityProfile, ScaleRequest};
+    use super::{
+        parse_scale_request, resolve_resolution, resolve_scale, QualityProfile, Resolution,
+        ScaleRequest,
+    };
     use crate::device_tier::DeviceTier;
     use vieww_foundation::DeviceClass;
 
@@ -163,6 +219,25 @@ mod tests {
         assert_eq!(resolve_scale(parse_scale_request(None), mid), Some(0.75));
         let high = QualityProfile::for_device(DeviceTier::High, DeviceClass::Handheld);
         assert_eq!(resolve_scale(parse_scale_request(None), high), None);
+    }
+
+    #[test]
+    fn only_a_low_phone_starts_reduced() {
+        let on = |tier, class, var: Option<&str>| {
+            resolve_resolution(
+                parse_scale_request(var),
+                QualityProfile::for_device(tier, class),
+            )
+        };
+        use DeviceClass::{Desktop, Handheld};
+        use DeviceTier::{High, Low, Medium};
+        assert_eq!(on(Low, Handheld, None), Resolution::Fixed(0.5));
+        assert_eq!(on(Medium, Handheld, None), Resolution::UpTo(0.75));
+        assert_eq!(on(High, Handheld, None), Resolution::Full);
+        assert_eq!(on(Medium, Desktop, None), Resolution::Full);
+        // Somebody who names a scale gets that scale.
+        assert_eq!(on(Medium, Handheld, Some("0.75")), Resolution::Fixed(0.75));
+        assert_eq!(on(Medium, Handheld, Some("off")), Resolution::Full);
     }
 
     #[test]

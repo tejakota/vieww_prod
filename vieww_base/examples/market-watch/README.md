@@ -103,10 +103,11 @@ and against it on the long list:
 - Its rows used Vieww's wide layout, which does not fit a phone: the company
   name had no width and was not drawn, and the price ran off the card. It
   now has the phone layout the other two draw, and their bold weights.
-- Its rows are now `lazy`, as Valdi's own guide asks for in very large lists.
-  Without it, every phone whose frames could be counted (seven, 2026-11-16)
-  stopped drawing at the 20,000-row load.
-  Whether `lazy` cures that is for the next report to say.
+- Its 20,000-row results are mostly blank, and that is Valdi's own: every
+  phone whose frames could be counted (seven, 2026-11-16) stopped drawing at
+  that load. Valdi's guide offers `lazy` rows for very large lists; with them
+  no row was drawn at any size (Galaxy A35, 2026-12-29, whose Valdi column is
+  therefore of an empty list and means nothing), so they are not used.
 
 ## How Flutter is built
 

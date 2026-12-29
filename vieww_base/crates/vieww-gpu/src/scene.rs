@@ -1786,17 +1786,20 @@ impl Planner {
                 None => return ShadowPlan::Gap,
             },
         };
-        // `NativeRenderer` composites the patch through the clip's *mask* only:
-        // a rectangle-only clip does not cut a shadow (the patch is confined to
-        // the enclosing buffer instead). Mirrored exactly — this planner's job
-        // is parity with the oracle, and a change to that rule belongs in the
-        // oracle first.
+        // A plain rectangular clip carries no mask, so it is applied here, as
+        // the scissor — `NativeRenderer`'s rule, rounded as it rounds it.
+        // Until 2026-12 this path left it out, as the CPU renderer once had:
+        // a card scrolled out of its list viewport kept painting its shadow
+        // over the header above and the margin below.
         // The coverage is the shadow's whole extent, which can reach past
         // the surface by the blur's reach (the CPU renderer cuts it where it
         // draws it, as this does).
         let masked = cell.is_some_and(|cell| cell.masked);
         let (scissor, coverage, patch) = if !masked {
-            let within = PixelRect::round_out(local_surface);
+            let within = PixelRect::round_out(
+                clip.bounds()
+                    .map_or(local_surface, |b| b.intersect(local_surface)),
+            );
             let visible = patch.intersect(cell.map_or(within, |cell| cell.rect.intersect(within)));
             if visible.is_empty() {
                 return ShadowPlan::Nothing;

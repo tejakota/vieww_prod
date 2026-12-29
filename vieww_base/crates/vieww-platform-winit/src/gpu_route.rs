@@ -86,7 +86,7 @@ pub(crate) fn set_memory_file(file: Option<PathBuf>) {
     }
 }
 
-fn memory_file() -> Option<PathBuf> {
+pub(crate) fn memory_file() -> Option<PathBuf> {
     MEMORY_FILE.lock().ok()?.clone()
 }
 
@@ -175,9 +175,12 @@ pub(crate) enum Mode {
 const WINDOW: usize = 30;
 /// Frames after a switch that are not measured.
 const SETTLE: u32 = 4;
-/// A median GPU frame at or under this is making a 60 Hz display's frames
-/// with room for the CPU's half; nothing is tried against it.
-const FITS: Duration = Duration::from_micros(12_500);
+/// A median GPU frame at or under this share of the panel's interval is making
+/// its frames with room to spare; nothing is tried against it. Three quarters:
+/// 12.5 ms at 60 Hz, 6.25 at 120. (It was 12.5 on every panel until 2026-12,
+/// so a 120 Hz phone could settle on a route that shows it 80 frames a second
+/// without the other ever being asked.)
+const FITS_SHARE: f64 = 0.75;
 /// The challenger's median must be under this share of the incumbent's.
 const CLEARLY_FASTER: f64 = 0.9;
 /// Frames an answer is held before it is checked again, at first.
@@ -202,6 +205,8 @@ enum Phase {
 #[derive(Debug, Clone)]
 pub(crate) struct RouteChooser {
     mode: Mode,
+    /// [`FITS_SHARE`] of the panel's interval.
+    fits: Duration,
     current: Route,
     phase: Phase,
     samples: Vec<Duration>,
@@ -224,6 +229,7 @@ impl RouteChooser {
     pub(crate) fn new(mode: Mode) -> Self {
         Self {
             mode,
+            fits: Duration::from_micros(12_500),
             current: match mode {
                 Mode::Fixed(route) => route,
                 Mode::Auto => Route::Direct,
@@ -265,6 +271,19 @@ impl RouteChooser {
             self.begin(Phase::Measure);
         }
         self.memory = Some((file, key));
+    }
+
+    /// The panel's own frame interval, which decides what fits — not the rate
+    /// the window has fallen to.
+    pub(crate) fn set_interval(&mut self, interval: Duration) {
+        if !interval.is_zero() {
+            self.fits = interval.mul_f64(FITS_SHARE);
+        }
+    }
+
+    /// Whether the route in use is an answer rather than half of a comparison.
+    pub(crate) const fn is_settled(&self) -> bool {
+        !matches!(self.phase, Phase::Trial { .. })
     }
 
     /// Whether this launch started on a remembered route.
@@ -344,7 +363,7 @@ impl RouteChooser {
                 let still_ahead = self.other.is_some_and(|(other, age)| {
                     age < RETRY && median.as_secs_f64() < other.as_secs_f64() * CLEARLY_FASTER
                 });
-                if median <= FITS {
+                if median <= self.fits {
                     self.begin(Phase::Hold { left: self.hold });
                     false
                 } else if still_ahead {
@@ -681,6 +700,21 @@ mod tests {
             chooser.observe(ms(5));
         }
         assert_eq!(chooser.switches(), 0);
+    }
+
+    /// 10 ms makes a 60 Hz panel's frames and misses every one of a 120 Hz
+    /// panel's: what fits is the panel's to say.
+    #[test]
+    fn what_fits_follows_the_panel() {
+        let mut slow = RouteChooser::new(Mode::Auto);
+        slow.set_interval(Duration::from_secs_f64(1.0 / 60.0));
+        run(&mut slow, 5_000, ms(10), ms(5));
+        assert_eq!(slow.route(), Route::Direct);
+        assert_eq!(slow.switches(), 0);
+        let mut fast = RouteChooser::new(Mode::Auto);
+        fast.set_interval(Duration::from_secs_f64(1.0 / 120.0));
+        run(&mut fast, 200, ms(10), ms(5));
+        assert_eq!(fast.route(), Route::Blit);
     }
 
     /// Both miss and neither is clearly faster: stay, and check less often.

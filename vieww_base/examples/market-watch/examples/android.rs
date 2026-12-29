@@ -4,6 +4,7 @@
 //! cargo apk build -p market-watch --example android --profile dist --target aarch64-linux-android
 //! adb shell setprop debug.mw.gpu 1     # the planned GPU path (default: CPU rasterizer)
 //! adb shell setprop debug.mw.thermal 0 # skip the 60 s thermal pass
+//! adb shell setprop debug.mw.scale off  # the GPU path's resolution: off, or 0.25 to 1 (A/B leg)
 //! adb shell setprop debug.mw.threads 0 # pin the raster walk serial (A/B leg)
 //! adb shell setprop debug.mw.profile 1 # per-kind raster times in the stages line
 //! ```
@@ -646,6 +647,14 @@ mod app {
             "0" => std::env::set_var("VIEWW_GPU_DIRECT", "0"),
             "1" => std::env::set_var("VIEWW_GPU_DIRECT", "1"),
             _ => {}
+        }
+        // The GPU path's resolution, pinned the same way (`VIEWW_GPU_SCALE`):
+        // `off` is the screen's own, a number is that share of it. Unset, the
+        // phone's own measurement decides (`gpu_resolution`).
+        let scale = prop("debug.mw.scale");
+        let scale = scale.trim_matches('"');
+        if !scale.is_empty() {
+            std::env::set_var("VIEWW_GPU_SCALE", scale);
         }
         // The raster walk's worker count, as the comparison's same-unit A/B
         // (`vieww-cpuserial` pins it back to one): unset leaves the device
