@@ -1,0 +1,418 @@
+-----
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0084374Z ##[endgroup]
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0085198Z ##[group]Disabling automatic garbage collection
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0087252Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0112213Z ##[endgroup]
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0112970Z ##[group]Setting up auth
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0118301Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.0148229Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.1739680Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.1764063Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.1915911Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.1939950Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.2093670Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.2127169Z ##[endgroup]
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.2127896Z ##[group]Fetching the repository
+phase-1 / snapsearch · check	log	2026-12-29T03:23:46.2137743Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / snapsearch · check	log	2026-12-29T03:23:48.4770004Z ##[error]The operation was canceled.
+phase-1 / snapsearch · check	log	2026-12-29T03:23:48.5047581Z Post job cleanup.
+phase-1 / snapsearch · check	log	2026-12-29T03:23:48.6150691Z [command]/usr/bin/git version
+phase-1 / snapsearch · check	log	2026-12-29T03:23:48.6199982Z git version 2.56.1
+phase-1 / snapsearch · check	log	2026-12-29T03:23:48.6259737Z Temporarily overriding HOME='/home/runner/work/_temp/7121af66-d7bc-4b8f-98bd-1810e7451061' before making global git config changes
+phase-1 / snapsearch · check	log	2026-12-29T03:23:48.6262472Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4633346Z ##[endgroup]
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4633854Z ##[group]Disabling automatic garbage collection
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4637996Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4666755Z ##[endgroup]
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4672363Z ##[group]Setting up auth
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4672919Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.4704631Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5047304Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5080213Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5283056Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5322725Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5536598Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5581124Z ##[endgroup]
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5581602Z ##[group]Fetching the repository
+phase-1 / vavlt · check	log	2026-12-29T03:23:45.5589738Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / vavlt · check	log	2026-12-29T03:23:48.5433122Z ##[error]The operation was canceled.
+phase-1 / vavlt · check	log	2026-12-29T03:23:48.5628630Z Post job cleanup.
+phase-1 / vavlt · check	log	2026-12-29T03:23:48.6370072Z [command]/usr/bin/git version
+phase-1 / vavlt · check	log	2026-12-29T03:23:48.6376573Z git version 2.56.1
+phase-1 / vavlt · check	log	2026-12-29T03:23:48.6439837Z Temporarily overriding HOME='/home/runner/work/_temp/090f8dd6-e911-4a2d-8cb8-bfcbb9e9f0c8' before making global git config changes
+phase-1 / vavlt · check	log	2026-12-29T03:23:48.6440569Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9178038Z ##[endgroup]
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9178874Z ##[group]Disabling automatic garbage collection
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9181977Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9204703Z ##[endgroup]
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9205439Z ##[group]Setting up auth
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9211006Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / sealed · check	log	2026-12-29T03:23:45.9239522Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0596609Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0607457Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0761493Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0790299Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0947823Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0981040Z ##[endgroup]
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0981623Z ##[group]Fetching the repository
+phase-1 / sealed · check	log	2026-12-29T03:23:46.0992585Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / sealed · check	log	2026-12-29T03:23:48.4567632Z ##[error]The operation was canceled.
+phase-1 / sealed · check	log	2026-12-29T03:23:48.4823929Z Post job cleanup.
+phase-1 / sealed · check	log	2026-12-29T03:23:48.5694831Z [command]/usr/bin/git version
+phase-1 / sealed · check	log	2026-12-29T03:23:48.5725052Z git version 2.56.1
+phase-1 / sealed · check	log	2026-12-29T03:23:48.5751168Z Temporarily overriding HOME='/home/runner/work/_temp/48b15f0b-5960-4298-b410-55305db1bdcd' before making global git config changes
+phase-1 / sealed · check	log	2026-12-29T03:23:48.5752170Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6252248Z ##[endgroup]
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6253041Z ##[group]Disabling automatic garbage collection
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6253811Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6298578Z ##[endgroup]
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6299460Z ##[group]Setting up auth
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6300051Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6331191Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6661280Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6701681Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6923122Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.6977089Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.7169800Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.7218252Z ##[endgroup]
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.7218928Z ##[group]Fetching the repository
+phase-1 / mytlabs · site	log	2026-12-29T03:23:40.7228653Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / mytlabs · site	log	2026-12-29T03:23:48.3999379Z ##[error]The operation was canceled.
+phase-1 / mytlabs · site	log	2026-12-29T03:23:48.4296177Z Post job cleanup.
+phase-1 / mytlabs · site	log	2026-12-29T03:23:48.5207061Z [command]/usr/bin/git version
+phase-1 / mytlabs · site	log	2026-12-29T03:23:48.5239027Z git version 2.56.1
+phase-1 / mytlabs · site	log	2026-12-29T03:23:48.5276415Z Temporarily overriding HOME='/home/runner/work/_temp/5a97b42c-e92c-492c-825a-63e170d46c51' before making global git config changes
+phase-1 / mytlabs · site	log	2026-12-29T03:23:48.5280722Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7052674Z ##[endgroup]
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7053535Z ##[group]Disabling automatic garbage collection
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7056648Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7080658Z ##[endgroup]
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7081552Z ##[group]Setting up auth
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7086961Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / upxcale · check	log	2026-12-29T03:23:44.7117030Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1011581Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1038241Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1190574Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1215593Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1368965Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1402396Z ##[endgroup]
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1403243Z ##[group]Fetching the repository
+phase-1 / upxcale · check	log	2026-12-29T03:23:45.1425275Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / upxcale · check	log	2026-12-29T03:23:48.5246693Z ##[error]The operation was canceled.
+phase-1 / upxcale · check	log	2026-12-29T03:23:48.5534718Z Post job cleanup.
+phase-1 / upxcale · check	log	2026-12-29T03:23:48.6463067Z [command]/usr/bin/git version
+phase-1 / upxcale · check	log	2026-12-29T03:23:48.6492653Z git version 2.56.1
+phase-1 / upxcale · check	log	2026-12-29T03:23:48.6542542Z Temporarily overriding HOME='/home/runner/work/_temp/d8bbe719-958d-4240-8ccc-29c3a9ac8759' before making global git config changes
+phase-1 / upxcale · check	log	2026-12-29T03:23:48.6543712Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0427035Z ##[endgroup]
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0427714Z ##[group]Disabling automatic garbage collection
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0433120Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0468993Z ##[endgroup]
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0470040Z ##[group]Setting up auth
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0480730Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0525921Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0885752Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.0935873Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.1133872Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.1164358Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.1330629Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.1373489Z ##[endgroup]
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.1374698Z ##[group]Fetching the repository
+phase-1 / travelnn · check	log	2026-12-29T03:23:43.1384042Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / travelnn · check	log	2026-12-29T03:23:48.5110748Z ##[error]The operation was canceled.
+phase-1 / travelnn · check	log	2026-12-29T03:23:48.5424705Z Post job cleanup.
+phase-1 / travelnn · check	log	2026-12-29T03:23:48.6699734Z [command]/usr/bin/git version
+phase-1 / travelnn · check	log	2026-12-29T03:23:48.6742922Z git version 2.56.1
+phase-1 / travelnn · check	log	2026-12-29T03:23:48.6832411Z Temporarily overriding HOME='/home/runner/work/_temp/378812ab-c165-439b-ad65-98d0093a369e' before making global git config changes
+phase-1 / travelnn · check	log	2026-12-29T03:23:48.6833965Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / soma · check	log	2026-12-29T03:23:42.3912932Z ##[endgroup]
+phase-1 / soma · check	log	2026-12-29T03:23:42.3939927Z ##[group]Disabling automatic garbage collection
+phase-1 / soma · check	log	2026-12-29T03:23:42.3941245Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / soma · check	log	2026-12-29T03:23:42.3964245Z ##[endgroup]
+phase-1 / soma · check	log	2026-12-29T03:23:42.3965022Z ##[group]Setting up auth
+phase-1 / soma · check	log	2026-12-29T03:23:42.3972305Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / soma · check	log	2026-12-29T03:23:42.4037330Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / soma · check	log	2026-12-29T03:23:42.4418503Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / soma · check	log	2026-12-29T03:23:42.4466486Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / soma · check	log	2026-12-29T03:23:42.4781288Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / soma · check	log	2026-12-29T03:23:42.4814407Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / soma · check	log	2026-12-29T03:23:42.5098814Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / soma · check	log	2026-12-29T03:23:42.5157297Z ##[endgroup]
+phase-1 / soma · check	log	2026-12-29T03:23:42.5158133Z ##[group]Fetching the repository
+phase-1 / soma · check	log	2026-12-29T03:23:42.5184657Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / soma · check	log	2026-12-29T03:23:48.4631070Z ##[error]The operation was canceled.
+phase-1 / soma · check	log	2026-12-29T03:23:48.4974276Z Post job cleanup.
+phase-1 / soma · check	log	2026-12-29T03:23:48.6096075Z [command]/usr/bin/git version
+phase-1 / soma · check	log	2026-12-29T03:23:48.6147042Z git version 2.56.1
+phase-1 / soma · check	log	2026-12-29T03:23:48.6230274Z Temporarily overriding HOME='/home/runner/work/_temp/15d4793b-78fa-4316-9d98-3809c701d48d' before making global git config changes
+phase-1 / soma · check	log	2026-12-29T03:23:48.6231735Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1336566Z ##[endgroup]
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1337542Z ##[group]Disabling automatic garbage collection
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1343083Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1385983Z ##[endgroup]
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1395330Z ##[group]Setting up auth
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1396752Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1454564Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1912710Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.1964660Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.2215754Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.2262959Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.2510394Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.2570612Z ##[endgroup]
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.2571551Z ##[group]Fetching the repository
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:42.2585357Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:48.6198748Z ##[error]The operation was canceled.
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:48.6567462Z Post job cleanup.
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:48.7651444Z [command]/usr/bin/git version
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:48.7715328Z git version 2.56.1
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:48.7775278Z Temporarily overriding HOME='/home/runner/work/_temp/44115a0a-2678-4ebf-96ee-028e6ff918b4' before making global git config changes
+phase-1 / vieww-audio · test	log	2026-12-29T03:23:48.7777433Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / U · check	log	2026-12-29T03:23:41.3647776Z ##[endgroup]
+phase-1 / U · check	log	2026-12-29T03:23:41.3648425Z ##[group]Disabling automatic garbage collection
+phase-1 / U · check	log	2026-12-29T03:23:41.3654058Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / U · check	log	2026-12-29T03:23:41.3711379Z ##[endgroup]
+phase-1 / U · check	log	2026-12-29T03:23:41.3712193Z ##[group]Setting up auth
+phase-1 / U · check	log	2026-12-29T03:23:41.3712988Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / U · check	log	2026-12-29T03:23:41.3745128Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / U · check	log	2026-12-29T03:23:41.5267376Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / U · check	log	2026-12-29T03:23:41.5312404Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / U · check	log	2026-12-29T03:23:41.5552985Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / U · check	log	2026-12-29T03:23:41.5597452Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / U · check	log	2026-12-29T03:23:41.5830029Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / U · check	log	2026-12-29T03:23:41.6873115Z ##[endgroup]
+phase-1 / U · check	log	2026-12-29T03:23:41.6873799Z ##[group]Fetching the repository
+phase-1 / U · check	log	2026-12-29T03:23:41.6884236Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / U · check	log	2026-12-29T03:23:48.3444324Z ##[error]The operation was canceled.
+phase-1 / U · check	log	2026-12-29T03:23:48.3742094Z Post job cleanup.
+phase-1 / U · check	log	2026-12-29T03:23:48.4720902Z [command]/usr/bin/git version
+phase-1 / U · check	log	2026-12-29T03:23:48.4755250Z git version 2.56.1
+phase-1 / U · check	log	2026-12-29T03:23:48.4797252Z Temporarily overriding HOME='/home/runner/work/_temp/4b44f841-90b6-4a2b-85ec-daad83aafc42' before making global git config changes
+phase-1 / U · check	log	2026-12-29T03:23:48.4815732Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / three · check	log	2026-12-29T03:23:42.9860720Z ##[endgroup]
+phase-1 / three · check	log	2026-12-29T03:23:42.9861697Z ##[group]Disabling automatic garbage collection
+phase-1 / three · check	log	2026-12-29T03:23:42.9867092Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / three · check	log	2026-12-29T03:23:42.9911094Z ##[endgroup]
+phase-1 / three · check	log	2026-12-29T03:23:42.9912144Z ##[group]Setting up auth
+phase-1 / three · check	log	2026-12-29T03:23:42.9921582Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / three · check	log	2026-12-29T03:23:42.9968480Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / three · check	log	2026-12-29T03:23:43.0348210Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / three · check	log	2026-12-29T03:23:43.0389970Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / three · check	log	2026-12-29T03:23:43.0625873Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / three · check	log	2026-12-29T03:23:43.0661775Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / three · check	log	2026-12-29T03:23:43.0854143Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / three · check	log	2026-12-29T03:23:43.0905285Z ##[endgroup]
+phase-1 / three · check	log	2026-12-29T03:23:43.0906197Z ##[group]Fetching the repository
+phase-1 / three · check	log	2026-12-29T03:23:43.0919042Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / three · check	log	2026-12-29T03:23:48.5252031Z ##[error]The operation was canceled.
+phase-1 / three · check	log	2026-12-29T03:23:48.5635618Z Post job cleanup.
+phase-1 / three · check	log	2026-12-29T03:23:48.6582707Z [command]/usr/bin/git version
+phase-1 / three · check	log	2026-12-29T03:23:48.6631257Z git version 2.56.1
+phase-1 / three · check	log	2026-12-29T03:23:48.6672874Z Temporarily overriding HOME='/home/runner/work/_temp/41a64298-7f21-4ad9-8e76-59d48f9de21b' before making global git config changes
+phase-1 / three · check	log	2026-12-29T03:23:48.6674528Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0142707Z ##[endgroup]
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0144472Z ##[group]Disabling automatic garbage collection
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0145718Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0171175Z ##[endgroup]
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0172210Z ##[group]Setting up auth
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0180077Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0232108Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0642198Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0683141Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0897270Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.0935594Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.1141844Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.1190973Z ##[endgroup]
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.1203428Z ##[group]Fetching the repository
+phase-1 / strandcare · site	log	2026-12-29T03:23:45.1205233Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / strandcare · site	log	2026-12-29T03:23:48.4835613Z ##[error]The operation was canceled.
+phase-1 / strandcare · site	log	2026-12-29T03:23:48.5200377Z Post job cleanup.
+phase-1 / strandcare · site	log	2026-12-29T03:23:48.6249922Z [command]/usr/bin/git version
+phase-1 / strandcare · site	log	2026-12-29T03:23:48.6325728Z git version 2.56.1
+phase-1 / strandcare · site	log	2026-12-29T03:23:48.6377389Z Temporarily overriding HOME='/home/runner/work/_temp/75a79cbf-b946-4d4d-a742-4840a04f6135' before making global git config changes
+phase-1 / strandcare · site	log	2026-12-29T03:23:48.6399100Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7835279Z ##[endgroup]
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7836068Z ##[group]Disabling automatic garbage collection
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7840827Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7886367Z ##[endgroup]
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7887014Z ##[group]Setting up auth
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7895582Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.7940408Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.8323181Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.8366922Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.8585230Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.8624476Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / strandfield · site	log	2026-12-29T03:23:40.8834601Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / strandfield · site	log	2026-12-29T03:23:41.0006277Z ##[endgroup]
+phase-1 / strandfield · site	log	2026-12-29T03:23:41.0007389Z ##[group]Fetching the repository
+phase-1 / strandfield · site	log	2026-12-29T03:23:41.0016649Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / strandfield · site	log	2026-12-29T03:23:48.4776688Z ##[error]The operation was canceled.
+phase-1 / strandfield · site	log	2026-12-29T03:23:48.5030751Z Post job cleanup.
+phase-1 / strandfield · site	log	2026-12-29T03:23:48.5863842Z [command]/usr/bin/git version
+phase-1 / strandfield · site	log	2026-12-29T03:23:48.5908042Z git version 2.56.1
+phase-1 / strandfield · site	log	2026-12-29T03:23:48.5944119Z Temporarily overriding HOME='/home/runner/work/_temp/a416bcca-18cb-4058-962a-54e7fc5efb70' before making global git config changes
+phase-1 / strandfield · site	log	2026-12-29T03:23:48.5945450Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / twin · check	log	2026-12-29T03:23:45.3313470Z ##[endgroup]
+phase-1 / twin · check	log	2026-12-29T03:23:45.3318777Z ##[group]Disabling automatic garbage collection
+phase-1 / twin · check	log	2026-12-29T03:23:45.3319525Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / twin · check	log	2026-12-29T03:23:45.3342327Z ##[endgroup]
+phase-1 / twin · check	log	2026-12-29T03:23:45.3343028Z ##[group]Setting up auth
+phase-1 / twin · check	log	2026-12-29T03:23:45.3348215Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / twin · check	log	2026-12-29T03:23:45.3375319Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / twin · check	log	2026-12-29T03:23:45.4893872Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / twin · check	log	2026-12-29T03:23:45.4920093Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / twin · check	log	2026-12-29T03:23:45.5073160Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / twin · check	log	2026-12-29T03:23:45.5099190Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / twin · check	log	2026-12-29T03:23:45.5253277Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / twin · check	log	2026-12-29T03:23:45.5292264Z ##[endgroup]
+phase-1 / twin · check	log	2026-12-29T03:23:45.5292880Z ##[group]Fetching the repository
+phase-1 / twin · check	log	2026-12-29T03:23:45.5304668Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / twin · check	log	2026-12-29T03:23:48.5491595Z ##[error]The operation was canceled.
+phase-1 / twin · check	log	2026-12-29T03:23:48.5739428Z Post job cleanup.
+phase-1 / twin · check	log	2026-12-29T03:23:48.6636862Z [command]/usr/bin/git version
+phase-1 / twin · check	log	2026-12-29T03:23:48.6663636Z git version 2.56.1
+phase-1 / twin · check	log	2026-12-29T03:23:48.6693409Z Temporarily overriding HOME='/home/runner/work/_temp/1539a212-e214-4239-9a8c-29ffe59bcbb3' before making global git config changes
+phase-1 / twin · check	log	2026-12-29T03:23:48.6694087Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8328959Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8330478Z ##[endgroup]
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8332507Z ##[group]GITHUB_TOKEN Permissions
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8334956Z Actions: read
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8336035Z Contents: read
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8337187Z Metadata: read
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8338169Z ##[endgroup]
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8341005Z Secret source: Actions
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8342602Z Cache mode: write
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.8343704Z Prepare workflow directory
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.9001465Z Prepare all required actions
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:47.9057779Z Getting action download info
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:48.2158350Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:48.3330620Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:48.4293528Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+phase-1 / wright · sandbox-quick	log	2026-12-29T03:23:48.5886032Z ##[error]The operation was canceled.
+phase-1 / vieww · framework-gate	log	﻿2026-12-29T03:23:37.5493982Z Current runner version: '2.338.2'
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:37.5521386Z ##[group]Runner Image Provisioner
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:37.5522553Z Hosted Compute Agent
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:37.5523519Z Version: 20261111.635
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:37.5524479Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+-----
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2274850Z ##[endgroup]
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2275688Z ##[group]Disabling automatic garbage collection
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2281134Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2320293Z ##[endgroup]
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2321533Z ##[group]Setting up auth
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2338791Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2385579Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2811390Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.2877001Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.3139953Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.3188763Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.3439124Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.3497682Z ##[endgroup]
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.3498597Z ##[group]Fetching the repository
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:42.3510886Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:48.5915689Z ##[error]The operation was canceled.
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:48.6239839Z Post job cleanup.
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:48.7480397Z [command]/usr/bin/git version
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:48.7539553Z git version 2.56.1
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:48.7637892Z Temporarily overriding HOME='/home/runner/work/_temp/08431ebc-0857-4e2a-acc1-5ba0d2864a67' before making global git config changes
+phase-1 / vieww · framework-gate	log	2026-12-29T03:23:48.7648357Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1367931Z ##[endgroup]
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1369085Z ##[group]Disabling automatic garbage collection
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1372978Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1409228Z ##[endgroup]
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1410163Z ##[group]Setting up auth
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1418977Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1480625Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1894150Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.1969497Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.2221143Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.2259899Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.2459042Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.2514290Z ##[endgroup]
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.2515425Z ##[group]Fetching the repository
+phase-1 / wrightsite · site	log	2026-12-29T03:23:47.2527780Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / wrightsite · site	log	2026-12-29T03:23:48.6643036Z ##[error]The operation was canceled.
+phase-1 / wrightsite · site	log	2026-12-29T03:23:48.7017973Z Post job cleanup.
+phase-1 / wrightsite · site	log	2026-12-29T03:23:48.8043803Z [command]/usr/bin/git version
+phase-1 / wrightsite · site	log	2026-12-29T03:23:48.8107300Z git version 2.56.1
+phase-1 / wrightsite · site	log	2026-12-29T03:23:48.8180334Z Temporarily overriding HOME='/home/runner/work/_temp/c18d7868-195a-4259-8749-ed6545bacb82' before making global git config changes
+phase-1 / wrightsite · site	log	2026-12-29T03:23:48.8181683Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2826920Z ##[endgroup]
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2827669Z ##[group]Disabling automatic garbage collection
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2828176Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2844437Z ##[endgroup]
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2845226Z ##[group]Setting up auth
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2847433Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.2896597Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.3349046Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.3406105Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.3663392Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.3715457Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.3987596Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.4047538Z ##[endgroup]
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.4048492Z ##[group]Fetching the repository
+phase-1 / viewwsite · site	log	2026-12-29T03:23:44.4061004Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / viewwsite · site	log	2026-12-29T03:23:48.6285215Z ##[error]The operation was canceled.
+phase-1 / viewwsite · site	log	2026-12-29T03:23:48.6603901Z Post job cleanup.
+phase-1 / viewwsite · site	log	2026-12-29T03:23:48.7724635Z [command]/usr/bin/git version
+phase-1 / viewwsite · site	log	2026-12-29T03:23:48.7781685Z git version 2.56.1
+phase-1 / viewwsite · site	log	2026-12-29T03:23:48.7825239Z Temporarily overriding HOME='/home/runner/work/_temp/3fbdfb92-e451-4bfc-bf54-9805cafd48d8' before making global git config changes
+phase-1 / viewwsite · site	log	2026-12-29T03:23:48.7827251Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6739586Z ##[endgroup]
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6740263Z ##[group]Disabling automatic garbage collection
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6744037Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6785740Z ##[endgroup]
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6786168Z ##[group]Setting up auth
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6794235Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / bundle · check	log	2026-12-29T03:23:45.6833011Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7199933Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7244193Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7455558Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7493880Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7702752Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7751525Z ##[endgroup]
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7752418Z ##[group]Fetching the repository
+phase-1 / bundle · check	log	2026-12-29T03:23:45.7763066Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / bundle · check	log	2026-12-29T03:23:48.3862701Z ##[error]The operation was canceled.
+phase-1 / bundle · check	log	2026-12-29T03:23:48.4164633Z Post job cleanup.
+phase-1 / bundle · check	log	2026-12-29T03:23:48.5112585Z [command]/usr/bin/git version
+phase-1 / bundle · check	log	2026-12-29T03:23:48.5150760Z git version 2.56.1
+phase-1 / bundle · check	log	2026-12-29T03:23:48.5186812Z Temporarily overriding HOME='/home/runner/work/_temp/2a51197a-d2c1-409c-b06a-04e7258509ca' before making global git config changes
+phase-1 / bundle · check	log	2026-12-29T03:23:48.5205239Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6824197Z ##[endgroup]
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6824898Z ##[group]Disabling automatic garbage collection
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6828122Z [command]/usr/bin/git config --local gc.auto 0
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6859887Z ##[endgroup]
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6860245Z ##[group]Setting up auth
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6866432Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.6911609Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7265883Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7316626Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7484443Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7519192Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7700778Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7749313Z ##[endgroup]
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7749916Z ##[group]Fetching the repository
+phase-1 / wright-flow · check	log	2026-12-29T03:23:42.7760615Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f7563bee354c0d9eb6ca0869067d822b004ccf7:refs/remotes/origin/claude/u-app
+phase-1 / wright-flow · check	log	2026-12-29T03:23:48.6394848Z ##[error]The operation was canceled.
+phase-1 / wright-flow · check	log	2026-12-29T03:23:48.6559923Z Post job cleanup.
+phase-1 / wright-flow · check	log	2026-12-29T03:23:48.7169212Z [command]/usr/bin/git version
+phase-1 / wright-flow · check	log	2026-12-29T03:23:48.7200879Z git version 2.56.1
+phase-1 / wright-flow · check	log	2026-12-29T03:23:48.7310260Z Temporarily overriding HOME='/home/runner/work/_temp/04e17b9e-0e29-4843-9653-f05c5cbf1d26' before making global git config changes
+phase-1 / wright-flow · check	log	2026-12-29T03:23:48.7336554Z Adding repository directory to the temporary git global config as a safe directory
