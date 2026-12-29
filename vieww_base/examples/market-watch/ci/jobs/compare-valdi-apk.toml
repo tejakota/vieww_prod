@@ -108,7 +108,9 @@ linked() {
 quickjs="$(linked valdi_quickjs)"; hermes="$(linked valdi_hermes)"; jscore="$(linked valdi_jscore)"
 echo "linked engines: quickjs=$quickjs hermes=$hermes jscore=$jscore"
 
-cp "$apk" "$CACHE/apk/valdi-market-watch.apk"
+# Bazel's outputs are read-only, and so is the last APK in a restored cache:
+# replace it, do not write into it.
+install -m 644 "$apk" "$CACHE/apk/valdi-market-watch.apk"
 {
   echo "valdi_ref=$(git rev-parse HEAD)"
   echo "flags=${flags[*]}"
