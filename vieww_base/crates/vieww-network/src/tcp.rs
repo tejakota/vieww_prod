@@ -21,7 +21,7 @@
 //! which feature to turn on), so a build never falls back to plain text.
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -230,16 +230,24 @@ fn connect(url: &Url, timeout: Duration, trust: &Trust) -> Result<Stream, NetErr
 }
 
 fn dial(url: &Url, timeout: Duration) -> Result<TcpStream, NetError> {
+    let addresses = (url.host().as_str(), url.port())
+        .to_socket_addrs()
+        .map_err(conn_err)?;
+    dial_any(url.host(), addresses, timeout)
+}
+
+fn dial_any(
+    host: &str,
+    addresses: impl Iterator<Item = SocketAddr>,
+    timeout: Duration,
+) -> Result<TcpStream, NetError> {
     // Every address the name has, in the resolver's order, until one answers.
     // `localhost` is often `::1` and then `127.0.0.1`, and a public name often
     // has an IPv6 address this network cannot reach; the first alone is not
     // enough. `timeout` covers all of them together.
     let deadline = Instant::now() + timeout;
     let mut refused = None;
-    for addr in (url.host().as_str(), url.port())
-        .to_socket_addrs()
-        .map_err(conn_err)?
-    {
+    for addr in addresses {
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             break;
@@ -254,7 +262,7 @@ fn dial(url: &Url, timeout: Duration) -> Result<TcpStream, NetError> {
         }
     }
     Err(refused.map_or_else(
-        || NetError::Connection(format!("{} did not resolve", url.host())),
+        || NetError::Connection(format!("{host} did not resolve")),
         conn_err,
     ))
 }
@@ -1065,11 +1073,20 @@ mod tests {
 
     #[test]
     fn a_name_with_an_address_nobody_answers_on_still_connects() {
-        // `localhost` is `::1` first on many machines; this listens on
-        // 127.0.0.1 alone.
-        let (port, _rx) = script(vec!["HTTP/1.1 204 No Content\r\n\r\n".into()]);
-        let url = Url::parse(&format!("http://localhost:{port}/")).unwrap();
-        assert_eq!(fetch(&HttpRequest::get(url), SOON, 0).unwrap().status, 204);
+        // As `localhost` is on many machines: `::1` first, with nothing there.
+        let closed = {
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap()
+        };
+        let open = TcpListener::bind("127.0.0.1:0").unwrap();
+        let there = open.local_addr().unwrap();
+        let s = dial_any("two.test", [closed, there].into_iter(), SOON).unwrap();
+        assert_eq!(s.peer_addr().unwrap(), there);
+
+        let refused = dial_any("one.test", [closed].into_iter(), SOON).unwrap_err();
+        assert!(!refused.to_string().contains("resolve"), "{refused}");
+        let nowhere = dial_any("none.test", std::iter::empty(), SOON).unwrap_err();
+        assert!(nowhere.to_string().contains("did not resolve"), "{nowhere}");
     }
 
     #[test]
