@@ -13,6 +13,10 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 ### Added
 
+- **The Vulkan path draws opaque interiors first**, front to back, against a transient depth attachment, through a shader that computes nothing (`flat.wgsl`): a pixel is never shaded for what it hides, and a pass changes pipeline once. A covered shadow draws only its fringe. On a Redmi Note 7 a full-resolution frame went from 21.4 ms of GPU to 13.4, and Market Watch from 44-46 frames a second to 60. `VIEWW_GPU_FLAT=0` draws in painter's order, the same bytes (`drawing_opaque_first_is_painters_order`).
+- **Medium phones draw at full resolution until their GPU shows it cannot** (`vieww_platform_winit::gpu_resolution`), stepping down to 75% only where that buys something. `VIEWW_GPU_SCALE` still pins it.
+- **Less planning per frame**: strokes rasterise as the union of their pieces instead of by an edge walk (`rasterize_pieces`), round clips keep their mask while they scroll, and glyph lookups use the framework's own hash. A live list's plan is half what it was.
+- **Market Watch against Flutter and Valdi on one phone** (`examples/market-watch/compare/flutter`, `firebase/probe`): three apps, one Test Lab run each, measured from outside. A run whose list is blank fails.
 - **A launch splash and what surrounds it**: `vieww_ui_kit::splash`; `Animated::forgive_stalls` and `Animation::forgive_stalls`, for motion one slow frame must not swallow; `vieww_platform_winit::launch_screen_cover`, how long the system's own launch screen still hides an app.
 - **HTTPS and WSS in `vieww-network`** (`tls` feature, off by default; `vieww/tls` forwards it): `tcp::fetch`, `TcpClient` and `WebSocket::connect` carry `https://` and `wss://` over rustls (TLS 1.2 and 1.3), the certificate checked against the server's name and against `tcp::Trust` — Mozilla's roots by default, a private authority's by `Trust::with_pem` / `Trust::only_pem` (`fetch_trusting`, `TcpClient::with_trust`, `WebSocket::connect_trusting`). Without the feature an `https` URL is still refused by name. A request's own `User-Agent` is now sent in place of the default. 4 tests against a local TLS server.
 - **`vieww-platform-web-dom` draws paintings**: a sized `Painting` becomes an `<img>` with its `Sketchbook` as an SVG data URL; an image whose source or label changes is patched in place; and a box of fixed size passes that size to its one child, as tight constraints do. 2 tests.
@@ -40,6 +44,9 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 ### Fixed (this batch)
 
+- **A shadow outside its list's clip** stayed on screen on the GPU path; its scissor is now the clip's too.
+- **Scene textures were never bound until they first grew**, so an app with no images drew with uninitialised descriptors, and a growing atlas was copied from an image not created for it. The Vulkan suites run clean under the validation layers.
+- **A route trial ends once it is lost**, is not started against a route that makes its frames, and what a scroll carries counts as work in choosing the retained path.
 - **An application's own fonts stay** once the system font scan finishes. `App` starts the scan before the application is built, so it always ended after the application's `set_fonts` and replaced it: an app that shipped a typeface showed it briefly and then changed to the phone's. The scanned faces now go behind the application's (`FontStore::add_fallback`, `RenderTree::add_fallback_fonts`).
 - **Android's keyboard is asked for on the UI thread, for the view that has focus**, trying the content view and the window after it (`soft_keyboard`). `winit` names the decor view only, implicitly, and some versions of Android drop that request. A tap on a field whose keyboard was put away asks again. Back puts the keyboard away before it leaves a screen or the app.
 - **A form can show one caret**: `TextField::cursor_when_focused` draws it only while the field has the keyboard (`RenderObject::set_focused`).
