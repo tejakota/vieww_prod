@@ -125,6 +125,9 @@ per_app=6
 count=$(( inside > 0 ? inside * per_app : per_app ))
 scenarios="$(seq -s, 1 "$count")"
 minutes=$(( 4 + count ))
+# Test Lab's ceiling for a physical phone. Eight apps' forty-eight launches
+# take about half an hour of it.
+[ "$minutes" -le 45 ] || minutes=45
 # The app's own external files, where each CPU run leaves `farm/<app>.png`.
 package="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["metadata"]["android"]["package"])' "$WORKDIR/Cargo.toml" 2>/dev/null || true)"
 pull=()

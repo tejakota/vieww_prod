@@ -86,6 +86,9 @@ sealed = { path = "../sealed" }
 # tokenizer, and no network stack at all.
 [features]
 model = ["u-ml-runtime/model"]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
 
 [target.'cfg(target_os = "android")'.dependencies]
 log = "0.4"

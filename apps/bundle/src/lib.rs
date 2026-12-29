@@ -1,4 +1,4 @@
-//! All six apps in one install, for testing.
+//! All eight apps in one install, for testing.
 //!
 //! The home screen lists them; tapping one opens the real app — its own
 //! `hosted::open`, on this program's window — and the small handle at the
@@ -41,7 +41,7 @@ use vavlt_android as vavlt;
 use vavlt_ios as vavlt;
 
 /// The apps, in the home screen's order and the farm's.
-pub const APPS: [Entry; 6] = [
+pub const APPS: [Entry; 8] = [
     Entry {
         id: "snapsearch",
         name: "SnapSearch",
@@ -83,6 +83,20 @@ pub const APPS: [Entry; 6] = [
         about: "Shrink photos without losing them",
         color: Color::rgb(0xF2, 0x7D, 0x9B),
         open: vavlt::hosted::open,
+    },
+    Entry {
+        id: "u",
+        name: "U",
+        about: "Think a decision through, offline",
+        color: Color::rgb(0x7C, 0xC4, 0xFF),
+        open: u::hosted::open,
+    },
+    Entry {
+        id: "travelnn",
+        name: "travelnn",
+        about: "Trips from the leave you have",
+        color: Color::rgb(0xF2, 0xC1, 0x4E),
+        open: travelnn::hosted::open,
     },
 ];
 
@@ -243,6 +257,7 @@ impl Bundle {
             Host {
                 waker: self.waker.clone(),
                 dir,
+                unattended: !handle,
                 #[cfg(target_os = "android")]
                 android: self.android.clone(),
             },
@@ -362,6 +377,8 @@ mod tests {
         }
 
         fn sized(name: &str, w: f32, h: f32) -> Self {
+            // travelnn asks its server whether it is there; a test does not.
+            std::env::set_var("TRAVELNN_SERVER", "off");
             let dir = std::env::temp_dir().join(format!("vieww-bundle-{name}-{}", std::process::id()));
             let mut driver = FrameDriver::new(Size::new(w, h));
             let bundle = Bundle::new(driver.elements().runtime(), dir, Arc::new(NoWaker));

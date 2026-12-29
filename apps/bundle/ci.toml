@@ -4,7 +4,7 @@
 name = "bundle"
 kind = "mobile-app"
 platforms = ["android", "ios"]
-uses = ["vieww", "snapsearch", "upxcale", "soma", "three", "twin", "vavlt"]
+uses = ["vieww", "snapsearch", "upxcale", "soma", "three", "twin", "vavlt", "U", "travelnn"]
 
 [build]
 android = { package = "bundle", apk = "bundle" }
@@ -17,7 +17,7 @@ args = "--workspace"
 # plays six scenarios (vieww_platform_winit::farm::Path): 1 to 6 are the
 # first app's, 7 to 12 the second's. `src/lib.rs`'s APPS is checked against this.
 [farm]
-apps = ["snapsearch", "upxcale", "soma", "three", "twin", "vavlt"]
+apps = ["snapsearch", "upxcale", "soma", "three", "twin", "vavlt", "u", "travelnn"]
 
 # The app icon and launch screen: icon/mark.png on this colour (the splash's).
 # After changing either: python3 ci/lib/app_icons.py write bundle

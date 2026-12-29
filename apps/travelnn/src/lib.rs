@@ -1714,6 +1714,58 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     }
 }
 
+/// travelnn opened inside a bundle (`vieww_platform_winit::hosted`).
+#[cfg(not(target_arch = "wasm32"))]
+pub mod hosted {
+    use vieww_platform_winit::hosted::{Host, Hosted};
+
+    use super::{start, theme, Screen, Slot};
+
+    struct Open(Slot);
+
+    impl Hosted for Open {
+        fn back(&mut self) -> bool {
+            self.0.borrow().as_ref().is_some_and(|(app, _)| app.back())
+        }
+
+        /// The farm's sheet is the map: the heaviest screen here, and the one
+        /// a trip is looked at on.
+        fn sheet(&mut self, open: bool) {
+            if let Some((app, _)) = self.0.borrow().as_ref() {
+                app.go(if open { Screen::Map } else { Screen::Home });
+            }
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            // The shake detector's subscription goes with the slot.
+            if let Some((app, _)) = self.0.borrow_mut().take() {
+                app.tilt.stop();
+            }
+        }
+    }
+
+    /// Open the app on `driver`.
+    pub fn open(driver: &mut vieww::FrameDriver, host: Host) -> Box<dyn Hosted> {
+        #[cfg(target_os = "android")]
+        {
+            let _ = super::ANDROID_DIR.set(host.dir.clone());
+            let _ = super::ANDROID_APP.set(host.android.clone());
+        }
+        driver.set_theme(theme());
+        let slot = Slot::default();
+        start(driver, &slot);
+        if host.unattended {
+            // "Look round without an account", as a person can press it.
+            if let Some((app, _)) = slot.borrow().as_ref() {
+                app.preview.set(true);
+            }
+        }
+        Box::new(Open(slot))
+    }
+}
+
 #[cfg(test)]
 mod contrast_tests {
     use super::*;

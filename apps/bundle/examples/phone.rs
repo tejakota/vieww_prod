@@ -115,13 +115,14 @@ fn main() {
         }
         let logical = Size::new(pixels.0 as f32 / ratio, pixels.1 as f32 / ratio);
         let mut driver = FrameDriver::new(logical);
-        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: ratio, ..ViewMetrics::default() });
         driver.set_quality(QualityProfile::for_device(tier, DeviceClass::Handheld));
         let dir = std::env::temp_dir().join(format!("vieww-bundle-phone-{}", std::process::id()));
         let asked = Arc::new(Asked(AtomicBool::new(true)));
         let bundle = bundle::Bundle::new(driver.elements().runtime(), dir.clone(), asked.clone());
         let opening = Instant::now();
         bundle.show(&mut driver, index, false);
+        // After the root is mounted: before it there is nothing to tell.
+        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: ratio, ..ViewMetrics::default() });
         let opened = ms(opening.elapsed());
 
         let for_sheet = bundle.clone();

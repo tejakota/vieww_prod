@@ -24,6 +24,10 @@ pub struct Host {
     pub waker: Arc<dyn FrameWaker>,
     /// A private folder for this application alone.
     pub dir: PathBuf,
+    /// Nobody is there: a device farm is playing its scenario. An application
+    /// that opens on a sign-in opens on what is behind it instead, where it
+    /// has a way to be used without an account.
+    pub unattended: bool,
     /// The activity everything runs in.
     #[cfg(target_os = "android")]
     pub android: crate::AndroidApp,

@@ -1077,7 +1077,7 @@ fn engine_with_model(store_dir: &std::path::Path, key: sealed::Key) -> Option<en
 /// rather than `extern "C"`, for the reason `examples/android.rs` gives: the
 /// glue looks the symbol up by name and calls it as Rust, and `AndroidApp` is
 /// not `repr(C)`.
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "hosted")))]
 #[no_mangle]
 fn android_main(android: AndroidApp) {
     android_logger::init_once(
@@ -1152,6 +1152,62 @@ fn android_main(android: AndroidApp) {
         // A phone discards stderr; this is the only way the reason for an
         // activity that opened and vanished reaches anybody.
         log::error!("U: {error}");
+    }
+}
+
+/// U opened inside a bundle (`vieww_platform_winit::hosted`). It keeps what it
+/// keeps in the folder the host gives it, sealed as ever.
+pub mod hosted {
+    use vieww::widget::Inherited;
+    use vieww_platform_winit::hosted::{Host, Hosted};
+
+    use super::{ask_route, device_key, engine_at, events, fonts, mount_with, palette, root, services_with, take, Shared};
+
+    struct Open(Shared);
+
+    impl Hosted for Open {
+        fn back(&mut self) -> bool {
+            let state = take(&self.0);
+            state.nav.depth() > 1 && state.nav.pop()
+        }
+
+        fn sheet(&mut self, open: bool) {
+            let state = take(&self.0);
+            if open {
+                state.nav.push(ask_route(self.0.clone()));
+            } else {
+                state.nav.pop();
+            }
+        }
+    }
+
+    impl Drop for Open {
+        fn drop(&mut self) {
+            // The routes hold the slot and the slot holds the routes: empty
+            // it, or the whole app outlives its tree.
+            if let Some(state) = self.0.borrow_mut().take() {
+                state.tilt.stop();
+            }
+        }
+    }
+
+    /// Open the app on `driver`.
+    pub fn open(driver: &mut vieww::FrameDriver, host: Host) -> Box<dyn Hosted> {
+        let key = device_key(&host.dir);
+        let engine = engine_at(host.dir.join("u-store"), key.clone());
+        let log = match key {
+            Some(key) => events::Log::at_sealed(host.dir.join("u-events.log"), key),
+            None => events::Log::volatile(),
+        };
+        #[cfg(target_os = "android")]
+        let services = services_with(Some(&host.android));
+        #[cfg(not(target_os = "android"))]
+        let services = services_with();
+        driver.set_theme(palette::theme());
+        driver.set_fonts(fonts());
+        let shared = mount_with(driver, log, engine, services.clone());
+        driver.set_root(Inherited::new(services, root(&shared)));
+        Box::new(Open(shared))
     }
 }
 
