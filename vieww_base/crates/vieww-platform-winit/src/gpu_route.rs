@@ -178,11 +178,13 @@ const FIRST_LOOK: usize = 6;
 /// Frames after a switch that are not measured.
 const SETTLE: u32 = 4;
 /// A median GPU frame at or under this share of the panel's interval is making
-/// its frames with room to spare; nothing is tried against it. Three quarters:
-/// 12.5 ms at 60 Hz, 6.25 at 120. (It was 12.5 on every panel until 2026-12,
-/// so a 120 Hz phone could settle on a route that shows it 80 frames a second
-/// without the other ever being asked.)
-const FITS_SHARE: f64 = 0.75;
+/// its frames; nothing is tried against it, because a trial is frames on
+/// screen by a route that may be much slower. Nine tenths: 15 ms at 60 Hz, 7.5
+/// at 120. (It was 12.5 ms on every panel until 2026-12, so a 120 Hz phone
+/// could settle on a route that shows it 80 frames a second without the other
+/// ever being asked; and a Redmi Note 7 holding 60 at 13.4 ms was made to try
+/// one of 19.)
+const FITS_SHARE: f64 = 0.9;
 /// The challenger's median must be under this share of the incumbent's.
 const CLEARLY_FASTER: f64 = 0.9;
 /// Frames an answer is held before it is checked again, at first.
