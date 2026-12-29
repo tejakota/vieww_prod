@@ -1,13 +1,13 @@
-# Vieww and Flutter on Firebase Test Lab · free
-# Market Watch as a Game Loop test: Vieww (scenario 1: CPU rasterizer, 2: GPU
-# path), then Flutter, on the same two physical phones. One is the Galaxy S23
-# Ultra, a flagship with a 120 Hz, 1440p panel; the other a low-end phone. Two
-# apps on two phones are four of the free plan's five runs a day. Built to cost
-# nothing: it runs only when the Firebase project is on the free Spark plan
-# (5 physical-device test runs a day) unless FIREBASE_ALLOW_BLAZE=yes says
-# otherwise, and each phone is cut off after 6 minutes. See firebase/README.md.
+# Valdi vs Flutter vs Vieww on Firebase Test Lab · free
+# The three Market Watch apps on one mid-range phone model, a Test Lab run each:
+# three of the free plan's five physical runs a day, never more. Each run
+# installs one app and the measuring app (firebase/probe), which counts its
+# frames, CPU and cold starts from outside, the same way for all three. It
+# starts nothing unless every APK is there. Built to cost nothing: it runs only
+# when the Firebase project is on the free Spark plan unless
+# FIREBASE_ALLOW_BLAZE=yes says otherwise. See firebase/README.md.
 
-name = "Vieww · Firebase Test Lab"
+name = "Valdi vs Flutter vs Vieww · Firebase Test Lab"
 
 [defaults]
 shell = "bash"
@@ -16,7 +16,6 @@ working-directory = "vieww_base"
 [env]
 FIREBASE_PROJECT = "${{ secrets.FIREBASE_PROJECT }}"
 FIREBASE_SA_KEY = "${{ secrets.FIREBASE_SA_KEY }}"
-FIREBASE_DEVICES = "${{ vars.FIREBASE_DEVICES }}"
 FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
 OUT = "${{ runner.temp }}/firebase"
 
@@ -25,7 +24,12 @@ name = "Check the secrets are there"
 run = '''
 [ -n "$FIREBASE_PROJECT" ] || { echo "::error::secret FIREBASE_PROJECT is not set (see examples/market-watch/firebase/README.md)"; exit 1; }
 [ -n "$FIREBASE_SA_KEY" ] || { echo "::error::secret FIREBASE_SA_KEY is not set (see examples/market-watch/firebase/README.md)"; exit 1; }
-ls -l ../dist/vieww-market-watch.apk
+# Three runs or none: a comparison with an app missing would spend the day's
+# runs on half an answer.
+for app in vieww valdi flutter; do
+  [ -f "../dist/$app-market-watch.apk" ] || { echo "::error::no $app APK (its build failed); no phone was used"; exit 1; }
+done
+ls -l ../dist
 '''
 
 [[step]]
@@ -63,43 +67,53 @@ esac
 '''
 
 [[step]]
-name = "Run on phones"
+name = "The measuring app"
 run = '''
-mkdir -p "$OUT/results" "$OUT/farm"
+examples/market-watch/firebase/probe/build.sh "$RUNNER_TEMP/probe.apk"
+'''
+
+[[step]]
+name = "Three runs, one phone"
+run = '''
+mkdir -p "$OUT/runs" "$OUT/farm"
 gcloud firebase test android models list --format=json > "$OUT/models.json"
-mapfile -t devices < <(python3 examples/market-watch/firebase/pick_devices.py "$OUT/models.json" --tiers high,low --prefer dm3q --count 2 --only "$FIREBASE_DEVICES")
-[ "${#devices[@]}" -gt 0 ] || { echo "::error::no physical phone found in the Test Lab catalog"; exit 1; }
-printf 'phones: %s\n' "${devices[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
-args=()
-for d in "${devices[@]}"; do args+=(--device "$d"); done
-# One app on both phones; its scenarios run in one launch sequence, about two
-# minutes each plus install. --timeout is the per-phone ceiling, the cost
-# guard on Blaze.
-loop() { # $1 name, $2 APK, $3 scenarios
+# A Galaxy A35 first: mid-range, 120 Hz, and in the AWS reports too. Then
+# whatever mid-range phone the catalog has. Android 14 is the version Test Lab
+# has most of. FIREBASE_DEVICES is not read here: it names one phone of any
+# class, and this comparison is about the middle one.
+device="$(python3 examples/market-watch/firebase/pick_devices.py "$OUT/models.json" --tiers mid --prefer a35x:34 | head -1)"
+[ -n "$device" ] || { echo "::error::no mid-range phone in the Test Lab catalog; no run was used"; exit 1; }
+echo "phone: $device" | tee -a "$GITHUB_STEP_SUMMARY"
+# One app, one run. --num-flaky-test-attempts 0: Test Lab must not repeat a
+# failed test, which would be a fourth run. --timeout is the cost guard.
+measure() { # $1 app
   local dir="mw-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}-$1" status bucket
   set +e
-  gcloud firebase test android run --type game-loop --app "$2" --scenario-numbers "$3" \
-    "${args[@]}" --timeout 6m --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run-$1.log"
+  gcloud firebase test android run --type instrumentation \
+    --app "../dist/$1-market-watch.apk" --test "$RUNNER_TEMP/probe.apk" \
+    --environment-variables "app=$1" --directories-to-pull /sdcard/mw \
+    --device "$device" --num-flaky-test-attempts 0 --no-use-orchestrator --no-auto-google-login \
+    --timeout 15m --no-record-video --no-performance-metrics --results-dir "$dir" 2>&1 | tee "$OUT/run-$1.log"
   status=${PIPESTATUS[0]}
   set -e
-  echo "$1: gcloud exited $status (a test the app did not finish is 'failed'; the report says which)"
+  echo "$1: gcloud exited $status"
   bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run-$1.log" | head -1 | cut -d/ -f3)"
   [ -n "$bucket" ] || { echo "::error::$1: could not find the results bucket in gcloud's output"; return 1; }
-  gsutil -m -q cp -r "gs://$bucket/$dir" "$OUT/results/" || gcloud storage cp -r "gs://$bucket/$dir" "$OUT/results/"
+  mkdir -p "$OUT/runs/$1"
+  gsutil -m -q cp -r "gs://$bucket/$dir/*" "$OUT/runs/$1/" || gcloud storage cp -r "gs://$bucket/$dir/*" "$OUT/runs/$1/"
+  [ -n "$(find "$OUT/runs/$1" -path '*mw/result.txt' -print -quit)" ]
 }
-loop vieww ../dist/vieww-market-watch.apk 1,2
-# Flutter's trouble (its build failed, the day's runs are used up) does not
-# take vieww's numbers with it.
-if [ -f ../dist/flutter-market-watch.apk ]; then
-  loop flutter ../dist/flutter-market-watch.apk 1 || echo "::warning::Flutter did not run; the report is Vieww alone"
-else
-  echo "::warning::no Flutter APK; the report is Vieww alone"
-fi
-cp ../dist/flutter-build.txt "$OUT/farm/" 2>/dev/null || true
-python3 examples/market-watch/firebase/to_farm.py --results "$OUT/results" --out "$OUT/farm" \
-  --apk ../dist/vieww-market-watch.apk --apk-flutter ../dist/flutter-market-watch.apk
+# Valdi first: it is the one that has not been measured here before. If the
+# probe brings nothing back from it, the other two runs are kept.
+measure valdi || { echo "::error::the Valdi run brought no measurements back; stopped with two runs unspent"; exit 1; }
+for app in flutter vieww; do
+  measure "$app" || echo "::warning::$app: no measurements came back"
+done
+cp ../dist/valdi-build.txt ../dist/flutter-build.txt "$OUT/farm/"
+python3 examples/market-watch/firebase/merge_runs.py --runs "$OUT/runs" --out "$OUT/farm" \
+  --apk vieww=../dist/vieww-market-watch.apk --apk valdi=../dist/valdi-market-watch.apk --apk flutter=../dist/flutter-market-watch.apk
 python3 examples/market-watch/compare_report.py --farm "$OUT/farm" --out "$OUT/report" \
-  --header "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} · vieww ${GITHUB_SHA:0:10} · Firebase Test Lab (free)" > /dev/null
+  --header "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} · vieww ${GITHUB_SHA:0:10} · Firebase Test Lab (free), one run per app" > /dev/null
 cat "$OUT/report/COMPARE.md" >> "$GITHUB_STEP_SUMMARY"
 '''
 

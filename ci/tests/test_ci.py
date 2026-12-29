@@ -209,7 +209,8 @@ class Planner(unittest.TestCase):
         self.assertIn("compare-vieww-apk", out)
         self.assertIn("compare-flutter-apk", out)
         self.assertIn("compare-firebase", out)
-        for aws in ("compare-farm", "compare-valdi-apk", "compare-report"):
+        self.assertIn("compare-valdi-apk", out)
+        for aws in ("compare-farm", "compare-report"):
             self.assertNotIn(aws, out)
 
     def test_compare_from_a_branch(self):

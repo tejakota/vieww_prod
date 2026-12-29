@@ -30,12 +30,11 @@
 # numbers stand from the last full report), no 60 s thermal pass, two cold
 # starts, 15 s rests.
 #
-# "Vieww on Firebase Test Lab (free)" builds the Vieww and Flutter APKs and
-# runs each on two physical phones (a Galaxy S23 Ultra and a low-end one) as
-# Game Loop tests on a Firebase project on the free Spark plan; it refuses a
-# project that can be billed. No AWS, and no Valdi: a production Valdi prints
-# nothing, and Test Lab offers no other way to measure it. Setup:
-# firebase/README.md.
+# "Vieww on Firebase Test Lab (free)" builds all three APKs and gives each one
+# run on the same mid-range phone model: three of the free plan's five runs a
+# day. A measuring app counts frames from outside, so the silent production
+# Valdi is measured like the others. It refuses a project that can be billed.
+# No AWS. Setup: firebase/README.md.
 #
 # Every app is compared as it ships on phones: Valdi as native Android views
 # from a release build made with its own CLI's flags (compare/valdi/), Flutter
@@ -76,9 +75,9 @@ id = "compare-valdi-apk"
 title = "Valdi vs Vieww · Valdi APK"
 file = "ci/jobs/compare-valdi-apk.toml"
 stage = "devices"
-when = "farm.compare"
+when = "farm.vieww_apk"
 runs_on = "ubuntu-24.04"
-timeout = 120
+timeout = 180
 main_only = true
 # Signing, as vieww's own APK jobs do: the release keystore when present.
 secrets = ["ANDROID_KEYSTORE", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]
@@ -197,14 +196,14 @@ if-no-files-found = "warn"
 
 [[job]]
 id = "compare-firebase"
-title = "Vieww · Firebase Test Lab (free)"
+title = "Valdi vs Flutter vs Vieww · Firebase Test Lab (free)"
 file = "ci/jobs/compare-firebase.toml"
 stage = "devices"
 phase = 2
-needs = ["compare-vieww-apk", "compare-flutter-apk"]
+needs = ["compare-vieww-apk", "compare-valdi-apk", "compare-flutter-apk"]
 when = "farm.firebase"
 runs_on = "ubuntu-24.04"
-timeout = 40
+timeout = 90
 main_only = true
 write = true
 secrets = ["FIREBASE_PROJECT", "FIREBASE_SA_KEY"]

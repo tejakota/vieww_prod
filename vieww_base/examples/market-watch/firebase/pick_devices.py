@@ -21,8 +21,9 @@ has; when it has none of them, `low` falls back to the physical phone whose
 newest Android is the oldest (the oldest hardware the lab still runs), `high`
 to the PREFERRED order, and `mid` to the phone in the middle of those two.
 Only phones that run 64-bit ARM code are considered — the apps ship one
-arm64 library, and a 32-bit phone would only be skipped. `--prefer` names the
-`high` phone, ahead of the list, when a run is about one phone. `--table` prints
+arm64 library, and a 32-bit phone would only be skipped. `--prefer` names
+phones (`id` or `id:version`) ahead of the `mid` and `high` lists, when a run is
+about one phone. `--table` prints
 the catalog's physical phones to stderr, so the lists can follow the catalog.
 """
 
@@ -78,6 +79,11 @@ def pick_tiers(models, tiers, prefer=()):
     age = lambda i: int(newest(physical[i]["supportedVersionIds"]) or 0)
     by_age = sorted(physical, key=lambda i: (age(i), i))
     chosen = []
+    wanted = dict(p.partition(":")[::2] for p in prefer)
+
+    def version(i):
+        have = physical[i]["supportedVersionIds"]
+        return wanted[i] if wanted.get(i) in have else newest(have)
 
     def take(candidates):
         for i in candidates:
@@ -90,11 +96,11 @@ def pick_tiers(models, tiers, prefer=()):
         if tier == "low":
             take(LOW) or take(by_age)
         elif tier == "high":
-            take([*prefer, *PREFERRED]) or take(reversed(by_age))
+            take([*wanted, *PREFERRED]) or take(reversed(by_age))
         elif tier == "mid":
             middle = sorted(by_age, key=lambda i: abs(by_age.index(i) - len(by_age) // 2))
-            take(MID) or take(middle)
-    return [f"model={i},version={newest(physical[i]['supportedVersionIds'])},orientation=portrait" for i in chosen]
+            take([*wanted, *MID]) or take(middle)
+    return [f"model={i},version={version(i)},orientation=portrait" for i in chosen]
 
 
 def table(models):
@@ -179,6 +185,8 @@ def self_test():
     assert pick_tiers([*catalog, s23], ["high", "low"], ["dm3q"]) == [
         "model=dm3q,version=34,orientation=portrait",
         "model=a14,version=34,orientation=portrait"]
+    assert pick_tiers([*catalog, s23], ["mid"], ["dm3q:33"]) == ["model=dm3q,version=33,orientation=portrait"]
+    assert pick_tiers([*catalog, s23], ["mid"], ["dm3q:9"]) == ["model=dm3q,version=34,orientation=portrait"]
     assert pick_tiers(catalog, ["high"], ["dm3q"]) == ["model=tokay,version=36,orientation=portrait"]
     print("pick_devices self-test: ok")
 
@@ -189,7 +197,7 @@ def main(argv=None):
     ap.add_argument("--count", type=int, default=3)
     ap.add_argument("--only", default="")
     ap.add_argument("--tiers", default="", help="one phone per tier: low,mid,high")
-    ap.add_argument("--prefer", default="", help="ids tried first for the high tier")
+    ap.add_argument("--prefer", default="", help="ids (or id:version) tried first for the mid and high tiers")
     ap.add_argument("--table", action="store_true", help="print the catalog's physical phones to stderr")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args(argv)

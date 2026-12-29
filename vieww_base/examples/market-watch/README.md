@@ -222,6 +222,7 @@ runner's own per-phase measurements.
 | `tests/retained_scroll.rs` | a scroll drawn by its damage shows the full frames, at 1x and 2.75x, and does carry |
 | `compare/valdi/` | the Valdi app, `checkout.sh` (pins and prepares a Valdi tree), `release-flags.mjs` (Valdi's release flags) |
 | `compare/flutter/` | the Flutter app and its tests, `create.sh` (makes the project it is built from) |
+| `firebase/` | the free Test Lab runs: `probe/` (measures any app from outside), `merge_runs.py` |
 | `device-farm/` | the farm's test spec, the on-phone runner, the package builder |
 | `compare_report.py` | raw output → `COMPARE.md`; `--self-test` checks its parsers |
 | `ci.toml`, `ci/jobs/` | the jobs |

@@ -1,37 +1,38 @@
-# Vieww and Flutter on Firebase Test Lab (free)
+# Valdi, Flutter and Vieww on Firebase Test Lab (free)
 
-Market Watch runs as a Firebase Test Lab **Game Loop** test: Test Lab
-launches the app with `com.google.intent.action.TEST_LOOP`. Scenario 1 plays
-the schedule on the CPU rasterizer, scenario 2 on the GPU path. Both include
-the 60 s thermal pass. Flutter's Market Watch then runs on the same phones,
-one scenario, the same schedule. Each app finishes itself when the schedule is done, and
-narrates what Test Lab has no shell to measure: CPU time, RSS and battery
-temperature per phase, PSS after the run, and process start to first frame.
-`to_farm.py` turns each phone's device log into the layout
-`compare_report.py` reads, so the report looks like the AWS one.
+Three runs on one mid-range phone model (a Galaxy A35, 120 Hz), one per app.
+Each installs that app and `probe/`, a small test app that launches it five
+times cold, plays it through the schedule and measures it from outside, as
+`device-farm/run-android.sh` does over adb:
 
-What it measures and what it does not:
+- frames shown and the gaps between them, from SurfaceFlinger
+- the process's CPU time and memory, per phase
+- cold starts, from `am start -W`
 
-- **Vieww and Flutter, not Valdi.** A production Valdi prints nothing, and
-  Test Lab gives no shell to measure it from outside, so Valdi's numbers come
-  from the AWS report.
-- **No compositor counts.** Test Lab has no SurfaceFlinger timestats, so
-  presented fps and jank come from each app's own frame log. The report says so
-  on each phone.
-- **The frame-rate log.** Each phone shows what Vieww asked Android for, and
-  any 120 ↔ 60 Hz change with the evidence behind it.
+So a production Valdi, which prints nothing, is measured like the others.
+Vieww's run plays the schedule twice, on the GPU path and then on the CPU
+rasterizer. `merge_runs.py` puts the three runs into one phone's folder and
+`compare_report.py` writes the report.
+
+What to know when reading it:
+
+- **Same model, not always the same unit.** Test Lab hands out any free phone
+  of the model for each run.
+- **Valdi's phases are timed by the clock**, from its first frame; the others
+  announce theirs. The two agree to about a tenth of a second.
+- The probe turns accessibility off for its session. With it on, Flutter and
+  Android's views would do work a user's phone does not.
 
 ## Why it costs nothing
 
 - **The Spark plan cannot be billed.** It has no payment method, and allows 5
-  physical-device test runs a day. This job uses 4: two apps on two phones.
-  Leave a day's runs for it: the per-app farm runs draw on the same 5.
+  physical-device test runs a day. This job uses 3, one per app, and none
+  unless all three APKs were built. The per-app farm runs draw on the same 5.
 - **The job refuses a billable project.** It checks the project's billing
   state first and stops if billing is on (the Blaze plan), unless the
   repository variable `FIREBASE_ALLOW_BLAZE=yes` says that was meant. Blaze
   includes 30 free physical-device minutes a day, then charges for more.
-- **Each phone is capped.** Every phone stops after 6 minutes, whatever
-  happens.
+- **Each run is capped** at 15 minutes, and a failed one is not repeated.
 
 ## One-time setup (about 10 minutes)
 
@@ -50,17 +51,18 @@ What it measures and what it does not:
    Actions → New repository secret, add:
    - `FIREBASE_PROJECT`: the project ID.
    - `FIREBASE_SA_KEY`: the whole JSON key file's contents.
-4. **Choose phones (optional).** Add the repository *variable*
-   `FIREBASE_DEVICES` to pick phones yourself, e.g. `shiba:34,e3q:34`. List
-   the catalog with `gcloud firebase test android models list`. Without it,
-   the job takes a Galaxy S23 Ultra (120 Hz, 1440p) and a low-end phone; with
-   it, the first two named (`pick_devices.py`).
 
 ## Running it
 
 Actions → **2 · Devices** → Run workflow, with **Phone farm** set to
 **"Vieww on Firebase Test Lab (free)"**. It runs from `main`. The report goes
 to the run's summary and to `ci-runs/compare-main`.
+
+## The per-app farm runs
+
+`travelnn`, `snapsearch` and the other apps run as Game Loop tests, reading
+each app's own narration; `to_farm.py` turns their logs into the same layout,
+and the `FIREBASE_DEVICES` variable and `FARM_TIERS` pick their phones.
 
 ## Trying the launch on your own phone
 
