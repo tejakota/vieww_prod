@@ -1,5 +1,0 @@
-flutter_version=3.50.4
-flags=flutter build apk --release --target-platform android-arm64
-abi=arm64-v8a
-debuggable=false
-apk_bytes=14120717

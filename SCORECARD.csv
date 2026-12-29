@@ -1,5 +1,19 @@
 app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
-market-watch,medium,SM-A356U1,cpu,278,5.768,6.533,,16.332,17.044,,,112.8,1,6f1a6286511fff16020c7879660d58653e282a55
-market-watch,medium,SM-A356U1,gpu,301,4.558,6.758,,6.675,13.8,,,124.7,1,6f1a6286511fff16020c7879660d58653e282a55
-market-watch,low,no run,-,,,,,,,,,,,6f1a6286511fff16020c7879660d58653e282a55
-market-watch,high,no run,-,,,,,,,,,,,6f1a6286511fff16020c7879660d58653e282a55
+bundle,medium,SM-A047F · snapsearch,cpu,1204,33.037,86.923,24.8,6.83,28.022,55.7,34.4,188.7,2,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · snapsearch,gpu,2380,18.702,83.658,25.3,6.416,8.164,84.1,2.7,211.5,2,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · soma,cpu,795,0.327,162.892,29.7,157.924,213.511,6.0,95.8,115.4,45,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · soma,gpu,810,0.294,137.409,36.4,84.953,184.947,10.7,76.7,99.3,31,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · three,cpu,1181,19.724,27.685,19.8,21.613,27.199,22.3,98.9,87.4,227,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · three,gpu,909,3.26,4.681,27.5,3.384,4.708,33.3,99.2,63.9,336,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · travelnn,cpu,620,5.62,11.04,86.2,0.729,1.59,73.0,3.1,78.2,40,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · travelnn,gpu,580,7.918,19.056,82.5,0.376,0.573,84.9,0.9,78.4,38,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · twin,cpu,577,4.994,9.814,86.8,0.339,6.198,89.7,0.0,53.2,898,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · twin,gpu,549,10.557,15.119,88.8,0.321,11.065,90.8,1.7,40.4,898,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · u,cpu,635,23.602,217.519,14.1,215.803,353.598,4.4,94.4,111.8,57,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · u,gpu,612,6.87,86.944,28.8,83.096,94.478,12.8,98.0,64.0,130,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · upxcale,cpu,748,22.005,32.164,45.6,0.626,2.131,37.1,55.7,154.7,37,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · upxcale,gpu,855,10.435,13.537,83.1,0.262,16.432,33.3,6.0,158.1,42,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · vavlt,cpu,638,0.946,37.349,64.7,0.514,72.53,50.5,29.2,105.9,2,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,medium,SM-A047F · vavlt,gpu,607,0.787,11.83,86.1,0.339,17.39,75.1,5.0,74.7,2,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,low,no run,-,,,,,,,,,,,1607adb72f5107bcabb065ef316358736ade89d9
+bundle,high,no run,-,,,,,,,,,,,1607adb72f5107bcabb065ef316358736ade89d9
