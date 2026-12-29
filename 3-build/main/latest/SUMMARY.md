@@ -1,17 +1,17 @@
 # 3 · Build — SUCCESS
 
-- branch: `main`  sha: `bbc13d0514d339219a2a5f857214d773979afe40`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52336684403
+- branch: `main`  sha: `8eadce9873df5bd8baa0bb20445f82f7152bdb76`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52489226259
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / travelnn · android | PASS |  |
+| phase-1 / strandfield · site | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
-| phase-2 | skipped |  |
 | phase-3 | skipped |  |
+| phase-2 | skipped |  |
 
 ## Steps
 
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / travelnn · android — PASS
+### phase-1 / strandfield · site — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -31,17 +31,17 @@
 - PASS: Python for the runner (self-host machines)
 - skipped: Python for the runner (macOS)
 - PASS: Plan this job
-- PASS: Run actions/setup-java@v4
+- skipped: Run actions/setup-java@v4
 - skipped: Run actions/setup-node@v4
 - skipped: Run gradle/actions/setup-gradle@v4
-- skipped: Run taiki-e/install-action@v2
-- skipped: Run Swatinem/rust-cache@v2
+- PASS: Run taiki-e/install-action@v2
+- PASS: Run Swatinem/rust-cache@v2
 - skipped: Run actions/cache@v4
 - skipped: AWS credentials (OIDC role)
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: travelnn · android
+- PASS: strandfield · site
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -49,7 +49,7 @@
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
-- PASS: Post Run actions/setup-java@v4
+- PASS: Post Run Swatinem/rust-cache@v2
 - PASS: Post Python for the runner (self-host machines)
 - PASS: Post Python for the runner (GitHub's machines)
 - PASS: Post Run actions/checkout@v4
@@ -60,14 +60,10 @@
 ### phase-1 / matrix.title — skipped
 
 ### results / publish — running
-- PASS: Set up job
-- running: Collect the run
-- running: Run actions/checkout@v4
-- running: Per-app scorecard
-- running: Write to the ci-results branch
-
-### phase-2 — skipped
+- running: Set up job
 
 ### phase-3 — skipped
 
-- artifacts: travelnn-android-apk 
+### phase-2 — skipped
+
+- artifacts: site-strandfield 
