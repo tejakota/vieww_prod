@@ -89,42 +89,38 @@ pub(crate) const UP_HEADROOM: f64 = 0.75;
 /// the same as on every other toolkit.
 pub(crate) const DOWN_WINDOWS: u32 = 3;
 
-/// How far behind the panel, in budgets, a stretch of frames may run before
-/// the panel has nothing to show: the one frame a swapchain of three holds
-/// ready while another is on screen and the next is drawn.
-pub(crate) const SLACK: f64 = 1.0;
-
 /// An interval of this many budgets is a pause in what is being drawn, or a
 /// hitch: one miss, however long.
 pub(crate) const PAUSE: f64 = 4.0;
 
-/// How many of a stretch of frames, `gaps` apart, left the panel without a new
-/// frame at a vsync.
+/// How many vsyncs a stretch of frames, `gaps` apart, left the panel without a
+/// new frame: the vsyncs that went by, less the frames that were drawn.
 ///
-/// Each interval past the budget puts the window further behind; each one
-/// under it catches up, though never gets ahead of what it has already shown.
-/// Being behind by more than [`SLACK`] is a missed vsync, after which the
-/// window is one vsync less behind. A window that misses every other vsync
-/// never catches up and is counted for each; one slow frame between quick ones
-/// is not counted at all.
+/// Only the count is evidence, not any one interval. A window draws a frame or
+/// two ahead into the swapchain and then waits for the panel to take one, so a
+/// run of quick frames and a gap of two budgets is a window with room to
+/// spare. A frame that was really missed is a vsync that no later frame gives
+/// back, and the stretch is that much longer. (Counting each late interval, and
+/// then each stretch behind a window that was never let be ahead, both put a
+/// Galaxy A35 down to 60 while it was showing 120: Test Lab runs 52538905475
+/// and 52545175922.)
 fn missed(gaps: &[Duration], budget: Duration) -> usize {
-    let mut behind = 0.0_f64;
-    let mut missed = 0;
+    let budget = budget.as_secs_f64();
+    let mut vsyncs = 0.0_f64;
     for gap in gaps {
-        let gap = gap.as_secs_f64() / budget.as_secs_f64();
-        if gap > PAUSE {
-            missed += 1;
-            behind = 0.0;
-            continue;
-        }
-        behind = (behind + gap - 1.0).max(0.0);
-        // The tolerance is for the panel's clock not being exactly its rate.
-        while behind > SLACK + 0.05 {
-            missed += 1;
-            behind -= 1.0;
-        }
+        let gap = gap.as_secs_f64() / budget;
+        // One frame's time and one miss, whatever its length.
+        vsyncs += if gap > PAUSE { 2.0 } else { gap };
     }
-    missed
+    #[expect(clippy::cast_precision_loss, reason = "a window of frames")]
+    let lost = (vsyncs - gaps.len() as f64).round().max(0.0);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "small and not negative"
+    )]
+    let lost = lost as usize;
+    lost
 }
 
 /// Continuous frames at 60 Hz before the first probe of the panel's rate.
@@ -837,6 +833,11 @@ mod tests {
             .map(|i| Duration::from_micros(if i % 15 == 7 { 14_000 } else { 7_850 }))
             .collect();
         assert_eq!(missed(&steady, budget), 0);
+        // Drawing ahead, then waiting two vsyncs for the panel to take one.
+        let ahead: Vec<Duration> = (0..120)
+            .map(|i| Duration::from_micros(if i % 8 == 7 { 16_700 } else { 7_140 }))
+            .collect();
+        assert_eq!(missed(&ahead, budget), 0);
         // One vsync, then two, then one: nothing ever catches up.
         let ragged: Vec<Duration> = (0..120)
             .map(|i| Duration::from_micros(if i % 5 == 0 { 16_667 } else { 8_333 }))
