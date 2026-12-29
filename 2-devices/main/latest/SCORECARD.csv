@@ -1,0 +1,5 @@
+app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
+market-watch,medium,SM-A356U1,cpu,275,6.667,7.304,,19.601,23.416,,,109.4,1,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,medium,SM-A356U1,gpu,327,4.734,6.781,,9.903,13.553,,,124.1,1,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,low,no run,-,,,,,,,,,,,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,high,no run,-,,,,,,,,,,,aca0b6205c55860a2bf3658b6afd26f8477669a2

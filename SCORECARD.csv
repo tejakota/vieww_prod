@@ -1,7 +1,5 @@
 app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
-market-watch,unknown,SM-A356U1,flutter,426,3.386,4.967,,5.561,6.353,,,134.0,0,8eadce9873df5bd8baa0bb20445f82f7152bdb76
-market-watch,unknown,SM-A356U1,valdi,397,,,,,,,,155.3,,8eadce9873df5bd8baa0bb20445f82f7152bdb76
-market-watch,medium,SM-A356U1,cpu,256,5.632,6.145,,19.335,21.834,,,113.3,1,8eadce9873df5bd8baa0bb20445f82f7152bdb76
-market-watch,medium,SM-A356U1,gpu,287,9.344,13.819,,7.441,11.046,,,221.7,1,8eadce9873df5bd8baa0bb20445f82f7152bdb76
-market-watch,low,no run,-,,,,,,,,,,,8eadce9873df5bd8baa0bb20445f82f7152bdb76
-market-watch,high,no run,-,,,,,,,,,,,8eadce9873df5bd8baa0bb20445f82f7152bdb76
+market-watch,medium,SM-A356U1,cpu,275,6.667,7.304,,19.601,23.416,,,109.4,1,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,medium,SM-A356U1,gpu,327,4.734,6.781,,9.903,13.553,,,124.1,1,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,low,no run,-,,,,,,,,,,,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,high,no run,-,,,,,,,,,,,aca0b6205c55860a2bf3658b6afd26f8477669a2
