@@ -1,0 +1,23 @@
+-----
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4827805Z - flutter_lints 6.0.0
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4828164Z - flutter_localizations 0.0.0 from sdk flutter
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4828576Z - intl 0.20.3
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4828853Z - lints 6.1.0
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4829142Z - material_ui 1.14.0
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4829484Z Changed 6 dependencies!
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4829953Z 3 packages have newer versions incompatible with dependency constraints.
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.4830517Z Try `flutter pub outdated` for more information.
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:01.5687482Z market watch (Flutter) at /home/runner/work/_temp/marketwatch_flutter
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4526827Z Analyzing marketwatch_flutter...                                
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4532936Z 
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4553633Z warning • The URI 'package:flutter_lints/flutter.yaml' included in '/home/runner/work/_temp/marketwatch_flutter/analysis_options.yaml' can't be found when analyzing '/home/runner/work/_temp/marketwatch_flutter' • analysis_options.yaml:1:10 • include_file_not_found
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4561234Z 
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4615607Z 1 issue found. (ran in 5.3s)
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4712147Z ##[endgroup]
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4733815Z ##[error]The app, and its tests failed (exit 1)
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.4831231Z ##[error]Process completed with exit code 1.
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.5025337Z Post job cleanup.
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.6381535Z (node:2751) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.6382982Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.6588797Z Post job cleanup.
+phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T03:51:07.7544040Z [command]/usr/bin/git version
