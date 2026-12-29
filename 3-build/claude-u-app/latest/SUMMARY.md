@@ -1,7 +1,7 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/u-app`  sha: `9f7563bee354c0d9eb6ca0869067d822b004ccf7`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52439981450
+- branch: `claude/u-app`  sha: `ecf34bbcb675da6db3cc0a5847dbdeaccbc251bd`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52440596076
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -60,7 +60,11 @@
 ### phase-1 / matrix.title — skipped
 
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-2 — skipped
 
