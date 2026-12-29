@@ -3221,10 +3221,17 @@ impl SceneRenderer {
                 }
             }
         }
+        let x = std::env::var("VIEWW_X").unwrap_or_default();
+        if x == "realloc" {
+            unsafe {
+                self.device.free_command_buffers(self.command_pool, &[self.slots[slot].command_buffer]);
+                self.slots[slot].command_buffer = self.device.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(self.command_pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(1))?[0];
+            }
+        }
         let cmd = self.slots[slot].command_buffer;
         unsafe {
             self.device
-                .reset_command_buffer(cmd, vk::CommandBufferResetFlags::empty())?;
+                .reset_command_buffer(cmd, if x == "release" { vk::CommandBufferResetFlags::RELEASE_RESOURCES } else { vk::CommandBufferResetFlags::empty() })?;
             self.device.begin_command_buffer(
                 cmd,
                 &vk::CommandBufferBeginInfo::default()
@@ -3420,6 +3427,9 @@ impl SceneRenderer {
                             self.bind_scene(pipeline);
                         }
                         bound = Bound::Scene(*flat);
+                        if x == "vp" {
+                            unsafe { self.device.cmd_set_viewport(self.cmd(), 0, &[vk::Viewport { x: 0.0, y: 0.0, width: width as f32, height: height as f32, min_depth: 0.0, max_depth: 1.0 }]); }
+                        }
                     }
                     unsafe {
                         self.device
