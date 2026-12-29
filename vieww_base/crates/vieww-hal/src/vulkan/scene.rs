@@ -3297,6 +3297,8 @@ impl SceneRenderer {
         };
         self.presents.record_change(changed.as_deref());
         self.begin_marks();
+        N.store(0, std::sync::atomic::Ordering::Relaxed); F.store(0, std::sync::atomic::Ordering::Relaxed);
+        say(&format!("FRAME slot {} copies {} ops {}", self.recording, copies.len(), exec.ops.len()));
         if !copies.is_empty() && std::env::var("VIEWW_X").as_deref() != Ok("nocarry") {
             self.carry(&copies);
         }
@@ -3390,6 +3392,11 @@ impl SceneRenderer {
                     flat,
                 } => {
                     let x = std::env::var("VIEWW_X").unwrap_or_default();
+                    N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let nf = F.load(std::sync::atomic::Ordering::Relaxed);
+                    let cap = x.strip_prefix("cap").and_then(|c| c.parse::<u32>().ok()).unwrap_or(u32::MAX);
+                    let flat = &(*flat && nf < cap);
+                    if *flat { F.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
                     let flat = &(*flat && x != "0" && !(x == "first" && !matches!(bound, Bound::Scene(_))));
                     if x == "rebind" && bound != Bound::Scene(*flat) { bound = Bound::None; }
                     self.mark(PassKind::Draw);
@@ -3417,6 +3424,7 @@ impl SceneRenderer {
                     unsafe {
                         self.device
                             .cmd_set_scissor(self.cmd(), 0, &[pixel_scissor(*scissor)]);
+                        if x != "0" && !x.starts_with("q") { say(&format!("draw {} {} first {first_index} n {index_count} sc {},{} {}x{}", N.load(std::sync::atomic::Ordering::Relaxed), if *flat {"F"} else {"s"}, scissor.x0, scissor.y0, scissor.x1-scissor.x0, scissor.y1-scissor.y0)); }
                         self.device.cmd_draw_indexed(
                             self.cmd(),
                             *index_count,
@@ -5062,3 +5070,15 @@ mod tests {
         assert!((half_to_f32(0x3555) - 1.0 / 3.0).abs() < 1e-4);
     }
 }
+
+static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static F: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+#[cfg(target_os = "android")]
+fn say(s: &str) {
+    #[link(name = "log")]
+    unsafe extern "C" { fn __android_log_write(p: i32, t: *const std::ffi::c_char, m: *const std::ffi::c_char) -> i32; }
+    let m = CString::new(s).unwrap_or_default();
+    unsafe { __android_log_write(4, c"VWX".as_ptr(), m.as_ptr()); }
+}
+#[cfg(not(target_os = "android"))]
+fn say(_: &str) {}
