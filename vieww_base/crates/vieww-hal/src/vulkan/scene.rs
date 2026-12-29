@@ -3297,7 +3297,7 @@ impl SceneRenderer {
         };
         self.presents.record_change(changed.as_deref());
         self.begin_marks();
-        if !copies.is_empty() {
+        if !copies.is_empty() && std::env::var("VIEWW_X").as_deref() != Ok("nocarry") {
             self.carry(&copies);
         }
         let direct_frame = match out {
@@ -3366,7 +3366,7 @@ impl SceneRenderer {
                             layer_count: 1,
                         })
                         .collect();
-                    if !rects.is_empty() {
+                    if !rects.is_empty() && std::env::var("VIEWW_X").as_deref() != Ok("noclear") {
                         unsafe {
                             self.device.cmd_clear_attachments(
                                 self.cmd(),
@@ -3389,6 +3389,9 @@ impl SceneRenderer {
                     scissor,
                     flat,
                 } => {
+                    let x = std::env::var("VIEWW_X").unwrap_or_default();
+                    let flat = &(*flat && x != "0" && !(x == "first" && !matches!(bound, Bound::Scene(_))));
+                    if x == "rebind" && bound != Bound::Scene(*flat) { bound = Bound::None; }
                     self.mark(PassKind::Draw);
                     rec.ensure_open(self, *target);
                     if bound != Bound::Scene(*flat) {

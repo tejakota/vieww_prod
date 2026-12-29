@@ -643,6 +643,7 @@ mod app {
         // switch is read; the `route` event says what was taken.
         // Unset, the renderer measures both routes on this phone and keeps
         // the faster (`vieww_platform_winit`'s `gpu_route`); `1` pins direct.
+        std::env::set_var("VIEWW_X", prop("debug.mw.x").trim_matches('"'));
         match prop("debug.mw.direct").as_str() {
             "0" => std::env::set_var("VIEWW_GPU_DIRECT", "0"),
             "1" => std::env::set_var("VIEWW_GPU_DIRECT", "1"),
