@@ -21,7 +21,7 @@ FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
 # Which of the three to run, in order (the default is edited to choose; all is
 # 'valdi flutter vieww'). A run is one of
 # the day's five, so an app can be measured again without the others.
-APPS = "${{ vars.FIREBASE_COMPARE_APPS || 'vieww' }}"
+APPS = "${{ vars.FIREBASE_COMPARE_APPS || 'vieww valdi' }}"
 OUT = "${{ runner.temp }}/firebase"
 
 [[step]]

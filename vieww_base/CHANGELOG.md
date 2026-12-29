@@ -46,6 +46,7 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 
 - **A shadow outside its list's clip** stayed on screen on the GPU path; its scissor is now the clip's too.
 - **Scene textures were never bound until they first grew**, so an app with no images drew with uninitialised descriptors, and a growing atlas was copied from an image not created for it. The Vulkan suites run clean under the validation layers.
+- **A 120 Hz phone is no longer put down to 60 for frames it showed**: the rate policy counts vsyncs the panel really missed, not each interval over a budget and a half (`vieww_platform_winit::cadence`).
 - **A route trial ends once it is lost**, is not started against a route that makes its frames, and what a scroll carries counts as work in choosing the retained path.
 - **An application's own fonts stay** once the system font scan finishes. `App` starts the scan before the application is built, so it always ended after the application's `set_fonts` and replaced it: an app that shipped a typeface showed it briefly and then changed to the phone's. The scanned faces now go behind the application's (`FontStore::add_fallback`, `RenderTree::add_fallback_fonts`).
 - **Android's keyboard is asked for on the UI thread, for the view that has focus**, trying the content view and the window after it (`soft_keyboard`). `winit` names the decor view only, implicitly, and some versions of Android drop that request. A tap on a field whose keyboard was put away asks again. Back puts the keyboard away before it leaves a screen or the app.

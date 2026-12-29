@@ -10,8 +10,8 @@ times cold, plays it through the schedule and measures it from outside, as
 - cold starts, from `am start -W`
 
 So a production Valdi, which prints nothing, is measured like the others.
-Vieww's run plays the schedule twice, on the GPU path and then on the CPU
-rasterizer. `merge_runs.py` puts the three runs into one phone's folder and
+Vieww's run plays the schedule three times: the GPU path, the CPU rasterizer,
+and the GPU path again. `merge_runs.py` puts the three runs into one phone's folder and
 `compare_report.py` writes the report.
 
 What to know when reading it:

@@ -17,11 +17,16 @@
 //!
 //! - **Down** to 60 when, for [`DOWN_WINDOWS`] seconds of continuous frames
 //!   in a row at the panel's rate, more than [`MAX_OVER_SHARE`] of them
-//!   **missed a vsync**: came more than [`LATE_FACTOR`] budgets after the
-//!   one before. A frame whose work runs past the budget is not by itself a
-//!   miss. The next frame's work overlaps this one's display, and run
-//!   43879609229's SM8750 drew scroll at 131.5 fps with 0.3% of frames
-//!   missed while its 95th-percentile work was 8.74 ms against 8.33.
+//!   **missed a vsync** ([`missed`]): the screen had nothing new to show. A
+//!   frame whose work runs past the budget is not by itself a miss. The next
+//!   frame's work overlaps this one's display, and run 43879609229's SM8750
+//!   drew scroll at 131.5 fps with 0.3% of frames missed while its
+//!   95th-percentile work was 8.74 ms against 8.33. Nor is a frame that came
+//!   half a budget late when the ones around it were early: a frame waits in
+//!   the swapchain for its vsync, and that is what absorbs it. Until 2026-12
+//!   each of those was counted, and a Galaxy A35 that had shown every one of
+//!   its 120 frames a second (Test Lab run 52538905475: p50 6.9 ms, one in
+//!   fifteen at 13) was put down to 60, five times in a two-minute schedule.
 //! - **Up** to the panel's rate when, over [`UP_WINDOWS`] windows in a row at
 //!   60 Hz, the 95th-percentile frame's own work would fit the panel's budget
 //!   with [`UP_HEADROOM`] to spare; or, failing that, as a **probe** after
@@ -84,9 +89,43 @@ pub(crate) const UP_HEADROOM: f64 = 0.75;
 /// the same as on every other toolkit.
 pub(crate) const DOWN_WINDOWS: u32 = 3;
 
-/// A frame came late (missed a vsync) when its interval from the frame
-/// before is more than this many budgets.
-pub(crate) const LATE_FACTOR: f64 = 1.5;
+/// How far behind the panel, in budgets, a stretch of frames may run before
+/// the panel has nothing to show: the one frame a swapchain of three holds
+/// ready while another is on screen and the next is drawn.
+pub(crate) const SLACK: f64 = 1.0;
+
+/// An interval of this many budgets is a pause in what is being drawn, or a
+/// hitch: one miss, however long.
+pub(crate) const PAUSE: f64 = 4.0;
+
+/// How many of a stretch of frames, `gaps` apart, left the panel without a new
+/// frame at a vsync.
+///
+/// Each interval past the budget puts the window further behind; each one
+/// under it catches up, though never gets ahead of what it has already shown.
+/// Being behind by more than [`SLACK`] is a missed vsync, after which the
+/// window is one vsync less behind. A window that misses every other vsync
+/// never catches up and is counted for each; one slow frame between quick ones
+/// is not counted at all.
+fn missed(gaps: &[Duration], budget: Duration) -> usize {
+    let mut behind = 0.0_f64;
+    let mut missed = 0;
+    for gap in gaps {
+        let gap = gap.as_secs_f64() / budget.as_secs_f64();
+        if gap > PAUSE {
+            missed += 1;
+            behind = 0.0;
+            continue;
+        }
+        behind = (behind + gap - 1.0).max(0.0);
+        // The tolerance is for the panel's clock not being exactly its rate.
+        while behind > SLACK + 0.05 {
+            missed += 1;
+            behind -= 1.0;
+        }
+    }
+    missed
+}
 
 /// Continuous frames at 60 Hz before the first probe of the panel's rate.
 pub(crate) const PROBE_FIRST: Duration = Duration::from_secs(5);
@@ -254,12 +293,7 @@ impl Cadence {
             return None;
         }
         let panel_budget = Self::budget(self.panel_hz);
-        let late_after = Self::budget(self.target_hz).as_secs_f64() * LATE_FACTOR;
-        let late = self
-            .gaps
-            .iter()
-            .filter(|g| g.as_secs_f64() > late_after)
-            .count();
+        let late = missed(&self.gaps, Self::budget(self.target_hz));
         self.window.sort_unstable();
         let pick = |w: &[Duration], q: usize| w[(w.len() * q / 100).min(w.len() - 1)];
         let p50 = pick(&self.window, 50);
@@ -792,5 +826,29 @@ mod tests {
         let decisions = run(&mut c, &mut t, 60, |_| 5.0);
         assert!(decisions.is_empty(), "{decisions:?}");
         assert!((c.target_hz() - 120.0).abs() < f32::EPSILON);
+    }
+
+    /// The Galaxy A35's storm: fourteen frames at 7.85 ms and one at 14, which
+    /// is 120 a second, all of them shown.
+    #[test]
+    fn a_late_frame_the_swapchain_absorbs_is_not_a_miss() {
+        let budget = Duration::from_micros(8_333);
+        let steady: Vec<Duration> = (0..120)
+            .map(|i| Duration::from_micros(if i % 15 == 7 { 14_000 } else { 7_850 }))
+            .collect();
+        assert_eq!(missed(&steady, budget), 0);
+        // One vsync, then two, then one: nothing ever catches up.
+        let ragged: Vec<Duration> = (0..120)
+            .map(|i| Duration::from_micros(if i % 5 == 0 { 16_667 } else { 8_333 }))
+            .collect();
+        assert!(missed(&ragged, budget) >= 22, "{}", missed(&ragged, budget));
+        // Every frame a little too slow loses the difference.
+        let slow = vec![Duration::from_micros(10_000); 120];
+        let lost = missed(&slow, budget);
+        assert!((21..=25).contains(&lost), "{lost}");
+        // A pause is one, not the hundred vsyncs it lasted.
+        let mut paused = vec![Duration::from_micros(8_333); 60];
+        paused[30] = Duration::from_millis(800);
+        assert_eq!(missed(&paused, budget), 1);
     }
 }
