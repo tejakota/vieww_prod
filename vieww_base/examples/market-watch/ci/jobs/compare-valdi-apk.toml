@@ -136,7 +136,7 @@ echo "cached=${{ steps.cached.outputs.hit }}" >> dist/valdi-build.txt
 # Signing does not touch code or resources, so the app runs as it would
 # from a store.
 #
-# The key follows vieww's own APK jobs (examples/u/ci/jobs/apk.toml): the
+# The key follows vieww's own APK jobs (apps/u/ci/jobs/apk.toml): the
 # repository's release keystore when the ANDROID_KEYSTORE secrets exist,
 # otherwise a debug key (fine for adb install, which is all the farm does).
 bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"

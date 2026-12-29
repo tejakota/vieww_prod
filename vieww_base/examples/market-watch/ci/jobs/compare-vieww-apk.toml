@@ -1,7 +1,7 @@
 # Valdi vs Vieww · the Vieww APK
 # Market Watch's Android example, packaged as its own app
 # (dev.vieww.marketwatch) so it installs beside the Valdi one. Built the way
-# the device suite's APK is (vieww_base/examples/u/ci/jobs/farm-apk.toml).
+# the device suite's APK is (vieww_base/ci/jobs/device-farm-farm-apk.toml).
 
 name = "Valdi vs Vieww · Vieww APK"
 
