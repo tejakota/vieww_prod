@@ -127,9 +127,7 @@ impl Letter {
 
     /// The stroke itself, opaque: `dim` fades it towards the room's dark and
     /// not through, so the round ends of its pieces never show as beads.
-    /// The stem ends carry a bright cap each, twinkling on `time`, once the
-    /// letter is whole.
-    pub fn stroke(&self, book: &mut Sketchbook, time: f32, dim: f32) {
+    pub fn stroke(&self, book: &mut Sketchbook, dim: f32) {
         if self.grown <= 0.0 {
             return;
         }
@@ -143,6 +141,11 @@ impl Letter {
                 book.stroke_styled(piece, blend(ROOM, self.colour_at(mid), presence), WEIGHT * self.k, StrokeStyle::rounded());
             }
         }
+    }
+
+    /// The companion's own: a small light in each stem end, twinkling on
+    /// `time`, once the letter is whole. The mark as a sign has none.
+    pub fn tips(&self, book: &mut Sketchbook, time: f32, dim: f32) {
         if self.grown >= 1.0 {
             let ends = [(self.points[0], 0.0_f32), (self.points[self.points.len() - 1], 1.7)];
             for (end, phase) in ends {
@@ -215,7 +218,7 @@ fn blend(a: Color, b: Color, t: f32) -> Color {
 pub fn paint(book: &mut Sketchbook, s: Size, time: f32) {
     let k = s.width / CANVAS;
     let eye = Offset::new(EYE_AT.0 * k, EYE_AT.1 * k);
-    Letter::about(eye, k, 1.0).stroke(book, time, 1.0);
+    Letter::about(eye, k, 1.0).stroke(book, 1.0);
     let phase = time.rem_euclid(5.1);
     let open = if phase < 0.1 { (phase / 0.1 - 0.5).abs() * 2.0 } else { 1.0 };
     book.circle(eye, 7.5 * k, EYE);

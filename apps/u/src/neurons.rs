@@ -303,7 +303,8 @@ fn paint_companion(
     book.transformed(Transform::translate(Offset::new(0.0, bob)), |g| {
         // The letter, under the eye it holds.
         g.transformed(Transform::scale_around(c, flare, flare), |g| {
-            letter.stroke(g, time, dim);
+            letter.stroke(g, dim);
+            letter.tips(g, time, dim);
         });
         let eye_scale = 0.25 + 0.75 * reveal.eye;
         let eye_alpha = (reveal.eye * 1.6).min(1.0);
