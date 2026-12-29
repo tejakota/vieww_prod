@@ -26,8 +26,8 @@
 //! `offset = device_origin - atlas_origin`. One fragment, one texel, no
 //! filtering — the same exactness argument `crate::atlas` makes for glyphs.
 
-use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use vieww_foundation::FastMap;
 
 /// How many recent frames' masks a compaction keeps: those used by any of
 /// the last four frames, not only the last one.
@@ -105,7 +105,7 @@ struct Shelf {
 pub struct MaskAtlas {
     side: u32,
     texels: Vec<u8>,
-    entries: HashMap<MaskKey, Entry>,
+    entries: FastMap<MaskKey, Entry>,
     shelves: Vec<Shelf>,
     /// The first row no shelf has claimed.
     frontier: u32,
@@ -164,7 +164,7 @@ impl MaskAtlas {
         Self {
             side: Self::INITIAL_SIDE,
             texels: vec![0; (Self::INITIAL_SIDE * Self::INITIAL_SIDE) as usize],
-            entries: HashMap::new(),
+            entries: FastMap::default(),
             shelves: Vec::new(),
             frontier: 0,
             used_texels: 0,

@@ -1514,6 +1514,54 @@ fn hash_path(path: &Path, state: &mut impl Hasher) {
     }
 }
 
+/// A clip's coverage over a region, wherever the two are together: the shapes
+/// relative to the region's corner, to a thousandth of a pixel. Their points
+/// are absolute floats, whose own rounding is finer than that but differs from
+/// one place to the next, so comparing them exactly would never match; and a
+/// thousandth of a pixel is a quarter of one step of an eight-bit edge.
+struct ClipCoverageKey<'a>(&'a Clip, PixelRect);
+
+impl Hash for ClipCoverageKey<'_> {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        reason = "a key; saturates"
+    )]
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        let Self(clip, region) = self;
+        ("clip coverage", region.width(), region.height()).hash(state);
+        let point = |state: &mut H, p: &Offset| {
+            [
+                ((p.dx - region.x0 as f32) * 1024.0).round() as i64,
+                ((p.dy - region.y0 as f32) * 1024.0).round() as i64,
+            ]
+            .hash(state);
+        };
+        for shape in clip.shapes() {
+            for verb in shape.verbs() {
+                match verb {
+                    PathVerb::MoveTo(p) => {
+                        0u8.hash(state);
+                        point(state, p);
+                    }
+                    PathVerb::LineTo(p) => {
+                        1u8.hash(state);
+                        point(state, p);
+                    }
+                    PathVerb::CubicTo(a, b, c) => {
+                        2u8.hash(state);
+                        point(state, a);
+                        point(state, b);
+                        point(state, c);
+                    }
+                    PathVerb::Close => 3u8.hash(state),
+                }
+            }
+            0xffu8.hash(state);
+        }
+    }
+}
+
 struct ClipMaskKey<'a>(&'a Clip, PixelRect);
 
 impl Hash for ClipMaskKey<'_> {
@@ -1725,15 +1773,27 @@ impl Planner {
 
     /// The mask for `clip`'s shapes over `region`. `None` only when the atlas
     /// is full; an empty region never reaches here.
+    ///
+    /// Keyed relative to the region, not to the screen: a list of round
+    /// avatars has one of these a row, and by absolute position every scroll
+    /// step missed for all of them. A row further down, or the same row a
+    /// whole number of pixels on, is the same mask moved.
     fn clip_mask(&mut self, clip: &Clip, region: PixelRect) -> Option<MaskRef> {
-        let key = MaskKey::of(&ClipMaskKey(clip, region));
+        let key = MaskKey::of(&ClipCoverageKey(clip, region));
         let seam = &self.seam;
-        self.masks
-            .get_or_insert(key, || {
-                let patch = seam.clip_mask(clip, region.to_rect())?;
-                Some((patch.x, patch.y, patch.width, patch.height, patch.alpha))
-            })
-            .map(MaskRef::from)
+        let mut slot = self.masks.get_or_insert(key, || {
+            let patch = seam.clip_mask(clip, region.to_rect())?;
+            Some((
+                patch.x - region.x0,
+                patch.y - region.y0,
+                patch.width,
+                patch.height,
+                patch.alpha,
+            ))
+        })?;
+        slot.device_x += region.x0;
+        slot.device_y += region.y0;
+        Some(MaskRef::from(slot))
     }
 
     /// A shadow's coverage as pieces that together are the whole of it, each
@@ -3331,6 +3391,74 @@ mod tests {
         let mid = shape_distance(Offset::new(5.0, 20.0), rect, radius);
         let off = shape_distance(Offset::new(5.0, 10.0), rect, radius);
         assert!(mid < off);
+    }
+
+    // ------------------------------------------- a clip's mask while it moves
+
+    /// A round avatar in a scrolling list: its clip's mask is made once per
+    /// sub-pixel phase and then moved, and where it lands is where it was made
+    /// for.
+    #[test]
+    fn a_round_clip_that_scrolls_keeps_its_mask() {
+        let avatar = |y: f32| {
+            let rect = Rect::new(33.0, y, 143.0, y + 110.0);
+            let mut clip = Clip::NONE;
+            clip.add_path(Path::rounded_rect(rect, 55.0));
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillRect {
+                rect,
+                paint: Paint::solid(Color::rgb(200, 40, 40)),
+                transform: Transform::IDENTITY,
+                clip,
+            });
+            scene
+        };
+        // What each pixel of the plan's masked quads reads, by its row from
+        // the avatar's top.
+        let read = |planner: &Planner, plan: &ScenePlan, top: i32| {
+            let side = planner.mask_atlas().side() as usize;
+            let mut out = std::collections::BTreeMap::new();
+            for (run, quad) in plan.runs.iter().flat_map(|r| {
+                let ix = &plan.indices[r.first_index as usize..][..r.index_count as usize];
+                ix.chunks(6).map(move |q| (r, q))
+            }) {
+                let corner = |i: usize| plan.vertices[quad[i] as usize];
+                let mask = plan.constants[corner(0).draw as usize].mask;
+                let area = PixelRect::round_out(Rect::new(
+                    corner(0).position[0],
+                    corner(0).position[1],
+                    corner(2).position[0],
+                    corner(2).position[1],
+                ))
+                .intersect(PixelRect::round_out(run.scissor.expect("a clip")));
+                for y in area.y0..area.y1 {
+                    for x in area.x0..area.x1 {
+                        let texel = if mask[2] > 0.5 {
+                            let (u, v) = (x - mask[0] as i32, y - mask[1] as i32);
+                            planner.mask_atlas().texels()[v as usize * side + u as usize]
+                        } else {
+                            255
+                        };
+                        out.insert((x, y - top), texel);
+                    }
+                }
+            }
+            out
+        };
+        let mut planner = Planner::new();
+        let plan = planner.plan(&avatar(40.75), 400.0, 900.0);
+        let made = planner.mask_atlas().len();
+        let first = read(&planner, &plan, 40);
+        assert!(made > 0 && first.values().any(|&a| a > 0 && a < 255));
+        for step in 1..30 {
+            let y = 40.75 + 22.0 * step as f32;
+            let plan = planner.plan(&avatar(y), 400.0, 900.0);
+            assert_eq!(planner.mask_atlas().len(), made, "step {step} made another");
+            assert!(read(&planner, &plan, y as i32) == first, "step {step}");
+        }
+        // Another phase is another mask.
+        let _ = planner.plan(&avatar(41.0), 400.0, 900.0);
+        assert!(planner.mask_atlas().len() > made);
     }
 
     // ------------------------------------------------ the opaque interior

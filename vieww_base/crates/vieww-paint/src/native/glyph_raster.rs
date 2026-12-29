@@ -82,7 +82,7 @@
 //! rasterised glyph is derived, deterministic data, so dropping one changes
 //! how long the next frame takes and nothing about what it shows.
 
-use std::collections::HashMap;
+use vieww_foundation::FastMap;
 
 use vieww_foundation::{FontData, Offset, Rect, Transform};
 
@@ -255,7 +255,7 @@ struct Entry {
 
 /// Rasterised glyph coverage, keyed by [`GlyphKey`], bounded by a byte budget.
 pub(crate) struct GlyphRasterCache {
-    entries: HashMap<GlyphKey, Entry>,
+    entries: FastMap<GlyphKey, Entry>,
     budget: usize,
     bytes: usize,
     clock: u64,
@@ -284,7 +284,7 @@ impl GlyphRasterCache {
     #[must_use]
     pub(crate) fn new(budget: usize) -> Self {
         Self {
-            entries: HashMap::new(),
+            entries: FastMap::default(),
             budget,
             bytes: 0,
             clock: 0,

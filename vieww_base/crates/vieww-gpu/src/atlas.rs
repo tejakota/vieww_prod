@@ -68,7 +68,7 @@
 //! keeps failing — correctly, because a working set that genuinely needs more
 //! than 4096×4096 of distinct glyph coverage is a leak, not a cache miss.
 
-use std::collections::HashMap;
+use vieww_foundation::FastMap;
 
 use crate::dirty::{AtlasChanges, DirtyRects};
 
@@ -117,7 +117,7 @@ pub struct AtlasSlot {
 pub struct Atlas {
     side: u32,
     texels: Vec<u8>,
-    entries: HashMap<AtlasKey, Placement>,
+    entries: FastMap<AtlasKey, Placement>,
     /// Where the next glyph goes on the current shelf.
     pen_x: u32,
     /// The current shelf's top row.
@@ -198,7 +198,7 @@ impl Atlas {
         let mut atlas = Self {
             side,
             texels: vec![0; (side * side) as usize],
-            entries: HashMap::new(),
+            entries: FastMap::default(),
             pen_x: 0,
             shelf_y: 0,
             shelf_height: 0,

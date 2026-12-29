@@ -531,7 +531,245 @@ pub(crate) fn rasterize(polylines: &[Polyline], clip_bounds: Rect) -> CoverageMa
     }
     #[cfg(test)]
     RASTERIZE_CALLS.with(|c| c.set(c.get() + 1));
-    rasterize_general(polylines, clip_bounds, process_raster_thread_request())
+    let request = process_raster_thread_request();
+    rasterize_pieces(polylines, clip_bounds)
+        .unwrap_or_else(|| rasterize_general(polylines, clip_bounds, request))
+}
+
+/// A stroke, or any other union of simple pieces, without the edge walk.
+///
+/// `super::stroke` hands over a quad for every segment and a sixteen-sided
+/// disc for every round join and cap. A 32-point sparkline is 65 such pieces
+/// and 640 edges, and the general walk sorts all 640, keeps the 20-60 that
+/// span a scanline in order, and counts winding through them: 60% of a
+/// market-watch storm's frame planning (callgrind, 2026-12-29), and the reason
+/// that plan took 9-14 ms on a Redmi Note 7.
+///
+/// But a piece that goes down one side and up the other crosses a scanline
+/// exactly twice, so on it the piece *is* one interval; and when every piece
+/// winds the same way their winding numbers only add, so "nonzero" is the union
+/// of the intervals. This computes that: each piece's intervals from its own
+/// edges, with the walk's own crossing formula, then each scanline's few
+/// intervals merged.
+///
+/// `None` whenever that reasoning does not hold — a piece that turns back in
+/// `y`, pieces of both orientations (a glyph's counter), a scanline a piece
+/// does not cross exactly twice — and the caller walks the edges as before.
+fn rasterize_pieces(polylines: &[Polyline], clip_bounds: Rect) -> Option<CoverageMask> {
+    // One big simple shape is long spans, not many edges: the walk splits its
+    // rows across the pool, and this would not.
+    if polylines.len() < 2 || clip_bounds.is_empty() {
+        return None;
+    }
+    let mut orientation = 0.0f32;
+    let (mut min_x, mut max_x) = (f32::INFINITY, f32::NEG_INFINITY);
+    let (mut min_y, mut max_y) = (f32::INFINITY, f32::NEG_INFINITY);
+    let mut crossings = 0.0f32;
+    for line in polylines {
+        let area = piece_orientation(&line.points)?;
+        if orientation * area < 0.0 {
+            return None;
+        }
+        if area != 0.0 {
+            orientation = area.signum();
+        }
+        let (mut top, mut bottom) = (f32::INFINITY, f32::NEG_INFINITY);
+        for &(x, y) in &line.points {
+            min_x = min_x.min(x);
+            max_x = max_x.max(x);
+            top = top.min(y);
+            bottom = bottom.max(y);
+        }
+        min_y = min_y.min(top);
+        max_y = max_y.max(bottom);
+        crossings += (bottom - top) * SUBSAMPLES as f32 + 1.0;
+    }
+    // Finite, and few enough to hold.
+    if !(max_x - min_x).is_finite() || crossings > 4.0e6 {
+        return None;
+    }
+    let bx0 = min_x.floor().max(clip_bounds.left) as i32;
+    let bx1 = max_x.ceil().min(clip_bounds.right) as i32;
+    let by0 = min_y.floor().max(clip_bounds.top) as i32;
+    let by1 = max_y.ceil().min(clip_bounds.bottom) as i32;
+    if bx1 <= bx0 || by1 <= by0 {
+        return Some(CoverageMask::empty());
+    }
+    let (width, height) = ((bx1 - bx0) as u32, (by1 - by0) as u32);
+
+    // Scanline `s` of the mask is row `s / 4`'s subsample `s % 4`.
+    let scanlines = height as usize * SUBSAMPLES;
+    let at = |s: usize| (by0 + (s / SUBSAMPLES) as i32) as f32 + SUBSAMPLE_OFFSETS[s % SUBSAMPLES];
+    // The first scanline at or below `y`: an estimate, then the exact test.
+    let first = |y: f32| {
+        let guess = ((y - by0 as f32) * SUBSAMPLES as f32 - 1.0).clamp(0.0, scanlines as f32);
+        let mut s = guess as usize;
+        while s < scanlines && at(s) < y {
+            s += 1;
+        }
+        s
+    };
+
+    // Every piece's intervals: `(scanline, left, right)`.
+    let mut found: Vec<(u32, f32, f32)> = Vec::with_capacity(crossings as usize);
+    let mut sides: Vec<[f32; 2]> = Vec::new();
+    for line in polylines {
+        let points = &line.points;
+        if piece_orientation(points) == Some(0.0) {
+            continue;
+        }
+        let (mut top, mut bottom) = (f32::INFINITY, f32::NEG_INFINITY);
+        for &(_, y) in points {
+            top = top.min(y);
+            bottom = bottom.max(y);
+        }
+        let (from, to) = (first(top), first(bottom));
+        if from >= to {
+            continue;
+        }
+        sides.clear();
+        sides.resize(to - from, [f32::NAN; 2]);
+        for i in 0..points.len() {
+            let (x0, y0) = points[i];
+            let (x1, y1) = points[(i + 1) % points.len()];
+            if (y0 - y1).abs() < f32::EPSILON {
+                continue;
+            }
+            let down = y1 > y0;
+            let (ymin, ymax) = if down { (y0, y1) } else { (y1, y0) };
+            for s in first(ymin)..scanlines {
+                let sy = at(s);
+                if sy >= ymax {
+                    break;
+                }
+                let t = (sy - y0) / (y1 - y0);
+                let side = &mut sides[s - from][usize::from(!down)];
+                if !side.is_nan() {
+                    return None;
+                }
+                *side = x0 + t * (x1 - x0);
+            }
+        }
+        for (i, &[down, up]) in sides.iter().enumerate() {
+            // Down on the left is one winding, up on the left the other; the
+            // piece's own area says which this one is.
+            let (left, right) = if orientation > 0.0 {
+                (up, down)
+            } else {
+                (down, up)
+            };
+            if left < right {
+                found.push(((from + i) as u32, left, right));
+            } else if left > right + 1.0e-3 || left.is_nan() || right.is_nan() {
+                return None;
+            }
+        }
+    }
+
+    // By scanline, keeping each one's intervals together.
+    let mut starts = vec![0u32; scanlines + 1];
+    for &(s, ..) in &found {
+        starts[s as usize + 1] += 1;
+    }
+    for s in 0..scanlines {
+        starts[s + 1] += starts[s];
+    }
+    let mut next = starts.clone();
+    let mut intervals = vec![(0.0f32, 0.0f32); found.len()];
+    for &(s, left, right) in &found {
+        let slot = &mut next[s as usize];
+        intervals[*slot as usize] = (left, right);
+        *slot += 1;
+    }
+
+    let mut data = vec![0.0f32; width as usize * height as usize];
+    let mut row = vec![0.0f32; width as usize];
+    let mut touched = NOTHING;
+    for (y, dest) in data.chunks_exact_mut(width as usize).enumerate() {
+        for s in y * SUBSAMPLES..(y + 1) * SUBSAMPLES {
+            let line = &mut intervals[starts[s] as usize..starts[s + 1] as usize];
+            line.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+            let mut line = line.iter().copied().peekable();
+            while let Some((left, mut right)) = line.next() {
+                while let Some((_, end)) = line.next_if(|&(start, _)| start <= right) {
+                    right = right.max(end);
+                }
+                let wrote = accumulate_span(&mut row, bx0, width, left, right);
+                touch(&mut touched, &wrote);
+            }
+        }
+        finish_row(&mut row, &mut touched, dest);
+    }
+    Some(CoverageMask {
+        x0: bx0,
+        y0: by0,
+        width,
+        height,
+        data,
+    })
+}
+
+/// Twice the signed area of a piece that goes down once and up once; zero for
+/// one that covers nothing (a segment of no length, the join of two segments
+/// in line), and `None` for one that turns back in `y` or whose area cancels.
+fn piece_orientation(points: &[(f32, f32)]) -> Option<f32> {
+    let (ox, oy) = *points.first()?;
+    if points.iter().all(|p| p.0 == ox) || points.iter().all(|p| p.1 == oy) {
+        return Some(0.0);
+    }
+    if points.len() < 3 {
+        return None;
+    }
+    let mut area = 0.0f32;
+    let mut turns = 0;
+    let mut heading = 0i8;
+    let mut first = 0i8;
+    // Taken about the first point: a piece is small and may be far from the
+    // origin.
+    for i in 0..points.len() {
+        let (a, b) = (points[i], points[(i + 1) % points.len()]);
+        area += (a.0 - ox) * (b.1 - oy) - (b.0 - ox) * (a.1 - oy);
+        if (a.1 - b.1).abs() < f32::EPSILON {
+            continue;
+        }
+        let now = if b.1 > a.1 { 1 } else { -1 };
+        if heading == 0 {
+            first = now;
+        } else if now != heading {
+            turns += 1;
+        }
+        heading = now;
+    }
+    turns += u32::from(heading != first);
+    (turns == 2 && area.is_finite() && (area != 0.0 || points.len() == 3)).then_some(area)
+}
+
+/// One accumulated row into the mask, and `row` and `touched` cleared for the
+/// next.
+///
+/// **Only what the spans wrote.** `dest` starts zeroed and a thin stroke — a
+/// sparkline — covers a few pixels of a row two hundred wide.
+fn finish_row(row: &mut [f32], touched: &mut std::ops::Range<usize>, dest: &mut [f32]) {
+    let span = std::mem::replace(touched, NOTHING);
+    if span.is_empty() {
+        return;
+    }
+    for (d, s) in dest[span.clone()].iter_mut().zip(&mut row[span]) {
+        *d = (*s * SUBSAMPLE_WEIGHT).clamp(0.0, 1.0);
+        *s = 0.0;
+    }
+}
+
+/// No columns, for [`touch`] to grow.
+#[expect(clippy::reversed_empty_ranges, reason = "empty until it is grown")]
+const NOTHING: std::ops::Range<usize> = usize::MAX..0;
+
+/// Grow `touched` to hold what a span wrote.
+fn touch(touched: &mut std::ops::Range<usize>, wrote: &std::ops::Range<usize>) {
+    if !wrote.is_empty() {
+        touched.start = touched.start.min(wrote.start);
+        touched.end = touched.end.max(wrote.end);
+    }
 }
 
 /// A rounded rectangle's mask, closed-form in the middle and walked at the
@@ -896,7 +1134,10 @@ pub(crate) fn rasterize_general(
 /// the whole reason the parallel walk is free of synchronisation.
 struct RowScratch {
     active: Vec<ActiveEdge>,
+    /// The row being accumulated: all zero between rows.
     row: Vec<f32>,
+    /// The columns this row's spans wrote.
+    touched: std::ops::Range<usize>,
 }
 
 impl RowScratch {
@@ -904,6 +1145,7 @@ impl RowScratch {
         Self {
             active: Vec::new(),
             row: vec![0.0f32; width as usize],
+            touched: NOTHING,
         }
     }
 }
@@ -1040,7 +1282,11 @@ fn rasterize_row_range(
     data: &mut [f32],
     scratch: &mut RowScratch,
 ) {
-    let RowScratch { active, row } = scratch;
+    let RowScratch {
+        active,
+        row,
+        touched,
+    } = scratch;
     active.extend(
         table.order[..pending]
             .iter()
@@ -1066,7 +1312,6 @@ fn rasterize_row_range(
             continue;
         }
 
-        row.iter_mut().for_each(|c| *c = 0.0);
         for &sub in &SUBSAMPLE_OFFSETS {
             let sy = py as f32 + sub;
             // **The crossings in `x` order without sorting them each time.**
@@ -1114,15 +1359,14 @@ fn rasterize_row_range(
                     span_start = Some(x);
                 } else if was_inside && !is_inside {
                     if let Some(start) = span_start.take() {
-                        accumulate_span(row, bx0, width, start, x);
+                        let wrote = accumulate_span(row, bx0, width, start, x);
+                        touch(touched, &wrote);
                     }
                 }
             }
         }
         let dest_row = &mut data[(py - rows.start) as usize * width as usize..][..width as usize];
-        for (d, s) in dest_row.iter_mut().zip(row.iter()) {
-            *d = (*s * SUBSAMPLE_WEIGHT).clamp(0.0, 1.0);
-        }
+        finish_row(row, touched, dest_row);
     }
 }
 
@@ -1546,16 +1790,23 @@ pub(crate) fn rect_bands(rect: Rect, clip_bounds: Rect) -> Option<BandedMask> {
 
 /// Add exact horizontal coverage for the span `[x_start, x_end)` into `row`,
 /// one weight unit per subsample, splitting partial coverage at the two ends.
-fn accumulate_span(row: &mut [f32], row_x0: i32, width: u32, x_start: f32, x_end: f32) {
+/// Answers the entries of `row` it wrote.
+fn accumulate_span(
+    row: &mut [f32],
+    row_x0: i32,
+    width: u32,
+    x_start: f32,
+    x_end: f32,
+) -> std::ops::Range<usize> {
     if x_end <= x_start {
-        return;
+        return 0..0;
     }
     let clamp_lo = row_x0 as f32;
     let clamp_hi = row_x0 as f32 + width as f32;
     let x_start = x_start.clamp(clamp_lo, clamp_hi);
     let x_end = x_end.clamp(clamp_lo, clamp_hi);
     if x_end <= x_start {
-        return;
+        return 0..0;
     }
 
     let px_start = x_start.floor() as i32;
@@ -1579,8 +1830,9 @@ fn accumulate_span(row: &mut [f32], row_x0: i32, width: u32, x_start: f32, x_end
     let lo = px_start.max(row_x0);
     let hi = px_end.min(row_x0 + width as i32 - 1);
     if hi < lo {
-        return;
+        return 0..0;
     }
+    let wrote = (lo - row_x0) as usize..(hi - row_x0) as usize + 1;
 
     let interior_start = (x_start.ceil() as i32).max(lo);
     let interior_end = (x_end.floor() as i32 - 1).min(hi);
@@ -1591,7 +1843,7 @@ fn accumulate_span(row: &mut [f32], row_x0: i32, width: u32, x_start: f32, x_end
         for px in lo..=hi {
             row[(px - row_x0) as usize] += partial(px, x_start, x_end);
         }
-        return;
+        return wrote;
     }
 
     for px in lo..interior_start {
@@ -1605,6 +1857,7 @@ fn accumulate_span(row: &mut [f32], row_x0: i32, width: u32, x_start: f32, x_end
     for px in (interior_end + 1)..=hi {
         row[(px - row_x0) as usize] += partial(px, x_start, x_end);
     }
+    wrote
 }
 
 /// How much of pixel column `px` the span `[x_start, x_end)` covers.
@@ -1665,6 +1918,101 @@ mod tests {
         assert!((mask.coverage_at(3, 3) - 1.0).abs() < 1e-4);
         assert_eq!(mask.coverage_at(0, 0), 0.0);
         assert_eq!(mask.coverage_at(9, 9), 0.0);
+    }
+
+    /// [`rasterize_pieces`] is the walk: the same mask, to a rounding of the
+    /// last bit where two pieces meet, over strokes of every join, cap, width
+    /// and phase, cut and uncut.
+    #[test]
+    fn a_strokes_pieces_union_to_the_walk() {
+        use crate::native::geometry::stroke::stroke_to_polygons;
+        use vieww_foundation::{Offset, Path, StrokeCap, StrokeJoin, StrokeStyle, Transform};
+
+        let mut seed = 0x2545_f491_u32;
+        let mut random = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            (seed >> 8) as f32 / (1u32 << 24) as f32
+        };
+        let (mut taken, mut cases) = (0, 0);
+        for case in 0..600 {
+            let points = 2 + case % 33;
+            let mut path = Path::new();
+            for i in 0..points {
+                let p = Offset::new(
+                    if case % 3 == 0 {
+                        random() * 70.0
+                    } else {
+                        i as f32 * 70.0 / points as f32
+                    },
+                    random() * 36.0,
+                );
+                if i == 0 {
+                    path.move_to(p);
+                } else if case % 5 == 0 {
+                    path.quad_to(Offset::new(random() * 70.0, random() * 36.0), p);
+                } else {
+                    path.line_to(p);
+                }
+            }
+            if case % 7 == 0 {
+                path.close();
+            }
+            let style = StrokeStyle {
+                join: [StrokeJoin::Round, StrokeJoin::Bevel, StrokeJoin::Miter][case % 3],
+                cap: [StrokeCap::Round, StrokeCap::Butt, StrokeCap::Square][case / 3 % 3],
+                ..StrokeStyle::rounded()
+            };
+            let transform = Transform {
+                a: if case % 11 == 0 { -2.75 } else { 2.75 },
+                b: if case % 13 == 0 { 0.4 } else { 0.0 },
+                c: 0.0,
+                d: 0.5 + random() * 3.0,
+                tx: random() * 9.0,
+                ty: random() * 9.0,
+            };
+            let polygons = stroke_to_polygons(&path, 0.4 + random() * 6.0, &style, transform);
+            for clip in [
+                Rect::new(-400.0, -400.0, 400.0, 400.0),
+                Rect::new(20.0, 13.0, 90.0, 41.0),
+            ] {
+                cases += 1;
+                let walk = rasterize_general(&polygons, clip, 1);
+                let Some(pieces) = rasterize_pieces(&polygons, clip) else {
+                    continue;
+                };
+                taken += 1;
+                assert_eq!(
+                    (pieces.x0, pieces.y0, pieces.width, pieces.height),
+                    (walk.x0, walk.y0, walk.width, walk.height),
+                    "case {case}"
+                );
+                for (i, (a, b)) in pieces.data.iter().zip(&walk.data).enumerate() {
+                    assert!((a - b).abs() < 2.0e-5, "case {case} at {i}: {a} not {b}");
+                }
+            }
+        }
+        assert!(taken * 10 > cases * 9, "{taken} of {cases} took the pieces");
+    }
+
+    /// Shapes the reasoning does not cover go to the walk.
+    #[test]
+    fn what_is_not_a_union_of_simple_pieces_is_walked() {
+        let clip = Rect::new(0.0, 0.0, 64.0, 64.0);
+        let mut hole = square(10.0, 10.0, 20.0, 20.0);
+        hole.points.reverse();
+        let zigzag = Polyline {
+            points: vec![(0.0, 0.0), (30.0, 20.0), (0.0, 10.0), (30.0, 40.0)],
+            closed: true,
+        };
+        let outer = square(0.0, 0.0, 40.0, 40.0);
+        assert!(rasterize_pieces(&[outer.clone(), hole], clip).is_none());
+        assert!(rasterize_pieces(&[outer.clone(), zigzag], clip).is_none());
+        assert!(rasterize_pieces(std::slice::from_ref(&outer), clip).is_none());
+        let mut nan = square(1.0, 1.0, 5.0, 5.0);
+        nan.points[2].0 = f32::NAN;
+        assert!(rasterize_pieces(&[outer, nan], clip).is_none());
     }
 
     /// The rounded-rect fast path's whole licence to exist, held to the same

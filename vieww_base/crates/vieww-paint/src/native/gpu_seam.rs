@@ -106,14 +106,6 @@ impl std::fmt::Debug for GpuSeam {
     }
 }
 
-/// A *shape's* coverage as a byte, through the coverage gamma — the same
-/// transfer the CPU compositor applies to a fill's antialiased fringe
-/// (`Target::composite_coverage`/`composite_flat`), so the GPU blends the
-/// byte the CPU would have.
-fn shape_byte(c: f32) -> u8 {
-    to_byte(super::linear::coverage_alpha(c))
-}
-
 /// Coverage as a byte, **without** the gamma: what clip masks and shadows
 /// are. The CPU multiplies a clip's coverage in raw (it is a mask over the
 /// draw, not a fringe of it) and composites a shadow's blurred alpha raw
@@ -160,10 +152,12 @@ impl GpuSeam {
             #[expect(clippy::cast_precision_loss, reason = "device pixels")]
             let bounds = Rect::new(x0 as f32, y0 as f32, x1 as f32, y1 as f32);
             let mask = super::clip::rasterize_clip_shapes(clip, Transform::IDENTITY, bounds);
-            for y in 0..height {
-                for x in 0..width {
-                    let c = mask.coverage_at(x0 + x as i32, y0 + y as i32);
-                    alpha[(y * width + x) as usize] = to_byte(c);
+            // The mask lies inside `bounds`, which is the patch.
+            for y in 0..mask.height as usize {
+                let from = ((mask.y0 - y0) as usize + y) * width as usize + (mask.x0 - x0) as usize;
+                let row = &mask.data[y * mask.width as usize..][..mask.width as usize];
+                for (a, &c) in alpha[from..from + row.len()].iter_mut().zip(row) {
+                    *a = to_byte(c);
                 }
             }
         }
@@ -213,15 +207,17 @@ impl GpuSeam {
             return None;
         }
         let (x0, y0, width, height) = (mask.x0, mask.y0, mask.width, mask.height);
+        // Most of a stroke's rectangle is empty: only what it covers is mapped.
+        let table = super::linear::coverage_table();
+        let mut inked = false;
         let mut alpha = vec![0u8; width as usize * height as usize];
-        for y in 0..height {
-            for x in 0..width {
-                #[expect(clippy::cast_possible_wrap, reason = "mask extents fit a frame")]
-                let c = mask.coverage_at(x0 + x as i32, y0 + y as i32);
-                alpha[(y * width + x) as usize] = shape_byte(c);
+        for (a, &c) in alpha.iter_mut().zip(&mask.data) {
+            if c > 0.0 {
+                *a = to_byte(super::linear::coverage_alpha_in(table, c));
+                inked |= *a != 0;
             }
         }
-        if alpha.iter().all(|&a| a == 0) {
+        if !inked {
             return None;
         }
         Some(CoveragePatch {
