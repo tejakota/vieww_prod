@@ -1,15 +1,24 @@
-# Market Watch — Valdi vs Vieww
+# Market Watch — Valdi vs Flutter vs Vieww
 
-One screen, written in both frameworks, measured the same way on real phones,
+One screen, written in three frameworks, measured the same way on real phones,
 with each framework as it ships: Valdi as native Android views from a release
-build, Vieww as its APK on its CPU rasterizer and on its GPU path.
+build, Flutter as its release APK, Vieww as its APK on its CPU rasterizer and
+on its GPU path.
+
+The point of it is the report's **target** section: every measure, on every
+phone, where Vieww trails the better of the two rivals, with the number to
+reach.
 
 The screen is a live stock-ticker list: rounded shadowed cards, a circular
 avatar, two text lines, a 32-point sparkline, a price and a red/green pill,
-under a gradient header holding the portfolio total. Both versions use the
+under a gradient header holding the portfolio total. All versions use the
 same data generator, tick rule and load schedule, and
 `cargo test -p market-watch` checks that the Rust data matches the
-TypeScript generator row for row.
+TypeScript generator row for row. Flutter's own test
+(`compare/flutter/test`) holds it to the same rows and the same schedule.
+
+What is not the same: the font. Valdi and Flutter draw Android's Roboto, Vieww
+the face it carries. The strings, sizes and weights are equal.
 
 ## Running it
 
@@ -22,7 +31,8 @@ only, like the rest of the farm, and needs the farm's secrets
 |---|---|---|
 | 1 | `compare-vieww-apk` | Vieww's APK (`dev.vieww.marketwatch`) |
 | 1 | `compare-valdi-apk` | Valdi's APK (`com.snap.valdi.marketwatch`), built as Valdi ships, Valdi pinned in `ci.toml` |
-| 2 | `compare-farm` | both APKs on every picked phone |
+| 1 | `compare-flutter-apk` | Flutter's APK (`dev.compare.marketwatch_flutter`), Flutter pinned in `ci.toml` |
+| 2 | `compare-farm` | all three on every picked phone |
 | 3 | `compare-report` | `COMPARE.md` + `compare.json` → job summary and `ci-runs/compare-<branch>` |
 
 ### Wide: phones and machines
@@ -85,16 +95,45 @@ The cache is saved when a job succeeds, so the first successful run pays the
 proportion to its cores; set `runs_on` for `compare-valdi-apk` in `ci.toml`
 to a larger runner label if your organisation has one.
 
+### Two corrections to the Valdi app, 2026-12
+
+Reports from before then compare unequal screens, in Valdi's favour on work
+and against it on the long list:
+
+- Its rows used Vieww's wide layout, which does not fit a phone: the company
+  name had no width and was not drawn, and the price ran off the card. It
+  now has the phone layout the other two draw, and their bold weights.
+- Its rows are now `lazy`, as Valdi's own guide asks for in very large lists.
+  Without it, every phone whose frames could be counted (seven, 2026-11-16)
+  stopped drawing at the 20,000-row load.
+  Whether `lazy` cures that is for the next report to say.
+
+## How Flutter is built
+
+`compare/flutter/create.sh` runs `flutter create`, so the Gradle and release
+settings are the ones every new Flutter app gets, and lays the app over it.
+Then `flutter build apk --release --target-platform android-arm64`. The job
+checks for ahead-of-time compiled arm64 code and that the APK is not
+debuggable, and uploads the screen drawn at three phone widths
+(`flutter-*.png`) to look at beside the others. It needs no secret and no
+phone, so it runs from a branch.
+
+The app is written as a Flutter developer would: `ListView.builder` with a
+fixed extent, a listenable per row, a `CustomPainter` for the sparkline, and
+no packages. It applies one change per frame in a `Ticker`, and prints the same
+`__MW__` lines as Vieww, with frame times from the engine's `FrameTiming`.
+
 ## What each phone runs
 
-Four configurations, each through the full schedule: **Vieww on its CPU
-rasterizer**, **Valdi** (native Android views, drawn by HWUI), **Vieww on
+Five configurations, each through the full schedule: **Vieww on its CPU
+rasterizer**, **Valdi** (native Android views, drawn by HWUI), **Flutter**
+(its own engine), **Vieww on
 its CPU rasterizer with the row-parallel walk pinned serial** (the A/B leg
 — same phone, same run, so the report can say what the pool bought) and
 **Vieww on its GPU path**. They run in that order, with a minute's rest
 between them, so heat from one run doesn't throttle the next. The A/B leg
 skips its cold starts (the binary is the CPU pass's) and stays out of the
-headline tables, which remain the three-way comparison.
+headline tables, which remain the comparison between frameworks.
 
 The GPU path renders a depth-0 opaque frame — Market Watch's, on phones —
 straight into the acquired swapchain image: one render pass, no `RGBA16F`
@@ -118,7 +157,8 @@ each app plays by itself:
 | `thermal` | `live` for a minute, at 2,000 rows | 60 s |
 
 Each continuous phase applies one change per drawn frame: Vieww in
-`before_frame`, Valdi on its platform draw callback (`onNextDraw`).
+`before_frame`, Flutter in a `Ticker`, Valdi on its platform draw callback
+(`onNextDraw`).
 
 ### The GPU pass's two routes, on one phone
 
@@ -181,9 +221,10 @@ runner's own per-phase measurements.
 | `examples/kind_profile.rs` | a development tool: where a damaged frame's raster time goes, by kind of command, at 2.75x — `cargo run --release -p market-watch --example kind_profile` |
 | `tests/retained_scroll.rs` | a scroll drawn by its damage shows the full frames, at 1x and 2.75x, and does carry |
 | `compare/valdi/` | the Valdi app, `checkout.sh` (pins and prepares a Valdi tree), `release-flags.mjs` (Valdi's release flags) |
+| `compare/flutter/` | the Flutter app and its tests, `create.sh` (makes the project it is built from) |
 | `device-farm/` | the farm's test spec, the on-phone runner, the package builder |
 | `compare_report.py` | raw output → `COMPARE.md`; `--self-test` checks its parsers |
-| `ci.toml`, `ci/jobs/` | the four jobs |
+| `ci.toml`, `ci/jobs/` | the jobs |
 
 ## Known limits
 

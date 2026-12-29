@@ -4,7 +4,10 @@
 # Valdi APK, in the Appium-Python shape Device Farm validates (see
 # vieww_base/ci/mobile/device-farm/package.sh, whose wheel handling this reuses).
 #
-#   VALDI_APK=dist/valdi-market-watch.apk examples/market-watch/device-farm/package.sh OUT.zip
+#   VALDI_APK=dist/valdi-market-watch.apk FLUTTER_APK=dist/flutter-market-watch.apk \
+#     examples/market-watch/device-farm/package.sh OUT.zip
+#
+# FLUTTER_APK may be missing: the phones then compare the other two.
 
 set -euo pipefail
 out="${1:?usage: package.sh OUT.zip}"
@@ -17,6 +20,11 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/tests" "$work/wheelhouse"
 cp "$here/run-android.sh" "$work/"
 cp "$apk" "$work/valdi-market-watch.apk"
+if [ -f "${FLUTTER_APK:-}" ]; then
+    cp "$FLUTTER_APK" "$work/flutter-market-watch.apk"
+else
+    echo "package.sh: no Flutter APK; Flutter sits this run out" >&2
+fi
 # The quick run (MW_QUICK=1): the spec cannot carry environment, so the
 # package carries a marker run-android.sh looks for.
 [ "${MW_QUICK:-0}" = 1 ] && : > "$work/quick"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Valdi vs Vieww: turn a comparison run's raw output into one report.
+"""Valdi vs Flutter vs Vieww: turn a comparison run's raw output into one report.
 
     compare_report.py --farm DIR [--machines DIR] --out DIR
     compare_report.py --self-test
@@ -7,7 +7,9 @@
 Input: ci/mobile/device_farm.py's output: one folder per phone, holding the
 job's artifacts with mw/<config>/{events,runner}.jsonl, timestats-<phase>.txt,
 gfxinfo-<phase>.txt and mw/result.txt, as run-android.sh writes them, plus
-valdi-build.txt at the top (how the Valdi APK was built).
+valdi-build.txt and flutter-build.txt at the top (how those APKs were built).
+Flutter joins the tables when the run had it; the report's "target" section
+then lists every measure on which Vieww trails the better of its two rivals.
 
 --machines, for the wide comparison: a folder holding one verdict.json per
 machine (ci/machine_verdict.py, from the compare-machines legs) — the CPU
@@ -48,7 +50,8 @@ CONFIGS = ["vieww-cpu", "vieww-gpu", "valdi"]
 # APK with the raster walk pinned serial (`debug.mw.threads=0`) — the
 # same-unit answer to what the row-parallel pool bought on this phone.
 AB_LEG = "vieww-cpuserial"
-PARSED_CONFIGS = CONFIGS + [AB_LEG]
+PARSED_CONFIGS = CONFIGS + ["flutter", AB_LEG]
+PACKAGES = {"valdi": "com.snap.valdi.marketwatch", "flutter": "dev.compare.marketwatch_flutter"}
 CLK_TCK = 100  # Android's USER_HZ
 
 
@@ -222,7 +225,7 @@ def parse_farm(root):
             d = mw / config
             if not d.exists():
                 continue
-            package = "com.snap.valdi.marketwatch" if config == "valdi" else "dev.vieww.marketwatch"
+            package = PACKAGES.get(config, "dev.vieww.marketwatch")
             starts = [float(x) for x in info.get(f"{config}_cold_start_ms", "").split() if x.replace(".", "").isdigit()]
             stats = {
                 "status": info.get(f"{config}_status", "?"),
@@ -276,20 +279,95 @@ def winner(values, higher_better):
 
 
 def cell(values, key, higher_better, unit="", nd=1):
+    """One table cell: a value per contender, in `values`' own order."""
     w = winner(values, higher_better)
     return " / ".join(
-        (f"**{fmt(values.get(c), unit, nd)}**" if c == w else fmt(values.get(c), unit, nd)) for c in CONFIGS
+        (f"**{fmt(v, unit, nd)}**" if c == w else fmt(v, unit, nd)) for c, v in values.items()
     )
 
 
+def contenders(farm):
+    """The columns this report has: Vieww's two paths and Valdi always, and
+    Flutter when any phone in it was asked to run it."""
+    flutter = any("flutter" in ph["configs"] or ph["info"].get("flutter_status") for ph in farm)
+    return CONFIGS + (["flutter"] if flutter else [])
+
+
+def rate(phase):
+    """Frames shown a second: the compositor's count, or the app's own."""
+    return phase.get("sf_fps") or phase.get("app_fps")
+
+
+def target_rows(farm):
+    """Vieww against the best of its rivals, one row per phone and measure.
+
+    Vieww's figure is its GPU path's, the one a phone with a working GPU
+    ships, or its CPU path's where that is all the run has. Only what both
+    sides were measured doing is compared: a rival that drew nothing in a
+    phase sets no target there."""
+    rows = []
+    for ph in farm:
+        cfg = ph["configs"]
+        ours = "vieww-gpu" if "vieww-gpu" in cfg else "vieww-cpu"
+        rivals = [c for c in ("valdi", "flutter") if c in cfg]
+        if ours not in cfg or not rivals:
+            continue
+
+        def add(what, value_of, higher_better, unit):
+            mine = value_of(cfg[ours])
+            theirs = {c: v for c in rivals if (v := value_of(cfg[c])) is not None}
+            if mine is None or not theirs:
+                return
+            best = (max if higher_better else min)(theirs, key=theirs.get)
+            goal = theirs[best]
+            gap = (mine - goal) if higher_better else (goal - mine)
+            slack = 0.05 * abs(goal)
+            verdict = "level" if abs(gap) <= slack else "ahead" if gap > 0 else "**behind**"
+            rows.append((ph["info"].get("model") or ph["device"], what, mine, goal, best, unit, verdict))
+
+        for name in CONTINUOUS:
+            phase = lambda c, n=name: c["phases"].get(n, {})  # noqa: E731
+            add(f"{name}, fps", lambda c: rate(phase(c)) or None, True, "")
+            # CPU only where the rival kept up: half the frames for half the
+            # work is not a lighter app.
+            mine = rate(phase(cfg[ours])) or 0
+            add(f"{name}, CPU %",
+                lambda c: phase(c).get("cpu_pct") if (rate(phase(c)) or 0) >= 0.95 * mine else None, False, "")
+        add("cold start, ms", lambda c: c.get("cold_start_median"), False, "")
+        add("memory, MB", lambda c: round(float(c["pss_kb"]) / 1024, 1) if c.get("pss_kb") else None, False, "")
+    return rows
+
+
+def render_targets(farm):
+    rows = target_rows(farm)
+    if not rows:
+        return []
+    md = ["## The target", "",
+          "Vieww (its GPU path) against the better of Valdi and Flutter on the same phone. Level is within 5%.", ""]
+    behind = [r for r in rows if "behind" in r[-1]]
+    count = lambda v: sum(1 for r in rows if v in r[-1])  # noqa: E731
+    md.append(f"Ahead on {count('ahead')}, level on {count('level')}, behind on {len(behind)} of {len(rows)} measures.")
+    md.append("")
+    if behind:
+        md += ["| phone | measure | Vieww now | target | set by |", "|---|---|---|---|---|"]
+        md += [f"| {device} | {what} | {fmt(mine)} | {fmt(goal)} | {best.capitalize()} |"
+               for device, what, mine, goal, best, _, _ in behind]
+        md.append("")
+    return md
+
+
 def render(farm, meta):
-    md = ["# Valdi vs Vieww — Market Watch", ""]
+    configs = contenders(farm)
+    names = {"vieww-cpu": "Vieww CPU", "vieww-gpu": "Vieww GPU", "valdi": "Valdi", "flutter": "Flutter"}
+    order = " / ".join(names[c] for c in configs)
+    three = "flutter" in configs
+    md = ["# Valdi vs Flutter vs Vieww — Market Watch" if three else "# Valdi vs Vieww — Market Watch", ""]
     md.append(meta.get("header", ""))
     md.append("")
     md.append(
-        "Same screen in both frameworks (identical data generator, tick rule and schedule; "
-        "`cargo test -p market-watch` checks the data matches Valdi's). "
-        "Cells read **Vieww CPU / Vieww GPU / Valdi**; the clearly best of three (by 5% or more) is bold."
+        f"Same screen in {'all three' if three else 'both'} frameworks (identical data generator, tick rule and schedule; "
+        "each app's tests check its data against the same rows). "
+        f"Cells read **{order}**; the clearly best of them (by 5% or more) is bold."
     )
     md.append("")
     build = meta.get("valdi_build") or {}
@@ -299,6 +377,13 @@ def render(farm, meta):
                   f"debuggable {build.get('debuggable', '?')} (the flags Valdi's CLI uses for "
                   "`valdi package android --build_config release`).")
         md.append("")
+
+    build = meta.get("flutter_build") or {}
+    if build and three:
+        md.append(f"Flutter {build.get('flutter_version', '?')} built as it ships: `{build.get('flags', '?')}` "
+                  f"— {build.get('abi', '?')}, debuggable {build.get('debuggable', '?')}.")
+        md.append("")
+    md += render_targets(farm)
 
     # ── phones
     modes = {ph["info"].get("mode") for ph in farm}
@@ -317,7 +402,7 @@ def render(farm, meta):
         md.append("")
         # Statuses come from result.txt, which names a configuration even when
         # it never started (an app that did not install is "SKIPPED").
-        statuses = ", ".join(f"{c}: {info[f'{c}_status']}" for c in PARSED_CONFIGS if info.get(f"{c}_status"))
+        statuses = ", ".join(f"{c}: {info[f'{c}_status']}" for c in [*configs, AB_LEG] if info.get(f"{c}_status"))
         md.append(f"Runs — {statuses or 'none started'}")
         for c in ("vieww-cpu", "vieww-gpu"):
             lines = cfg.get(c, {}).get("rate_log")
@@ -325,15 +410,16 @@ def render(farm, meta):
                 md.append(f"- {c} frame rate: " + " · ".join(f"`{x}`" for x in lines))
         if info.get("mode") == "firebase":
             md.append("")
-            md.append("_Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from "
-                      "the app's own frame log, as Test Lab has no compositor counts._")
+            md.append(f"_Firebase Test Lab (free): {'Vieww and Flutter' if three else 'Vieww CPU and GPU only'}. "
+                      "Presented fps and jank come from "
+                      "each app's own frame log, as Test Lab has no compositor counts._")
         if info.get("mode") == "quick":
             md.append("")
             md.append("_Quick run: Vieww CPU and GPU only, no thermal pass. Valdi is pinned, "
                       "so its numbers stand from the last full report._")
         # Energy, where any phase ran on battery (an unplugged phone on
         # wireless adb): average power and energy per presented frame.
-        powered = [(name, {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in CONFIGS})
+        powered = [(name, {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in configs})
                    for name in CONTINUOUS]
         powered = [(n, p) for n, p in powered if any(q.get("power_mw") for q in p.values())]
         if powered:
@@ -341,9 +427,9 @@ def render(farm, meta):
             md.append("| phase (on battery) | power (mW) | energy per frame (mJ) | battery °C |")
             md.append("|---|---|---|---|")
             for name, p in powered:
-                pw = {c: p[c].get("power_mw") for c in CONFIGS}
-                ej = {c: p[c].get("energy_mj_per_frame") for c in CONFIGS}
-                tc = {c: p[c].get("batt_temp_c") for c in CONFIGS}
+                pw = {c: p[c].get("power_mw") for c in configs}
+                ej = {c: p[c].get("energy_mj_per_frame") for c in configs}
+                tc = {c: p[c].get("batt_temp_c") for c in configs}
                 md.append(f"| {name} | {cell(pw, 'pw', False, '', 0)} | {cell(ej, 'ej', False, '', 2)} | "
                           f"{cell(tc, 'tc', False, '', 1)} |")
         # Each Vieww leg's own statement of its raster policy, when it said
@@ -352,9 +438,10 @@ def render(farm, meta):
             line = cfg.get(c, {}).get("quality")
             if line:
                 md.append(f"- {c}: `{line}`")
-        for pkg, label in (("com.snap.valdi.marketwatch", "Valdi"), ("dev.vieww.marketwatch", "Vieww")):
+        for pkg, label in (("com.snap.valdi.marketwatch", "Valdi"), ("dev.vieww.marketwatch", "Vieww"),
+                           ("dev.compare.marketwatch_flutter", "Flutter")):
             if info.get(f"missing_{pkg}"):
-                why = info.get("install_error_valdi") if label == "Valdi" else None
+                why = info.get(f"install_error_{label.lower()}")
                 md.append("")
                 md.append(f"> **{label} app not installed on this phone**"
                           + (f": `{why}`" if why else " (reason in the run artifact's install.log)"))
@@ -362,19 +449,19 @@ def render(farm, meta):
             md.append("")
             md.append(f"> Valdi APK not found on the Device Farm host: `{info['valdi_apk_on_host']}`")
         md.append("")
-        md.append("| | Vieww CPU / Vieww GPU / Valdi |")
+        md.append(f"| | {order} |")
         md.append("|---|---|")
-        g = lambda key: {c: cfg.get(c, {}).get(key) for c in CONFIGS}  # noqa: E731
+        g = lambda key: {c: cfg.get(c, {}).get(key) for c in configs}  # noqa: E731
         # Test Lab launches each scenario once, so its "median" is one start.
         starts = max((len(cfg[c].get("cold_start_ms") or []) for c in cfg), default=0)
         label = "cold start (ms)" if starts <= 1 else f"cold start, median of {starts} (ms)"
         md.append(f"| {label} | {cell(g('cold_start_median'), 'cs', False, '', 0)} |")
         pss = {c: (float(cfg[c]['pss_kb']) / 1024 if cfg.get(c, {}).get('pss_kb') not in (None, '') else None)
-               for c in CONFIGS}
+               for c in configs}
         md.append(f"| memory after the run, PSS (MB) | {cell(pss, 'pss', False)} |")
         apk = {"vieww-cpu": info.get("apk_file_bytes_vieww"), "vieww-gpu": info.get("apk_file_bytes_vieww"),
-               "valdi": info.get("apk_file_bytes_valdi")}
-        apk = {k: (int(v) / 2**20 if v else None) for k, v in apk.items()}
+               "valdi": info.get("apk_file_bytes_valdi"), "flutter": info.get("apk_file_bytes_flutter")}
+        apk = {c: (int(apk[c]) / 2**20 if apk[c] else None) for c in configs}
         md.append(f"| APK (MB) | {cell(apk, 'apk', False)} |")
         md.append("")
         md.append("| phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |")
@@ -382,24 +469,24 @@ def render(farm, meta):
         # Market Watch's own phases, then whatever else the run played: a
         # per-app scenario (scroll, sheet, idle) has none of the names above,
         # and its table came out with a header and no rows.
-        played = [name for c in CONFIGS for name in cfg.get(c, {}).get("phases", {})]
+        played = [name for c in configs for name in cfg.get(c, {}).get("phases", {})]
         extra = [name for i, name in enumerate(played)
                  if name not in CONTINUOUS and name not in EVENTS and name not in played[:i]]
         for name in CONTINUOUS + extra:
-            p = {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in CONFIGS}
+            p = {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in configs}
             if not any(p.values()):
                 continue
-            fps = {c: p[c].get("sf_fps") or p[c].get("app_fps") for c in CONFIGS}
-            gap = {c: p[c].get("sf_gap_p95") for c in CONFIGS}
-            jank = {c: p[c].get("sf_jank_pct", p[c].get("app_jank_pct")) for c in CONFIGS}
+            fps = {c: rate(p[c]) for c in configs}
+            gap = {c: p[c].get("sf_gap_p95") for c in configs}
+            jank = {c: p[c].get("sf_jank_pct", p[c].get("app_jank_pct")) for c in configs}
             work = {c: (p[c].get("app", {}).get("work_ms") or p[c].get("app", {}).get("render_ms") or [None, None])[1]
-                    for c in CONFIGS}
+                    for c in configs}
             # `wait_ms` is the other half of a frame's wall clock, what `work`
             # now excludes: the display waits (image acquire, fence). It is
             # optional — a line without it is an old run's, and wait stays
             # absent there, never a zero folded into work.
-            wait = {c: (p[c].get("app", {}).get("wait_ms") or [None, None])[1] for c in CONFIGS}
-            cpu = {c: p[c].get("cpu_pct") for c in CONFIGS}
+            wait = {c: (p[c].get("app", {}).get("wait_ms") or [None, None])[1] for c in configs}
+            cpu = {c: p[c].get("cpu_pct") for c in configs}
             md.append(f"| {name} | {cell(fps, 'fps', True)} | {cell(gap, 'gap', False, '', 0)} | "
                       f"{cell(jank, 'jank', False)} | {cell(work, 'work', False, '', 2)} | "
                       f"{cell(wait, 'wait', False, '', 2)} | {cell(cpu, 'cpu', False)} |")
@@ -459,14 +546,14 @@ def render(farm, meta):
         md.append("| event | app time (ms) | app wait (ms) | frames presented | CPU % |")
         md.append("|---|---|---|---|---|")
         for name in EVENTS + IDLE:
-            p = {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in CONFIGS}
+            p = {c: cfg.get(c, {}).get("phases", {}).get(name, {}) for c in configs}
             if not any(p.values()):
                 continue
             t = {c: (p[c].get("app", {}).get("work_ms") or p[c].get("app", {}).get("render_ms") or [None])[0]
-                 for c in CONFIGS}
-            wait = {c: (p[c].get("app", {}).get("wait_ms") or [None])[0] for c in CONFIGS}
-            fr = {c: p[c].get("sf_frames") for c in CONFIGS}
-            cpu = {c: p[c].get("cpu_pct") for c in CONFIGS}
+                 for c in configs}
+            wait = {c: (p[c].get("app", {}).get("wait_ms") or [None])[0] for c in configs}
+            fr = {c: p[c].get("sf_frames") for c in configs}
+            cpu = {c: p[c].get("cpu_pct") for c in configs}
             md.append(f"| {name} | {cell(t, 't', False, '', 2)} | {cell(wait, 'wait', False, '', 2)} | "
                       f"{cell(fr, 'fr', name not in IDLE, '', 0)} | "
                       f"{cell(cpu, 'cpu', False)} |")
@@ -493,7 +580,7 @@ def render(farm, meta):
         for name in CONTINUOUS:
             cells = []
             for ph in farm:
-                v = {c: (lambda q: q.get("sf_fps") or q.get("app_fps"))(ph["configs"].get(c, {}).get("phases", {}).get(name, {})) for c in CONFIGS}
+                v = {c: rate(ph["configs"].get(c, {}).get("phases", {}).get(name, {})) for c in configs}
                 cells.append(cell(v, "fps", True))
             md.append(f"| {name} | " + " | ".join(cells) + " |")
         md.append("")
@@ -509,12 +596,14 @@ def render(farm, meta):
         "- A production Valdi build narrates nothing (its runtime logs are compiled out), so the runner reads "
         "its phases from the schedule both apps share — 'app work' is blank for Valdi, its JS-side numbers "
         "being unobservable in a build that ships; the compositor and HWUI numbers cover it.\n"
+        "- Flutter's app work is its build on the UI thread plus its raster on the raster thread, from the engine's "
+        "own frame timings. The two overlap, so a frame can be on time with work above the budget.\n"
         "- **App wait** is the other half of a frame's wall clock beside app work: what the display made the "
         "frame wait (the image acquire and the flight-slot fence). Runs from before the field was logged show "
         "a dash there — and their work counts the waits in, so it runs high beside a new run's work + wait.\n"
         "- Valdi's continuous phases are paced on its platform draw callback (`onNextDraw`), Vieww's on "
         "`before_frame`: one change per drawn frame on both sides.\n"
-        "- Configurations run in the order Vieww CPU → Valdi → Vieww CPU (serial, the A/B leg) → Vieww GPU with a "
+        "- Configurations run in the order Vieww CPU → Valdi → Flutter (when it is in the run) → Vieww CPU (serial, the A/B leg) → Vieww GPU with a "
         "minute's rest between, so heat from one run does not throttle the next; the thermal phase (60 s of live "
         "load) shows sustained behaviour. The serial leg draws the same screen with the raster walk pinned to one "
         "core (`debug.mw.threads=0`): the same-unit measure of what the row-parallel walk bought."
@@ -577,13 +666,15 @@ def main(argv=None):
     farm = parse_farm(a.farm)
     # At the top of the farm's folder, or one level down when the report
     # downloaded several artifacts (the farm's and the USB phone's).
-    found = next(iter(sorted(a.farm.rglob("valdi-build.txt"))), None) if a.farm and a.farm.exists() else None
-    build = kv_file(found) if found else {}
+    builds = {}
+    for who in ("valdi", "flutter"):
+        found = next(iter(sorted(a.farm.rglob(f"{who}-build.txt"))), None) if a.farm and a.farm.exists() else None
+        builds[f"{who}_build"] = kv_file(found) if found else {}
     machines = parse_machines(a.machines)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "compare.json").write_text(
-        json.dumps({"valdi_build": build, "phones": farm, "machines": machines}, indent=1))
-    md = render(farm, {"header": a.header, "valdi_build": build}) if farm or not machines else (
+        json.dumps({**builds, "phones": farm, "machines": machines}, indent=1))
+    md = render(farm, {"header": a.header, **builds}) if farm or not machines else (
         f"# Valdi vs Vieww\n\n{a.header}\n\nNo phones in this run.\n" if a.header else "")
     if machines:
         md = md.rstrip("\n") + "\n\n" + render_machines(machines)
@@ -755,6 +846,27 @@ def self_test():
     emd = render(energy, {"header": "", "valdi_build": {}})
     assert "| live2k | 1200 / – / – | 20.00 / – / – | 31.2 / – / – |" in emd, emd
     assert "| storm2k | 900" not in emd, "a charging phase reports no energy"
+    # Flutter: a fourth column where the run had it, and the target section
+    # that says where Vieww trails the better rival.
+    f = tmp / "three" / "Galaxy_S23_Ultra" / "mw"
+    for c, fps, cpu, cold, pss in (("vieww-gpu", 60, 40, 110, 140), ("valdi", 118, 60, 150, 400),
+                                   ("flutter", 120, 50, 200, 130)):
+        d = f / c
+        d.mkdir(parents=True)
+        (d / "events.jsonl").write_text(json.dumps({"ev": "stats", "phase": "live2k", "frames": fps * 8}) + "\n")
+        (d / "runner.jsonl").write_text(json.dumps({"phase": "live2k", "wall_ms": 8000, "cpu_ticks": cpu * 8}) + "\n")
+        with (f / "result.txt").open("a") as out_:
+            out_.write(f"{c}_status=PASS\n{c}_cold_start_ms={cold}\n{c}_pss_kb={pss * 1024}\n")
+    with (f / "result.txt").open("a") as out_:
+        out_.write("device_name=Galaxy S23 Ultra\nrefresh_hz=120\napk_file_bytes_flutter=8388608\nstatus=PASS\n")
+    three = parse_farm(tmp / "three")
+    tmd = render(three, {"flutter_build": {"flutter_version": "3.50.4", "flags": "flutter build apk --release"}})
+    assert "Cells read **Vieww CPU / Vieww GPU / Valdi / Flutter**" in tmd, tmd
+    assert "| live2k | – / 60.0 / 118.0 / 120.0 |" in tmd and "Flutter 3.50.4 built as it ships" in tmd, tmd
+    assert "| Galaxy S23 Ultra | live2k, fps | 60.0 | 120.0 | Flutter |" in tmd, tmd
+    # Lighter than the rival that keeps up, quicker to start, 8% more memory.
+    assert "Ahead on 2, level on 0, behind on 2 of 4 measures." in tmd, tmd
+    assert "| Galaxy S23 Ultra | memory, MB | 140.0 | 130.0 | Flutter |" in tmd, tmd
     print("compare_report self-test: ok")
     return 0
 

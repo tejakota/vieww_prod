@@ -1,0 +1,104 @@
+# Valdi vs Vieww · the Flutter APK
+# The same screen in Flutter (compare/flutter), as `flutter build apk --release`
+# makes it for an arm64 phone: ahead-of-time compiled Dart, Flutter's own
+# engine, the project settings `flutter create` gives every new app. Tested
+# first, then checked: arm64, compiled ahead of time, not debuggable.
+#
+# Runs from a branch too: it builds on GitHub's machine, reads no secret and
+# touches no phone. The APK carries Flutter's debug signature, which is what
+# its release template signs with and is fine for `adb install`.
+
+name = "Valdi vs Vieww · Flutter APK"
+
+[defaults]
+shell = "bash"
+working-directory = "vieww_base"
+
+[env]
+FLUTTER_VERSION = "${{ inputs.flutter_version }}"
+APP = "${{ runner.temp }}/marketwatch_flutter"
+
+[[step]]
+name = "Flutter"
+run = '''
+base=https://storage.googleapis.com/flutter_infra_release/releases
+curl -fsSL "$base/releases_linux.json" -o "$RUNNER_TEMP/releases.json"
+# The archive and its checksum, from Flutter's own list of releases.
+read -r archive sum < <(python3 - "$RUNNER_TEMP/releases.json" "$FLUTTER_VERSION" <<'PY'
+import json, sys
+for r in json.load(open(sys.argv[1]))["releases"]:
+    if r["version"] == sys.argv[2] and r["channel"] == "stable" and r.get("dart_sdk_arch", "x64") == "x64":
+        print(r["archive"], r["sha256"])
+        break
+PY
+)
+[ -n "$archive" ] || { echo "::error::Flutter $FLUTTER_VERSION is not a stable release"; exit 1; }
+curl -fsSL "$base/$archive" -o "$RUNNER_TEMP/flutter.tar.xz"
+echo "$sum  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+git config --global --add safe.directory "$RUNNER_TEMP/flutter"
+flutter config --no-analytics > /dev/null
+flutter --version
+'''
+
+[[step]]
+name = "The app, and its tests"
+run = '''
+mkdir -p ../dist
+examples/market-watch/compare/flutter/create.sh "$APP"
+cd "$APP"
+flutter analyze
+# The screen at three phone widths, drawn with a real font, for a person to
+# look at beside the other two.
+export MW_SHOTS="$GITHUB_WORKSPACE/dist"
+export MW_FONTS="$RUNNER_TEMP/flutter/bin/cache/artifacts/material_fonts"
+flutter test
+'''
+
+[[step]]
+name = "Release APK"
+run = '''
+cd "$APP"
+flutter build apk --release --target-platform android-arm64
+cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/dist/flutter-market-watch.apk"
+'''
+
+[[step]]
+name = "It is what ships: arm64, ahead of time, not debuggable"
+working-directory = "."
+run = '''
+apk=dist/flutter-market-watch.apk
+fail() { echo "::error::$1"; echo "FAILED: $1"; exit 1; }
+libs="$(unzip -Z1 "$apk" | grep '^lib/' || true)"
+echo "$libs"
+grep -qx 'lib/arm64-v8a/libapp.so' <<< "$libs" || fail "no lib/arm64-v8a/libapp.so: the Dart code is not compiled ahead of time for arm64"
+grep -qx 'lib/arm64-v8a/libflutter.so' <<< "$libs" || fail "no arm64 Flutter engine"
+aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
+if grep -qE 'android:debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)' <<< "$manifest"; then
+  fail "the APK is debuggable: not a release build"
+fi
+grep -q 'com.google.intent.action.TEST_LOOP' <<< "$manifest" || fail "no Game Loop intent filter: Test Lab could not launch it"
+badging="$("$aapt2" dump badging "$apk")"
+grep -E "^(package|minSdkVersion|sdkVersion|targetSdkVersion|native-code)" <<< "$badging"
+grep -q "^package: name='dev.compare.marketwatch_flutter'" <<< "$badging" || fail "the APK's package is not the one the phone runner looks for"
+{
+  echo "flutter_version=$FLUTTER_VERSION"
+  echo "flags=flutter build apk --release --target-platform android-arm64"
+  echo "abi=arm64-v8a"
+  echo "debuggable=false"
+  echo "apk_bytes=$(stat -c %s "$apk")"
+} > dist/flutter-build.txt
+tee -a "$GITHUB_STEP_SUMMARY" < dist/flutter-build.txt
+'''
+
+[[step]]
+name = "mark: upload compare-flutter-apk"
+if = "success()"
+shell = "bash"
+working-directory = "."
+run = '''
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
+'''

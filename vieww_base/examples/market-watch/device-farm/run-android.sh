@@ -2,13 +2,14 @@
 #
 # Valdi vs Vieww on one phone. Runs ON the AWS Device Farm Android host, once
 # per device, from testspec-android.yml. Device Farm has installed the Vieww
-# APK (the run's app); the Valdi APK rides in the test package.
+# APK (the run's app); the Valdi and Flutter APKs ride in the test package.
 #
-# Four configurations, one after another, on the same phone — three
+# Five configurations, one after another, on the same phone — four
 # contenders and one diagnostic:
 #   vieww-cpu  Vieww, its CPU rasterizer (the default)
 #   vieww-gpu  Vieww, its planned GPU path (debug.mw.gpu=1)
 #   valdi      Valdi, native Android views drawn by HWUI
+#   flutter    Flutter, its release build, drawing with its own engine
 # and the diagnostic:
 #   vieww-cpuserial  Vieww's CPU rasterizer with the row-parallel walk
 #                    pinned serial (debug.mw.threads=0) — the same-unit A/B
@@ -56,7 +57,9 @@ export ANDROID_SERIAL="${DEVICEFARM_DEVICE_UDID:-}"
 
 VIEWW_PKG="dev.vieww.marketwatch"
 VALDI_PKG="com.snap.valdi.marketwatch"
+FLUTTER_PKG="dev.compare.marketwatch_flutter"
 VALDI_APK="$here/valdi-market-watch.apk"
+FLUTTER_APK="$here/flutter-market-watch.apk"
 COLD_STARTS=5
 # Quick mode (a `quick` file in the package, or MW_QUICK=1 over USB): Vieww
 # CPU then GPU, no Valdi, no serial A/B leg, no thermal pass, two cold
@@ -119,6 +122,21 @@ if grep -q 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' <<< "$valdi_install"; then
     printf 'retry after uninstall:\n%s\n' "$valdi_install" >> "$out/install.log"
 fi
 
+# Flutter's, the same way. A package without it (an older one, or a run where
+# Flutter's build failed) still compares the others: `flutter` is then simply
+# not a contender on this phone.
+flutter=no
+if [ -f "$FLUTTER_APK" ] && [ "$QUICK" != 1 ]; then
+    flutter=yes
+    kv apk_file_bytes_flutter "$(stat -c %s "$FLUTTER_APK")"
+    flutter_install="$(adb install -r -g "$FLUTTER_APK" 2>&1)"
+    if grep -q 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' <<< "$flutter_install"; then
+        sh_ pm uninstall "$FLUTTER_PKG" >> "$out/install.log"
+        flutter_install="$(adb install -g "$FLUTTER_APK" 2>&1)"
+    fi
+    printf 'flutter:\n%s\n' "$flutter_install" >> "$out/install.log"
+fi
+
 # One line per app, in result.txt itself: the reason a phone refused an APK
 # (INSTALL_FAILED_…, INSTALL_PARSE_FAILED_…) reaches the report, not only the
 # artifact. An app that is not there skips its configurations; the others
@@ -127,7 +145,9 @@ installed() { # $1 package → prints the on-device path, if installed
     sh_ pm path "$1" | sed -n 's/^package://p' | sed -n 1p
 }
 declare -A have=()
-for pkg in "$VIEWW_PKG" "$VALDI_PKG"; do
+apps=("$VIEWW_PKG" "$VALDI_PKG")
+[ "$flutter" = yes ] && apps+=("$FLUTTER_PKG")
+for pkg in "${apps[@]}"; do
     path="$(installed "$pkg")"
     if [ -n "$path" ]; then
         have[$pkg]=yes
@@ -140,6 +160,9 @@ done
 if [ "${have[$VALDI_PKG]}" = no ]; then
     reason="$(grep -oE '(INSTALL_[A-Z_]+|Failure \[[^]]*\]|adb: [^\n]*|error: [^\n]*)' <<< "$valdi_install" | tail -1)"
     kv install_error_valdi "${reason:-$(tail -1 <<< "$valdi_install")}"
+fi
+if [ "$flutter" = yes ] && [ "${have[$FLUTTER_PKG]}" = no ]; then
+    kv install_error_flutter "$(tail -1 <<< "$flutter_install")"
 fi
 [ -n "${DEVICEFARM_APP_PATH:-}" ] && kv apk_file_bytes_vieww "$(stat -c %s "$DEVICEFARM_APP_PATH")"
 
@@ -417,6 +440,9 @@ run_config() {
             # The clock played the whole schedule. An app that narrates is
             # still finishing the last boundary: one final scan drains its
             # `stats` and `done` lines into events.jsonl before we go.
+            # Flutter's frame timings reach the app up to a second after the
+            # frames do, so its last lines come that much later.
+            [ "$name" = flutter ] && sleep 3
             scan_dump
             break
         fi
@@ -476,7 +502,8 @@ run_config() {
     # and the report either way; only the runner's own failures — an app
     # that never installed, a schedule the runner could not follow — fail
     # the run, and those already do.
-    [ "$status" = PASS ] || [ "$tag" = Valdi ]
+    # Flutter is the same: measured, not certified.
+    [ "$status" = PASS ] || [ "$tag" != vieww ]
 }
 
 overall=PASS
@@ -491,6 +518,8 @@ overall=PASS
 first=yes
 specs=("vieww-cpu $VIEWW_PKG 0 vieww" "valdi $VALDI_PKG 0 Valdi"
        "vieww-cpuserial $VIEWW_PKG 0 vieww 0 0" "vieww-gpu $VIEWW_PKG 1 vieww")
+# Flutter runs right after Valdi: the rivals together, a Vieww leg either side.
+[ "$flutter" = yes ] && specs=("${specs[@]:0:2}" "flutter $FLUTTER_PKG 0 Flutter" "${specs[@]:2}")
 [ "$QUICK" = 1 ] && specs=("vieww-cpu $VIEWW_PKG 0 vieww" "vieww-gpu $VIEWW_PKG 1 vieww")
 kv mode "$([ "$QUICK" = 1 ] && echo quick || echo full)"
 for spec in "${specs[@]}"; do

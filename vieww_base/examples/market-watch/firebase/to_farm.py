@@ -16,6 +16,9 @@ have:
     OUT/<model>/mw/vieww-cpu/runner.jsonl   each phase's wall time
     OUT/<model>/mw/vieww-cpu/logcat.txt     that launch's `vieww: ` lines
 
+Flutter's Market Watch (compare/flutter) is a second app run on the same
+phones: its log becomes OUT/<model>/mw/flutter/, beside Vieww's.
+
 There is no SurfaceFlinger timestats on Test Lab, so the report reads
 presented fps and jank from the app's own frame log there (it says so).
 """
@@ -32,6 +35,7 @@ import sys
 # first two and summarised in scenarios.json (`scenario_rows`), which
 # scenario_table.py turns into a table; the comparison report ignores them.
 PATHS = {"cpu": "vieww-cpu", "gpu": "vieww-gpu", "gpu-full": "vieww-gpufull",
+         "flutter": "flutter",
          "auto-1": "vieww-auto1", "auto-2": "vieww-auto2", "auto-3": "vieww-auto3"}
 
 
@@ -151,11 +155,11 @@ def safe(name):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("_") or "phone"
 
 
-def convert(results, out, apk=None):
+def convert(results, out, apk=None, apk_flutter=None):
     """Every phone's log under RESULTS into OUT; returns the phones written.
 
-    APK, when given, is the file that was tested: its size is the report's
-    APK row (both scenarios run the same file)."""
+    APK and APK_FLUTTER, when given, are the files that were tested: their
+    sizes are the report's APK row."""
     phones = []
     for log in sorted(p for p in results.rglob("logcat*") if p.is_file()):
         runs = launches(log.read_text(errors="replace"))
@@ -174,11 +178,13 @@ def convert(results, out, apk=None):
                 mine = [r for r in runs if next((e.get("app") for e in r[0] if e.get("ev") == "start"), None) == app]
                 phones.append(write_phone(out, log, mine, device, f"{model} · {app}", apk))
             continue
-        phones.append(write_phone(out, log, runs, device, model, apk))
+        name = write_phone(out, log, runs, device, model, apk, apk_flutter)
+        if name not in phones:
+            phones.append(name)
     return phones
 
 
-def write_phone(out, log, runs, device, model, apk):
+def write_phone(out, log, runs, device, model, apk, apk_flutter=None):
     """One phone's launches (of one app) as the files the report reads."""
     if True:
         mw = out / safe(f"{model}-{log.parent.name}") / "mw"
@@ -191,7 +197,15 @@ def write_phone(out, log, runs, device, model, apk):
         }
         if apk and apk.is_file():
             info["apk_file_bytes_vieww"] = str(apk.stat().st_size)
+        if apk_flutter and apk_flutter.is_file():
+            info["apk_file_bytes_flutter"] = str(apk_flutter.stat().st_size)
         overall = "PASS"
+        # The other app's log from this same phone may be filed already.
+        filed = mw / "result.txt"
+        if filed.is_file():
+            before = dict(line.split("=", 1) for line in filed.read_text().splitlines() if "=" in line)
+            overall = before.get("status", overall)
+            info = {**before, **{k: v for k, v in info.items() if v}}
         for events, rate in runs:
             start = next((e for e in events if e.get("ev") == "start"), {})
             config = PATHS.get(start.get("path"))
@@ -203,7 +217,9 @@ def write_phone(out, log, runs, device, model, apk):
             (d / "logcat.txt").write_text("".join(line + "\n" for line in rate))
             # Each phase's wall time, from one phase line to the next.
             marks = [(e["phase"], e["t"]) for e in events if e.get("ev") == "phase" and "t" in e]
-            end = next((e["t"] for e in events if e.get("ev") == "done" and "t" in e), None)
+            # When the last phase ended: the `done` line's time, or the `end` it
+            # names where the app had to wait for its last timings.
+            end = next((e.get("end", e["t"]) for e in events if e.get("ev") == "done" and "t" in e), None)
             # The app's own `proc` readings (CPU ticks over the phase, RSS
             # and battery temperature at its end): what the device runner
             # samples from adb, which Test Lab has none of.
@@ -298,6 +314,30 @@ def self_test():
     assert "| memory after the run, PSS (MB) | 80.0 / 80.0 / – |" in md, md
     assert "| APK (MB) | 3.0 / 3.0 / – |" in md, md
     assert scroll["cpu_pct"] == 50.0, scroll  # 400 ticks = 4000 ms over 8000 ms
+    # Flutter's run on the same phone joins Vieww's: one phone, three columns.
+    # Its `done` comes after the timings it waits for; `end` is the phase's.
+    flutter = tmp / "results" / "flutter-run" / "Pixel8-34-en-portrait" / "logcat"
+    flutter.parent.mkdir(parents=True)
+    fl = lambda e: f"11-17 10:05:00.000  77  77 I flutter : __MW__ {json.dumps(e)}"  # noqa: E731
+    flutter.write_text("\n".join([
+        fl({"fw": "flutter", "ev": "device", "scenario": 1, "model": "Pixel 8", "android": "14", "soc": "Tensor G3"}),
+        fl({"fw": "flutter", "ev": "start", "path": "flutter", "phases": 1, "hz": 120.0}),
+        fl({"fw": "flutter", "ev": "first_frame", "since_process_ms": 300.0, "t": 200.0}),
+        fl({"fw": "flutter", "ev": "phase", "phase": "scroll2k", "t": 1500.0}),
+        fl({"fw": "flutter", "ev": "stats", "phase": "scroll2k", "frames": 480, "work_ms": [3, 4, 5, 6],
+            "interval_ms": [8.3, 8.4, 8.6, 9.0], "jank": 48, "budget_ms": 8.33, "t": 10900.0}),
+        fl({"fw": "flutter", "ev": "done", "end": 9500.0, "t": 11200.0}),
+    ]) + "\n")
+    out1 = tmp / "farm-flutter"
+    assert convert(tmp / "results", out1, apk, apk) == ["Pixel 8"]
+    assert len(list(out1.rglob("result.txt"))) == 1
+    farm = compare_report.parse_farm(out1)
+    assert farm[0]["configs"]["flutter"]["phases"]["scroll2k"]["app_fps"] == 60.0, farm
+    md = compare_report.render(farm, {})
+    assert "| scroll2k | 120.0 / 120.0 / – / 60.0 |" in md, md
+    assert "| cold start (ms) | 412 / 412 / – / **300** |" in md, md
+    assert "| APK (MB) | 3.0 / 3.0 / – / 3.0 |" in md, md
+    flutter.unlink()
     # A bundle: two apps in one log are two rows, each with its own two paths.
     both = []
     for app in ("soma", "twin"):
@@ -347,6 +387,7 @@ def main(argv=None):
     ap.add_argument("--results", type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path)
     ap.add_argument("--apk", type=pathlib.Path, help="the APK that was tested, for the report's APK row")
+    ap.add_argument("--apk-flutter", type=pathlib.Path, help="Flutter's APK, the same way")
     ap.add_argument("--scenarios", type=pathlib.Path,
                     help="write every launch's numbers here as JSON, and as a Markdown table beside it (.md)")
     ap.add_argument("--self-test", action="store_true")
@@ -356,7 +397,7 @@ def main(argv=None):
         return 0
     if not a.results or not a.out:
         ap.error("--results and --out are required")
-    phones = convert(a.results, a.out, a.apk)
+    phones = convert(a.results, a.out, a.apk, a.apk_flutter)
     if a.scenarios:
         rows = scenario_rows(a.results)
         a.scenarios.parent.mkdir(parents=True, exist_ok=True)

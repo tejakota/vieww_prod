@@ -38,10 +38,11 @@ name = "Run the schedule"
 run = '''
 here=examples/market-watch/device-farm
 cp ../dist/valdi-market-watch.apk "$here/"
+cp ../dist/flutter-market-watch.apk "$here/" 2>/dev/null || true
 model="$(adb shell getprop ro.product.model | tr -d '\r' | tr ' /' '__')"
 dir="$OUT/usb-${model:-phone}"
 mkdir -p "$dir"
-cp ../dist/valdi-build.txt "$OUT/" 2>/dev/null || true
+cp ../dist/valdi-build.txt ../dist/flutter-build.txt "$OUT/" 2>/dev/null || true
 set +e
 DEVICEFARM_LOG_DIR="$dir" \
 DEVICEFARM_APP_PATH="$PWD/../dist/vieww-market-watch.apk" \
@@ -49,7 +50,7 @@ DEVICEFARM_DEVICE_NAME="USB: ${model:-phone}" \
 DEVICEFARM_DEVICE_UDID="${ANDROID_SERIAL:-}" \
 bash "$here/run-android.sh" 2>&1 | tee "$dir/runner.log"
 status=${PIPESTATUS[0]}
-rm -f "$here/valdi-market-watch.apk"
+rm -f "$here/valdi-market-watch.apk" "$here/flutter-market-watch.apk"
 exit $status
 '''
 

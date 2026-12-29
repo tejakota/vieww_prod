@@ -1,6 +1,8 @@
-# Vieww on Firebase Test Lab · free
-# Market Watch as a Game Loop test (scenario 1: CPU rasterizer, 2: GPU path)
-# on up to three physical phones, high refresh rate first. Built to cost
+# Vieww and Flutter on Firebase Test Lab · free
+# Market Watch as a Game Loop test: Vieww (scenario 1: CPU rasterizer, 2: GPU
+# path), then Flutter, on the same two physical phones. One is the Galaxy S23
+# Ultra, a flagship with a 120 Hz, 1440p panel; the other a low-end phone. Two
+# apps on two phones are four of the free plan's five runs a day. Built to cost
 # nothing: it runs only when the Firebase project is on the free Spark plan
 # (5 physical-device test runs a day) unless FIREBASE_ALLOW_BLAZE=yes says
 # otherwise, and each phone is cut off after 6 minutes. See firebase/README.md.
@@ -65,28 +67,40 @@ name = "Run on phones"
 run = '''
 mkdir -p "$OUT/results" "$OUT/farm"
 gcloud firebase test android models list --format=json > "$OUT/models.json"
-mapfile -t devices < <(python3 examples/market-watch/firebase/pick_devices.py "$OUT/models.json" --count 3 --only "$FIREBASE_DEVICES")
+mapfile -t devices < <(python3 examples/market-watch/firebase/pick_devices.py "$OUT/models.json" --tiers high,low --prefer dm3q --count 2 --only "$FIREBASE_DEVICES")
 [ "${#devices[@]}" -gt 0 ] || { echo "::error::no physical phone found in the Test Lab catalog"; exit 1; }
 printf 'phones: %s\n' "${devices[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
 args=()
 for d in "${devices[@]}"; do args+=(--device "$d"); done
-dir="mw-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}"
-set +e
-# Scenario 1 then 2 in one launch sequence per phone; about 70 s each plus
-# install. --timeout is the per-phone ceiling, the cost guard on Blaze.
-gcloud firebase test android run --type game-loop \
-  --app ../dist/vieww-market-watch.apk --scenario-numbers 1,2 \
-  "${args[@]}" --timeout 6m --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
-status=${PIPESTATUS[0]}
-set -e
-bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run.log" | head -1 | cut -d/ -f3)"
-[ -n "$bucket" ] || { echo "::error::could not find the results bucket in gcloud's output"; exit 1; }
-gsutil -m -q cp -r "gs://$bucket/$dir" "$OUT/results/" || gcloud storage cp -r "gs://$bucket/$dir" "$OUT/results/"
-python3 examples/market-watch/firebase/to_farm.py --results "$OUT/results" --out "$OUT/farm" --apk ../dist/vieww-market-watch.apk
+# One app on both phones; its scenarios run in one launch sequence, about two
+# minutes each plus install. --timeout is the per-phone ceiling, the cost
+# guard on Blaze.
+loop() { # $1 name, $2 APK, $3 scenarios
+  local dir="mw-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}-$1" status bucket
+  set +e
+  gcloud firebase test android run --type game-loop --app "$2" --scenario-numbers "$3" \
+    "${args[@]}" --timeout 6m --no-record-video --results-dir "$dir" 2>&1 | tee "$OUT/run-$1.log"
+  status=${PIPESTATUS[0]}
+  set -e
+  echo "$1: gcloud exited $status (a test the app did not finish is 'failed'; the report says which)"
+  bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run-$1.log" | head -1 | cut -d/ -f3)"
+  [ -n "$bucket" ] || { echo "::error::$1: could not find the results bucket in gcloud's output"; return 1; }
+  gsutil -m -q cp -r "gs://$bucket/$dir" "$OUT/results/" || gcloud storage cp -r "gs://$bucket/$dir" "$OUT/results/"
+}
+loop vieww ../dist/vieww-market-watch.apk 1,2
+# Flutter's trouble (its build failed, the day's runs are used up) does not
+# take vieww's numbers with it.
+if [ -f ../dist/flutter-market-watch.apk ]; then
+  loop flutter ../dist/flutter-market-watch.apk 1 || echo "::warning::Flutter did not run; the report is Vieww alone"
+else
+  echo "::warning::no Flutter APK; the report is Vieww alone"
+fi
+cp ../dist/flutter-build.txt "$OUT/farm/" 2>/dev/null || true
+python3 examples/market-watch/firebase/to_farm.py --results "$OUT/results" --out "$OUT/farm" \
+  --apk ../dist/vieww-market-watch.apk --apk-flutter ../dist/flutter-market-watch.apk
 python3 examples/market-watch/compare_report.py --farm "$OUT/farm" --out "$OUT/report" \
   --header "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} · vieww ${GITHUB_SHA:0:10} · Firebase Test Lab (free)" > /dev/null
 cat "$OUT/report/COMPARE.md" >> "$GITHUB_STEP_SUMMARY"
-echo "gcloud exited $status (a test the app did not finish is 'failed'; the report says which)"
 '''
 
 [[step]]

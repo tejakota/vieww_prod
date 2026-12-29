@@ -6,9 +6,10 @@
 #
 #   phase 1  compare-vieww-apk   Vieww's Market Watch APK
 #            compare-valdi-apk   Valdi's Market Watch APK, built as Valdi ships it
-#   phase 2  compare-farm        both APKs on every picked phone, 4 configs each
-#                                  (vieww-cpu, valdi, vieww-cpuserial — the
-#                                  serial-walk A/B leg — and vieww-gpu)
+#            compare-flutter-apk Flutter's Market Watch APK, a stock release build
+#   phase 2  compare-farm        all three on every picked phone, 5 configs each
+#                                  (vieww-cpu, valdi, flutter, vieww-cpuserial —
+#                                  the serial-walk A/B leg — and vieww-gpu)
 #   phase 3  compare-report      one table: COMPARE.md, compare.json
 #
 # "Valdi vs Vieww · wide (phones + machines)" runs the same, wider:
@@ -29,14 +30,17 @@
 # numbers stand from the last full report), no 60 s thermal pass, two cold
 # starts, 15 s rests.
 #
-# "Vieww on Firebase Test Lab (free)" builds the Vieww APK and runs it on
-# up to three physical phones (high refresh rate first) as a Game Loop test
-# on a Firebase project on the free Spark plan; it refuses a project that can
-# be billed. Vieww only, no AWS. Setup: firebase/README.md.
+# "Vieww on Firebase Test Lab (free)" builds the Vieww and Flutter APKs and
+# runs each on two physical phones (a Galaxy S23 Ultra and a low-end one) as
+# Game Loop tests on a Firebase project on the free Spark plan; it refuses a
+# project that can be billed. No AWS, and no Valdi: a production Valdi prints
+# nothing, and Test Lab offers no other way to measure it. Setup:
+# firebase/README.md.
 #
-# Both apps are compared as they ship on phones: Valdi as native Android views
-# from a release build made with its own CLI's flags (compare/valdi/), Vieww
-# as its APK. The Valdi side is dropped into a Valdi checkout by
+# Every app is compared as it ships on phones: Valdi as native Android views
+# from a release build made with its own CLI's flags (compare/valdi/), Flutter
+# as `flutter build apk --release` makes it (compare/flutter/), Vieww as its
+# APK. The Valdi side is dropped into a Valdi checkout by
 # compare/valdi/checkout.sh; valdi_ref below pins which one.
 
 name = "Market Watch"
@@ -99,12 +103,32 @@ path = "dist/valdi-*"
 if-no-files-found = "error"
 
 [[job]]
+id = "compare-flutter-apk"
+title = "Valdi vs Vieww · Flutter APK"
+file = "ci/jobs/compare-flutter-apk.toml"
+stage = "devices"
+when = "farm.vieww_apk"
+runs_on = "ubuntu-24.04"
+timeout = 60
+# Not main_only, unlike the other two APKs: no secret, no signing key and no
+# phone, so a branch can build it and look at it.
+inputs = { flutter_version = "3.50.4" }
+checkout = { persist-credentials = false, fetch-depth = 1 }
+[[job.setup]]
+uses = "java"
+with = { distribution = "temurin", java-version = "17" }
+[[job.upload]]
+name = "compare-flutter-apk"
+path = "dist/flutter-*"
+if-no-files-found = "error"
+
+[[job]]
 id = "compare-farm"
 title = "Valdi vs Vieww · Device Farm phones"
 file = "ci/jobs/compare-farm.toml"
 stage = "devices"
 phase = 2
-needs = ["compare-vieww-apk", "compare-valdi-apk"]
+needs = ["compare-vieww-apk", "compare-valdi-apk", "compare-flutter-apk"]
 when = "farm.compare"
 runs_on = "ubuntu-24.04"
 timeout = 180
@@ -121,11 +145,10 @@ name = "compare-farm"
 path = "${{ runner.temp }}/compare-farm"
 if-no-files-found = "warn"
 [[job.download]]
-name = "compare-vieww-apk"
+# The three APKs and their build records, in one folder.
+pattern = "compare-*-apk"
 path = "dist"
-[[job.download]]
-name = "compare-valdi-apk"
-path = "dist"
+merge-multiple = true
 
 [[job]]
 id = "compare-usb"
@@ -133,7 +156,7 @@ title = "Valdi vs Vieww · phone on USB"
 file = "ci/jobs/compare-usb.toml"
 stage = "devices"
 phase = 2
-needs = ["compare-vieww-apk", "compare-valdi-apk"]
+needs = ["compare-vieww-apk", "compare-valdi-apk", "compare-flutter-apk"]
 when = "farm.wide_usb"
 runs_on = ["self-hosted", "android"]
 timeout = 60
@@ -144,11 +167,10 @@ name = "compare-farm-usb"
 path = "${{ runner.temp }}/compare-usb"
 if-no-files-found = "warn"
 [[job.download]]
-name = "compare-vieww-apk"
+# The three APKs and their build records, in one folder.
+pattern = "compare-*-apk"
 path = "dist"
-[[job.download]]
-name = "compare-valdi-apk"
-path = "dist"
+merge-multiple = true
 
 [[job]]
 id = "compare-machines"
@@ -179,7 +201,7 @@ title = "Vieww · Firebase Test Lab (free)"
 file = "ci/jobs/compare-firebase.toml"
 stage = "devices"
 phase = 2
-needs = ["compare-vieww-apk"]
+needs = ["compare-vieww-apk", "compare-flutter-apk"]
 when = "farm.firebase"
 runs_on = "ubuntu-24.04"
 timeout = 40
@@ -192,8 +214,9 @@ name = "compare-firebase"
 path = "${{ runner.temp }}/firebase"
 if-no-files-found = "warn"
 [[job.download]]
-name = "compare-vieww-apk"
+pattern = "compare-*-apk"
 path = "dist"
+merge-multiple = true
 
 [[job]]
 id = "compare-report"

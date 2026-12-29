@@ -207,9 +207,20 @@ class Planner(unittest.TestCase):
                                    "usb_phone": False, "farm": "Vieww on Firebase Test Lab (free)"})
         self.assertEqual(rc, 0, out)
         self.assertIn("compare-vieww-apk", out)
+        self.assertIn("compare-flutter-apk", out)
         self.assertIn("compare-firebase", out)
         for aws in ("compare-farm", "compare-valdi-apk", "compare-report"):
             self.assertNotIn(aws, out)
+
+    def test_compare_from_a_branch(self):
+        # A branch builds Flutter's APK, which needs no secret, and no phone runs.
+        rc, out = plan("devices", {"linux": False, "windows": False, "mac": False, "suite": "off",
+                                   "usb_phone": False, "farm": "Vieww on Firebase Test Lab (free)"},
+                       ref="refs/heads/topic")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("compare-firebase: runs from main only", out)
+        self.assertIn("compare-vieww-apk: runs from main only", out)
+        self.assertNotIn("compare-flutter-apk: runs from main only", out)
 
     def test_apps_on_firebase(self):
         # CI-01: one app's own scenario a day, in turn, or the one named.

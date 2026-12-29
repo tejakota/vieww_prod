@@ -1,0 +1,21 @@
+# Market Watch, the Flutter side of the comparison. create.sh lays this over a
+# fresh `flutter create`. No packages: the framework's own widgets are what
+# is being measured.
+name: marketwatch_flutter
+description: Market Watch in Flutter, for the vieww comparison.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: false

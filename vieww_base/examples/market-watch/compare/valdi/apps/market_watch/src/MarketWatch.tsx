@@ -98,8 +98,12 @@ const card = new Style<View>({
   marginBottom: 5,
   height: 70,
 });
-const avatar = new Style<View>({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' });
-const pill = new Style<View>({ borderRadius: 8, paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3, marginTop: 4 });
+// The sizes are the phone layout of src/lib.rs (its `compact` row). This app
+// used the wide one until 2026-12, which does not fit a phone: the company's
+// name got no width at all and the price ran off the card, so Valdi was
+// drawing less than the other apps.
+const avatar = new Style<View>({ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' });
+const pill = new Style<View>({ borderRadius: 8, paddingLeft: 6, paddingRight: 6, paddingTop: 3, paddingBottom: 3, marginTop: 4 });
 
 function sparkPath(hist: readonly number[], w: number, h: number) {
   let lo = Infinity;
@@ -122,23 +126,28 @@ function sparkPath(hist: readonly number[], w: number, h: number) {
 // --------------------------------------------------------------- row
 // A plain Component: when its view model is the same object as last time,
 // Valdi skips onRender() entirely, so only ticked rows re-render.
+//
+// `lazy` is what Valdi's own guide asks for on the children of a very large
+// list (docs/docs/migrate-from-flutter.md): a row's layout waits until the row
+// is on screen. It needs a height that does not depend on the row's content,
+// which the card has.
 
 class Row extends Component<{ quote: Quote; font: string }> {
   onRender() {
     const { quote: q, font } = this.viewModel;
     const ch = change(q);
     const tone = ch >= 0 ? UP : DOWN;
-    <view style={card}>
+    <view style={card} lazy={true}>
       <view style={avatar} backgroundColor={q.hue}>
-        <label value={q.symbol.slice(0, 2)} color='white' font={`${font} 14`} />
+        <label value={q.symbol.slice(0, 2)} color='white' font={`${font}-bold 13`} />
       </view>
-      <view flexGrow={1} flexShrink={1} marginLeft={12} marginRight={12}>
-        <label value={q.symbol} color='#141A26' font={`${font} 16`} />
+      <view flexGrow={1} flexShrink={1} flexBasis={0} marginLeft={8} marginRight={8}>
+        <label value={q.symbol} color='#141A26' font={`${font}-bold 16`} numberOfLines={1} />
         <label value={q.name} color='#707A8C' font={`${font} 12`} marginTop={2} numberOfLines={1} />
       </view>
-      <shape width={120} height={36} path={sparkPath(q.hist, 120, 36)} strokeColor={tone} strokeWidth={1.6} strokeJoin='round' />
-      <view alignItems='flex-end' width={120} marginLeft={12}>
-        <label value={`$${price(q).toFixed(2)}`} color='#141A26' font={`${font} 16`} />
+      <shape width={72} height={36} path={sparkPath(q.hist, 72, 36)} strokeColor={tone} strokeWidth={1.6} strokeJoin='round' strokeCap='round' />
+      <view alignItems='flex-end' width={96} marginLeft={8}>
+        <label value={`$${price(q).toFixed(2)}`} color='#141A26' font={`${font}-bold 15`} numberOfLines={1} />
         <view style={pill} backgroundColor={tone}>
           <label value={`${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`} color='white' font={`${font} 12`} />
         </view>
@@ -152,7 +161,7 @@ class Header extends Component<{ total: number; rows: number; font: string }> {
     const { total, rows, font } = this.viewModel;
     <view background='linear-gradient(#3A5CF6, #8C48E6)' borderRadius={20} padding={22}>
       <label value='Portfolio value' color='rgba(255,255,255,0.75)' font={`${font} 13`} />
-      <label value={`$${total.toFixed(2)}`} color='white' font={`${font} 32`} marginTop={6} />
+      <label value={`$${total.toFixed(2)}`} color='white' font={`${font}-bold 32`} marginTop={6} />
       <label value={`${rows} live tickers · virtualised`} color='rgba(255,255,255,0.75)' font={`${font} 12`} marginTop={6} />
     </view>;
   }
