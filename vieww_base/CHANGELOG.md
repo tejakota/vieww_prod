@@ -139,6 +139,8 @@ The first release.
 
 ### Fixed
 
+- **A picture 255 to 510 pixels wide is drawn whole on the GPU.** The first one an app showed could be placed on an atlas narrower than itself, so its right side was missing and its left side overwritten. All GPU backends; the CPU renderer was never affected.
+- **One command the GPU cannot draw is reported once**, not once for each piece its clip was cut into.
 - **`vieww-network` tries every address a name has.** It tried only the first, so `localhost`, and any host whose IPv6 address could not be reached, failed to connect.
 - **Relative redirects** (`Location: page`, `?q=1`, `//host/`) lead where a browser would go.
 - **A new project's debug build is usable**: `vieww new` and the studio now optimise the crates that work on every pixel. A blank page took 50 ms a frame and takes 6.

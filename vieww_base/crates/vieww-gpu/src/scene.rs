@@ -955,7 +955,7 @@ fn plan_with(
                             ShadowPlan::Nothing => continue,
                             ShadowPlan::Gap => {
                                 out.plan.note(Unsupported::Shadow);
-                                continue;
+                                break;
                             }
                             ShadowPlan::Draw {
                                 patch,
@@ -1039,17 +1039,17 @@ fn plan_with(
                 let before = out.plan.vertices.len();
                 for cell in cells {
                     let mask = if cell.masked {
-                        let Some(p) = planner.as_mut() else {
+                        // A gap is counted per command, not per cell it was
+                        // cut into: one refused is enough, the frame is not
+                        // complete.
+                        let made = planner
+                            .as_mut()
+                            .and_then(|p| p.clip_mask(primitive.clip(), cell.rect));
+                        let Some(m) = made else {
                             out.plan.note(Unsupported::ShapedClip);
-                            continue;
+                            break;
                         };
-                        match p.clip_mask(primitive.clip(), cell.rect) {
-                            Some(m) => [m.offset[0], m.offset[1], 1.0, 0.0],
-                            None => {
-                                out.plan.note(Unsupported::ShapedClip);
-                                continue;
-                            }
-                        }
+                        [m.offset[0], m.offset[1], 1.0, 0.0]
                     } else {
                         [0.0; 4]
                     };
@@ -3959,6 +3959,14 @@ mod tests {
             0,
             "never widened to its bounding box"
         );
+        // One command is one gap, however many cells its clip cuts it into.
+        let card = Rect::new(0.0, 0.0, 50.0, 50.0);
+        let mut clip = Clip::NONE;
+        clip.add_path(Path::rounded_rect(card, 10.0));
+        let mut corners = Scene::default();
+        solid(&mut corners, card, opaque(), clip);
+        let bare = plan(&corners, 100.0, 100.0);
+        assert_eq!(bare.unsupported.get(&Unsupported::ShapedClip), Some(&1));
 
         let mut planner = Planner::new();
         let full = planner.plan(&scene, 100.0, 100.0);

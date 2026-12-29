@@ -86,7 +86,8 @@ LEGS = [
         "hosted": True,
         "headless": True,
         # Failed on 2026-12-17: a pass-time test on a GPU whose timer stands
-        # still (fixed), and 2.16% of one workload frame unlike the CPU's.
+        # still, and 2.16% of one workload frame unlike the CPU's. Both are
+        # fixed; clear this once the leg has passed.
         "rows": "G1.3,G1.5",
     },
     # The hosted Ubuntu image carries the Android SDK, NDK and JDK a
