@@ -6,7 +6,7 @@
 #
 # `flutter create` makes the project, so its Gradle, manifest and release
 # settings are the ones every new Flutter app of that version ships with. Ours
-# go on top: lib/, test/, pubspec.yaml, the activity, and one intent filter so
+# go on top: lib/, test/, pubspec.yaml, the analyzer settings, the activity, and one intent filter so
 # Firebase Test Lab can launch it.
 
 set -euo pipefail
@@ -16,7 +16,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 
 flutter create --empty --platforms android --android-language kotlin \
     --org dev.compare --project-name marketwatch_flutter "$dest"
-cp -R "$here/lib" "$here/test" "$here/pubspec.yaml" "$dest/"
+cp -R "$here/lib" "$here/test" "$here/pubspec.yaml" "$here/analysis_options.yaml" "$dest/"
 cp "$here/android/MainActivity.kt" \
     "$dest/android/app/src/main/kotlin/dev/compare/marketwatch_flutter/MainActivity.kt"
 

@@ -1,0 +1,5 @@
+# The analyzer's own checks. `flutter create`'s file points at flutter_lints,
+# a package this app does not take.
+analyzer:
+  language:
+    strict-casts: true
