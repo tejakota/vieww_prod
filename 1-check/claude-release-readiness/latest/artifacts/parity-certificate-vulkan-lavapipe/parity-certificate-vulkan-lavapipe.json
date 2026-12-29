@@ -1,8 +1,8 @@
 {
   "format": "vieww.parity-certificate/1",
-  "commit": "09c2f8fd19726b50f687e6f6849143051dcfb3e3",
-  "generated": "2026-12-29T19:40:06+00:00",
-  "runner": "GitHub Actions 1000005781",
+  "commit": "45a94f853df007e9230dae41e169db548c73b98f",
+  "generated": "2026-12-29T20:21:03+00:00",
+  "runner": "GitHub Actions 1000005822",
   "oracle": "vieww-paint NativeRenderer (CPU)",
   "backends": [
     {

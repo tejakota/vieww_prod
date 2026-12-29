@@ -14,12 +14,12 @@
     "kind" : "COMMAND_METADATA",
     "format" : "JSON",
     "relativePath" : "commands.json",
-    "sizeBytes" : 21914
+    "sizeBytes" : 21915
   }, {
     "kind" : "DEVICE_LOG",
     "format" : "TXT",
     "relativePath" : "logs/device-logcat.txt",
-    "sizeBytes" : 204651,
+    "sizeBytes" : 234445,
     "metadata" : {
       "source" : "emulator"
     }
