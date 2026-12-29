@@ -1,6 +1,7 @@
 package dev.compare.probe;
 
 import android.app.UiAutomation;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -32,7 +33,7 @@ import org.junit.Test;
  * nothing, as a production Valdi does, is measured exactly as the others are.
  *
  * <p>Arguments: {@code app} = vieww, valdi or flutter. Vieww plays the schedule
- * twice, on its GPU path and then its CPU rasterizer. Files go to /sdcard/mw in
+ * four times: its GPU path, its CPU rasterizer, and two A/B passes of the first. Files go to /sdcard/mw in
  * run-android.sh's layout.
  */
 public class MarketWatchTest {
@@ -75,6 +76,16 @@ public class MarketWatchTest {
                 pass = leg("vieww-gpu", "dev.vieww.marketwatch", 1, true);
                 SystemClock.sleep(REST_MS);
                 pass &= leg("vieww-cpu", "dev.vieww.marketwatch", 0, true);
+                // What the GPU path's choices are worth on this phone, in the
+                // same run: the other route, then painter's order. After the
+                // two that are compared, so they get the cool phone.
+                SystemClock.sleep(REST_MS);
+                sh("setprop debug.mw.direct 0");
+                leg("vieww-blit", "dev.vieww.marketwatch", 1, true);
+                SystemClock.sleep(REST_MS);
+                sh("setprop debug.mw.direct 1");
+                sh("setprop debug.mw.flat 0");
+                leg("vieww-painter", "dev.vieww.marketwatch", 1, true);
                 break;
             case "valdi":
                 pass = leg("valdi", "com.snap.valdi.marketwatch", 0, false);
@@ -156,6 +167,7 @@ public class MarketWatchTest {
         long since = now();
         long cpuSince = cpuTicks(pid);
         int offset = 0;
+        boolean seen = false;
         String phase = null;
         for (int i = 0; i <= SCHEDULE.length; i++) {
             String next = i < SCHEDULE.length ? (String) SCHEDULE[i][0] : null;
@@ -181,6 +193,7 @@ public class MarketWatchTest {
                         .append("}\n");
                 if (phase.startsWith("load") || phase.startsWith("tick") || phase.startsWith("jump")) {
                     sh("screencap -p " + dir.getAbsolutePath() + "/shot-" + phase + ".png");
+                    seen |= listIsDrawn(shell.takeScreenshot());
                 }
             }
             since = end;
@@ -210,9 +223,39 @@ public class MarketWatchTest {
             frames = framesOf(read(new FileInputStream(f)), pkg);
         }
         String status = !sameProcess ? "FAIL (the app died during the schedule)"
-                : frames == 0 ? "FAIL (no frames presented in thermal: the app is not drawing)" : "PASS";
+                : frames == 0 ? "FAIL (no frames presented in thermal: the app is not drawing)"
+                : !seen ? "FAIL (the list is blank in every screenshot)" : "PASS";
         kv(name + "_status", status);
         return status.equals("PASS");
+    }
+
+    /**
+     * Whether there are rows where the rows go. An app that presents frames of
+     * nothing is very fast: Valdi once "won" a run at 119 frames a second with
+     * an empty list. A blank one is a single colour; a drawn one was 34 or more
+     * in every screenshot of the three apps.
+     */
+    private static boolean listIsDrawn(Bitmap shot) {
+        if (shot == null) {
+            return false;
+        }
+        Bitmap pixels = shot.copy(Bitmap.Config.ARGB_8888, false);
+        int[] colours = new int[512];
+        int total = 0;
+        for (int y = pixels.getHeight() * 35 / 100; y < pixels.getHeight() * 88 / 100; y += 6) {
+            for (int x = pixels.getWidth() * 6 / 100; x < pixels.getWidth() * 94 / 100; x += 6) {
+                int c = pixels.getPixel(x, y);
+                colours[(c >> 21 & 7) << 6 | (c >> 13 & 7) << 3 | c >> 5 & 7]++;
+                total++;
+            }
+        }
+        int distinct = 0;
+        int most = 0;
+        for (int n : colours) {
+            distinct += n >= 3 ? 1 : 0;
+            most = Math.max(most, n);
+        }
+        return distinct >= 10 && total - most > total * 3 / 100;
     }
 
     /** Frames SurfaceFlinger showed from {@code pkg}'s layers. */

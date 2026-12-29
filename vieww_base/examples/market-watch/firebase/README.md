@@ -32,7 +32,7 @@ What to know when reading it:
   state first and stops if billing is on (the Blaze plan), unless the
   repository variable `FIREBASE_ALLOW_BLAZE=yes` says that was meant. Blaze
   includes 30 free physical-device minutes a day, then charges for more.
-- **Each run is capped** at 15 minutes, and a failed one is not repeated.
+- **Each run is capped** at 25 minutes, and a failed one is not repeated.
 
 ## One-time setup (about 10 minutes)
 
