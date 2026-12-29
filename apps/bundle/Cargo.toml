@@ -25,9 +25,11 @@ soma = { path = "../soma", features = ["hosted"] }
 three-app = { path = "../three/crates/three-app", features = ["hosted"] }
 twin = { path = "../twin", features = ["hosted"] }
 
-# For `examples/phone.rs`: asks the GPU planner what it could not draw.
+# `examples/phone.rs` asks the GPU planner what it could not draw.
 [dev-dependencies]
 vieww-gpu = { path = "../../vieww_base/crates/vieww-gpu" }
+# For `examples/icon.rs`: vavlt's mark.
+vavlt-app = { path = "../vavlt/crates/app" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 vavlt-android = { path = "../vavlt/crates/android", features = ["hosted"] }
@@ -43,6 +45,8 @@ vavlt-ios = { path = "../vavlt/crates/ios" }
 package = "dev.vieww.bundle"
 apk_name = "bundle"
 build_targets = ["aarch64-linux-android"]
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "icon/res"
 # upxcale's sample photos, the only files any of the apps reads from the APK.
 assets = "../upxcale/assets"
 
@@ -61,7 +65,8 @@ target_sdk_version = 34
 
 [package.metadata.android.application]
 label = "vieww apps"
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
 orientation = "portrait"

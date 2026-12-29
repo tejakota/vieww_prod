@@ -42,7 +42,8 @@ android-build = "0.1"
 [package.metadata.android]
 package = "dev.vavlt.app"
 apk_name = "vavlt"
-resources = "res"
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "../../icon/res"
 build_targets = ["aarch64-linux-android"]
 # No `runtime_libs`. Slint's Skia backend linked libc++ dynamically and needed
 # the NDK's shared runtime to ride along in the APK; vello does not, so
@@ -57,8 +58,8 @@ target_sdk_version = 34
 
 [package.metadata.android.application]
 label = "vavlt"
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
-icon = "@drawable/vavlt_icon"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 # There is no classes.dex in this APK. The Java the app uses — our picker shim,
 # and `accesskit_android`'s screen-reader delegate — is dexed at build time,
 # embedded in the .so and loaded through InMemoryDexClassLoader, so the package

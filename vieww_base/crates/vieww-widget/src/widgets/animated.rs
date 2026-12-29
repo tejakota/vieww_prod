@@ -3,6 +3,7 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
+use vieww_animation::clock::LagSmoothing;
 use vieww_animation::{AnimationController, Curve};
 use vieww_foundation::Key;
 
@@ -59,6 +60,7 @@ pub struct Animated {
     from: Option<f32>,
     duration: Duration,
     curve: Curve,
+    longest_step: Option<Duration>,
     builder: AnimatedBuilder,
     key: Option<Key>,
 }
@@ -106,6 +108,7 @@ impl Animated {
             from: None,
             duration: CONTROL_DURATION,
             curve: Curve::EASE_IN_OUT,
+            longest_step: None,
             builder: Rc::new(|_| crate::SizedBox::shrink().into()),
             key: None,
         }
@@ -137,6 +140,18 @@ impl Animated {
     #[must_use]
     pub const fn curve(mut self, curve: Curve) -> Self {
         self.curve = curve;
+        self
+    }
+
+    /// Let no single frame move this on by more than `longest`.
+    ///
+    /// For motion that must be *seen* rather than be on time: a launch
+    /// animation runs while the application is still loading, and on the
+    /// frame's own clock one slow frame swallows it whole. Time starts at the
+    /// first frame that ticks it. Read when the element is mounted.
+    #[must_use]
+    pub const fn forgive_stalls(mut self, longest: Duration) -> Self {
+        self.longest_step = Some(longest);
         self
     }
 
@@ -213,6 +228,8 @@ pub struct AnimatedState {
     /// [`AnimatedContainer`](crate::AnimatedContainer) defers its own: starting
     /// needs `now`, and the only honest source of it is the frame.
     pending: bool,
+    /// See [`Animated::forgive_stalls`].
+    clock: Option<LagSmoothing>,
 }
 
 impl AnimatedState {
@@ -226,6 +243,9 @@ impl AnimatedState {
             // Only when told to start somewhere else. Otherwise a fresh element
             // is already where it belongs and has nothing to travel.
             pending: (start - widget.target).abs() > f32::EPSILON,
+            clock: widget
+                .longest_step
+                .map(|longest| LagSmoothing::new(longest, longest)),
         }
     }
 
@@ -264,6 +284,7 @@ impl ElementState for AnimatedState {
     }
 
     fn tick(&mut self, now: Duration) -> bool {
+        let now = self.clock.as_mut().map_or(now, |clock| clock.tick(now));
         if std::mem::take(&mut self.pending) {
             // From where it actually is: interrupting a half-finished move has
             // to continue from the screen.
@@ -305,6 +326,17 @@ mod tests {
             "a switch that slid into place on the frame its screen appeared \
              would read as broken, not as alive"
         );
+    }
+
+    #[test]
+    fn a_stalled_frame_takes_only_its_share() {
+        let mut state = AnimatedState::new(&widget(1.0).from(0.0).forgive_stalls(ms(20)));
+        state.tick(ms(900));
+        assert!(state.current() < 0.01, "time starts at the first frame");
+        state.tick(ms(5000));
+        assert!((state.current() - 0.2).abs() < 0.01, "{}", state.current());
+        state.tick(ms(5010));
+        assert!((state.current() - 0.3).abs() < 0.01, "{}", state.current());
     }
 
     #[test]

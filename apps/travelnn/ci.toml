@@ -13,3 +13,8 @@ ios = { package = "travelnn", bundle_id = "dev.travelnn.app", binary = "travelnn
 
 [test]
 args = ""
+
+# The app icon and launch screen: icon/mark.png on this colour (the splash's).
+# After changing either: python3 ci/lib/app_icons.py write travelnn
+[icon]
+ground = "#F7F1E5"

@@ -2,7 +2,7 @@
 //!
 //! One stroke that runs from violet to mint — the two colours the app is
 //! drawn in — and, in the bowl, the companion's iris. It is the launcher
-//! icon (`res/drawable/u_icon.xml`, the same numbers on the same 108-unit
+//! icon (`examples/icon.rs` draws it from here, on the same 108-unit
 //! canvas), the sign at the top of home, the sigil in the sheets and on the
 //! lock, and — through [`Letter`] — the companion at the centre of the room:
 //! one drawing, wherever U shows itself.

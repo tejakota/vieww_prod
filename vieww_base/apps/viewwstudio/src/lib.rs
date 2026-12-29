@@ -48,6 +48,7 @@
 //! ```
 
 pub mod about;
+pub mod app_icon;
 pub mod app_outline;
 pub mod assets;
 pub mod assets_browser;

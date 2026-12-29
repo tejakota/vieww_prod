@@ -17,6 +17,10 @@ ANDROID_PLATFORM = "34"
 ANDROID_BUILD_TOOLS = "34.0.0"
 
 [[step]]
+name = "App icon and launch screen present"
+run = 'python3 "$GITHUB_WORKSPACE/ci/lib/app_icons.py" check .'
+
+[[step]]
 name = "Rust toolchain"
 run = '''
 rustup show active-toolchain || rustup toolchain install
@@ -159,6 +163,8 @@ rm -rf "$stage"
 mkdir -p "$stage"
 cp "$apk" "$stage/U.apk"
 (cd "$stage" && sha256sum U.apk > SHA256SUMS)
+# The icon is in what ships, not only in the tree.
+python3 "$GITHUB_WORKSPACE/ci/lib/app_icons.py" apk "$stage/U.apk"
 
 bt="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
 "$bt/apksigner" verify --print-certs "$stage/U.apk" | tee "$stage/SIGNER.txt"
