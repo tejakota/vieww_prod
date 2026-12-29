@@ -59,7 +59,14 @@ void main() {
       final controller = ScrollController();
       const key = ValueKey('shot');
       await tester.pumpWidget(
-        RepaintBoundary(key: key, child: MarketWatch(model: model, controller: controller)),
+        RepaintBoundary(
+          key: key,
+          // A test draws every unnamed font as boxes; a phone's is Roboto.
+          child: DefaultTextStyle(
+            style: TextStyle(fontFamily: Platform.environment['MW_FONTS'] == null ? null : 'Roboto'),
+            child: MarketWatch(model: model, controller: controller),
+          ),
+        ),
       );
       expect(find.text('ALWH'), findsOneWidget);
       expect(find.text('\$135.65'), findsOneWidget);
