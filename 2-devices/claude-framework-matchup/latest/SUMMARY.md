@@ -1,7 +1,7 @@
 # 2 · Devices — SUCCESS
 
-- branch: `claude/framework-matchup`  sha: `0582b885abdf523c787bc3a333bd10c744895cc8`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52444414172
+- branch: `claude/framework-matchup`  sha: `d3ddd822253dfb90ce0cb644f6ab487a9dab5cfe`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52446607336
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -9,8 +9,8 @@
 | phase-1 / Market Watch · compare-flutter-apk | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| results / publish | running |  |
 | phase-2 | skipped |  |
+| results / publish | running |  |
 | phase-3 | skipped |  |
 
 ## Steps
@@ -59,10 +59,14 @@
 
 ### phase-1 / matrix.title — skipped
 
-### results / publish — running
-- running: Set up job
-
 ### phase-2 — skipped
+
+### results / publish — running
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-3 — skipped
 
