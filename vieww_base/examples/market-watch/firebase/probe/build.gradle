@@ -1,0 +1,21 @@
+// The measuring app: a test APK that instruments itself, not the app it
+// measures (the shape Android's own Macrobenchmark uses), so one build measures
+// Valdi, Flutter and Vieww without sharing a signing key with any of them.
+plugins { id 'com.android.application' version '8.13.0' }
+
+android {
+    namespace 'dev.compare.probe'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.compare.probe'
+        minSdk 31 // UiAutomation.FLAG_DONT_USE_ACCESSIBILITY
+        targetSdk 34
+        versionCode 1
+        versionName '1'
+    }
+}
+
+dependencies {
+    implementation 'androidx.test:runner:1.6.2'
+    implementation 'junit:junit:4.13.2'
+}
