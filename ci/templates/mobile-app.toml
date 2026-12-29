@@ -11,3 +11,8 @@ uses = ["vieww"]
 [build]
 android = { package = "{package}", apk = "{name}" }
 ios = { package = "{package}", bundle_id = "dev.{name}.app", binary = "{package}" }
+
+# The app icon and launch screen: icon/mark.png on this colour. The builds
+# fail until they exist: ci/README.md, "Adding a crate or an app".
+[icon]
+ground = "#101014"

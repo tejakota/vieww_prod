@@ -161,7 +161,9 @@ pub fn configure(app: App) -> (App, SharedState) {
 
 /// [`build_root`] as a person launches the app: under its splash.
 pub fn launch(driver: &mut FrameDriver, slot: &SharedState) {
-    let splash = crate::splash::splash().around(driver.elements().runtime());
+    let splash = crate::splash::splash()
+        .after(vieww_platform_winit::launch_screen_cover())
+        .around(driver.elements().runtime());
     driver.set_around(Some(splash));
     build_root(driver, slot);
 }

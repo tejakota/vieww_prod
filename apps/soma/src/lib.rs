@@ -634,7 +634,10 @@ pub fn mount(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
 
 /// Mount the app as a person launches it: under its splash.
 pub fn launch(driver: &mut vieww::FrameDriver) -> Rc<AppState> {
-    let splash = splash::splash().around(driver.elements().runtime());
+    let splash = splash::splash();
+    #[cfg(not(target_arch = "wasm32"))]
+    let splash = splash.after(vieww_platform_winit::launch_screen_cover());
+    let splash = splash.around(driver.elements().runtime());
     driver.set_around(Some(splash));
     mount(driver)
 }

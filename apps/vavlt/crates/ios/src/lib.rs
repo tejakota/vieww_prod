@@ -40,7 +40,6 @@
 //! file, and it is the first thing to run when a Mac is available.
 
 use std::path::PathBuf;
-use std::time::Duration;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
@@ -173,8 +172,10 @@ pub fn run() {
         if vavlt_app::splash_wanted() {
             let splash = driver
                 .animation(Tween::new(0.0_f32, 1.0_f32), vavlt_app::SPLASH_DURATION)
-                .curve(Curve::EASE_IN_OUT);
-            splash.forward(Duration::ZERO);
+                .curve(Curve::EASE_IN_OUT)
+                .forgive_stalls(vavlt_app::SPLASH_LONGEST_STEP);
+            // From when the system's own launch screen has cleared.
+            splash.forward(vieww_platform_winit::launch_screen_cover());
             splash.attach(driver.tickers());
             driver.set_root(VavltApp::new_with_splash(state, scrolls, splash));
         } else {

@@ -208,7 +208,9 @@ fn app_for(
         .on_back(move |_driver| for_back.borrow().as_ref().is_some_and(Ui::back));
     let mount = move |driver: &mut FrameDriver| {
         if splash {
-            let splash = crate::splash::splash().around(driver.elements().runtime());
+            let splash = crate::splash::splash()
+                .after(vieww_platform_winit::launch_screen_cover())
+                .around(driver.elements().runtime());
             driver.set_around(Some(splash));
         }
         let u = mount(driver, store.borrow_mut().take().expect("one window"), me);

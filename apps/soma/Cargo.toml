@@ -179,6 +179,8 @@ hosted = []
 [package.metadata.android]
 package = "dev.soma.app"
 build_targets = ["aarch64-linux-android"]
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "icon/res"
 apk_name = "soma"
 
 [package.metadata.android.sdk]
@@ -187,7 +189,8 @@ target_sdk_version = 34
 
 [package.metadata.android.application]
 label = "Soma"
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
 orientation = "portrait"

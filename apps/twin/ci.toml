@@ -13,3 +13,8 @@ ios = { package = "twin", bundle_id = "dev.twin.app", binary = "twin" }
 
 [test]
 args = ""
+
+# The app icon and launch screen: icon/mark.png on this colour (the splash's).
+# After changing either: python3 ci/lib/app_icons.py write twin
+[icon]
+ground = "#0B0D0B"

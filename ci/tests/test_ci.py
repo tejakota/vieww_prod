@@ -285,6 +285,22 @@ class Planner(unittest.TestCase):
             with open(os.path.join(ROOT, f"apps/{app}/ci.toml")) as f:
                 self.assertIn("[test]", f.read(), app)
 
+    def test_every_mobile_app_has_an_icon(self):
+        # The builds of the mobile-app kind check for one; say so before that.
+        import app_icons
+        import glob
+        import tomllib
+        icons = app_icons.apps()
+        for path in glob.glob(os.path.join(ROOT, "apps", "*", "ci.toml")):
+            with open(path, "rb") as f:
+                m = tomllib.load(f)
+            if m["kind"] != "mobile-app":
+                continue
+            self.assertIn(m["name"], icons, "[icon] in ci.toml")
+            app_icons.check(os.path.dirname(path))
+            with open(os.path.join(os.path.dirname(path), "icon/res/values/app.xml")) as f:
+                self.assertIn(m["icon"]["ground"], f.read(), "run ci/lib/app_icons.py write")
+
 
 if __name__ == "__main__":
     unittest.main()
