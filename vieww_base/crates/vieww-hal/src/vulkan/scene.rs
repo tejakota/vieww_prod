@@ -132,6 +132,8 @@ struct DirectRoute {
     scene_pipeline: vk::Pipeline,
     /// See [`SceneRenderer::flat_pipeline`].
     flat_pipeline: vk::Pipeline,
+    /// The depth attachment of every framebuffer in `frames`.
+    depth: Option<Depth>,
     post_replace: vk::Pipeline,
     post_over: vk::Pipeline,
     /// `(index, generation, view, framebuffer)` per swapchain image of the
@@ -187,6 +189,15 @@ struct PendingProbe {
 /// Colour format of every render target.
 const TARGET_FORMAT: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 
+/// The depth attachment every pass carries: which draw of the frame a pixel
+/// was last covered by, whole. Never loaded or stored, so on a tiling GPU it
+/// lives and dies in tile memory. Every Vulkan device can render to this one.
+const DEPTH_FORMAT: vk::Format = vk::Format::D16_UNORM;
+
+/// Draws a sixteen-bit depth can tell apart — see `scene.wgsl`'s `depth_of`,
+/// which writes `(draw + 1) / 65535`.
+const DEPTH_DRAWS: usize = 65_534;
+
 /// Where a rendered frame ends up: copied back to host memory, blitted from
 /// `L[0]` into a swapchain image, or — for a depth-0 opaque frame — rendered
 /// straight into the swapchain image with no intermediate target at all.
@@ -225,7 +236,22 @@ pub struct SceneRenderer {
     scene_pipeline: vk::Pipeline,
     /// `flat.wgsl` with blending off, on the scene pipeline's layout: the
     /// opaque interiors, which are most of a screen.
+    ///
+    /// **Bound once a pass, never alternated with.** Drawn where they fall in
+    /// painter's order, a list's cards swap the two pipelines twice a row, and
+    /// the Adreno 512's 2020 driver (Redmi Note 7) overran its own command
+    /// buffer re-emitting state for them: a SIGSEGV inside `vkCmdDrawIndexed`
+    /// on the second scrolled frame, with every variant of the pipeline that
+    /// was tried. See [`opaque_first`](Self::opaque_first).
     flat_pipeline: vk::Pipeline,
+    /// Whether opaque interiors are drawn first, front to back, against the
+    /// depth attachment. `VIEWW_GPU_FLAT=0` draws everything in painter's
+    /// order through the scene pipeline instead: the same pixels, for an A/B.
+    opaque_first: bool,
+    /// The depth attachment of `levels` and `scratch`, at their size.
+    depth: Option<Depth>,
+    /// And `dummy`'s, one pixel.
+    dummy_depth: Depth,
     scene_layout: vk::PipelineLayout,
     scene_set_layout: vk::DescriptorSetLayout,
     scene_pool: vk::DescriptorPool,
@@ -1022,7 +1048,7 @@ impl SceneRenderer {
             (shaders[0], shaders[1]),
             &[scene_binding],
             &scene_attributes,
-            true,
+            Painting::Scene,
         )?;
         let flat_pipeline = create_pipeline(
             (&handle, device.pipeline_cache()),
@@ -1031,7 +1057,7 @@ impl SceneRenderer {
             (shaders[4], shaders[5]),
             &[scene_binding],
             &scene_attributes,
-            false,
+            Painting::Opaque,
         )?;
         let post_replace = create_pipeline(
             (&handle, device.pipeline_cache()),
@@ -1040,7 +1066,7 @@ impl SceneRenderer {
             (shaders[2], shaders[3]),
             &[],
             &[],
-            false,
+            Painting::Replace,
         )?;
         let post_over = create_pipeline(
             (&handle, device.pipeline_cache()),
@@ -1049,7 +1075,7 @@ impl SceneRenderer {
             (shaders[2], shaders[3]),
             &[],
             &[],
-            true,
+            Painting::Over,
         )?;
 
         let command_pool = unsafe {
@@ -1102,7 +1128,15 @@ impl SceneRenderer {
         let images = create_texture(&handle, &mem_props, vk::Format::R8G8B8A8_UNORM, 1, 1)?;
         let masks = create_texture(&handle, &mem_props, vk::Format::R8_UNORM, 1, 1)?;
         let ramps = create_texture(&handle, &mem_props, vk::Format::R32G32B32A32_SFLOAT, 1, 1)?;
-        let dummy = create_target(&handle, &mem_props, rp_load, 1, 1, false)?;
+        let dummy_depth = create_depth(&handle, &mem_props, 1, 1)?;
+        let dummy = create_target(
+            &handle,
+            &mem_props,
+            (rp_load, dummy_depth.view),
+            1,
+            1,
+            false,
+        )?;
         let queries = match device.timestamp_support() {
             Some((period, bits)) => {
                 let mask = if bits >= 64 {
@@ -1163,6 +1197,9 @@ impl SceneRenderer {
             rp_clear,
             scene_pipeline,
             flat_pipeline,
+            opaque_first: std::env::var_os("VIEWW_GPU_FLAT").is_none_or(|v| v != "0"),
+            depth: None,
+            dummy_depth,
             scene_layout,
             scene_set_layout,
             scene_pool,
@@ -2046,6 +2083,13 @@ impl SceneRenderer {
         Ok((pixels, redrawn))
     }
 
+    /// See the field: whether opaque interiors are drawn first. For a test that
+    /// compares the two orders.
+    #[doc(hidden)]
+    pub fn set_opaque_first(&mut self, on: bool) {
+        self.opaque_first = on;
+    }
+
     /// Carry these blocks of the kept frame by whole pixels at the start of
     /// the next frame that redraws only its damage — the GPU half of a
     /// scroll's copies (`vieww_paint::Damage::copies`). Before this, the GPU
@@ -2305,7 +2349,7 @@ impl SceneRenderer {
             (shaders[0], shaders[1]),
             &[binding],
             &attributes,
-            true,
+            Painting::Scene,
         )?;
         let flat_pipeline = create_pipeline(
             (&self.device, cache),
@@ -2314,7 +2358,7 @@ impl SceneRenderer {
             (shaders[4], shaders[5]),
             &[binding],
             &attributes,
-            false,
+            Painting::Opaque,
         )?;
         let post_replace = create_pipeline(
             (&self.device, cache),
@@ -2323,7 +2367,7 @@ impl SceneRenderer {
             (shaders[2], shaders[3]),
             &[],
             &[],
-            false,
+            Painting::Replace,
         )?;
         let post_over = create_pipeline(
             (&self.device, cache),
@@ -2332,7 +2376,7 @@ impl SceneRenderer {
             (shaders[2], shaders[3]),
             &[],
             &[],
-            true,
+            Painting::Over,
         )?;
         if let Some(old) = self.direct.take() {
             for (_, _, view, framebuffer) in old.frames {
@@ -2340,6 +2384,9 @@ impl SceneRenderer {
                     self.device.destroy_image_view(view, None);
                     self.device.destroy_framebuffer(framebuffer, None);
                 }
+            }
+            if let Some(depth) = old.depth {
+                unsafe { destroy_depth(&self.device, depth) };
             }
             unsafe {
                 self.device.destroy_render_pass(old.rp_load, None);
@@ -2360,6 +2407,7 @@ impl SceneRenderer {
             rp_clear,
             scene_pipeline,
             flat_pipeline,
+            depth: None,
             post_replace,
             post_over,
             frames: Vec::new(),
@@ -2376,10 +2424,35 @@ impl SceneRenderer {
         width: u32,
         height: u32,
     ) -> Result<vk::Framebuffer, VulkanError> {
+        // A new size is a new swapchain, whose images need framebuffers over a
+        // depth attachment that fits; the old ones go with the old depth.
+        let resized = self
+            .direct
+            .as_ref()
+            .and_then(|route| route.depth.as_ref())
+            .is_none_or(|depth| depth.size != (width, height));
+        if resized {
+            self.settle()?;
+            let made = create_depth(&self.device, &self.mem_props, width, height)?;
+            let route = self
+                .direct
+                .as_mut()
+                .expect("ensure_direct ran before direct_framebuffer");
+            for (_, _, view, framebuffer) in route.frames.drain(..) {
+                unsafe {
+                    self.device.destroy_framebuffer(framebuffer, None);
+                    self.device.destroy_image_view(view, None);
+                }
+            }
+            if let Some(old) = route.depth.replace(made) {
+                unsafe { destroy_depth(&self.device, old) };
+            }
+        }
         let route = self
             .direct
             .as_mut()
             .expect("ensure_direct ran before direct_framebuffer");
+        let depth_view = route.depth.as_ref().expect("made above").view;
         if let Some(&(_, _, _, framebuffer)) =
             route.frames.iter().find(|&&(index, generation, _, _)| {
                 index == target.index && generation == target.generation
@@ -2402,7 +2475,7 @@ impl SceneRenderer {
             self.device.create_framebuffer(
                 &vk::FramebufferCreateInfo::default()
                     .render_pass(rp)
-                    .attachments(&[view])
+                    .attachments(&[view, depth_view])
                     .width(width)
                     .height(height)
                     .layers(1),
@@ -2451,6 +2524,9 @@ impl SceneRenderer {
             for target in self.levels.drain(..).chain(self.scratch.drain(..)) {
                 unsafe { destroy_target(&self.device, target) };
             }
+            if let Some(depth) = self.depth.take() {
+                unsafe { destroy_depth(&self.device, depth) };
+            }
             let old = std::mem::replace(&mut self.readback, Buffer::EMPTY);
             unsafe { destroy_buffer(&self.device, old) };
             self.readback = allocate_buffer(
@@ -2466,11 +2542,18 @@ impl SceneRenderer {
         }
         let mut fresh = Vec::new();
         while self.levels.len() < depth {
+            let depth_view = match &self.depth {
+                Some(depth) => depth.view,
+                None => {
+                    let made = create_depth(&self.device, &self.mem_props, width, height)?;
+                    self.depth.insert(made).view
+                }
+            };
             let level = self.levels.len();
             self.levels.push(create_target(
                 &self.device,
                 &self.mem_props,
-                self.rp_load,
+                (self.rp_load, depth_view),
                 width,
                 height,
                 self.target_storage,
@@ -2478,7 +2561,7 @@ impl SceneRenderer {
             self.scratch.push(create_target(
                 &self.device,
                 &self.mem_props,
-                self.rp_load,
+                (self.rp_load, depth_view),
                 width,
                 height,
                 self.target_storage,
@@ -3262,7 +3345,7 @@ impl SceneRenderer {
         // the bandwidth the route exists to save would be spent again on
         // per-image catch-up instead.
         let direct = matches!(out, Out::Direct(_));
-        let exec = frame_passes(
+        let mut exec = frame_passes(
             plan,
             width,
             height,
@@ -3270,6 +3353,13 @@ impl SceneRenderer {
             if direct { None } else { damage },
             if direct { None } else { self.retained },
         );
+        // Past what the depth attachment can tell apart, and when asked not
+        // to, everything stays in painter's order: a flat run drawn as any
+        // other is the same pixels.
+        let opaque_first = self.opaque_first && plan.constants.len() <= DEPTH_DRAWS;
+        if opaque_first {
+            crate::scene_exec::opaque_first(&mut exec.ops);
+        }
         // Until this frame finishes, `L[0]` is half-drawn: no later frame may
         // keep it. A direct frame never touches `L[0]`, but the screen has
         // moved on from what it holds all the same.
@@ -3391,25 +3481,14 @@ impl SceneRenderer {
                 } => {
                     self.mark(PassKind::Draw);
                     rec.ensure_open(self, *target);
-                    if bound != Bound::Scene(*flat) {
-                        let pipeline = if *flat {
+                    let flat = *flat && opaque_first;
+                    if bound != Bound::Scene(flat) {
+                        self.bind_scene(if flat {
                             rec.flat_pipeline
                         } else {
                             rec.scene_pipeline
-                        };
-                        if matches!(bound, Bound::Scene(_)) {
-                            // One layout, so the set and the buffers stay.
-                            unsafe {
-                                self.device.cmd_bind_pipeline(
-                                    self.cmd(),
-                                    vk::PipelineBindPoint::GRAPHICS,
-                                    pipeline,
-                                );
-                            }
-                        } else {
-                            self.bind_scene(pipeline);
-                        }
-                        bound = Bound::Scene(*flat);
+                        });
+                        bound = Bound::Scene(flat);
                     }
                     unsafe {
                         self.device
@@ -4103,11 +4182,20 @@ struct Recorder {
 impl Recorder {
     fn begin(&mut self, renderer: &SceneRenderer, target: TargetId, clear: Option<[f32; 4]>) {
         self.end(renderer);
-        let clear_values = [vk::ClearValue {
-            color: vk::ClearColorValue {
-                float32: clear.unwrap_or([0.0; 4]),
+        let clear_values = [
+            vk::ClearValue {
+                color: vk::ClearColorValue {
+                    float32: clear.unwrap_or([0.0; 4]),
+                },
             },
-        }];
+            // Behind every draw.
+            vk::ClearValue {
+                depth_stencil: vk::ClearDepthStencilValue {
+                    depth: 0.0,
+                    stencil: 0,
+                },
+            },
+        ];
         let (render_pass, framebuffer, area) = if target == TargetId::Level(0) {
             match self.direct {
                 Some(frame) => {
@@ -4246,6 +4334,17 @@ impl Drop for SceneRenderer {
             for semaphore in self.chain {
                 self.device.destroy_semaphore(semaphore, None);
             }
+            for depth in self.depth.take().into_iter().chain([std::mem::replace(
+                &mut self.dummy_depth,
+                Depth {
+                    image: vk::Image::null(),
+                    memory: vk::DeviceMemory::null(),
+                    view: vk::ImageView::null(),
+                    size: (0, 0),
+                },
+            )]) {
+                destroy_depth(&self.device, depth);
+            }
             self.device.destroy_command_pool(self.command_pool, None);
             for pipeline in [
                 self.scene_pipeline,
@@ -4275,6 +4374,9 @@ impl Drop for SceneRenderer {
                 for (_, _, view, framebuffer) in direct.frames {
                     self.device.destroy_image_view(view, None);
                     self.device.destroy_framebuffer(framebuffer, None);
+                }
+                if let Some(depth) = direct.depth {
+                    destroy_depth(&self.device, depth);
                 }
                 self.device.destroy_render_pass(direct.rp_load, None);
                 self.device.destroy_render_pass(direct.rp_clear, None);
@@ -4324,6 +4426,13 @@ fn scene_vertex_layout() -> (
     )
 }
 
+/// Where a pass reads and writes its depths. (`from_raw` because `|` on flags
+/// is not `const`.)
+const DEPTH_STAGES: vk::PipelineStageFlags = vk::PipelineStageFlags::from_raw(
+    vk::PipelineStageFlags::EARLY_FRAGMENT_TESTS.as_raw()
+        | vk::PipelineStageFlags::LATE_FRAGMENT_TESTS.as_raw(),
+);
+
 fn create_render_pass(
     device: &ash::Device,
     load: vk::AttachmentLoadOp,
@@ -4355,22 +4464,41 @@ fn create_render_pass(
     } else {
         vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL
     };
-    let attachments = [vk::AttachmentDescription::default()
-        .format(format)
-        .samples(vk::SampleCountFlags::TYPE_1)
-        .load_op(load)
-        .store_op(vk::AttachmentStoreOp::STORE)
-        .stencil_load_op(vk::AttachmentLoadOp::DONT_CARE)
-        .stencil_store_op(vk::AttachmentStoreOp::DONT_CARE)
-        .initial_layout(initial)
-        .final_layout(final_layout)];
+    let attachments = [
+        vk::AttachmentDescription::default()
+            .format(format)
+            .samples(vk::SampleCountFlags::TYPE_1)
+            .load_op(load)
+            .store_op(vk::AttachmentStoreOp::STORE)
+            .stencil_load_op(vk::AttachmentLoadOp::DONT_CARE)
+            .stencil_store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .initial_layout(initial)
+            .final_layout(final_layout),
+        // Cleared by every pass and kept by none. A pass that comes back to a
+        // target draws later draws than the one before it did, so it has no
+        // use for that one's depths.
+        vk::AttachmentDescription::default()
+            .format(DEPTH_FORMAT)
+            .samples(vk::SampleCountFlags::TYPE_1)
+            .load_op(vk::AttachmentLoadOp::CLEAR)
+            .store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .stencil_load_op(vk::AttachmentLoadOp::DONT_CARE)
+            .stencil_store_op(vk::AttachmentStoreOp::DONT_CARE)
+            .initial_layout(vk::ImageLayout::UNDEFINED)
+            .final_layout(vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL),
+    ];
+    let depth_ref = vk::AttachmentReference {
+        attachment: 1,
+        layout: vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+    };
     let color_ref = [vk::AttachmentReference {
         attachment: 0,
         layout: vk::ImageLayout::COLOR_ATTACHMENT_OPTIMAL,
     }];
     let subpasses = [vk::SubpassDescription::default()
         .pipeline_bind_point(vk::PipelineBindPoint::GRAPHICS)
-        .color_attachments(&color_ref)];
+        .color_attachments(&color_ref)
+        .depth_stencil_attachment(&depth_ref)];
     let dependencies = [
         // Reads of this target by an earlier pass finish before this one
         // writes it (write-after-read).
@@ -4382,6 +4510,18 @@ fn create_render_pass(
             src_access_mask: vk::AccessFlags::SHADER_READ,
             dst_access_mask: vk::AccessFlags::COLOR_ATTACHMENT_WRITE
                 | vk::AccessFlags::COLOR_ATTACHMENT_READ,
+            dependency_flags: vk::DependencyFlags::BY_REGION,
+        },
+        // Every pass, of this frame and of the one still in flight, clears the
+        // same depth image: the one before is done with it first.
+        vk::SubpassDependency {
+            src_subpass: vk::SUBPASS_EXTERNAL,
+            dst_subpass: 0,
+            src_stage_mask: DEPTH_STAGES,
+            dst_stage_mask: DEPTH_STAGES,
+            src_access_mask: vk::AccessFlags::DEPTH_STENCIL_ATTACHMENT_WRITE,
+            dst_access_mask: vk::AccessFlags::DEPTH_STENCIL_ATTACHMENT_READ
+                | vk::AccessFlags::DEPTH_STENCIL_ATTACHMENT_WRITE,
             dependency_flags: vk::DependencyFlags::BY_REGION,
         },
         // This pass's writes are complete and visible before any later pass
@@ -4423,6 +4563,31 @@ fn create_post_pool(device: &ash::Device) -> Result<vk::DescriptorPool, VulkanEr
     }?)
 }
 
+/// What a pipeline does with the pixel it lands on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Painting {
+    /// Opaque scene geometry: replaces it, and records its draw in the depth
+    /// attachment. Drawn front to back, so what is behind is never shaded.
+    Opaque,
+    /// Any scene geometry, in painter's order: premultiplied source-over,
+    /// except behind opaque geometry of a later draw.
+    Scene,
+    /// A post pass, which knows nothing of draws: replaces it.
+    Replace,
+    /// A post pass blended premultiplied source-over.
+    Over,
+}
+
+impl Painting {
+    const fn blends(self) -> bool {
+        matches!(self, Self::Scene | Self::Over)
+    }
+
+    const fn tests_depth(self) -> bool {
+        matches!(self, Self::Scene | Self::Opaque)
+    }
+}
+
 fn create_pipeline(
     (device, cache): (&ash::Device, vk::PipelineCache),
     render_pass: vk::RenderPass,
@@ -4430,7 +4595,7 @@ fn create_pipeline(
     (vs, fs): (vk::ShaderModule, vk::ShaderModule),
     bindings: &[vk::VertexInputBindingDescription],
     attributes: &[vk::VertexInputAttributeDescription],
-    premultiplied_over: bool,
+    paint: Painting,
 ) -> Result<vk::Pipeline, VulkanError> {
     let vs_name = CString::new("vs_main").expect("no interior nul");
     let fs_name = CString::new("fs_main").expect("no interior nul");
@@ -4462,7 +4627,7 @@ fn create_pipeline(
         .rasterization_samples(vk::SampleCountFlags::TYPE_1);
     // Premultiplied source-over, or no blending at all.
     let blend = [vk::PipelineColorBlendAttachmentState::default()
-        .blend_enable(premultiplied_over)
+        .blend_enable(paint.blends())
         .src_color_blend_factor(vk::BlendFactor::ONE)
         .dst_color_blend_factor(vk::BlendFactor::ONE_MINUS_SRC_ALPHA)
         .color_blend_op(vk::BlendOp::ADD)
@@ -4471,6 +4636,10 @@ fn create_pipeline(
         .alpha_blend_op(vk::BlendOp::ADD)
         .color_write_mask(vk::ColorComponentFlags::RGBA)];
     let color_blend = vk::PipelineColorBlendStateCreateInfo::default().attachments(&blend);
+    let depth = vk::PipelineDepthStencilStateCreateInfo::default()
+        .depth_test_enable(paint.tests_depth())
+        .depth_write_enable(paint == Painting::Opaque)
+        .depth_compare_op(vk::CompareOp::GREATER_OR_EQUAL);
     let info = vk::GraphicsPipelineCreateInfo::default()
         .stages(&stages)
         .vertex_input_state(&vertex_input)
@@ -4478,6 +4647,7 @@ fn create_pipeline(
         .viewport_state(&viewport)
         .rasterization_state(&raster)
         .multisample_state(&multisample)
+        .depth_stencil_state(&depth)
         .color_blend_state(&color_blend)
         .dynamic_state(&dynamic)
         .layout(layout)
@@ -4545,7 +4715,7 @@ fn allocate_image(
 fn create_target(
     device: &ash::Device,
     mem_props: &vk::PhysicalDeviceMemoryProperties,
-    render_pass: vk::RenderPass,
+    (render_pass, depth): (vk::RenderPass, vk::ImageView),
     width: u32,
     height: u32,
     storage: bool,
@@ -4572,7 +4742,7 @@ fn create_target(
         device.create_framebuffer(
             &vk::FramebufferCreateInfo::default()
                 .render_pass(render_pass)
-                .attachments(&[view])
+                .attachments(&[view, depth])
                 .width(width)
                 .height(height)
                 .layers(1),
@@ -4585,6 +4755,95 @@ fn create_target(
         view,
         framebuffer,
     })
+}
+
+/// A depth attachment. In memory a tiling GPU need never back, where there is
+/// such a thing.
+struct Depth {
+    image: vk::Image,
+    memory: vk::DeviceMemory,
+    view: vk::ImageView,
+    /// What the direct route compares with a new swapchain's size.
+    #[cfg_attr(not(feature = "vulkan-swapchain"), allow(dead_code))]
+    size: (u32, u32),
+}
+
+fn create_depth(
+    device: &ash::Device,
+    mem_props: &vk::PhysicalDeviceMemoryProperties,
+    width: u32,
+    height: u32,
+) -> Result<Depth, VulkanError> {
+    let image = unsafe {
+        device.create_image(
+            &vk::ImageCreateInfo::default()
+                .image_type(vk::ImageType::TYPE_2D)
+                .format(DEPTH_FORMAT)
+                .extent(vk::Extent3D {
+                    width,
+                    height,
+                    depth: 1,
+                })
+                .mip_levels(1)
+                .array_layers(1)
+                .samples(vk::SampleCountFlags::TYPE_1)
+                .tiling(vk::ImageTiling::OPTIMAL)
+                .usage(
+                    vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT
+                        | vk::ImageUsageFlags::TRANSIENT_ATTACHMENT,
+                )
+                .sharing_mode(vk::SharingMode::EXCLUSIVE)
+                .initial_layout(vk::ImageLayout::UNDEFINED),
+            None,
+        )
+    }?;
+    let requirements = unsafe { device.get_image_memory_requirements(image) };
+    let of = |flags| pick_memory_type(mem_props, requirements.memory_type_bits, flags);
+    let memory_type =
+        of(vk::MemoryPropertyFlags::DEVICE_LOCAL | vk::MemoryPropertyFlags::LAZILY_ALLOCATED)
+            .or_else(|_| of(vk::MemoryPropertyFlags::DEVICE_LOCAL))?;
+    let memory = unsafe {
+        device.allocate_memory(
+            &vk::MemoryAllocateInfo::default()
+                .allocation_size(requirements.size)
+                .memory_type_index(memory_type),
+            None,
+        )
+    }?;
+    unsafe { device.bind_image_memory(image, memory, 0) }?;
+    let view = unsafe {
+        device.create_image_view(
+            &vk::ImageViewCreateInfo::default()
+                .image(image)
+                .view_type(vk::ImageViewType::TYPE_2D)
+                .format(DEPTH_FORMAT)
+                .subresource_range(
+                    vk::ImageSubresourceRange::default()
+                        .aspect_mask(vk::ImageAspectFlags::DEPTH)
+                        .level_count(1)
+                        .layer_count(1),
+                ),
+            None,
+        )
+    }?;
+    Ok(Depth {
+        image,
+        memory,
+        view,
+        size: (width, height),
+    })
+}
+
+/// # Safety
+///
+/// No submitted work may still use `depth`, nor any framebuffer over it be
+/// used again.
+unsafe fn destroy_depth(device: &ash::Device, depth: Depth) {
+    unsafe {
+        device.destroy_image_view(depth.view, None);
+        device.destroy_image(depth.image, None);
+        device.free_memory(depth.memory, None);
+    }
 }
 
 fn create_texture(

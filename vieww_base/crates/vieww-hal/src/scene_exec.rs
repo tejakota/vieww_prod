@@ -1343,6 +1343,35 @@ fn clipped(scissor: PixelRect, clip: Option<&[PixelRect]>) -> Vec<PixelRect> {
         .collect()
 }
 
+/// Put the opaque draws of every unbroken stretch of draws into one target
+/// first, front to back, for a backend whose depth attachment knows each
+/// draw's place in painter's order.
+///
+/// Two things come of it. A pixel is shaded by the opaque draw that ends up on
+/// it and by what is over that, never by what it hides. And a pass changes
+/// pipeline once, however its opaque and other draws took turns.
+///
+/// Painter's order holds among the rest, and against the opaque ones the depth
+/// test stands in for it: an opaque draw covers its pixels wholly, so whatever
+/// comes before it there is hidden and whatever comes after is on top.
+#[cfg_attr(not(feature = "vulkan"), allow(dead_code))]
+pub(crate) fn opaque_first(ops: &mut [SceneOp]) {
+    let drawn_into = |op: &SceneOp| match op {
+        SceneOp::DrawRun { target, .. } => Some(*target),
+        _ => None,
+    };
+    for stretch in ops.chunk_by_mut(|a, b| {
+        let target = drawn_into(a);
+        target.is_some() && target == drawn_into(b)
+    }) {
+        let opaque = |op: &SceneOp| matches!(op, SceneOp::DrawRun { flat: true, .. });
+        // Stable, so the rest keeps its order.
+        stretch.sort_by_key(|op| !opaque(op));
+        let opaques = stretch.iter().take_while(|op| opaque(op)).count();
+        stretch[..opaques].reverse();
+    }
+}
+
 /// `rects`' union as rectangles that do not overlap: each one minus every
 /// rectangle already taken, as up to four bands around the overlap.
 pub fn disjoint(rects: impl IntoIterator<Item = PixelRect>) -> Vec<PixelRect> {
@@ -2442,5 +2471,48 @@ mod tests {
         for (i, index) in indices.iter().enumerate() {
             assert_eq!(*index, i as f32);
         }
+    }
+
+    #[test]
+    fn opaque_draws_go_first_front_to_back_within_their_stretch() {
+        let draw = |level: usize, first_index: u32, flat: bool| SceneOp::DrawRun {
+            target: TargetId::Level(level),
+            first_index,
+            index_count: 6,
+            scissor: rect(0, 0, 8, 8),
+            flat,
+        };
+        let clear = SceneOp::ClearRegions {
+            rects: Vec::new(),
+            color: [0.0; 4],
+        };
+        let mut ops = vec![
+            draw(0, 0, true),
+            draw(0, 1, false),
+            draw(0, 2, true),
+            draw(0, 3, false),
+            draw(0, 4, true),
+            draw(1, 5, false),
+            draw(1, 6, true),
+            clear.clone(),
+            draw(1, 7, false),
+            draw(1, 8, true),
+        ];
+        opaque_first(&mut ops);
+        assert_eq!(
+            ops,
+            vec![
+                draw(0, 4, true),
+                draw(0, 2, true),
+                draw(0, 0, true),
+                draw(0, 1, false),
+                draw(0, 3, false),
+                draw(1, 6, true),
+                draw(1, 5, false),
+                clear,
+                draw(1, 8, true),
+                draw(1, 7, false),
+            ]
+        );
     }
 }

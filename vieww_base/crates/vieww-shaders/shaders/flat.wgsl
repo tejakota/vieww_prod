@@ -34,6 +34,14 @@ struct VertexOutput {
     @location(0) @interpolate(flat) color: vec3<f32>,
 };
 
+// Where a draw stands among the frame's: later is nearer. Draws are numbered in
+// painter's order by their entry in the constants table, and a sixteen-bit
+// depth holds each number exactly. Only the Vulkan renderer has a depth
+// attachment to read it with; elsewhere it is any depth inside the clip volume.
+fn depth_of(draw: u32) -> f32 {
+    return min(f32(draw + 1u), 65535.0) / 65535.0;
+}
+
 @vertex
 fn vs_main(
     @location(0) position: vec2<f32>,
@@ -42,7 +50,7 @@ fn vs_main(
 ) -> VertexOutput {
     var out: VertexOutput;
     let normalized = position / u.viewport.xy;
-    out.clip_position = vec4<f32>(normalized.x * 2.0 - 1.0, 1.0 - normalized.y * 2.0, 0.0, 1.0);
+    out.clip_position = vec4<f32>(normalized.x * 2.0 - 1.0, 1.0 - normalized.y * 2.0, depth_of(draw), 1.0);
     out.color = constants[draw].color.rgb;
     return out;
 }

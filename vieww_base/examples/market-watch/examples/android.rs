@@ -656,6 +656,12 @@ mod app {
         if !scale.is_empty() {
             std::env::set_var("VIEWW_GPU_SCALE", scale);
         }
+        // `debug.mw.flat=0` draws in painter's order through one pipeline
+        // (`VIEWW_GPU_FLAT`), for an A/B of what drawing the opaque interiors
+        // first is worth.
+        if prop("debug.mw.flat").trim_matches('"') == "0" {
+            std::env::set_var("VIEWW_GPU_FLAT", "0");
+        }
         // The raster walk's worker count, as the comparison's same-unit A/B
         // (`vieww-cpuserial` pins it back to one): unset leaves the device
         // tier's default (`quality::raster_threads_for`), `0` is the serial

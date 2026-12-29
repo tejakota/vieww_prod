@@ -612,6 +612,100 @@ fn an_opaque_cards_flat_interior_is_the_same_pixels() {
     assert!(cases > 30, "only {cases} cases had an interior");
 }
 
+/// Opaque interiors first and front to back, against the depth attachment, is
+/// painter's order: over piles of cards, shadows, glass, gradients, round clips
+/// and layers thrown on each other at random, not one byte differs.
+#[test]
+#[ignore = "needs a Vulkan loader + ICD; run with `cargo test -p vieww-hal --features vulkan -- --ignored --test-threads=1`"]
+fn drawing_opaque_first_is_painters_order() {
+    let Some(mut gpu) = gpu() else {
+        return;
+    };
+    let mut seed = 0x9e37_79b9_u32;
+    let mut next = move |n: u32| {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        (seed >> 4) % n
+    };
+    let mut flats = 0;
+    for case in 0..80 {
+        let mut scene = Scene::default();
+        backdrop(&mut scene);
+        let mut layers = 0;
+        for _ in 0..6 + next(40) {
+            let (x, y) = (next(100) as f32 - 10.0, next(70) as f32 - 10.0);
+            let (w, h) = (20.0 + next(110) as f32, 20.0 + next(80) as f32);
+            let phase = next(4) as f32 * 0.25;
+            let rect = Rect::new(x + phase, y, x + w, y + h + phase);
+            let color = Color::rgba(
+                next(256) as u8,
+                next(256) as u8,
+                next(256) as u8,
+                if next(3) == 0 {
+                    40 + next(200) as u8
+                } else {
+                    255
+                },
+            );
+            let clip = match next(6) {
+                0 => rounded_clip(rect.inflate(-3.0), 12.0),
+                1 => rect_clip(Rect::new(20.5, 10.0, 90.0, 80.25)),
+                _ => Clip::NONE,
+            };
+            let radius = next(3) as f32 * 7.0;
+            match next(12) {
+                0 if layers < 3 => {
+                    layers += 1;
+                    push_layer(
+                        &mut scene,
+                        rect,
+                        0.3 + next(8) as f32 / 10.0,
+                        BlendMode::Normal,
+                        ImageFilter::NONE,
+                        clip,
+                    );
+                }
+                1 if layers > 0 => {
+                    layers -= 1;
+                    scene.push_command(Command::PopLayer);
+                }
+                2 | 3 => scene.push_command(Command::DrawShadow {
+                    rect,
+                    radius,
+                    shadow: Shadow::new(Color::rgba(0, 0, 0, 120), Offset::new(0.0, 3.0), 8.0),
+                    transform: Transform::IDENTITY,
+                    clip,
+                    covered: false,
+                }),
+                _ => scene.push_command(Command::FillPath {
+                    path: Path::rounded_rect(rect, radius),
+                    paint: Paint::solid(color),
+                    transform: Transform::IDENTITY,
+                    clip,
+                }),
+            }
+        }
+        for _ in 0..layers {
+            scene.push_command(Command::PopLayer);
+        }
+        let mut planner = Planner::new();
+        let plan = planner.plan(&scene, WIDTH as f32, HEIGHT as f32);
+        assert!(plan.is_complete());
+        flats += plan.runs.iter().filter(|r| r.flat).count();
+        let mut draw = |first: bool| {
+            gpu.renderer.set_opaque_first(first);
+            gpu.renderer
+                .render_planned(&planner, &plan, WIDTH, HEIGHT, Color::WHITE)
+                .expect("GPU render")
+        };
+        let (painters, first) = (draw(false), draw(true));
+        let off = painters.iter().zip(&first).filter(|(a, b)| a != b).count();
+        assert_eq!(off, 0, "case {case}: bytes differ");
+    }
+    assert!(flats > 300, "only {flats} opaque runs");
+}
+
 #[test]
 #[ignore = "needs a Vulkan loader + ICD; run with `cargo test -p vieww-hal --features vulkan -- --ignored --test-threads=1`"]
 fn a_shadow_inside_a_translucent_layer_matches() {
