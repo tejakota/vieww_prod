@@ -386,7 +386,8 @@ def render(farm, meta):
     md += render_targets(farm)
 
     # ── phones
-    modes = {ph["info"].get("mode") for ph in farm}
+    # `firebase-probe`: Test Lab too, but measured from outside as on AWS.
+    modes = {"firebase" if (ph["info"].get("mode") or "").startswith("firebase") else "aws" for ph in farm}
     where = ("Firebase Test Lab" if modes == {"firebase"}
              else "AWS Device Farm" if "firebase" not in modes else "AWS Device Farm and Firebase Test Lab")
     md.append(f"## Phones ({where})")

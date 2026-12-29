@@ -113,7 +113,7 @@ public class MarketWatchTest {
             hz = Math.max(hz, Double.parseDouble(m.group(1)));
         }
         kv("refresh_hz", hz > 0 ? String.valueOf(hz) : "");
-        kv("mode", "full");
+        kv("mode", "firebase-probe");
     }
 
     /** One pass of the schedule. {@code narrates}: the app prints its phases. */
