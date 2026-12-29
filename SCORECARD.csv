@@ -1,15 +1,7 @@
 app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
-bundle,medium,SM-A047F · snapsearch,cpu,2163,32.954,91.011,20.6,6.883,24.797,58.6,29.8,186.0,2,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · snapsearch,gpu,2977,27.655,78.712,20.6,6.307,9.337,82.2,3.4,161.7,2,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · soma,cpu,1008,0.308,162.466,29.6,170.447,220.816,5.7,95.7,116.1,40,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · soma,gpu,943,0.266,136.197,35.9,89.664,145.715,12.5,72.0,98.9,36,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · three,cpu,1240,20.47,29.164,18.9,21.11,30.281,22.2,98.9,86.0,232,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · three,gpu,941,3.648,5.864,26.4,3.354,4.987,33.4,99.3,63.3,332,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · twin,cpu,561,5.058,10.048,86.7,0.391,6.226,89.5,0.0,54.0,898,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · twin,gpu,599,10.445,16.239,88.3,0.324,10.816,91.4,1.1,45.9,898,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · upxcale,cpu,744,22.465,32.985,45.2,0.52,1.697,37.0,53.4,153.9,43,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · upxcale,gpu,754,17.143,58.399,45.7,0.338,44.95,48.0,56.2,75.5,38,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · vavlt,cpu,651,0.831,34.888,72.4,0.453,1.374,57.4,21.3,100.6,2,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,medium,SM-A047F · vavlt,gpu,602,0.787,14.253,85.3,0.322,17.952,80.4,5.3,58.3,2,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,low,no run,-,,,,,,,,,,,2413b712252f7fe544c1a8d89f6450a26a4172fa
-bundle,high,no run,-,,,,,,,,,,,2413b712252f7fe544c1a8d89f6450a26a4172fa
+market-watch,unknown,SM-A356U1,flutter,426,3.386,4.967,,5.561,6.353,,,134.0,0,8eadce9873df5bd8baa0bb20445f82f7152bdb76
+market-watch,unknown,SM-A356U1,valdi,397,,,,,,,,155.3,,8eadce9873df5bd8baa0bb20445f82f7152bdb76
+market-watch,medium,SM-A356U1,cpu,256,5.632,6.145,,19.335,21.834,,,113.3,1,8eadce9873df5bd8baa0bb20445f82f7152bdb76
+market-watch,medium,SM-A356U1,gpu,287,9.344,13.819,,7.441,11.046,,,221.7,1,8eadce9873df5bd8baa0bb20445f82f7152bdb76
+market-watch,low,no run,-,,,,,,,,,,,8eadce9873df5bd8baa0bb20445f82f7152bdb76
+market-watch,high,no run,-,,,,,,,,,,,8eadce9873df5bd8baa0bb20445f82f7152bdb76

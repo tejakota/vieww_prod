@@ -1,0 +1,2324 @@
+{
+ "valdi_build": {
+  "valdi_ref": "e90a983749b384ba403c3bcdd40f7d0432404694",
+  "flags": "--snap_flavor=production -c opt --copt=-DANDROID_WITH_JNI --repo_env=VALDI_PLATFORM_DEPENDENCIES=android --define=client_repo_arm64=true --android_platforms=@snap_platforms//os:android_arm64",
+  "engine_quickjs": "yes",
+  "engine_hermes": "no",
+  "engine_jscore": "no",
+  "cached": "false",
+  "signed_with": "debug key",
+  "abi": "arm64-v8a",
+  "engine": "quickjs",
+  "debuggable": "false",
+  "apk_bytes": "9688517"
+ },
+ "flutter_build": {
+  "flutter_version": "3.50.4",
+  "flags": "flutter build apk --release --target-platform android-arm64",
+  "abi": "arm64-v8a",
+  "debuggable": "false",
+  "apk_bytes": "14120717"
+ },
+ "phones": [
+  {
+   "device": "SM-A356U1",
+   "info": {
+    "device_name": "SM-A356U1",
+    "model": "SM-A356U1",
+    "android": "14",
+    "sdk": "34",
+    "soc": "s5e8835",
+    "cpu_cores": "8",
+    "mem_total_kb": "5557812",
+    "display": "1080x2340",
+    "density": "450",
+    "refresh_hz": "120.00001",
+    "mode": "firebase-probe",
+    "flutter_cold_start_ms": "622 465 361 393 426",
+    "flutter_pss_kb": "137239",
+    "flutter_battery_temp_dC": "244",
+    "flutter_status": "PASS",
+    "status": "PASS",
+    "valdi_cold_start_ms": "583 374 397 394 408",
+    "valdi_pss_kb": "159068",
+    "valdi_battery_temp_dC": "258",
+    "valdi_status": "PASS",
+    "vieww-gpu_cold_start_ms": "351 287 273 248 298",
+    "vieww-gpu_pss_kb": "227053",
+    "vieww-gpu_battery_temp_dC": "354",
+    "vieww-gpu_status": "PASS",
+    "vieww-cpu_cold_start_ms": "242 256 242 266 289",
+    "vieww-cpu_pss_kb": "116060",
+    "vieww-cpu_battery_temp_dC": "358",
+    "vieww-cpu_status": "PASS",
+    "apk_file_bytes_vieww": "2978208",
+    "apk_file_bytes_valdi": "9688517",
+    "apk_file_bytes_flutter": "14120717"
+   },
+   "budget_ms": 8.33,
+   "configs": {
+    "vieww-cpu": {
+     "status": "PASS",
+     "cold_start_ms": [
+      242.0,
+      256.0,
+      242.0,
+      266.0,
+      289.0
+     ],
+     "cold_start_median": 256.0,
+     "pss_kb": "116060",
+     "battery_temp_dC": "358",
+     "phases": {
+      "idle20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "idle20k",
+        "frames": 1,
+        "work_ms": [
+         0.159,
+         0.159,
+         0.159,
+         0.159
+        ],
+        "wait_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 35510.5
+       },
+       "stages": {
+        "raster_p50": 0.01,
+        "present_p50": 0.0,
+        "acquire_p50": 0.0,
+        "kinds": null
+       },
+       "wall_ms": 1992,
+       "cpu_pct": 1.5,
+       "rss_kb": 187844,
+       "app_fps": 0.5,
+       "app_jank_pct": 0.0
+      },
+      "idle2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "idle2k",
+        "frames": 1,
+        "work_ms": [
+         0.16,
+         0.16,
+         0.16,
+         0.16
+        ],
+        "wait_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 5505.4
+       },
+       "stages": {
+        "raster_p50": 0.01,
+        "present_p50": 0.0,
+        "acquire_p50": 0.0,
+        "kinds": null
+       },
+       "wall_ms": 1997,
+       "cpu_pct": 3.0,
+       "rss_kb": 171716,
+       "app_fps": 0.5,
+       "app_jank_pct": 0.0
+      },
+      "jump20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "jump20k",
+        "frames": 1,
+        "work_ms": [
+         38.702,
+         38.702,
+         38.702,
+         38.702
+        ],
+        "wait_ms": [
+         0.369,
+         0.369,
+         0.369,
+         0.369
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 37512.7
+       },
+       "stages": {
+        "raster_p50": 31.98,
+        "present_p50": 3.06,
+        "acquire_p50": 0.37,
+        "kinds": null
+       },
+       "wall_ms": 1005,
+       "cpu_pct": 5.0,
+       "rss_kb": 186452,
+       "sf_frames": 3,
+       "sf_fps": 3.0,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "jump2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "jump2k",
+        "frames": 1,
+        "work_ms": [
+         46.183,
+         46.183,
+         46.183,
+         46.183
+        ],
+        "wait_ms": [
+         0.307,
+         0.307,
+         0.307,
+         0.307
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 7508.3
+       },
+       "stages": {
+        "raster_p50": 37.29,
+        "present_p50": 2.91,
+        "acquire_p50": 0.31,
+        "kinds": null
+       },
+       "wall_ms": 1033,
+       "cpu_pct": 8.7,
+       "rss_kb": 174968,
+       "sf_frames": 8,
+       "sf_fps": 7.7,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "live20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "live20k",
+        "frames": 675,
+        "work_ms": [
+         11.368,
+         11.994,
+         12.707,
+         15.332
+        ],
+        "wait_ms": [
+         0.347,
+         0.425,
+         0.585,
+         0.963
+        ],
+        "interval_ms": [
+         11.836,
+         12.481,
+         13.176,
+         15.945
+        ],
+        "jank": 33,
+        "budget_ms": 8.33,
+        "t": 53523.6
+       },
+       "stages": {
+        "raster_p50": 7.86,
+        "present_p50": 2.66,
+        "acquire_p50": 0.35,
+        "kinds": null
+       },
+       "wall_ms": 8024,
+       "cpu_pct": 133.8,
+       "rss_kb": 188212,
+       "sf_frames": 666,
+       "sf_fps": 83.0,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 17,
+       "sf_jank_pct": 42.5
+      },
+      "live2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "live2k",
+        "frames": 689,
+        "work_ms": [
+         11.101,
+         11.834,
+         12.657,
+         16.666
+        ],
+        "wait_ms": [
+         0.345,
+         0.418,
+         0.492,
+         1.141
+        ],
+        "interval_ms": [
+         11.572,
+         12.304,
+         13.14,
+         17.628
+        ],
+        "jank": 24,
+        "budget_ms": 8.33,
+        "t": 23515.3
+       },
+       "stages": {
+        "raster_p50": 7.62,
+        "present_p50": 2.66,
+        "acquire_p50": 0.35,
+        "kinds": null
+       },
+       "wall_ms": 8031,
+       "cpu_pct": 135.2,
+       "rss_kb": 178784,
+       "sf_frames": 680,
+       "sf_fps": 84.7,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 17,
+       "sf_jank_pct": 39.3
+      },
+      "load20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "load20k",
+        "frames": 1,
+        "work_ms": [
+         36.575,
+         36.575,
+         36.575,
+         36.575
+        ],
+        "wait_ms": [
+         0.32,
+         0.32,
+         0.32,
+         0.32
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 33509.1
+       },
+       "stages": {
+        "raster_p50": 30.3,
+        "present_p50": 2.56,
+        "acquire_p50": 0.32,
+        "kinds": null
+       },
+       "wall_ms": 1997,
+       "cpu_pct": 1.5,
+       "rss_kb": 190312,
+       "app_fps": 0.5,
+       "app_jank_pct": 0.0
+      },
+      "load2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "load2k",
+        "frames": 4,
+        "work_ms": [
+         31.868,
+         77.753,
+         77.753,
+         77.753
+        ],
+        "wait_ms": [
+         0.525,
+         3.893,
+         3.893,
+         3.893
+        ],
+        "interval_ms": [
+         1351.648,
+         2001.825,
+         2001.825,
+         2001.825
+        ],
+        "jank": 3,
+        "budget_ms": 8.33,
+        "t": 3504.4
+       },
+       "stages": {
+        "raster_p50": 22.49,
+        "present_p50": 1.93,
+        "acquire_p50": 0.53,
+        "kinds": null
+       },
+       "wall_ms": 3388,
+       "cpu_pct": 0.3,
+       "rss_kb": 172892,
+       "app_fps": 1.2,
+       "app_jank_pct": 75.0
+      },
+      "load2k-thermal": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "load2k-thermal",
+        "frames": 1,
+        "work_ms": [
+         43.65,
+         43.65,
+         43.65,
+         43.65
+        ],
+        "wait_ms": [
+         0.434,
+         0.434,
+         0.434,
+         0.434
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 63514.8
+       },
+       "stages": {
+        "raster_p50": 30.21,
+        "present_p50": 2.53,
+        "acquire_p50": 0.43,
+        "kinds": null
+       },
+       "wall_ms": 2007,
+       "cpu_pct": 3.5,
+       "rss_kb": 183148,
+       "sf_frames": 3,
+       "sf_fps": 1.5,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "scroll20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "scroll20k",
+        "frames": 842,
+        "work_ms": [
+         5.808,
+         7.747,
+         10.132,
+         12.556
+        ],
+        "wait_ms": [
+         0.409,
+         1.714,
+         2.126,
+         13.398
+        ],
+        "interval_ms": [
+         8.335,
+         16.672,
+         16.91,
+         20.888
+        ],
+        "jank": 115,
+        "budget_ms": 8.33,
+        "t": 45512.4
+       },
+       "stages": {
+        "raster_p50": 2.87,
+        "present_p50": 2.51,
+        "acquire_p50": 0.41,
+        "kinds": null
+       },
+       "wall_ms": 8006,
+       "cpu_pct": 122.9,
+       "rss_kb": 188628,
+       "sf_frames": 838,
+       "sf_fps": 104.7,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 11.5
+      },
+      "scroll2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "scroll2k",
+        "frames": 956,
+        "work_ms": [
+         5.632,
+         6.145,
+         7.229,
+         13.969
+        ],
+        "wait_ms": [
+         0.361,
+         1.848,
+         2.155,
+         6.673
+        ],
+        "interval_ms": [
+         8.334,
+         8.403,
+         8.594,
+         17.021
+        ],
+        "jank": 2,
+        "budget_ms": 8.33,
+        "t": 15507.3
+       },
+       "stages": {
+        "raster_p50": 2.73,
+        "present_p50": 2.5,
+        "acquire_p50": 0.36,
+        "kinds": null
+       },
+       "wall_ms": 7967,
+       "cpu_pct": 133.0,
+       "rss_kb": 178628,
+       "sf_frames": 944,
+       "sf_fps": 118.5,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.3
+      },
+      "storm20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "storm20k",
+        "frames": 385,
+        "work_ms": [
+         19.63,
+         22.366,
+         22.914,
+         26.391
+        ],
+        "wait_ms": [
+         0.343,
+         0.405,
+         0.449,
+         0.498
+        ],
+        "interval_ms": [
+         20.102,
+         22.809,
+         23.21,
+         24.698
+        ],
+        "jank": 384,
+        "budget_ms": 8.33,
+        "t": 61521.9
+       },
+       "stages": {
+        "raster_p50": 17.33,
+        "present_p50": 1.28,
+        "acquire_p50": 0.34,
+        "kinds": null
+       },
+       "wall_ms": 7975,
+       "cpu_pct": 109.3,
+       "rss_kb": 188472,
+       "sf_frames": 378,
+       "sf_fps": 47.4,
+       "sf_gap_p50": 17,
+       "sf_gap_p95": 25,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 100.0
+      },
+      "storm2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "storm2k",
+        "frames": 391,
+        "work_ms": [
+         19.335,
+         21.834,
+         22.901,
+         27.761
+        ],
+        "wait_ms": [
+         0.344,
+         0.395,
+         0.454,
+         0.465
+        ],
+        "interval_ms": [
+         19.781,
+         22.319,
+         23.097,
+         24.47
+        ],
+        "jank": 390,
+        "budget_ms": 8.33,
+        "t": 31523.5
+       },
+       "stages": {
+        "raster_p50": 17.0,
+        "present_p50": 1.3,
+        "acquire_p50": 0.34,
+        "kinds": null
+       },
+       "wall_ms": 7972,
+       "cpu_pct": 109.8,
+       "rss_kb": 190312,
+       "sf_frames": 384,
+       "sf_fps": 48.2,
+       "sf_gap_p50": 16,
+       "sf_gap_p95": 25,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 100.0
+      },
+      "thermal": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "thermal",
+        "frames": 4418,
+        "work_ms": [
+         11.218,
+         32.298,
+         34.719,
+         41.02
+        ],
+        "wait_ms": [
+         0.346,
+         0.418,
+         0.491,
+         1.081
+        ],
+        "interval_ms": [
+         11.718,
+         32.752,
+         35.211,
+         41.789
+        ],
+        "jank": 664,
+        "budget_ms": 8.33,
+        "t": 123531.8
+       },
+       "stages": {
+        "raster_p50": 7.71,
+        "present_p50": 2.66,
+        "acquire_p50": 0.35,
+        "kinds": null
+       },
+       "wall_ms": 59984,
+       "cpu_pct": 128.5,
+       "rss_kb": 185356,
+       "sf_frames": 4408,
+       "sf_fps": 73.5,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 33,
+       "sf_gap_p99": 33,
+       "sf_jank_pct": 47.8
+      },
+      "tick20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "tick20k",
+        "frames": 1,
+        "work_ms": [
+         10.792,
+         10.792,
+         10.792,
+         10.792
+        ],
+        "wait_ms": [
+         0.381,
+         0.381,
+         0.381,
+         0.381
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 36511.9
+       },
+       "stages": {
+        "raster_p50": 6.03,
+        "present_p50": 4.05,
+        "acquire_p50": 0.38,
+        "kinds": null
+       },
+       "wall_ms": 1009,
+       "cpu_pct": 5.0,
+       "rss_kb": 189600,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      },
+      "tick2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "tick2k",
+        "frames": 1,
+        "work_ms": [
+         20.894,
+         20.894,
+         20.894,
+         20.894
+        ],
+        "wait_ms": [
+         0.343,
+         0.343,
+         0.343,
+         0.343
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 6506.5
+       },
+       "stages": {
+        "raster_p50": 16.77,
+        "present_p50": 3.03,
+        "acquire_p50": 0.34,
+        "kinds": null
+       },
+       "wall_ms": 1006,
+       "cpu_pct": 5.0,
+       "rss_kb": 175912,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      }
+     },
+     "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium)",
+     "rate_log": [
+      "window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held",
+      "performance hint on (target 8.33 ms)",
+      "window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 120 missed a vsync at 120 Hz; own work p50 19.27 / p95 21.66 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 1 missed a vsync at 60 Hz; own work p50 7.37 / p95 10.25 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 120 missed a vsync at 120 Hz; own work p50 19.71 / p95 22.25 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 11.00 / p95 12.57 ms against the panel's 8.33 ms; probing the panel's rate"
+     ]
+    },
+    "vieww-gpu": {
+     "status": "PASS",
+     "cold_start_ms": [
+      351.0,
+      287.0,
+      273.0,
+      248.0,
+      298.0
+     ],
+     "cold_start_median": 287.0,
+     "pss_kb": "227053",
+     "battery_temp_dC": "354",
+     "phases": {
+      "idle20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "idle20k",
+        "frames": 1,
+        "work_ms": [
+         0.102,
+         0.102,
+         0.102,
+         0.102
+        ],
+        "wait_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 35509.3
+       },
+       "stages": {
+        "raster_p50": 0,
+        "present_p50": 0,
+        "acquire_p50": 0,
+        "kinds": null
+       },
+       "wall_ms": 2013,
+       "cpu_pct": 1.0,
+       "rss_kb": 237960,
+       "app_fps": 0.5,
+       "app_jank_pct": 0.0
+      },
+      "idle2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "idle2k",
+        "frames": 1,
+        "work_ms": [
+         0.113,
+         0.113,
+         0.113,
+         0.113
+        ],
+        "wait_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 5506.2
+       },
+       "stages": {
+        "raster_p50": 0,
+        "present_p50": 0,
+        "acquire_p50": 0,
+        "kinds": null
+       },
+       "wall_ms": 1995,
+       "cpu_pct": 2.0,
+       "rss_kb": 181104,
+       "app_fps": 0.5,
+       "app_jank_pct": 0.0
+      },
+      "jump20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "jump20k",
+        "frames": 1,
+        "work_ms": [
+         13.74,
+         13.74,
+         13.74,
+         13.74
+        ],
+        "wait_ms": [
+         0.092,
+         0.092,
+         0.092,
+         0.092
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 37510.9
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 2.33,
+        "acquire_p50": 0.06,
+        "kinds": null
+       },
+       "wall_ms": 1009,
+       "cpu_pct": 5.0,
+       "rss_kb": 243620,
+       "sf_frames": 3,
+       "sf_fps": 3.0,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "jump2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "jump2k",
+        "frames": 1,
+        "work_ms": [
+         18.457,
+         18.457,
+         18.457,
+         18.457
+        ],
+        "wait_ms": [
+         0.065,
+         0.065,
+         0.065,
+         0.065
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 7507.2
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 1.45,
+        "acquire_p50": 0.03,
+        "kinds": null
+       },
+       "wall_ms": 1019,
+       "cpu_pct": 5.9,
+       "rss_kb": 196760,
+       "sf_frames": 3,
+       "sf_fps": 2.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "live20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "live20k",
+        "frames": 632,
+        "work_ms": [
+         9.996,
+         16.19,
+         21.626,
+         24.316
+        ],
+        "wait_ms": [
+         0.099,
+         0.176,
+         0.266,
+         5.368
+        ],
+        "interval_ms": [
+         11.699,
+         16.868,
+         21.877,
+         24.564
+        ],
+        "jank": 286,
+        "budget_ms": 8.33,
+        "t": 53518.2
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 3.04,
+        "acquire_p50": 0.05,
+        "kinds": null
+       },
+       "wall_ms": 7979,
+       "cpu_pct": 83.0,
+       "rss_kb": 245616,
+       "sf_frames": 629,
+       "sf_fps": 78.8,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 24,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 43.4
+      },
+      "live2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "live2k",
+        "frames": 668,
+        "work_ms": [
+         9.601,
+         15.906,
+         22.028,
+         23.564
+        ],
+        "wait_ms": [
+         0.097,
+         0.173,
+         0.202,
+         0.257
+        ],
+        "interval_ms": [
+         10.472,
+         16.87,
+         22.329,
+         23.912
+        ],
+        "jank": 250,
+        "budget_ms": 8.33,
+        "t": 23508.1
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 2.82,
+        "acquire_p50": 0.05,
+        "kinds": null
+       },
+       "wall_ms": 7981,
+       "cpu_pct": 84.1,
+       "rss_kb": 235156,
+       "sf_frames": 665,
+       "sf_fps": 83.3,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 17,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 37.1
+      },
+      "load20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "load20k",
+        "frames": 1,
+        "work_ms": [
+         10.38,
+         10.38,
+         10.38,
+         10.38
+        ],
+        "wait_ms": [
+         0.112,
+         0.112,
+         0.112,
+         0.112
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 33508.2
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 0.89,
+        "acquire_p50": 0.08,
+        "kinds": null
+       },
+       "wall_ms": 2000,
+       "cpu_pct": 1.0,
+       "rss_kb": 238024,
+       "app_fps": 0.5,
+       "app_jank_pct": 0.0
+      },
+      "load2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "load2k",
+        "frames": 4,
+        "work_ms": [
+         1.693,
+         51.387,
+         51.387,
+         51.387
+        ],
+        "wait_ms": [
+         0.028,
+         0.032,
+         0.032,
+         0.032
+        ],
+        "interval_ms": [
+         1322.912,
+         2001.01,
+         2001.01,
+         2001.01
+        ],
+        "jank": 2,
+        "budget_ms": 8.33,
+        "t": 3504.7
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 1.24,
+        "acquire_p50": 0.03,
+        "kinds": null
+       },
+       "wall_ms": 3394,
+       "cpu_pct": 0.6,
+       "rss_kb": 182104,
+       "app_fps": 1.2,
+       "app_jank_pct": 50.0
+      },
+      "load2k-thermal": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "load2k-thermal",
+        "frames": 1,
+        "work_ms": [
+         16.543,
+         16.543,
+         16.543,
+         16.543
+        ],
+        "wait_ms": [
+         0.089,
+         0.089,
+         0.089,
+         0.089
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 63513.6
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 0.66,
+        "acquire_p50": 0.06,
+        "kinds": null
+       },
+       "wall_ms": 2018,
+       "cpu_pct": 2.0,
+       "rss_kb": 239552,
+       "sf_frames": 4,
+       "sf_fps": 2.0,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "scroll20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "scroll20k",
+        "frames": 704,
+        "work_ms": [
+         9.803,
+         14.448,
+         16.752,
+         22.266
+        ],
+        "wait_ms": [
+         0.109,
+         0.212,
+         1.332,
+         2.46
+        ],
+        "interval_ms": [
+         10.655,
+         16.689,
+         17.284,
+         22.536
+        ],
+        "jank": 171,
+        "budget_ms": 8.33,
+        "t": 45526.1
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 4.86,
+        "acquire_p50": 0.06,
+        "kinds": null
+       },
+       "wall_ms": 8022,
+       "cpu_pct": 75.9,
+       "rss_kb": 243380,
+       "sf_frames": 700,
+       "sf_fps": 87.3,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 34.0
+      },
+      "scroll2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "scroll2k",
+        "frames": 717,
+        "work_ms": [
+         9.344,
+         13.819,
+         16.097,
+         21.98
+        ],
+        "wait_ms": [
+         0.106,
+         0.824,
+         2.654,
+         4.373
+        ],
+        "interval_ms": [
+         10.138,
+         16.674,
+         17.001,
+         22.285
+        ],
+        "jank": 163,
+        "budget_ms": 8.33,
+        "t": 15510.8
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 4.34,
+        "acquire_p50": 0.06,
+        "kinds": null
+       },
+       "wall_ms": 8001,
+       "cpu_pct": 74.6,
+       "rss_kb": 234880,
+       "sf_frames": 710,
+       "sf_fps": 88.7,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 31.4
+      },
+      "storm20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "storm20k",
+        "frames": 957,
+        "work_ms": [
+         7.583,
+         11.103,
+         15.966,
+         18.846
+        ],
+        "wait_ms": [
+         0.096,
+         1.215,
+         1.87,
+         3.362
+        ],
+        "interval_ms": [
+         8.024,
+         11.272,
+         16.15,
+         19.082
+        ],
+        "jank": 22,
+        "budget_ms": 8.33,
+        "t": 61511.4
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 1.42,
+        "acquire_p50": 0.05,
+        "kinds": null
+       },
+       "wall_ms": 7979,
+       "cpu_pct": 105.2,
+       "rss_kb": 241236,
+       "sf_frames": 945,
+       "sf_fps": 118.4,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.4
+      },
+      "storm2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "storm2k",
+        "frames": 961,
+        "work_ms": [
+         7.441,
+         11.046,
+         16.087,
+         17.358
+        ],
+        "wait_ms": [
+         0.1,
+         1.269,
+         2.231,
+         3.335
+        ],
+        "interval_ms": [
+         7.914,
+         11.234,
+         16.288,
+         17.613
+        ],
+        "jank": 23,
+        "budget_ms": 8.33,
+        "t": 31506.9
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 1.3,
+        "acquire_p50": 0.05,
+        "kinds": null
+       },
+       "wall_ms": 7998,
+       "cpu_pct": 108.0,
+       "rss_kb": 245572,
+       "sf_frames": 947,
+       "sf_fps": 118.4,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "thermal": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "thermal",
+        "frames": 5654,
+        "work_ms": [
+         9.496,
+         13.066,
+         17.757,
+         81.234
+        ],
+        "wait_ms": [
+         0.086,
+         0.146,
+         0.206,
+         1.989
+        ],
+        "interval_ms": [
+         9.899,
+         16.671,
+         18.016,
+         81.589
+        ],
+        "jank": 922,
+        "budget_ms": 8.33,
+        "t": 123519.0
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 3.5,
+        "acquire_p50": 0.05,
+        "kinds": null
+       },
+       "wall_ms": 59972,
+       "cpu_pct": 79.6,
+       "rss_kb": 315348,
+       "sf_frames": 5644,
+       "sf_fps": 94.1,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 24.8
+      },
+      "tick20k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "tick20k",
+        "frames": 1,
+        "work_ms": [
+         8.07,
+         8.07,
+         8.07,
+         8.07
+        ],
+        "wait_ms": [
+         0.099,
+         0.099,
+         0.099,
+         0.099
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 36510.0
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 4.09,
+        "acquire_p50": 0.06,
+        "kinds": null
+       },
+       "wall_ms": 997,
+       "cpu_pct": 3.0,
+       "rss_kb": 237828,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      },
+      "tick2k": {
+       "app": {
+        "fw": "vieww",
+        "ev": "stats",
+        "phase": "tick2k",
+        "frames": 1,
+        "work_ms": [
+         18.756,
+         18.756,
+         18.756,
+         18.756
+        ],
+        "wait_ms": [
+         0.07,
+         0.07,
+         0.07,
+         0.07
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.33,
+        "t": 6506.0
+       },
+       "stages": {
+        "raster_p50": 0.0,
+        "present_p50": 1.82,
+        "acquire_p50": 0.04,
+        "kinds": null
+       },
+       "wall_ms": 1001,
+       "cpu_pct": 4.0,
+       "rss_kb": 183184,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      }
+     },
+     "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium)",
+     "rate_log": [
+      "window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held",
+      "performance hint on (target 8.33 ms)",
+      "window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 8 missed a vsync at 120 Hz; own work p50 10.44 / p95 12.52 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 13.91 / p95 20.89 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 26 missed a vsync at 120 Hz; own work p50 11.28 / p95 15.27 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 2 missed a vsync at 60 Hz; own work p50 13.58 / p95 21.53 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 12 missed a vsync at 120 Hz; own work p50 10.22 / p95 12.57 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 2 missed a vsync at 60 Hz; own work p50 13.44 / p95 19.12 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 10 missed a vsync at 120 Hz; own work p50 10.05 / p95 12.78 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 13.66 / p95 20.15 ms against the panel's 8.33 ms; probing the panel's rate"
+     ]
+    },
+    "valdi": {
+     "status": "PASS",
+     "cold_start_ms": [
+      583.0,
+      374.0,
+      397.0,
+      394.0,
+      408.0
+     ],
+     "cold_start_median": 397.0,
+     "pss_kb": "159068",
+     "battery_temp_dC": "258",
+     "phases": {
+      "idle20k": {
+       "app": {},
+       "wall_ms": 1981,
+       "cpu_pct": 0.5,
+       "rss_kb": 275408
+      },
+      "idle2k": {
+       "app": {},
+       "wall_ms": 1995,
+       "cpu_pct": 1.0,
+       "rss_kb": 162436
+      },
+      "jump20k": {
+       "app": {},
+       "wall_ms": 981,
+       "cpu_pct": 9.2,
+       "rss_kb": 271660
+      },
+      "jump2k": {
+       "app": {},
+       "wall_ms": 1014,
+       "cpu_pct": 1.0,
+       "rss_kb": 162316
+      },
+      "live20k": {
+       "app": {},
+       "wall_ms": 8018,
+       "cpu_pct": 112.4,
+       "rss_kb": 273052,
+       "sf_frames": 365,
+       "sf_fps": 45.5,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 86,
+       "sf_gap_p99": 94,
+       "sf_jank_pct": 17.5
+      },
+      "live2k": {
+       "app": {},
+       "wall_ms": 8026,
+       "cpu_pct": 129.2,
+       "rss_kb": 168688,
+       "sf_frames": 958,
+       "sf_fps": 119.4,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.1
+      },
+      "load20k": {
+       "app": {},
+       "wall_ms": 2010,
+       "cpu_pct": 100.0,
+       "rss_kb": 276912
+      },
+      "load2k": {
+       "app": {},
+       "wall_ms": 2014,
+       "cpu_pct": 0.5,
+       "rss_kb": 161572
+      },
+      "load2k-thermal": {
+       "app": {},
+       "wall_ms": 2006,
+       "cpu_pct": 103.7,
+       "rss_kb": 273056,
+       "sf_frames": 19,
+       "sf_fps": 9.5,
+       "sf_gap_p50": 94,
+       "sf_gap_p95": 102,
+       "sf_gap_p99": 102,
+       "sf_jank_pct": 100.0
+      },
+      "scroll20k": {
+       "app": {},
+       "wall_ms": 7978,
+       "cpu_pct": 76.8,
+       "rss_kb": 273716,
+       "sf_frames": 715,
+       "sf_fps": 89.6,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.3
+      },
+      "scroll2k": {
+       "app": {},
+       "wall_ms": 7982,
+       "cpu_pct": 95.5,
+       "rss_kb": 167980,
+       "sf_frames": 949,
+       "sf_fps": 118.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.2
+      },
+      "storm20k": {
+       "app": {},
+       "wall_ms": 7995,
+       "cpu_pct": 104.1,
+       "rss_kb": 273060,
+       "sf_frames": 105,
+       "sf_fps": 13.1,
+       "sf_gap_p50": 94,
+       "sf_gap_p95": 102,
+       "sf_gap_p99": 102,
+       "sf_jank_pct": 79.0
+      },
+      "storm2k": {
+       "app": {},
+       "wall_ms": 7994,
+       "cpu_pct": 100.5,
+       "rss_kb": 174352,
+       "sf_frames": 473,
+       "sf_fps": 59.2,
+       "sf_gap_p50": 16,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 99.2
+      },
+      "thermal": {
+       "app": {},
+       "wall_ms": 59992,
+       "cpu_pct": 125.1,
+       "rss_kb": 247868,
+       "sf_frames": 6897,
+       "sf_fps": 115.0,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.2
+      },
+      "tick20k": {
+       "app": {},
+       "wall_ms": 1037,
+       "cpu_pct": 0.0,
+       "rss_kb": 275408
+      },
+      "tick2k": {
+       "app": {},
+       "wall_ms": 970,
+       "cpu_pct": 2.1,
+       "rss_kb": 161988
+      }
+     }
+    },
+    "flutter": {
+     "status": "PASS",
+     "cold_start_ms": [
+      622.0,
+      465.0,
+      361.0,
+      393.0,
+      426.0
+     ],
+     "cold_start_median": 426.0,
+     "pss_kb": "137239",
+     "battery_temp_dC": "244",
+     "phases": {
+      "idle20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "idle20k",
+        "frames": 0,
+        "work_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "build_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "raster_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 37022.283
+       },
+       "wall_ms": 2001,
+       "cpu_pct": 1.0,
+       "rss_kb": 226696
+      },
+      "idle2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "idle2k",
+        "frames": 0,
+        "work_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "build_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "raster_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 6940.368
+       },
+       "wall_ms": 2014,
+       "cpu_pct": 2.0,
+       "rss_kb": 191404
+      },
+      "jump20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "jump20k",
+        "frames": 2,
+        "work_ms": [
+         20.841,
+         20.841,
+         20.841,
+         20.841
+        ],
+        "build_ms": [
+         18.298,
+         18.298,
+         18.298,
+         18.298
+        ],
+        "raster_ms": [
+         5.497,
+         5.497,
+         5.497,
+         5.497
+        ],
+        "interval_ms": [
+         34.817,
+         34.817,
+         34.817,
+         34.817
+        ],
+        "jank": 1,
+        "budget_ms": 8.333,
+        "t": 39032.34
+       },
+       "wall_ms": 1005,
+       "cpu_pct": 3.0,
+       "rss_kb": 228068,
+       "app_fps": 2.0,
+       "app_jank_pct": 50.0
+      },
+      "jump2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "jump2k",
+        "frames": 2,
+        "work_ms": [
+         25.603,
+         25.603,
+         25.603,
+         25.603
+        ],
+        "build_ms": [
+         20.349,
+         20.349,
+         20.349,
+         20.349
+        ],
+        "raster_ms": [
+         5.254,
+         5.254,
+         5.254,
+         5.254
+        ],
+        "interval_ms": [
+         26.593,
+         26.593,
+         26.593,
+         26.593
+        ],
+        "jank": 1,
+        "budget_ms": 8.333,
+        "t": 8954.725
+       },
+       "wall_ms": 1023,
+       "cpu_pct": 4.9,
+       "rss_kb": 196968,
+       "sf_frames": 4,
+       "sf_fps": 3.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 16,
+       "sf_gap_p99": 16,
+       "sf_jank_pct": 25.0
+      },
+      "live20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "live20k",
+        "frames": 960,
+        "work_ms": [
+         3.974,
+         5.21,
+         6.066,
+         6.999
+        ],
+        "build_ms": [
+         2.068,
+         2.944,
+         3.395,
+         4.137
+        ],
+        "raster_ms": [
+         1.891,
+         2.486,
+         2.931,
+         3.777
+        ],
+        "interval_ms": [
+         8.343,
+         9.662,
+         10.209,
+         11.794
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 55037.403
+       },
+       "wall_ms": 7995,
+       "cpu_pct": 82.3,
+       "rss_kb": 233584,
+       "sf_frames": 954,
+       "sf_fps": 119.3,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "live2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "live2k",
+        "frames": 961,
+        "work_ms": [
+         4.507,
+         5.824,
+         6.697,
+         8.212
+        ],
+        "build_ms": [
+         2.368,
+         3.35,
+         4.081,
+         5.718
+        ],
+        "raster_ms": [
+         2.116,
+         2.718,
+         3.05,
+         4.152
+        ],
+        "interval_ms": [
+         8.315,
+         9.687,
+         10.299,
+         11.243
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 24962.183
+       },
+       "wall_ms": 8016,
+       "cpu_pct": 91.8,
+       "rss_kb": 204528,
+       "sf_frames": 956,
+       "sf_fps": 119.3,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "load20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "load20k",
+        "frames": 2,
+        "work_ms": [
+         19.534,
+         19.534,
+         19.534,
+         19.534
+        ],
+        "build_ms": [
+         17.125,
+         17.125,
+         17.125,
+         17.125
+        ],
+        "raster_ms": [
+         2.409,
+         2.409,
+         2.409,
+         2.409
+        ],
+        "interval_ms": [
+         6.078,
+         6.078,
+         6.078,
+         6.078
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 35019.925
+       },
+       "wall_ms": 2061,
+       "cpu_pct": 6.8,
+       "rss_kb": 228440,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      },
+      "load2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "load2k",
+        "frames": 2,
+        "work_ms": [
+         25.318,
+         25.318,
+         25.318,
+         25.318
+        ],
+        "build_ms": [
+         15.028,
+         15.028,
+         15.028,
+         15.028
+        ],
+        "raster_ms": [
+         10.29,
+         10.29,
+         10.29,
+         10.29
+        ],
+        "interval_ms": [
+         9.577,
+         9.577,
+         9.577,
+         9.577
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 4936.28
+       },
+       "wall_ms": 2050,
+       "cpu_pct": 2.9,
+       "rss_kb": 190256,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      },
+      "load2k-thermal": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "load2k-thermal",
+        "frames": 2,
+        "work_ms": [
+         10.838,
+         10.838,
+         10.838,
+         10.838
+        ],
+        "build_ms": [
+         9.076,
+         9.076,
+         9.076,
+         9.076
+        ],
+        "raster_ms": [
+         1.762,
+         1.762,
+         1.762,
+         1.762
+        ],
+        "interval_ms": [
+         5.783,
+         5.783,
+         5.783,
+         5.783
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 65048.98
+       },
+       "wall_ms": 2026,
+       "cpu_pct": 1.5,
+       "rss_kb": 231328,
+       "sf_frames": 1,
+       "sf_fps": 0.5,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "scroll20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "scroll20k",
+        "frames": 955,
+        "work_ms": [
+         3.44,
+         4.993,
+         6.157,
+         14.068
+        ],
+        "build_ms": [
+         0.609,
+         1.933,
+         2.417,
+         3.115
+        ],
+        "raster_ms": [
+         2.741,
+         3.797,
+         4.201,
+         13.674
+        ],
+        "interval_ms": [
+         8.275,
+         10.096,
+         11.103,
+         41.194
+        ],
+        "jank": 2,
+        "budget_ms": 8.333,
+        "t": 47036.317
+       },
+       "wall_ms": 7990,
+       "cpu_pct": 81.4,
+       "rss_kb": 233208,
+       "sf_frames": 953,
+       "sf_fps": 119.3,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "scroll2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "scroll2k",
+        "frames": 956,
+        "work_ms": [
+         3.386,
+         4.967,
+         6.013,
+         14.373
+        ],
+        "build_ms": [
+         0.597,
+         1.867,
+         2.408,
+         3.744
+        ],
+        "raster_ms": [
+         2.72,
+         3.737,
+         4.371,
+         13.893
+        ],
+        "interval_ms": [
+         8.306,
+         9.902,
+         10.843,
+         27.855
+        ],
+        "jank": 3,
+        "budget_ms": 8.333,
+        "t": 16959.785
+       },
+       "wall_ms": 7971,
+       "cpu_pct": 81.7,
+       "rss_kb": 203208,
+       "sf_frames": 948,
+       "sf_fps": 118.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.1
+      },
+      "storm20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "storm20k",
+        "frames": 961,
+        "work_ms": [
+         5.573,
+         6.387,
+         6.938,
+         12.649
+        ],
+        "build_ms": [
+         3.561,
+         4.069,
+         4.76,
+         10.163
+        ],
+        "raster_ms": [
+         1.972,
+         2.452,
+         2.746,
+         3.636
+        ],
+        "interval_ms": [
+         8.348,
+         9.43,
+         11.015,
+         15.468
+        ],
+        "jank": 4,
+        "budget_ms": 8.333,
+        "t": 63044.521
+       },
+       "wall_ms": 8001,
+       "cpu_pct": 97.1,
+       "rss_kb": 229860,
+       "sf_frames": 951,
+       "sf_fps": 118.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "storm2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "storm2k",
+        "frames": 960,
+        "work_ms": [
+         5.561,
+         6.353,
+         8.091,
+         13.246
+        ],
+        "build_ms": [
+         3.6,
+         4.154,
+         5.024,
+         8.331
+        ],
+        "raster_ms": [
+         1.925,
+         2.323,
+         2.784,
+         9.602
+        ],
+        "interval_ms": [
+         8.345,
+         9.408,
+         10.742,
+         16.569
+        ],
+        "jank": 5,
+        "budget_ms": 8.333,
+        "t": 32967.455
+       },
+       "wall_ms": 7998,
+       "cpu_pct": 98.9,
+       "rss_kb": 229376,
+       "sf_frames": 948,
+       "sf_fps": 118.5,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.1
+      },
+      "thermal": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "thermal",
+        "frames": 7197,
+        "work_ms": [
+         3.818,
+         5.124,
+         5.961,
+         15.79
+        ],
+        "build_ms": [
+         1.967,
+         2.838,
+         3.447,
+         11.262
+        ],
+        "raster_ms": [
+         1.824,
+         2.372,
+         2.703,
+         14.049
+        ],
+        "interval_ms": [
+         8.314,
+         9.58,
+         10.29,
+         34.11
+        ],
+        "jank": 15,
+        "budget_ms": 8.333,
+        "t": 125068.951
+       },
+       "wall_ms": 59960,
+       "cpu_pct": 79.4,
+       "rss_kb": 216168,
+       "sf_frames": 7189,
+       "sf_fps": 119.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
+      },
+      "tick20k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "tick20k",
+        "frames": 1,
+        "work_ms": [
+         10.13,
+         10.13,
+         10.13,
+         10.13
+        ],
+        "build_ms": [
+         6.275,
+         6.275,
+         6.275,
+         6.275
+        ],
+        "raster_ms": [
+         3.855,
+         3.855,
+         3.855,
+         3.855
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 38027.022
+       },
+       "wall_ms": 1012,
+       "cpu_pct": 3.0,
+       "rss_kb": 228220,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      },
+      "tick2k": {
+       "app": {
+        "fw": "flutter",
+        "ev": "stats",
+        "phase": "tick2k",
+        "frames": 1,
+        "work_ms": [
+         14.289,
+         14.289,
+         14.289,
+         14.289
+        ],
+        "build_ms": [
+         5.462,
+         5.462,
+         5.462,
+         5.462
+        ],
+        "raster_ms": [
+         8.827,
+         8.827,
+         8.827,
+         8.827
+        ],
+        "interval_ms": [
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        "jank": 0,
+        "budget_ms": 8.333,
+        "t": 7947.015
+       },
+       "wall_ms": 1001,
+       "cpu_pct": 4.0,
+       "rss_kb": 195524,
+       "app_fps": 1.0,
+       "app_jank_pct": 0.0
+      }
+     }
+    }
+   }
+  }
+ ],
+ "machines": []
+}

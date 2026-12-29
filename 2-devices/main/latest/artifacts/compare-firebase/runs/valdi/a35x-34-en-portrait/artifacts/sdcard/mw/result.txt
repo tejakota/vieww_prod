@@ -1,0 +1,16 @@
+device_name=SM-A356U1
+model=SM-A356U1
+android=14
+sdk=34
+soc=s5e8835
+cpu_cores=8
+mem_total_kb=5557812
+display=1080x2340
+density=450
+refresh_hz=120.00001
+mode=firebase-probe
+valdi_cold_start_ms=583 374 397 394 408
+valdi_pss_kb=159068
+valdi_battery_temp_dC=258
+valdi_status=PASS
+status=PASS

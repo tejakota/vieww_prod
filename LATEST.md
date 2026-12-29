@@ -2,6 +2,7 @@
 
 | when (UTC) | workflow / branch | verdict | sha | details |
 |---|---|---|---|---|
+| 2026-12-29T07:40:56Z | 2-devices/main | SUCCESS | `8eadce9873df` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52465165295) |
 | 2026-12-29T04:49:49Z | 1-check/claude-framework-matchup | FAILURE | `d3ddd822253d` | [summary](1-check/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52446610769) |
 | 2026-12-29T04:15:05Z | 2-devices/claude-framework-matchup | SUCCESS | `d3ddd822253d` | [summary](2-devices/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52446607336) |
 | 2026-12-29T03:53:09Z | 1-check/claude-u-app | FAILURE | `ecf34bbcb675` | [summary](1-check/claude-u-app/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52440593113) |
@@ -14,7 +15,6 @@
 | 2026-12-28T14:49:59Z | 3-build/claude-travelnn | SUCCESS | `8843787ca5f4` | [summary](3-build/claude-travelnn/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52318056302) |
 | 2026-12-28T14:47:25Z | 1-check/claude-travelnn | SUCCESS | `8843787ca5f4` | [summary](1-check/claude-travelnn/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52318060155) |
 | 2026-12-27T16:55:05Z | 1-check/claude-soma-rest-hysteresis | SUCCESS | `dc291a46c037` | [summary](1-check/claude-soma-rest-hysteresis/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52140422236) |
-| 2026-12-27T16:02:22Z | 2-devices/main | SUCCESS | `2413b712252f` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52131238696) |
 | 2026-12-27T10:51:32Z | 1-check/claude-soma-sharp-figure | SUCCESS | `14114bc1d509` | [summary](1-check/claude-soma-sharp-figure/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52093703358) |
 | 2026-12-27T10:22:31Z | 3-build/claude-soma-sharp-figure | SUCCESS | `14114bc1d509` | [summary](3-build/claude-soma-sharp-figure/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52093705947) |
 | 2026-12-26T16:52:46Z | 1-check/claude-phone-performance-4 | SUCCESS | `412d914ec357` | [summary](1-check/claude-phone-performance-4/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/51977406347) |

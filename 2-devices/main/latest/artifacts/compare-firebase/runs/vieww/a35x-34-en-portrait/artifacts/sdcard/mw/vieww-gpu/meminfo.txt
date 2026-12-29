@@ -1,0 +1,51 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 45822347 Realtime: 45822347
+
+** MEMINFO in pid 29798 [dev.vieww.marketwatch] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    97846    97828        0       27    99204   128920   109526    14002
+  Dalvik Heap      535      508        0       89     2432     8388     2244     6144
+ Dalvik Other      637      632        0        0     1400                           
+        Stack      600      600        0        0      608                           
+       Ashmem        6        0        0        0      448                           
+    Other dev       16        0       16        0      340                           
+     .so mmap    12210      408     8612       15    40972                           
+    .jar mmap     1056        0      120        0    25788                           
+    .apk mmap      138        0       16        0     1332                           
+    .dex mmap       18        8        4        0      696                           
+    .oat mmap      707        0      128        0    10288                           
+    .art mmap      867      544       12      107    20944                           
+   Other mmap       18        4        0        0      752                           
+   EGL mtrack    16693    16693        0        0    16693                           
+    GL mtrack    94828    94828        0        0    94828                           
+      Unknown      638      576       52        2     1184                           
+        TOTAL   227053   212629     8960      240   317909   137308   111770    20146
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     1064                          23376
+         Native Heap:    97828                          99204
+                Code:     9312                          79100
+               Stack:      600                            608
+            Graphics:   111521                         111521
+       Private Other:     1264
+              System:     5464
+             Unknown:                                    4100
+ 
+           TOTAL PSS:   227053            TOTAL RSS:   317909       TOTAL SWAP PSS:      240
+ 
+ Objects
+               Views:        7         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:       23        AssetManagers:        0
+       Local Binders:       12        Proxy Binders:       44
+       Parcel memory:        5         Parcel count:       21
+    Death Recipients:        0             WebViews:        0
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+ 

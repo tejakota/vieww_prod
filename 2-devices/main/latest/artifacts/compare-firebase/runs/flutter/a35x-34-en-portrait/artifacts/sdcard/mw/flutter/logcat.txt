@@ -1,0 +1,154 @@
+--------- beginning of main
+12-28 23:30:13.440 17371 17371 I etwatch_flutter: Using CollectorTypeCMC GC.
+12-28 23:30:13.443 17371 17371 E etwatch_flutter: Not starting debugger since process cannot load the jdwp agent.
+12-28 23:30:13.448 17371 17371 D ActivityThread: setConscryptValidator
+12-28 23:30:13.448 17371 17371 D ActivityThread: setConscryptValidator - put
+12-28 23:30:13.469 17371 17371 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10309; state: ENABLED
+12-28 23:30:13.469 17371 17371 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10309; state: ENABLED
+12-28 23:30:13.472 17371 17371 W ziparchive: Unable to open '/data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/base.dm': No such file or directory
+12-28 23:30:13.472 17371 17371 W ziparchive: Unable to open '/data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/base.dm': No such file or directory
+12-28 23:30:13.478 17371 17371 D nativeloader: Configuring clns-4 for other apk /data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/lib/arm64:/data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/dev.compare.marketwatch_flutter
+12-28 23:30:13.489 17371 17371 V GraphicsEnvironment: Currently set values for:
+12-28 23:30:13.489 17371 17371 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-28 23:30:13.490 17371 17371 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-28 23:30:13.490 17371 17371 V GraphicsEnvironment: ANGLE GameManagerService for dev.compare.marketwatch_flutter: false
+12-28 23:30:13.490 17371 17371 V GraphicsEnvironment: dev.compare.marketwatch_flutter is not listed in per-application setting
+12-28 23:30:13.490 17371 17371 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-28 23:30:13.541 17371 17371 D OpenGLRenderer: HWUI - treat SMPTE_170M as sRGB
+12-28 23:30:13.568 17371 17401 D skia    : [SkFontMgr Android Parser] '/product/etc/fonts_customization.xml' could not be opened
+12-28 23:30:13.582 17371 17402 D vulkan  : searching for layers in '/data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/lib/arm64'
+12-28 23:30:13.582 17371 17402 D vulkan  : searching for layers in '/data/app/~~OsW8MjphwdcxH_OZOqJiHw==/dev.compare.marketwatch_flutter-eq_OjCEzG1Et5Qy4EMKqSQ==/base.apk!/lib/arm64-v8a'
+12-28 23:30:13.590 17371 17402 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-28 23:30:13.610 17371 17371 I DecorView: setWindowBackground: isPopOver=false color=ffffffff d=android.graphics.drawable.ColorDrawable@7643516
+12-28 23:30:13.614 17371 17371 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10309; state: DISABLED
+12-28 23:30:13.615 17371 17391 D NativeCustomFrequencyManager: [NativeCFMS] BpCustomFrequencyManager::BpCustomFrequencyManager()
+12-28 23:30:13.620 17371 17371 I InsetsController: onStateChanged: host=dev.compare.marketwatch_flutter/dev.compare.marketwatch_flutter.MainActivity, from=android.view.ViewRootImpl.setView:1761, state=InsetsState: {mDisplayFrame=Rect(0, 0 - 1080, 2340), mDisplayCutout=DisplayCutout{insets=Rect(0, 89 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(507, 0 - 573, 89), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2340 physicalDisplayWidth=1080 physicalDisplayHeight=2340 density={2.8125} cutoutSpec={M 0,0 M 0,8.177777777777778 a 11.73333333333333,11.73333333333333 0 1,0 0,23.46666666666667 a 11.73333333333333,11.73333333333333 0 1,0 0,-23.46666666666667 Z @dp} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}, mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=0, center=Point(0, 0)}, RoundedCorner{position=TopRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomLeft, radius=0, center=Point(0, 0)}]}  mRoundedCornerFrame=Rect(0, 0 - 1080, 2340), mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(956, 0 - 1080, 91) rotation=0}, mDisplayShape=DisplayShape{ spec=-392560863 displayWidth=1080 displayHeight=2340 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}, mSources= { InsetsSource: {27 mType=displayCutout mFrame=[0,0][1080,89] mVisible=true mFlags=[]}, InsetsSource: {43780000 mType=statusBars mFrame=[0,0][1080,91] mVisible=true mFlags=[]}, InsetsSource: {43780005 mType=mandatorySystemGestures mFrame=[0,0][1080,123] mVisible=true mFlags=[]}, InsetsSource: {43780006 mType=tappableElement mFrame=[0,0][1080,91] mVisible=true mFlags=[]}, InsetsSource: {7dc60001 mType=navigationBars mFrame=[0,2205][1080,2340] mVisible=true mFlags=[]}, InsetsSource: {7dc60004 mType=systemGestures mFrame=[0,0][0,0] mVisible=true mFlags=[]}, InsetsSource: {7dc60005 mType=mandatorySystemGestures mFrame=[0,2205][1080,2340] mVisible=true mFlags=[]}, InsetsSource: {7dc60006 mType=tappableElement mFrame=[0,2205][1080,2340] mVisible=true mFlags=[]}, InsetsSource: {7dc60024 mType=systemGestures mFrame=[0,0][0,0] mVisible=true mFlags=[]} }
+12-28 23:30:13.621 17371 17371 I ViewRootImpl@7d11884[MainActivity]: synced displayState. AttachInfo displayState=2
+12-28 23:30:13.622 17371 17371 I ViewRootImpl@7d11884[MainActivity]: setView = com.android.internal.policy.DecorView@18938f0 TM=true
+12-28 23:30:13.622 17371 17371 I IDS_TAG : Starting IDS observe window
+12-28 23:30:13.622 17371 17371 I IDS_TAG : Getting Shared Preference for android.app.Application@668e69 uid = 10309
+12-28 23:30:13.623 17371 17371 I IDS_TAG : App android.app.Application@668e69 has not finished training
+12-28 23:30:13.629 17371 17371 I IDS_TAG : Closing IDS observe window
+12-28 23:30:13.629 17371 17371 I IDS_TAG : Getting Shared Preference for android.app.Application@668e69 uid = 10309
+12-28 23:30:13.629 17371 17371 I IDS_TAG : IDS count updated to 6 for android.app.Application@668e69
+12-28 23:30:13.636 17371 17371 I SurfaceView@3f6666: onWindowVisibilityChanged(0) true r7{3f6666 V.E...... ......I. 0,0-0,0} of ViewRootImpl@7d11884[MainActivity]
+12-28 23:30:13.636 17371 17371 D SurfaceView@3f6666: 4154982 updateSurface: has no frame
+12-28 23:30:13.643 17371 17371 I BLASTBufferQueue_Java: new BLASTBufferQueue, mName= ViewRootImpl@7d11884[MainActivity] mNativeObject= 0xb4000075e7d07cf0 sc.mNativeObject= 0xb4000075d7d08590 caller= android.view.ViewRootImpl.updateBlastSurfaceIfNeeded:3042 android.view.ViewRootImpl.relayoutWindow:10153 android.view.ViewRootImpl.performTraversals:4126 android.view.ViewRootImpl.doTraversal:3302 android.view.ViewRootImpl$TraversalRunnable.run:11362 android.view.Choreographer$CallbackRecord.run:1689 android.view.Choreographer$CallbackRecord.run:1698 android.view.Choreographer.doCallbacks:1153 android.view.Choreographer.doFrame:1079 android.view.Choreographer$FrameDisplayEventReceiver.run:1646 
+12-28 23:30:13.643 17371 17371 I BLASTBufferQueue_Java: update, w= 1080 h= 2340 mName = ViewRootImpl@7d11884[MainActivity] mNativeObject= 0xb4000075e7d07cf0 sc.mNativeObject= 0xb4000075d7d08590 format= -3 caller= android.graphics.BLASTBufferQueue.<init>:89 android.view.ViewRootImpl.updateBlastSurfaceIfNeeded:3042 android.view.ViewRootImpl.relayoutWindow:10153 android.view.ViewRootImpl.performTraversals:4126 android.view.ViewRootImpl.doTraversal:3302 android.view.ViewRootImpl$TraversalRunnable.run:11362 
+12-28 23:30:13.643 17371 17371 I ViewRootImpl@7d11884[MainActivity]: Relayout returned: old=(0,0,1080,2340) new=(0,0,1080,2340) relayoutAsync=false req=(1080,2340)0 dur=7 res=0x403 s={true 0xb400007677d46ad0} ch=true seqId=0
+12-28 23:30:13.644 17371 17371 I ViewRootImpl@7d11884[MainActivity]: performConfigurationChange setNightDimText nightDimLevel=0
+12-28 23:30:13.644 17371 17371 D ViewRootImpl@7d11884[MainActivity]: mThreadedRenderer.initialize() mSurface={isValid=true 0xb400007677d46ad0} hwInitialized=true
+12-28 23:30:13.645 17371 17371 D SurfaceView@3f6666: 4154982 updateSurface: has no frame
+12-28 23:30:13.645 17371 17371 I SurfaceView@3f6666: windowStopped(false) true r7{3f6666 V.E...... ......ID 0,0-1080,2205} of ViewRootImpl@7d11884[MainActivity]
+12-28 23:30:13.645 17371 17371 D SurfaceView@3f6666: 4154982 updateSurface: has no frame
+12-28 23:30:13.646 17371 17371 D ViewRootImpl@7d11884[MainActivity]: reportNextDraw android.view.ViewRootImpl.performTraversals:4734 android.view.ViewRootImpl.doTraversal:3302 android.view.ViewRootImpl$TraversalRunnable.run:11362 android.view.Choreographer$CallbackRecord.run:1689 android.view.Choreographer$CallbackRecord.run:1698 
+12-28 23:30:13.646 17371 17371 I SurfaceView: 4154982 Changes: creating=true format=true size=true visible=true alpha=false hint=false visible=true left=true top=true z=false attached=true lifecycleStrategy=false
+12-28 23:30:13.647 17371 17371 I BLASTBufferQueue_Java: update, w= 1080 h= 2205 mName = null mNativeObject= 0xb4000075e7d079d0 sc.mNativeObject= 0xb4000075d7d07690 format= 4 caller= android.view.SurfaceView.createBlastSurfaceControls:1511 android.view.SurfaceView.updateSurface:1187 android.view.SurfaceView.lambda$new$0:258 android.view.SurfaceView.$r8$lambda$cm3nmzErr-srXoT_KjIYQgdhFN0:0 android.view.SurfaceView$$ExternalSyntheticLambda2.onPreDraw:2 android.view.ViewTreeObserver.dispatchOnPreDraw:1204 
+12-28 23:30:13.647 17371 17371 I SurfaceView@3f6666: 4154982 Cur surface: Surface(name=null)/@0x9991d05
+12-28 23:30:13.648 17371 17371 I SurfaceView@3f6666: pST: sr = Rect(0, 0 - 1080, 2205) sw = 1080 sh = 2205
+12-28 23:30:13.648 17371 17371 D SurfaceView@3f6666: 4154982 performSurfaceTransaction RenderWorker position = [0, 0, 1080, 2205] surfaceSize = 1080x2205
+12-28 23:30:13.648 17371 17371 I SurfaceView@3f6666: updateSurface: mVisible = true mSurface.isValid() = true
+12-28 23:30:13.648 17371 17371 I SurfaceView@3f6666: updateSurface: mSurfaceCreated = false surfaceChanged = true visibleChanged = true
+12-28 23:30:13.648 17371 17371 I SurfaceView: 4154982 visibleChanged -- surfaceCreated
+12-28 23:30:13.648 17371 17371 I SurfaceView@3f6666: surfaceCreated 1 #8 r7{3f6666 V.E...... ......ID 0,0-1080,2205}
+12-28 23:30:13.650 17371 17402 E gralloc4: ERROR: Format allocation info not found for format: 3b
+12-28 23:30:13.650 17371 17402 E gralloc4: ERROR: Format allocation info not found for format: 0
+12-28 23:30:13.650 17371 17402 E gralloc4: Invalid base format! req_base_format = 0x0, req_format = 0x3b, type = 0x0
+12-28 23:30:13.650 17371 17402 E gralloc4: ERROR: Unrecognized and/or unsupported format 0x3b and usage 0xb00
+12-28 23:30:13.650 17371 17402 E Gralloc4: isSupported(1, 1, 59, 1, ...) failed with 5
+12-28 23:30:13.652 17371 17402 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 5
+12-28 23:30:13.652 17371 17402 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -5), handle=0x0
+12-28 23:30:13.652 17371 17402 E gralloc4: ERROR: Format allocation info not found for format: 3b
+12-28 23:30:13.652 17371 17402 E gralloc4: ERROR: Format allocation info not found for format: 0
+12-28 23:30:13.652 17371 17402 E gralloc4: Invalid base format! req_base_format = 0x0, req_format = 0x3b, type = 0x0
+12-28 23:30:13.652 17371 17402 E gralloc4: ERROR: Unrecognized and/or unsupported format 0x3b and usage 0xb00
+12-28 23:30:13.652 17371 17402 E Gralloc4: isSupported(1, 1, 59, 1, ...) failed with 5
+12-28 23:30:13.652 17371 17402 E GraphicBufferAllocator: Failed to allocate (4 x 4) layerCount 1 format 59 usage b00: 5
+12-28 23:30:13.652 17371 17402 E AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -5), handle=0x0
+12-28 23:30:13.681 17371 17371 I SurfaceView: 4154982 surfaceChanged -- format=4 w=1080 h=2205
+12-28 23:30:13.681 17371 17371 I SurfaceView@3f6666: surfaceChanged (1080,2205) 1 #8 r7{3f6666 V.E...... ......ID 0,0-1080,2205}
+12-28 23:30:13.684 17371 17371 I SurfaceView: 4154982 surfaceRedrawNeeded
+12-28 23:30:13.684 17371 17371 V SurfaceView@3f6666: Layout: x=0 y=0 w=1080 h=2205, frame=Rect(0, 0 - 1080, 2205)
+12-28 23:30:13.685 17371 17391 D OpenGLRenderer: HWUI - treat SMPTE_170M as sRGB
+12-28 23:30:13.691 17371 17371 I InsetsSourceConsumer: applyRequestedVisibilityToControl: visible=true, type=navigationBars, host=dev.compare.marketwatch_flutter/dev.compare.marketwatch_flutter.MainActivity
+12-28 23:30:13.691 17371 17371 I InsetsSourceConsumer: applyRequestedVisibilityToControl: visible=true, type=statusBars, host=dev.compare.marketwatch_flutter/dev.compare.marketwatch_flutter.MainActivity
+12-28 23:30:13.718 17371 17402 I BLASTBufferQueue: [SurfaceView[dev.compare.marketwatch_flutter/dev.compare.marketwatch_flutter.MainActivity]@0#1](f:0,a:0,s:0) onFrameAvailable the first frame is available
+12-28 23:30:13.720 17371 17371 I SurfaceView: 4154982 finishedDrawing
+12-28 23:30:13.721 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"first_frame","since_process_ms":250.534,"t":96.246}
+12-28 23:30:13.725 17371 17371 I ViewRootImpl@7d11884[MainActivity]: Setup new sync=wmsSync-ViewRootImpl@7d11884[MainActivity]#1
+12-28 23:30:13.725 17371 17371 I ViewRootImpl@7d11884[MainActivity]: Creating new active sync group ViewRootImpl@7d11884[MainActivity]#2
+12-28 23:30:13.726 17371 17371 I ViewRootImpl@7d11884[MainActivity]: registerCallbacksForSync syncBuffer=false
+12-28 23:30:13.727 17371 17391 D SurfaceView: 4154982 updateSurfacePosition RenderWorker, frameNr = 1, position = [0, 0, 1080, 2205] surfaceSize = 1080x2205
+12-28 23:30:13.727 17371 17391 I SurfaceView@3f6666: uSP: rtp = Rect(0, 0 - 1080, 2205) rtsw = 1080 rtsh = 2205
+12-28 23:30:13.727 17371 17391 I SurfaceView@3f6666: onSSPAndSRT: pl = 0 pt = 0 sx = 1.0 sy = 1.0
+12-28 23:30:13.728 17371 17391 I SurfaceView@3f6666: aOrMT: ViewRootImpl@7d11884[MainActivity] t = android.view.SurfaceControl$Transaction@272e7bd fN = 1 android.view.SurfaceView.-$$Nest$mapplyOrMergeTransaction:0 android.view.SurfaceView$SurfaceViewPositionUpdateListener.positionChanged:1660 android.graphics.RenderNode$CompositePositionUpdateListener.positionChanged:369 
+12-28 23:30:13.728 17371 17391 I ViewRootImpl@7d11884[MainActivity]: mWNT: t=0xb4000074e7d1db10 mBlastBufferQueue=0xb4000075e7d07cf0 fn= 1 mRenderHdrSdrRatio=1.0 caller= android.view.SurfaceView.applyOrMergeTransaction:1592 android.view.SurfaceView.-$$Nest$mapplyOrMergeTransaction:0 android.view.SurfaceView$SurfaceViewPositionUpdateListener.positionChanged:1660 
+12-28 23:30:13.732 17371 17429 I ViewRootImpl@7d11884[MainActivity]: Received frameDrawingCallback syncResult=0 frameNum=1.
+12-28 23:30:13.733 17371 17429 I ViewRootImpl@7d11884[MainActivity]: mWNT: t=0xb4000074e7d22130 mBlastBufferQueue=0xb4000075e7d07cf0 fn= 1 mRenderHdrSdrRatio=1.0 caller= android.view.ViewRootImpl$8.onFrameDraw:13859 android.view.ThreadedRenderer$1.onFrameDraw:792 <bottom of call stack> 
+12-28 23:30:13.733 17371 17429 I ViewRootImpl@7d11884[MainActivity]: Setting up sync and frameCommitCallback
+12-28 23:30:13.750 17371 17391 I BLASTBufferQueue: [ViewRootImpl@7d11884[MainActivity]#0](f:0,a:0,s:0) onFrameAvailable the first frame is available
+12-28 23:30:13.751 17371 17391 I ViewRootImpl@7d11884[MainActivity]: Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true
+12-28 23:30:13.752 17371 17391 D OpenGLRenderer: CFMS:: SetUp Pid : 17371    Tid : 17391
+12-28 23:30:13.752 17371 17371 I ViewRootImpl@7d11884[MainActivity]: reportDrawFinished seqId=0
+12-28 23:30:13.767 17371 17371 I ViewRootImpl@7d11884[MainActivity]: handleWindowFocusChanged: 1 0 call from android.view.ViewRootImpl.-$$Nest$mhandleWindowFocusChanged:0
+12-28 23:30:13.768 17371 17371 D ViewRootImpl@7d11884[MainActivity]: mThreadedRenderer.initializeIfNeeded()#2 mSurface={isValid=true 0xb400007677d46ad0}
+12-28 23:30:13.768 17371 17371 D InputMethodManagerUtils: startInputInner - Id : 0
+12-28 23:30:13.768 17371 17371 I InputMethodManager: startInputInner - IInputMethodManagerGlobalInvoker.startInputOrWindowGainedFocus
+12-28 23:30:13.778 17371 17371 D InputMethodManagerUtils: startInputInner - Id : 0
+12-28 23:30:13.798 17371 17371 I InsetsController: onStateChanged: host=dev.compare.marketwatch_flutter/dev.compare.marketwatch_flutter.MainActivity, from=android.view.ViewRootImpl$ViewRootHandler.handleMessageImpl:7225, state=InsetsState: {mDisplayFrame=Rect(0, 0 - 1080, 2340), mDisplayCutout=DisplayCutout{insets=Rect(0, 89 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(507, 0 - 573, 89), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2340 physicalDisplayWidth=1080 physicalDisplayHeight=2340 density={2.8125} cutoutSpec={M 0,0 M 0,8.177777777777778 a 11.73333333333333,11.73333333333333 0 1,0 0,23.46666666666667 a 11.73333333333333,11.73333333333333 0 1,0 0,-23.46666666666667 Z @dp} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}, mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=0, center=Point(0, 0)}, RoundedCorner{position=TopRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomLeft, radius=0, center=Point(0, 0)}]}  mRoundedCornerFrame=Rect(0, 0 - 1080, 2340), mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(956, 0 - 1080, 91) rotation=0}, mDisplayShape=DisplayShape{ spec=-392560863 displayWidth=1080 displayHeight=2340 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}, mSources= { InsetsSource: {3 mType=ime mFrame=[0,0][0,0] mVisible=false mFlags=[]}, InsetsSource: {27 mType=displayCutout mFrame=[0,0][1080,89] mVisible=true mFlags=[]}, InsetsSource: {43780000 mType=statusBars mFrame=[0,0][1080,91] mVisible=true mFlags=[]}, InsetsSource: {43780005 mType=mandatorySystemGestures mFrame=[0,0][1080,123] mVisible=true mFlags=[]}, InsetsSource: {43780006 mType=tappableElement mFrame=[0,0][1080,91] mVisible=true mFlags=[]}, InsetsSource: {7dc60001 mType=navigationBars mFrame=[0,2205][1080,2340] mVisible=true mFlags=[]}, InsetsSource: {7dc60004 mType=systemGestures mFrame=[0,0][0,0] mVisible=true mFlags=[]}, InsetsSource: {7dc60005 mType=mandatorySystemGestures mFrame=[0,2205][1080,2340] mVisible=true mFlags=[]}, InsetsSource: {7dc60006 mType=tappableElement mFrame=[0,2205][1080,2340] mVisible=true mFlags=[]}, InsetsSource: {7dc60024 mType=systemGestures mFrame=[0,0][0,0] mVisible=true mFlags=[]} }
+12-28 23:30:13.798 17371 17371 I InsetsSourceConsumer: applyRequestedVisibilityToControl: visible=false, type=ime, host=dev.compare.marketwatch_flutter/dev.compare.marketwatch_flutter.MainActivity
+12-28 23:30:13.945 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"start","path":"flutter","phases":16,"hz":120.00000762939453}
+12-28 23:30:15.129 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"load2k","t":1504.353}
+12-28 23:30:15.195 17371 17371 I ViewRootImpl@7d11884[MainActivity]: onDisplayChanged oldDisplayState=2 newDisplayState=2
+12-28 23:30:15.238 17371 17371 I ViewRootImpl@7d11884[MainActivity]: onDisplayChanged oldDisplayState=2 newDisplayState=2
+12-28 23:30:17.158 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"idle2k","t":3532.95}
+12-28 23:30:18.561 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"load2k","frames":2,"work_ms":[25.318,25.318,25.318,25.318],"build_ms":[15.028,15.028,15.028,15.028],"raster_ms":[10.29,10.29,10.29,10.29],"interval_ms":[9.577,9.577,9.577,9.577],"jank":0,"budget_ms":8.333,"t":4936.28}
+12-28 23:30:18.561 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"load2k","cpu_ticks":8,"rss_kb":189872,"t":4936.81}
+12-28 23:30:18.867 17371 17481 D ProfileInstaller: Installing profile for dev.compare.marketwatch_flutter
+12-28 23:30:19.164 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"tick2k","t":5539.123}
+12-28 23:30:20.171 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"jump2k","t":6546.636}
+12-28 23:30:20.565 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"idle2k","frames":0,"work_ms":[0.0,0.0,0.0,0.0],"build_ms":[0.0,0.0,0.0,0.0],"raster_ms":[0.0,0.0,0.0,0.0],"interval_ms":[0.0,0.0,0.0,0.0],"jank":0,"budget_ms":8.333,"t":6940.368}
+12-28 23:30:20.565 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"idle2k","cpu_ticks":1,"rss_kb":190680,"t":6940.506}
+12-28 23:30:21.179 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"scroll2k","t":7554.235}
+12-28 23:30:21.571 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"tick2k","frames":1,"work_ms":[14.289,14.289,14.289,14.289],"build_ms":[5.462,5.462,5.462,5.462],"raster_ms":[8.827,8.827,8.827,8.827],"interval_ms":[0.0,0.0,0.0,0.0],"jank":0,"budget_ms":8.333,"t":7947.015}
+12-28 23:30:21.572 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"tick2k","cpu_ticks":2,"rss_kb":190624,"t":7947.098}
+12-28 23:30:22.579 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"jump2k","frames":2,"work_ms":[25.603,25.603,25.603,25.603],"build_ms":[20.349,20.349,20.349,20.349],"raster_ms":[5.254,5.254,5.254,5.254],"interval_ms":[26.593,26.593,26.593,26.593],"jank":1,"budget_ms":8.333,"t":8954.725}
+12-28 23:30:22.579 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"jump2k","cpu_ticks":6,"rss_kb":194372,"t":8954.86}
+12-28 23:30:29.182 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"live2k","t":15557.334}
+12-28 23:30:30.584 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"scroll2k","frames":956,"work_ms":[3.386,4.967,6.013,14.373],"build_ms":[0.597,1.867,2.408,3.744],"raster_ms":[2.72,3.737,4.371,13.893],"interval_ms":[8.306,9.902,10.843,27.855],"jank":3,"budget_ms":8.333,"t":16959.785}
+12-28 23:30:30.584 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"scroll2k","cpu_ticks":647,"rss_kb":201056,"t":16959.89}
+12-28 23:30:37.184 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"storm2k","t":23559.991}
+12-28 23:30:38.587 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"live2k","frames":961,"work_ms":[4.507,5.824,6.697,8.212],"build_ms":[2.368,3.35,4.081,5.718],"raster_ms":[2.116,2.718,3.05,4.152],"interval_ms":[8.315,9.687,10.299,11.243],"jank":0,"budget_ms":8.333,"t":24962.183}
+12-28 23:30:38.587 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"live2k","cpu_ticks":738,"rss_kb":202068,"t":24962.284}
+12-28 23:30:45.186 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"load20k","t":31561.542}
+12-28 23:30:46.592 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"storm2k","frames":960,"work_ms":[5.561,6.353,8.091,13.246],"build_ms":[3.6,4.154,5.024,8.331],"raster_ms":[1.925,2.323,2.784,9.602],"interval_ms":[8.345,9.408,10.742,16.569],"jank":5,"budget_ms":8.333,"t":32967.455}
+12-28 23:30:46.592 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"storm2k","cpu_ticks":788,"rss_kb":208096,"t":32967.637}
+12-28 23:30:47.242 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"idle20k","t":33617.262}
+12-28 23:30:48.645 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"load20k","frames":2,"work_ms":[19.534,19.534,19.534,19.534],"build_ms":[17.125,17.125,17.125,17.125],"raster_ms":[2.409,2.409,2.409,2.409],"interval_ms":[6.078,6.078,6.078,6.078],"jank":0,"budget_ms":8.333,"t":35019.925}
+12-28 23:30:48.645 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"load20k","cpu_ticks":21,"rss_kb":228440,"t":35020.248}
+12-28 23:30:49.246 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"tick20k","t":35621.252}
+12-28 23:30:50.251 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"jump20k","t":36626.467}
+12-28 23:30:50.647 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"idle20k","frames":0,"work_ms":[0.0,0.0,0.0,0.0],"build_ms":[0.0,0.0,0.0,0.0],"raster_ms":[0.0,0.0,0.0,0.0],"interval_ms":[0.0,0.0,0.0,0.0],"jank":0,"budget_ms":8.333,"t":37022.283}
+12-28 23:30:50.647 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"idle20k","cpu_ticks":0,"rss_kb":228440,"t":37022.369}
+12-28 23:30:51.256 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"scroll20k","t":37631.494}
+12-28 23:30:51.651 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"tick20k","frames":1,"work_ms":[10.13,10.13,10.13,10.13],"build_ms":[6.275,6.275,6.275,6.275],"raster_ms":[3.855,3.855,3.855,3.855],"interval_ms":[0.0,0.0,0.0,0.0],"jank":0,"budget_ms":8.333,"t":38027.022}
+12-28 23:30:51.652 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"tick20k","cpu_ticks":1,"rss_kb":226364,"t":38027.122}
+12-28 23:30:52.657 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"jump20k","frames":2,"work_ms":[20.841,20.841,20.841,20.841],"build_ms":[18.298,18.298,18.298,18.298],"raster_ms":[5.497,5.497,5.497,5.497],"interval_ms":[34.817,34.817,34.817,34.817],"jank":1,"budget_ms":8.333,"t":39032.34}
+12-28 23:30:52.657 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"jump20k","cpu_ticks":4,"rss_kb":227760,"t":39032.495}
+12-28 23:30:59.258 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"live20k","t":45633.868}
+12-28 23:31:00.661 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"scroll20k","frames":955,"work_ms":[3.44,4.993,6.157,14.068],"build_ms":[0.609,1.933,2.417,3.115],"raster_ms":[2.741,3.797,4.201,13.674],"interval_ms":[8.275,10.096,11.103,41.194],"jank":2,"budget_ms":8.333,"t":47036.317}
+12-28 23:31:00.661 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"scroll20k","cpu_ticks":649,"rss_kb":232800,"t":47036.422}
+12-28 23:31:07.260 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"storm20k","t":53635.731}
+12-28 23:31:08.662 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"live20k","frames":960,"work_ms":[3.974,5.21,6.066,6.999],"build_ms":[2.068,2.944,3.395,4.137],"raster_ms":[1.891,2.486,2.931,3.777],"interval_ms":[8.343,9.662,10.209,11.794],"jank":0,"budget_ms":8.333,"t":55037.403}
+12-28 23:31:08.662 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"live20k","cpu_ticks":657,"rss_kb":233328,"t":55037.678}
+12-28 23:31:15.265 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"load2k-thermal","t":61640.589}
+12-28 23:31:16.669 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"storm20k","frames":961,"work_ms":[5.573,6.387,6.938,12.649],"build_ms":[3.561,4.069,4.76,10.163],"raster_ms":[1.972,2.452,2.746,3.636],"interval_ms":[8.348,9.43,11.015,15.468],"jank":4,"budget_ms":8.333,"t":63044.521}
+12-28 23:31:16.669 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"storm20k","cpu_ticks":778,"rss_kb":229512,"t":63044.677}
+12-28 23:31:17.273 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"phase","phase":"thermal","t":63648.137}
+12-28 23:31:18.673 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"load2k-thermal","frames":2,"work_ms":[10.838,10.838,10.838,10.838],"build_ms":[9.076,9.076,9.076,9.076],"raster_ms":[1.762,1.762,1.762,1.762],"interval_ms":[5.783,5.783,5.783,5.783],"jank":0,"budget_ms":8.333,"t":65048.98}
+12-28 23:31:18.673 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"load2k-thermal","cpu_ticks":3,"rss_kb":229348,"t":65049.07}
+12-28 23:32:18.693 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"stats","phase":"thermal","frames":7197,"work_ms":[3.818,5.124,5.961,15.79],"build_ms":[1.967,2.838,3.447,11.262],"raster_ms":[1.824,2.372,2.703,14.049],"interval_ms":[8.314,9.58,10.29,34.11],"jank":15,"budget_ms":8.333,"t":125068.951}
+12-28 23:32:18.694 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"proc","phase":"thermal","cpu_ticks":4762,"rss_kb":218216,"t":125069.156}
+12-28 23:32:18.989 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"mem","pss_kb":105052,"rss_kb":216152,"t":125364.14}
+12-28 23:32:18.989 17371 17371 I flutter : __MW__ {"fw":"flutter","ev":"done","end":123651.381,"t":125364.27}
+12-28 23:32:21.006 17371 17385 I etwatch_flutter: Explicit concurrent mark compact GC freed 55734(1844KB) AllocSpace objects, 0(0B) LOS objects, 70% free, 2546KB/8690KB, paused 158us,1.138ms total 20.842ms
