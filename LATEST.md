@@ -2,8 +2,8 @@
 
 | when (UTC) | workflow / branch | verdict | sha | details |
 |---|---|---|---|---|
+| 2026-12-29T13:25:00Z | 2-devices/main | CANCELLED | `95bf8e38d8ec` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52529864042) |
 | 2026-12-29T12:05:55Z | 3-build/main | FAILURE | `8eadce9873df` | [summary](3-build/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52516724949) |
-| 2026-12-29T07:40:56Z | 2-devices/main | SUCCESS | `8eadce9873df` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52465165295) |
 | 2026-12-29T04:49:49Z | 1-check/claude-framework-matchup | FAILURE | `d3ddd822253d` | [summary](1-check/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52446610769) |
 | 2026-12-29T04:15:05Z | 2-devices/claude-framework-matchup | SUCCESS | `d3ddd822253d` | [summary](2-devices/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52446607336) |
 | 2026-12-29T03:53:09Z | 1-check/claude-u-app | FAILURE | `ecf34bbcb675` | [summary](1-check/claude-u-app/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52440593113) |

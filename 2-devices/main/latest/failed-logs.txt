@@ -1,0 +1,906 @@
+===== phase-1 / Market Watch · compare-valdi-apk	log =====
+2026-12-29T13:24:23.4242523Z ##[endgroup]
+2026-12-29T13:24:23.4380338Z ##[group]Run actions/setup-python@v5
+2026-12-29T13:24:23.4380734Z with:
+2026-12-29T13:24:23.4381068Z   python-version: 3.12
+2026-12-29T13:24:23.4381413Z   update-environment: false
+2026-12-29T13:24:23.4381739Z   check-latest: false
+2026-12-29T13:24:23.4383801Z   token: ***
+2026-12-29T13:24:23.4384106Z   allow-prereleases: false
+2026-12-29T13:24:23.4657187Z   freethreaded: false
+2026-12-29T13:24:23.4657535Z env:
+2026-12-29T13:24:23.4657961Z   CI_INPUTS: ***"valdi_ref": "e90a983749b384ba403c3bcdd40f7d0432404694"***
+2026-12-29T13:24:23.4658357Z   CI_MATRIX: ***
+2026-12-29T13:24:23.4660423Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-valdi-apk", "project": "Market Watch", "id": "compare-valdi-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-valdi-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***, ***"uses": "cache", "with": ***"path": "~/.cache/valdi-mw", "key": "valdi-mw-$*** inputs.valdi_ref ***-$*** hashFiles('vieww_base/examples/market-watch/compare/valdi/**') ***", "restore-keys": "valdi-mw-$*** inputs.valdi_ref ***-\nvaldi-mw-\n"***], "uploads": [***"name": "compare-valdi-apk", "path": "dist/valdi-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:23.4662919Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:23.4664070Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:23.4668338Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:23.4668902Z   CI_SECRET_NAMES: ANDROID_KEYSTORE,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_ALIAS,ANDROID_KEY_PASSWORD
+2026-12-29T13:24:23.4669530Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:23.4669828Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:23.4670120Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:23.4670444Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:23.4670726Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:23.4671020Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:23.4671296Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:23.4671574Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:23.4671824Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:23.4672087Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:23.4672356Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:23.4672605Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:23.4672822Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:23.4673027Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:23.4673254Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:23.4673484Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:23.4673705Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:23.4673932Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:23.4674159Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:23.4674589Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:23.4674851Z   IOS_CERT_P12: 
+2026-12-29T13:24:23.4675098Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:23.4675386Z   IOS_IDENTITY: 
+2026-12-29T13:24:23.4675666Z   IOS_PROFILE: 
+2026-12-29T13:24:23.4675959Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:23.4676270Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:23.4676542Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:23.4676880Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:23.4677130Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:23.4677444Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:23.4677730Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:23.4678049Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:23.4678327Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:23.4678566Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:23.4678924Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:23.4679284Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:23.4679594Z ##[endgroup]
+2026-12-29T13:24:23.5664871Z ##[group]Installed versions
+2026-12-29T13:24:23.5700178Z (node:2240) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:23.5700903Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:23.5701361Z Successfully set up CPython (3.12.16)
+2026-12-29T13:24:23.5701867Z ##[endgroup]
+2026-12-29T13:24:23.5851628Z ##[group]Run [ -n "$CI_PY" ] && echo "CI_PY=$CI_PY" >> "$GITHUB_ENV"
+2026-12-29T13:24:23.5852261Z [36;1m[ -n "$CI_PY" ] && echo "CI_PY=$CI_PY" >> "$GITHUB_ENV"[0m
+2026-12-29T13:24:23.5852846Z [36;1m"$***CI_PY:-python3***" ci/lib/prepare.py[0m
+2026-12-29T13:24:24.2380110Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail ***0***
+2026-12-29T13:24:24.2380463Z env:
+2026-12-29T13:24:24.2380758Z   CI_INPUTS: ***"valdi_ref": "e90a983749b384ba403c3bcdd40f7d0432404694"***
+2026-12-29T13:24:24.2381088Z   CI_MATRIX: ***
+2026-12-29T13:24:24.2382765Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-valdi-apk", "project": "Market Watch", "id": "compare-valdi-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-valdi-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***, ***"uses": "cache", "with": ***"path": "~/.cache/valdi-mw", "key": "valdi-mw-$*** inputs.valdi_ref ***-$*** hashFiles('vieww_base/examples/market-watch/compare/valdi/**') ***", "restore-keys": "valdi-mw-$*** inputs.valdi_ref ***-\nvaldi-mw-\n"***], "uploads": [***"name": "compare-valdi-apk", "path": "dist/valdi-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:24.2384721Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:24.2385573Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:24.2388155Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:24.2388525Z   CI_SECRET_NAMES: ANDROID_KEYSTORE,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_ALIAS,ANDROID_KEY_PASSWORD
+2026-12-29T13:24:24.2388924Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:24.2389141Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:24.2389369Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:24.2389596Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:24.2389818Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:24.2390046Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:24.2390261Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:24.2390479Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:24.2390683Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:24.2390898Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:24.2391114Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:24.2391327Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:24.2391542Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:24.2391743Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:24.2391967Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:24.2392189Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:24.2392397Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:24.2392609Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:24.2392835Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:24.2393032Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:24.2393227Z   IOS_CERT_P12: 
+2026-12-29T13:24:24.2393416Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:24.2393618Z   IOS_IDENTITY: 
+2026-12-29T13:24:24.2393805Z   IOS_PROFILE: 
+2026-12-29T13:24:24.2394013Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:24.2394237Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:24.2394907Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:24.2395199Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:24.2395447Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:24.2395689Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:24.2395957Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:24.2396211Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:24.2396459Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:24.2396715Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:24.2396971Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:24.2397221Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:24.2397487Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:24.2397775Z ##[endgroup]
+2026-12-29T13:24:26.0925445Z ***
+2026-12-29T13:24:26.0926338Z  "go": "true",
+2026-12-29T13:24:26.0926907Z  "java": "17",
+2026-12-29T13:24:26.0928223Z  "java_dist": "temurin",
+2026-12-29T13:24:26.0928556Z  "cache_path": "~/.cache/valdi-mw",
+2026-12-29T13:24:26.0929086Z  "cache_key": "valdi-mw-e90a983749b384ba403c3bcdd40f7d0432404694-c00e7fad5ddb67fa8a8a6f7540946b84467e1f24f54b75b9feb7ffe4fdde8a9d",
+2026-12-29T13:24:26.0929709Z  "cache_restore": "valdi-mw-e90a983749b384ba403c3bcdd40f7d0432404694-\nvaldi-mw-\n",
+2026-12-29T13:24:26.0930072Z  "tools": "",
+2026-12-29T13:24:26.0930275Z  "has_final": "false",
+2026-12-29T13:24:26.0930514Z  "up0_name": "compare-valdi-apk",
+2026-12-29T13:24:26.0930765Z  "up0_path": "dist/valdi-*",
+2026-12-29T13:24:26.0930995Z  "up0_ifnf": "error",
+2026-12-29T13:24:26.0931344Z  "up0_days": "",
+2026-12-29T13:24:26.0931548Z  "up0_hidden": "false"
+2026-12-29T13:24:26.0931799Z ***
+2026-12-29T13:24:26.1086801Z ##[group]Run actions/setup-java@v4
+2026-12-29T13:24:26.1087069Z with:
+2026-12-29T13:24:26.1087282Z   distribution: temurin
+2026-12-29T13:24:26.1087517Z   java-version: 17
+2026-12-29T13:24:26.1087726Z   java-package: jdk
+2026-12-29T13:24:26.1087942Z   check-latest: false
+2026-12-29T13:24:26.1088151Z   server-id: github
+2026-12-29T13:24:26.1088372Z   server-username: GITHUB_ACTOR
+2026-12-29T13:24:26.1088630Z   server-password: GITHUB_TOKEN
+2026-12-29T13:24:26.1088866Z   overwrite-settings: true
+2026-12-29T13:24:26.1089101Z   job-status: success
+2026-12-29T13:24:26.1091059Z   token: ***
+2026-12-29T13:24:26.1091250Z env:
+2026-12-29T13:24:26.1091528Z   CI_INPUTS: ***"valdi_ref": "e90a983749b384ba403c3bcdd40f7d0432404694"***
+2026-12-29T13:24:26.1091871Z   CI_MATRIX: ***
+2026-12-29T13:24:26.1093517Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-valdi-apk", "project": "Market Watch", "id": "compare-valdi-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-valdi-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***, ***"uses": "cache", "with": ***"path": "~/.cache/valdi-mw", "key": "valdi-mw-$*** inputs.valdi_ref ***-$*** hashFiles('vieww_base/examples/market-watch/compare/valdi/**') ***", "restore-keys": "valdi-mw-$*** inputs.valdi_ref ***-\nvaldi-mw-\n"***], "uploads": [***"name": "compare-valdi-apk", "path": "dist/valdi-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:26.1095516Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:26.1096385Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:26.1098871Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:26.1099243Z   CI_SECRET_NAMES: ANDROID_KEYSTORE,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_ALIAS,ANDROID_KEY_PASSWORD
+2026-12-29T13:24:26.1099639Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:26.1099862Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:26.1100079Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:26.1100354Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:26.1100568Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:26.1100782Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:26.1101007Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:26.1101222Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:26.1101426Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:26.1101641Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:26.1101845Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:26.1102055Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:26.1102250Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:26.1102446Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:26.1102661Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:26.1102872Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:26.1103093Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:26.1103309Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:26.1103522Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:26.1103728Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:26.1103925Z   IOS_CERT_P12: 
+2026-12-29T13:24:26.1104123Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:26.1104599Z   IOS_IDENTITY: 
+2026-12-29T13:24:26.1104801Z   IOS_PROFILE: 
+2026-12-29T13:24:26.1105008Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:26.1105216Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:26.1105440Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:26.1105695Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:26.1105941Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:26.1106180Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:26.1106428Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:26.1106677Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:26.1106897Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:26.1107133Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:26.1107542Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:26.1107794Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:26.1108141Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:26.1108432Z ##[endgroup]
+2026-12-29T13:24:26.2427785Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-29T13:24:26.2432888Z ##[group]Installed distributions
+2026-12-29T13:24:26.3170483Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-29T13:24:26.3170873Z Setting Java 17.0.21+2 as the default
+2026-12-29T13:24:26.3177782Z (node:2251) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:26.3178414Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:26.3180572Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-29T13:24:26.3231756Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-29T13:24:26.3232064Z 
+2026-12-29T13:24:26.3232174Z Java configuration:
+2026-12-29T13:24:26.3232438Z   Distribution: temurin
+2026-12-29T13:24:26.3232721Z   Version: 17.0.21+2
+2026-12-29T13:24:26.3233074Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-29T13:24:26.3233356Z 
+2026-12-29T13:24:26.3233670Z ##[endgroup]
+2026-12-29T13:24:26.3245204Z Creating settings.xml with server-id: github
+2026-12-29T13:24:26.3266484Z Writing to /home/runner/.m2/settings.xml
+2026-12-29T13:24:26.3459635Z ##[group]Run actions/cache@v4
+2026-12-29T13:24:26.3459987Z with:
+2026-12-29T13:24:26.3460282Z   path: ~/.cache/valdi-mw
+2026-12-29T13:24:26.3460915Z   key: valdi-mw-e90a983749b384ba403c3bcdd40f7d0432404694-c00e7fad5ddb67fa8a8a6f7540946b84467e1f24f54b75b9feb7ffe4fdde8a9d
+2026-12-29T13:24:26.3462291Z   restore-keys: valdi-mw-e90a983749b384ba403c3bcdd40f7d0432404694-
+valdi-mw-
+
+2026-12-29T13:24:26.3463815Z   enableCrossOsArchive: false
+2026-12-29T13:24:26.3464831Z   fail-on-cache-miss: false
+2026-12-29T13:24:26.3465526Z   lookup-only: false
+2026-12-29T13:24:26.3466218Z   save-always: false
+2026-12-29T13:24:26.3466835Z env:
+2026-12-29T13:24:26.3467641Z   CI_INPUTS: ***"valdi_ref": "e90a983749b384ba403c3bcdd40f7d0432404694"***
+2026-12-29T13:24:26.3468443Z   CI_MATRIX: ***
+2026-12-29T13:24:26.3470528Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-valdi-apk", "project": "Market Watch", "id": "compare-valdi-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-valdi-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***, ***"uses": "cache", "with": ***"path": "~/.cache/valdi-mw", "key": "valdi-mw-$*** inputs.valdi_ref ***-$*** hashFiles('vieww_base/examples/market-watch/compare/valdi/**') ***", "restore-keys": "valdi-mw-$*** inputs.valdi_ref ***-\nvaldi-mw-\n"***], "uploads": [***"name": "compare-valdi-apk", "path": "dist/valdi-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:26.3473329Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:26.3474802Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:26.3477746Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:26.3478158Z   CI_SECRET_NAMES: ANDROID_KEYSTORE,ANDROID_KEYSTORE_PASSWORD,ANDROID_KEY_ALIAS,ANDROID_KEY_PASSWORD
+2026-12-29T13:24:26.3478565Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:26.3478790Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:26.3479012Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:26.3479241Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:26.3479451Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:26.3479681Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:26.3479912Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:26.3480125Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:26.3480336Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:26.3480546Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:26.3480972Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:26.3481199Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:26.3481401Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:26.3481615Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:26.3481833Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:26.3482058Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:26.3482277Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:26.3482492Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:26.3482720Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:26.3482917Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:26.3483120Z   IOS_CERT_P12: 
+2026-12-29T13:24:26.3483323Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:26.3483519Z   IOS_IDENTITY: 
+2026-12-29T13:24:26.3483709Z   IOS_PROFILE: 
+2026-12-29T13:24:26.3483898Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:26.3484112Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:26.3484495Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:26.3484810Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:26.3485059Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:26.3485336Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:26.3485680Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:26.3485997Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:26.3486305Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:26.3486611Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:26.3486943Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:26.3487258Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:26.3487783Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:26.3488264Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-29T13:24:26.3488801Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-29T13:24:26.3489243Z ##[endgroup]
+2026-12-29T13:24:26.4328605Z (node:2263) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:26.4329249Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:26.5082977Z Cache hit for restore-key: valdi-mw-e90a983749b384ba403c3bcdd40f7d0432404694-f59ee810525e6c8b246b7b71598f421234ae420ed49b54780bec614d83d0075e
+2026-12-29T13:24:26.5151947Z (node:2263) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-29T13:24:27.1882066Z ##[error]The operation was canceled.
+2026-12-29T13:24:27.2030031Z Post job cleanup.
+2026-12-29T13:24:27.3041246Z (node:2276) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:27.3041852Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:27.3193390Z Post job cleanup.
+2026-12-29T13:24:27.3935710Z [command]/usr/bin/git version
+2026-12-29T13:24:27.4045070Z git version 2.56.1
+2026-12-29T13:24:27.4085678Z Temporarily overriding HOME='/home/runner/work/_temp/be9f496e-9e58-4858-9c0e-c33beeb3be69' before making global git config changes
+2026-12-29T13:24:27.4105773Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T13:24:27.4121779Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-29T13:24:27.4123575Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T13:24:27.4150424Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T13:24:27.4342199Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T13:24:27.4405225Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T13:24:27.4618518Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T13:24:27.4641473Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T13:24:27.4979376Z Cleaning up orphan processes
+2026-12-29T13:24:27.5171401Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
+===== phase-1 / Market Watch · compare-vieww-apk	log =====
+2026-12-29T13:24:20.6078408Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:20.6081394Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:20.6081660Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:20.6081912Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:20.6082180Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:20.6082439Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:20.6082724Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:20.6083186Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:20.6083452Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:20.6083722Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:20.6083976Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:20.6084228Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:20.6084489Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:20.6084751Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:20.6085019Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:20.6085265Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:20.6085507Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:20.6085772Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:20.6086036Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:20.6086302Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:20.6086566Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:20.6086833Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:20.6087079Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:20.6087316Z   IOS_CERT_P12: 
+2026-12-29T13:24:20.6087551Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:20.6087796Z   IOS_IDENTITY: 
+2026-12-29T13:24:20.6088136Z   IOS_PROFILE: 
+2026-12-29T13:24:20.6088388Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:20.6088647Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:20.6088910Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:20.6089219Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:20.6089517Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:20.6089805Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:20.6090117Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:20.6090429Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:20.6090717Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:20.6091012Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:20.6091331Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:20.6091640Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:20.6091978Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:20.6092335Z ##[endgroup]
+2026-12-29T13:24:20.7153792Z ***
+2026-12-29T13:24:20.7154066Z  "go": "true",
+2026-12-29T13:24:20.7154329Z  "rust_cache": "vieww_base -> target",
+2026-12-29T13:24:20.7154588Z  "rust_cache_key": "",
+2026-12-29T13:24:20.7154789Z  "tools": "cargo-apk",
+2026-12-29T13:24:20.7154964Z  "has_final": "false",
+2026-12-29T13:24:20.7155146Z  "up0_name": "compare-vieww-apk",
+2026-12-29T13:24:20.7155360Z  "up0_path": "dist/vieww-market-watch.apk",
+2026-12-29T13:24:20.7155854Z  "up0_ifnf": "error",
+2026-12-29T13:24:20.7156023Z  "up0_days": "",
+2026-12-29T13:24:20.7156185Z  "up0_hidden": "false"
+2026-12-29T13:24:20.7156353Z ***
+2026-12-29T13:24:20.7333753Z ##[group]Run taiki-e/install-action@v2
+2026-12-29T13:24:20.7333959Z with:
+2026-12-29T13:24:20.7334115Z   tool: cargo-apk
+2026-12-29T13:24:20.7334274Z   checksum: true
+2026-12-29T13:24:20.7334436Z   fallback: cargo-binstall
+2026-12-29T13:24:20.7334612Z env:
+2026-12-29T13:24:20.7334783Z   CI_INPUTS: ***
+2026-12-29T13:24:20.7334943Z   CI_MATRIX: ***
+2026-12-29T13:24:20.7335835Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-vieww-apk", "project": "Market Watch", "id": "compare-vieww-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-vieww-apk.toml", "if": "", "needs": [], "setup": [***"uses": "rust-cache", "with": ***"workspaces": "vieww_base -> target"***, ***"uses": "tools", "with": ***"tool": "cargo-apk"***], "uploads": [***"name": "compare-vieww-apk", "path": "dist/vieww-market-watch.apk", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:20.7336761Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:20.7337393Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:20.7339323Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:20.7339490Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:20.7339654Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:20.7339822Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:20.7339992Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:20.7340316Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:20.7340479Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:20.7340654Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:20.7340828Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:20.7340995Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:20.7341160Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:20.7341324Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:20.7341490Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:20.7341662Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:20.7341821Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:20.7341979Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:20.7342148Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:20.7342319Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:20.7342488Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:20.7342656Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:20.7342827Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:20.7342987Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:20.7343144Z   IOS_CERT_P12: 
+2026-12-29T13:24:20.7343300Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:20.7343456Z   IOS_IDENTITY: 
+2026-12-29T13:24:20.7343612Z   IOS_PROFILE: 
+2026-12-29T13:24:20.7343766Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:20.7343938Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:20.7344110Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:20.7344306Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:20.7354528Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:20.7354739Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:20.7354947Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:20.7355150Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:20.7355339Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:20.7355526Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:20.7355726Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:20.7355920Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:20.7356134Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:20.7356356Z ##[endgroup]
+2026-12-29T13:24:20.7408739Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
+2026-12-29T13:24:20.7429779Z ##[group]Run bail() ***
+2026-12-29T13:24:20.7430015Z [36;1mbail() ***[0m
+2026-12-29T13:24:20.7430217Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
+2026-12-29T13:24:20.7430439Z [36;1m  exit 1[0m
+2026-12-29T13:24:20.7430601Z [36;1m***[0m
+2026-12-29T13:24:20.7430868Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
+2026-12-29T13:24:20.7431378Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
+2026-12-29T13:24:20.7431670Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
+2026-12-29T13:24:20.7432017Z [36;1m  bail 'bash function injection via BASH_FUNC_ environment variable is not allowed for security reasons'[0m
+2026-12-29T13:24:20.7432334Z [36;1mfi[0m
+2026-12-29T13:24:20.7432511Z [36;1mif ! command -v bash >/dev/null; then[0m
+2026-12-29T13:24:20.7432753Z [36;1m  if grep -Eq '^ID=alpine' /etc/os-release; then[0m
+2026-12-29T13:24:20.7433049Z [36;1m    printf '::group::Install packages required for install-action (bash)\n'[0m
+2026-12-29T13:24:20.7433340Z [36;1m    # NB: sync with apk_install in main.sh[0m
+2026-12-29T13:24:20.7433568Z [36;1m    if command -v sudo >/dev/null; then[0m
+2026-12-29T13:24:20.7433792Z [36;1m      sudo apk --no-cache add bash[0m
+2026-12-29T13:24:20.7434013Z [36;1m    elif command -v doas >/dev/null; then[0m
+2026-12-29T13:24:20.7434232Z [36;1m      doas apk --no-cache add bash[0m
+2026-12-29T13:24:20.7434432Z [36;1m    else[0m
+2026-12-29T13:24:20.7434601Z [36;1m      apk --no-cache add bash[0m
+2026-12-29T13:24:20.7434788Z [36;1m    fi[0m
+2026-12-29T13:24:20.7434952Z [36;1m    printf '::endgroup::\n'[0m
+2026-12-29T13:24:20.7435136Z [36;1m  else[0m
+2026-12-29T13:24:20.7435308Z [36;1m    bail 'this action requires bash'[0m
+2026-12-29T13:24:20.7435507Z [36;1m  fi[0m
+2026-12-29T13:24:20.7435658Z [36;1mfi[0m
+2026-12-29T13:24:20.7435877Z [36;1mbash --noprofile --norc "$***GITHUB_ACTION_PATH:?***/main.sh"[0m
+2026-12-29T13:24:20.7436749Z shell: /usr/bin/env -u ENV -u BASH_ENV -u CDPATH -u SHELLOPTS -u BASHOPTS /bin/sh -eu ***0***
+2026-12-29T13:24:20.7437145Z env:
+2026-12-29T13:24:20.7437298Z   CI_INPUTS: ***
+2026-12-29T13:24:20.7437461Z   CI_MATRIX: ***
+2026-12-29T13:24:20.7438473Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-vieww-apk", "project": "Market Watch", "id": "compare-vieww-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-vieww-apk.toml", "if": "", "needs": [], "setup": [***"uses": "rust-cache", "with": ***"workspaces": "vieww_base -> target"***, ***"uses": "tools", "with": ***"tool": "cargo-apk"***], "uploads": [***"name": "compare-vieww-apk", "path": "dist/vieww-market-watch.apk", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:20.7439391Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:20.7440011Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:20.7441854Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:20.7442022Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:20.7442187Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:20.7442361Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:20.7442530Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:20.7442712Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:20.7442878Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:20.7443058Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:20.7443234Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:20.7443399Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:20.7443565Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:20.7443731Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:20.7443899Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:20.7444071Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:20.7444242Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:20.7444404Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:20.7444574Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:20.7444745Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:20.7444920Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:20.7445090Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:20.7445266Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:20.7445424Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:20.7445580Z   IOS_CERT_P12: 
+2026-12-29T13:24:20.7445738Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:20.7445897Z   IOS_IDENTITY: 
+2026-12-29T13:24:20.7446049Z   IOS_PROFILE: 
+2026-12-29T13:24:20.7446205Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:20.7446492Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:20.7446669Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:20.7446867Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:20.7447060Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:20.7447286Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:20.7447499Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:20.7447696Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:20.7447884Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:20.7448161Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:20.7448366Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:20.7448563Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:20.7448777Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:20.7449002Z   INPUT_TOOL: cargo-apk
+2026-12-29T13:24:20.7449184Z   INPUT_CHECKSUM: true
+2026-12-29T13:24:20.7449358Z   INPUT_FALLBACK: cargo-binstall
+2026-12-29T13:24:20.7450749Z   DEFAULT_GITHUB_TOKEN: ***
+2026-12-29T13:24:20.7450951Z   ACTION_USER_AGENT: taiki-e/install-action (v2)
+2026-12-29T13:24:20.7451157Z   RUNNER_OS: Linux
+2026-12-29T13:24:20.7451316Z   RUNNER_ARCH: X64
+2026-12-29T13:24:20.7451474Z ##[endgroup]
+2026-12-29T13:24:20.7570381Z info: host platform: x86_64_linux
+2026-12-29T13:24:20.7607149Z info: install-action does not support cargo-apk (updating install-action might resolve this); fallback to cargo-binstall
+2026-12-29T13:24:20.7646376Z info: installing cargo-binstall@latest (1.31.0)
+2026-12-29T13:24:20.7921616Z info: downloading https://github.com/cargo-bins/cargo-binstall/releases/download/v1.31.0/cargo-binstall-x86_64-unknown-linux-musl.tgz
+2026-12-29T13:24:20.9330736Z info: verifying sha256 checksum for cargo-binstall-x86_64-unknown-linux-musl.tgz
+2026-12-29T13:24:21.0046672Z info: cargo-binstall installed at /home/runner/.cargo/bin/cargo-binstall
+2026-12-29T13:24:21.0049109Z + cargo-binstall binstall -V
+2026-12-29T13:24:21.0061177Z 1.31.0
+2026-12-29T13:24:21.0149973Z cargo-binstall:  INFO resolve: Resolving package: 'cargo-apk'
+2026-12-29T13:24:22.3270529Z cargo-binstall:  INFO resolve: Verified signature for package 'cargo-apk-0.10.0-x86_64-unknown-linux-gnu': timestamp:1797226828	file:cargo-apk-0.10.0-x86_64-unknown-linux-gnu.tar.gz	hashed
+2026-12-29T13:24:22.3283331Z cargo-binstall:  WARN The package cargo-apk v0.10.0 (x86_64-unknown-linux-gnu, released 2023-11-30) has been downloaded from third-party source QuickInstall
+2026-12-29T13:24:22.3283965Z cargo-binstall:  INFO This will install the following binaries:
+2026-12-29T13:24:22.3284310Z cargo-binstall:  INFO   - cargo-apk => /home/runner/.cargo/bin/cargo-apk
+2026-12-29T13:24:22.3284833Z cargo-binstall:  INFO Installing binaries...
+2026-12-29T13:24:22.3303509Z cargo-binstall:  INFO Done in 1.322637145s
+2026-12-29T13:24:22.3338467Z ##[end-action id=__taiki-e_install-action.__run;outcome=success;conclusion=success;duration_ms=1592]
+2026-12-29T13:24:22.3343715Z ##[start-action display=Run Set-StrictMode -Version Latest;id=__taiki-e_install-action.__run_2]
+2026-12-29T13:24:22.3347910Z ##[end-action id=__taiki-e_install-action.__run_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-29T13:24:22.3401064Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-29T13:24:22.3401275Z with:
+2026-12-29T13:24:22.3401453Z   workspaces: vieww_base -> target
+2026-12-29T13:24:22.3401649Z   prefix-key: v0-rust
+2026-12-29T13:24:22.3401821Z   add-job-id-key: true
+2026-12-29T13:24:22.3402005Z   add-rust-environment-hash-key: true
+2026-12-29T13:24:22.3402204Z   cache-targets: true
+2026-12-29T13:24:22.3402374Z   cache-all-crates: false
+2026-12-29T13:24:22.3402573Z   cache-workspace-crates: false
+2026-12-29T13:24:22.3402758Z   save-if: true
+2026-12-29T13:24:22.3402919Z   cache-provider: github
+2026-12-29T13:24:22.3403088Z   cache-bin: true
+2026-12-29T13:24:22.3403247Z   lookup-only: false
+2026-12-29T13:24:22.3403426Z   cmd-format: ***0***
+2026-12-29T13:24:22.3403589Z env:
+2026-12-29T13:24:22.3403747Z   CI_INPUTS: ***
+2026-12-29T13:24:22.3403906Z   CI_MATRIX: ***
+2026-12-29T13:24:22.3404821Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-vieww-apk", "project": "Market Watch", "id": "compare-vieww-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-vieww-apk.toml", "if": "", "needs": [], "setup": [***"uses": "rust-cache", "with": ***"workspaces": "vieww_base -> target"***, ***"uses": "tools", "with": ***"tool": "cargo-apk"***], "uploads": [***"name": "compare-vieww-apk", "path": "dist/vieww-market-watch.apk", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:22.3405732Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:22.3406363Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:22.3408423Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:22.3408593Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:22.3408759Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:22.3408933Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:22.3409107Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:22.3409296Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:22.3409458Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:22.3409635Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:22.3409811Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:22.3409979Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:22.3410142Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:22.3410312Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:22.3410480Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:22.3410800Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:22.3410959Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:22.3411123Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:22.3411298Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:22.3411468Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:22.3411642Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:22.3411813Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:22.3411991Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:22.3412153Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:22.3412309Z   IOS_CERT_P12: 
+2026-12-29T13:24:22.3412466Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:22.3412631Z   IOS_IDENTITY: 
+2026-12-29T13:24:22.3412788Z   IOS_PROFILE: 
+2026-12-29T13:24:22.3412949Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:22.3413117Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:22.3413293Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:22.3413491Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:22.3413689Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:22.3413877Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:22.3414082Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:22.3414282Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:22.3414468Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:22.3414660Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:22.3414864Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:22.3415059Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:22.3415276Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:22.3415503Z ##[endgroup]
+2026-12-29T13:24:27.1419778Z ##[error]The operation was canceled.
+2026-12-29T13:24:27.1614675Z Post job cleanup.
+2026-12-29T13:24:27.2265653Z [command]/usr/bin/git version
+2026-12-29T13:24:27.2311252Z git version 2.56.1
+2026-12-29T13:24:27.2332771Z Temporarily overriding HOME='/home/runner/work/_temp/a09b0346-c24e-478d-938a-93707ccda61d' before making global git config changes
+2026-12-29T13:24:27.2333754Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T13:24:27.2340992Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-29T13:24:27.2382837Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T13:24:27.2422497Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T13:24:27.2739501Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T13:24:27.2787655Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T13:24:27.3099255Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T13:24:27.3170212Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T13:24:27.3839391Z Cleaning up orphan processes
+2026-12-29T13:24:27.4292817Z Terminate orphan process: pid (2297) (cargo)
+2026-12-29T13:24:27.4356890Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
+===== phase-1 / Market Watch · compare-flutter-apk	log =====
+2026-12-29T13:24:21.5885906Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:21.5886338Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:21.5886706Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:21.5887080Z ##[endgroup]
+2026-12-29T13:24:21.7015370Z ##[group]Installed versions
+2026-12-29T13:24:21.7079210Z (node:2657) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:21.7080194Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:21.7080862Z Successfully set up CPython (3.12.16)
+2026-12-29T13:24:21.7081676Z ##[endgroup]
+2026-12-29T13:24:21.7266716Z ##[group]Run actions/setup-python@v5
+2026-12-29T13:24:21.7267498Z with:
+2026-12-29T13:24:21.7267864Z   python-version: 3.12
+2026-12-29T13:24:21.7268300Z   update-environment: false
+2026-12-29T13:24:21.7268735Z   check-latest: false
+2026-12-29T13:24:21.7270702Z   token: ***
+2026-12-29T13:24:21.7271047Z   allow-prereleases: false
+2026-12-29T13:24:21.7271547Z   freethreaded: false
+2026-12-29T13:24:21.7271916Z env:
+2026-12-29T13:24:21.7580773Z   CI_INPUTS: ***"flutter_version": "3.50.4"***
+2026-12-29T13:24:21.7581196Z   CI_MATRIX: ***
+2026-12-29T13:24:21.7582681Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-flutter-apk", "project": "Market Watch", "id": "compare-flutter-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-flutter-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***], "uploads": [***"name": "compare-flutter-apk", "path": "dist/flutter-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:21.7584269Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:21.7585471Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:21.7588542Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:21.7588932Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:21.7589551Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:21.7589843Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:21.7590117Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:21.7590392Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:21.7590657Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:21.7590922Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:21.7591265Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:21.7591857Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:21.7592170Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:21.7592516Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:21.7592827Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:21.7593134Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:21.7593451Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:21.7593753Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:21.7594089Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:21.7594385Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:21.7594678Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:21.7594984Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:21.7595216Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:21.7595441Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:21.7595655Z   IOS_CERT_P12: 
+2026-12-29T13:24:21.7595868Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:21.7596091Z   IOS_IDENTITY: 
+2026-12-29T13:24:21.7596288Z   IOS_PROFILE: 
+2026-12-29T13:24:21.7596500Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:21.7596734Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:21.7596963Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:21.7597453Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:21.7597733Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:21.7597994Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:21.7598270Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:21.7598529Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:21.7598774Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:21.7599025Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:21.7599312Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:21.7599581Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:21.7599814Z ##[endgroup]
+2026-12-29T13:24:21.8715261Z ##[group]Installed versions
+2026-12-29T13:24:21.8768467Z (node:2665) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:21.8769304Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:21.8769809Z Successfully set up CPython (3.12.16)
+2026-12-29T13:24:21.8770533Z ##[endgroup]
+2026-12-29T13:24:21.8908507Z ##[group]Run [ -n "$CI_PY" ] && echo "CI_PY=$CI_PY" >> "$GITHUB_ENV"
+2026-12-29T13:24:21.8909255Z [36;1m[ -n "$CI_PY" ] && echo "CI_PY=$CI_PY" >> "$GITHUB_ENV"[0m
+2026-12-29T13:24:21.8909887Z [36;1m"$***CI_PY:-python3***" ci/lib/prepare.py[0m
+2026-12-29T13:24:21.8951907Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail ***0***
+2026-12-29T13:24:21.8952449Z env:
+2026-12-29T13:24:21.8952813Z   CI_INPUTS: ***"flutter_version": "3.50.4"***
+2026-12-29T13:24:21.8953250Z   CI_MATRIX: ***
+2026-12-29T13:24:21.8955096Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-flutter-apk", "project": "Market Watch", "id": "compare-flutter-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-flutter-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***], "uploads": [***"name": "compare-flutter-apk", "path": "dist/flutter-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:21.8957136Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:21.8958758Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:21.8962857Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:21.8963194Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:21.8963504Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:21.8963839Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:21.8964170Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:21.8964769Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:21.8965090Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:21.8965419Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:21.8965761Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:21.8966092Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:21.8966403Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:21.8966729Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:21.8967063Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:21.8967786Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:21.8968108Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:21.8968409Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:21.8968746Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:21.8969072Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:21.8969411Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:21.8969753Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:21.8970083Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:21.8970399Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:21.8970701Z   IOS_CERT_P12: 
+2026-12-29T13:24:21.8971005Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:21.8971321Z   IOS_IDENTITY: 
+2026-12-29T13:24:21.8971619Z   IOS_PROFILE: 
+2026-12-29T13:24:21.8971926Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:21.8972251Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:21.8972581Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:21.8972969Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:21.8973345Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:21.8973724Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:21.8974119Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:21.8974502Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:21.8974864Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:21.8975221Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:21.8975616Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:21.8976003Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:21.8976415Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:21.8977452Z ##[endgroup]
+2026-12-29T13:24:22.0202899Z ***
+2026-12-29T13:24:22.0203227Z  "go": "true",
+2026-12-29T13:24:22.0203482Z  "java": "17",
+2026-12-29T13:24:22.0203775Z  "java_dist": "temurin",
+2026-12-29T13:24:22.0204014Z  "tools": "",
+2026-12-29T13:24:22.0204234Z  "has_final": "false",
+2026-12-29T13:24:22.0204481Z  "up0_name": "compare-flutter-apk",
+2026-12-29T13:24:22.0204766Z  "up0_path": "dist/flutter-*",
+2026-12-29T13:24:22.0205011Z  "up0_ifnf": "error",
+2026-12-29T13:24:22.0205229Z  "up0_days": "",
+2026-12-29T13:24:22.0205706Z  "up0_hidden": "false"
+2026-12-29T13:24:22.0205939Z ***
+2026-12-29T13:24:22.0376822Z ##[group]Run actions/setup-java@v4
+2026-12-29T13:24:22.0377403Z with:
+2026-12-29T13:24:22.0377764Z   distribution: temurin
+2026-12-29T13:24:22.0378039Z   java-version: 17
+2026-12-29T13:24:22.0378300Z   java-package: jdk
+2026-12-29T13:24:22.0378554Z   check-latest: false
+2026-12-29T13:24:22.0378814Z   server-id: github
+2026-12-29T13:24:22.0379088Z   server-username: GITHUB_ACTOR
+2026-12-29T13:24:22.0379357Z   server-password: GITHUB_TOKEN
+2026-12-29T13:24:22.0379624Z   overwrite-settings: true
+2026-12-29T13:24:22.0379891Z   job-status: success
+2026-12-29T13:24:22.0381665Z   token: ***
+2026-12-29T13:24:22.0381884Z env:
+2026-12-29T13:24:22.0382129Z   CI_INPUTS: ***"flutter_version": "3.50.4"***
+2026-12-29T13:24:22.0382424Z   CI_MATRIX: ***
+2026-12-29T13:24:22.0383617Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-flutter-apk", "project": "Market Watch", "id": "compare-flutter-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-flutter-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***], "uploads": [***"name": "compare-flutter-apk", "path": "dist/flutter-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:22.0384772Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:22.0385628Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:22.0388352Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:22.0388601Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:22.0388842Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:22.0389091Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:22.0389352Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:22.0389617Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:22.0389851Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:22.0390118Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:22.0390362Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:22.0390606Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:22.0390847Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:22.0391082Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:22.0391327Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:22.0391883Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:22.0392143Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:22.0392386Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:22.0392630Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:22.0392883Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:22.0393135Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:22.0393373Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:22.0393620Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:22.0393841Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:22.0394071Z   IOS_CERT_P12: 
+2026-12-29T13:24:22.0394297Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:22.0394520Z   IOS_IDENTITY: 
+2026-12-29T13:24:22.0394741Z   IOS_PROFILE: 
+2026-12-29T13:24:22.0394955Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:22.0395205Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:22.0395459Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:22.0395739Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:22.0396023Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:22.0396285Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:22.0396579Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:22.0396867Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:22.0397125Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:22.0397608Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:22.0397897Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:22.0398192Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:22.0398516Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:22.0398832Z ##[endgroup]
+2026-12-29T13:24:22.1689665Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-29T13:24:22.1695117Z ##[group]Installed distributions
+2026-12-29T13:24:22.1794959Z Resolved Java 17.0.21+2 from tool-cache
+2026-12-29T13:24:22.1795258Z Setting Java 17.0.21+2 as the default
+2026-12-29T13:24:22.1801457Z (node:2675) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:22.1802242Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:22.1803943Z Creating toolchains.xml for JDK version 17 from temurin
+2026-12-29T13:24:22.1855615Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-29T13:24:22.1855912Z 
+2026-12-29T13:24:22.1856060Z Java configuration:
+2026-12-29T13:24:22.1856361Z   Distribution: temurin
+2026-12-29T13:24:22.1856666Z   Version: 17.0.21+2
+2026-12-29T13:24:22.1857111Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-29T13:24:22.1857647Z 
+2026-12-29T13:24:22.1858106Z ##[endgroup]
+2026-12-29T13:24:22.1878480Z Creating settings.xml with server-id: github
+2026-12-29T13:24:22.1899014Z Writing to /home/runner/.m2/settings.xml
+2026-12-29T13:24:22.2110883Z ##[group]Run "$***CI_PY:-python3***" ci/lib/run.py "vieww_base/examples/market-watch/ci/jobs/compare-flutter-apk.toml"
+2026-12-29T13:24:22.2111959Z [36;1m"$***CI_PY:-python3***" ci/lib/run.py "vieww_base/examples/market-watch/ci/jobs/compare-flutter-apk.toml"[0m
+2026-12-29T13:24:22.2149153Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail ***0***
+2026-12-29T13:24:22.2149514Z env:
+2026-12-29T13:24:22.2149787Z   CI_INPUTS: ***"flutter_version": "3.50.4"***
+2026-12-29T13:24:22.2150056Z   CI_MATRIX: ***
+2026-12-29T13:24:22.2151016Z   CI_JOB: ***"title": "Market Watch \u00b7 compare-flutter-apk", "project": "Market Watch", "id": "compare-flutter-apk", "file": "vieww_base/examples/market-watch/ci/jobs/compare-flutter-apk.toml", "if": "", "needs": [], "setup": [***"uses": "java", "with": ***"distribution": "temurin", "java-version": "17"***], "uploads": [***"name": "compare-flutter-apk", "path": "dist/flutter-*", "if-no-files-found": "error"***], "downloads": []***
+2026-12-29T13:24:22.2153658Z   CI_PROJECT: Market Watch
+2026-12-29T13:24:22.2155056Z   CI_VARS: ***
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+***
+2026-12-29T13:24:22.2158980Z   CI_GITHUB_TOKEN: ***
+2026-12-29T13:24:22.2159274Z   CI_SECRET_NAMES: 
+2026-12-29T13:24:22.2159542Z   CI_HAS_AWS_ROLE: false
+2026-12-29T13:24:22.2159841Z   ANDROID_KEYSTORE: 
+2026-12-29T13:24:22.2160174Z   ANDROID_KEYSTORE_PASSWORD: 
+2026-12-29T13:24:22.2160526Z   ANDROID_KEY_ALIAS: 
+2026-12-29T13:24:22.2160848Z   ANDROID_KEY_PASSWORD: 
+2026-12-29T13:24:22.2161191Z   APPLE_DEVELOPER_ID_P12: 
+2026-12-29T13:24:22.2161543Z   APPLE_NOTARY_ISSUER: 
+2026-12-29T13:24:22.2161876Z   APPLE_NOTARY_KEY: 
+2026-12-29T13:24:22.2162203Z   APPLE_NOTARY_KEY_ID: 
+2026-12-29T13:24:22.2162524Z   APPLE_P12_PASSWORD: 
+2026-12-29T13:24:22.2162872Z   APPLE_SIGNING_IDENTITY: 
+2026-12-29T13:24:22.2163257Z   AWS_ACCESS_KEY_ID: 
+2026-12-29T13:24:22.2163524Z   AWS_ROLE_ARN: 
+2026-12-29T13:24:22.2163787Z   AWS_SECRET_ACCESS_KEY: 
+2026-12-29T13:24:22.2164059Z   CARGO_REGISTRY_TOKEN: 
+2026-12-29T13:24:22.2164337Z   CLOUDFLARE_ACCOUNT_ID: 
+2026-12-29T13:24:22.2164607Z   CLOUDFLARE_API_TOKEN: 
+2026-12-29T13:24:22.2164907Z   DEVICE_FARM_PROJECT_ARN: 
+2026-12-29T13:24:22.2165222Z   FIREBASE_PROJECT: 
+2026-12-29T13:24:22.2165506Z   FIREBASE_SA_KEY: 
+2026-12-29T13:24:22.2165790Z   IOS_CERT_P12: 
+2026-12-29T13:24:22.2166090Z   IOS_CERT_PASSWORD: 
+2026-12-29T13:24:22.2166368Z   IOS_IDENTITY: 
+2026-12-29T13:24:22.2166641Z   IOS_PROFILE: 
+2026-12-29T13:24:22.2166907Z   WINDOWS_CERT_PASSWORD: 
+2026-12-29T13:24:22.2167333Z   WINDOWS_CERT_PFX: 
+2026-12-29T13:24:22.2167624Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+2026-12-29T13:24:22.2167924Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+2026-12-29T13:24:22.2168229Z   WRIGHT_SECRET_MACOS_P12: 
+2026-12-29T13:24:22.2168518Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+2026-12-29T13:24:22.2168880Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+2026-12-29T13:24:22.2169241Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+2026-12-29T13:24:22.2169556Z   WRIGHT_SECRET_WINDOWS_PFX: 
+2026-12-29T13:24:22.2169892Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+2026-12-29T13:24:22.2170255Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+2026-12-29T13:24:22.2170593Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+2026-12-29T13:24:22.2170952Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+2026-12-29T13:24:22.2171386Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-29T13:24:22.2171896Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+2026-12-29T13:24:22.2172488Z   CI_PART: main
+2026-12-29T13:24:22.2172745Z ##[endgroup]
+2026-12-29T13:24:22.2764372Z ##[group]Flutter
+2026-12-29T13:24:28.5461712Z /home/runner/work/_temp/flutter.tar.xz: OK
+2026-12-29T13:24:39.6653843Z ##[error]The operation was canceled.
+2026-12-29T13:24:39.6776521Z Post job cleanup.
+2026-12-29T13:24:39.7920786Z (node:2704) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T13:24:39.7921831Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T13:24:39.8090476Z Post job cleanup.
+2026-12-29T13:24:39.8888401Z [command]/usr/bin/git version
+2026-12-29T13:24:39.8928143Z git version 2.56.1
+2026-12-29T13:24:39.8952739Z Temporarily overriding HOME='/home/runner/work/_temp/f5e0c065-935c-4fa9-a6ea-7aa77f443141' before making global git config changes
+2026-12-29T13:24:39.8954033Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T13:24:39.8954518Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-29T13:24:39.8981930Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T13:24:39.9013216Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T13:24:39.9241152Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T13:24:39.9277863Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T13:24:39.9505926Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T13:24:39.9533312Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T13:24:40.0091448Z Cleaning up orphan processes
+2026-12-29T13:24:40.0351127Z Terminate orphan process: pid (2688) (python)
+2026-12-29T13:24:40.0468331Z Terminate orphan process: pid (2689) (bash)
+2026-12-29T13:24:40.0584273Z Terminate orphan process: pid (2701) (tar)
+2026-12-29T13:24:40.0694715Z Terminate orphan process: pid (2702) (xz)
+2026-12-29T13:24:40.0757034Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
