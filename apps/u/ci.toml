@@ -44,3 +44,8 @@ task = "models"
 runs_on = "ubuntu-22.04"
 timeout = 90
 checkout = { fetch-depth = 1 }
+
+# The app icon and launch screen: icon/mark.png on this colour.
+# After changing either: python3 ci/lib/app_icons.py write U
+[icon]
+ground = "#0A1020"

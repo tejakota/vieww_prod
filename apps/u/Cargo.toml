@@ -123,11 +123,9 @@ apk_name = "U"
 # workflow's badging dump is what proves the result (and that no INTERNET
 # permission crept in).
 full_manifest = "AndroidManifest.xml"
-# The launcher icon and nothing else: `res/drawable/u_icon.xml` is the
-# companion itself — the reference's own strand and eye geometry, at 0.40
-# scale on the 108-unit canvas — drawn the way vavlt's icon is drawn, as a
-# vector so one file serves every density a phone asks for.
-resources = "res"
+# The icon and the launch screen: written by ci/lib/app_icons.py from the
+# mark `src/mark.rs` draws (`cargo run --example icon`).
+resources = "icon/res"
 
 [package.metadata.android.sdk]
 min_sdk_version = 24
@@ -137,8 +135,8 @@ target_sdk_version = 34
 label = "U"
 # cargo-apk's default theme brings an ActionBar — chrome this app draws straight
 # over, and the same invisible waste the demo's manifest documents.
-theme = "@android:style/Theme.DeviceDefault.NoActionBar"
-icon = "@drawable/u_icon"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
 orientation = "portrait"

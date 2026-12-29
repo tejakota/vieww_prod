@@ -44,6 +44,7 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
+use vieww_animation::clock::LagSmoothing;
 use vieww::animation::Ticker;
 use vieww::prelude::*;
 use vieww::{FrameDriver, NavigatorController, ScrollController};
@@ -548,16 +549,31 @@ fn lines_of(text: &str) -> Vec<String> {
 /// reads as a step. Press feedback and route transitions do not read the
 /// clock and keep the display's full rate; so does the burst decay, which
 /// is the answer's own feedback and only lasts moments.
+///
+/// It counts the frames that are shown, not the time that passes: from the
+/// first one, and by a tenth of a second at most for any. A cold start's
+/// frames are its slowest, and in real time they played the opening before
+/// anybody saw it. It also stands still while the system's own launch screen
+/// is fading out over the app (`cover`).
 #[derive(Debug)]
 pub struct Clock {
     pub time: Signal<f32>,
     last: f32,
+    paced: LagSmoothing,
+    cover: Duration,
+}
+
+impl Clock {
+    fn new(time: Signal<f32>, cover: Duration) -> Self {
+        let longest = Duration::from_millis(100);
+        Self { time, last: -1.0, paced: LagSmoothing::new(longest, longest), cover }
+    }
 }
 
 impl Ticker for Clock {
     fn tick(&mut self, now: Duration) -> bool {
         #[allow(clippy::cast_precision_loss)]
-        let t = now.as_secs_f32();
+        let t = self.paced.tick(now).saturating_sub(self.cover).as_secs_f32();
         let stepped = (t * 30.0).floor() / 30.0;
         if stepped != self.last {
             self.last = stepped;
@@ -624,10 +640,10 @@ pub fn mount_with(
 
     let time = runtime.signal(0.0_f32);
     let burst = runtime.signal(0.0_f32);
-    let clock = Rc::new(RefCell::new(Clock {
-        time: time.clone(),
-        last: -1.0,
-    }));
+    let clock = Rc::new(RefCell::new(Clock::new(
+        time.clone(),
+        vieww_platform_winit::launch_screen_cover(),
+    )));
     let decay = Rc::new(RefCell::new(Decay::new(burst.clone())));
 
     let slot: Shared = Rc::new(RefCell::new(None));
@@ -1136,5 +1152,25 @@ fn android_main(android: AndroidApp) {
         // A phone discards stderr; this is the only way the reason for an
         // activity that opened and vanished reaches anybody.
         log::error!("U: {error}");
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    #[test]
+    fn a_slow_start_does_not_use_up_the_opening() {
+        let mut driver = FrameDriver::new(SURFACE);
+        let time = driver.elements().runtime().signal(0.0_f32);
+        let ms = Duration::from_millis;
+        let mut clock = Clock::new(time.clone(), ms(200));
+        clock.tick(ms(1500));
+        assert_eq!(time.peek(), 0.0, "the opening starts at the first frame");
+        clock.tick(ms(4000));
+        clock.tick(ms(4100));
+        assert_eq!(time.peek(), 0.0, "and once the launch screen has gone");
+        clock.tick(ms(9000));
+        assert!((time.peek() - 0.1).abs() < 0.04, "a stall takes a tenth: {}", time.peek());
     }
 }
