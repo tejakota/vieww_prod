@@ -1,16 +1,16 @@
 # 3 · Build — SUCCESS
 
 - branch: `main`  sha: `1607adb72f5107bcabb065ef316358736ade89d9`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52601289263
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52602353362
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / twin · android | PASS |  |
+| phase-1 / vavlt · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| results / publish | running |  |
 | phase-2 | skipped |  |
+| results / publish | running |  |
 | phase-3 | skipped |  |
 
 ## Steps
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / twin · android — PASS
+### phase-1 / vavlt · android — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: twin · android
+- PASS: vavlt · android
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -59,6 +59,8 @@
 
 ### phase-1 / matrix.title — skipped
 
+### phase-2 — skipped
+
 ### results / publish — running
 - PASS: Set up job
 - running: Collect the run
@@ -66,8 +68,6 @@
 - running: Per-app scorecard
 - running: Write to the ci-results branch
 
-### phase-2 — skipped
-
 ### phase-3 — skipped
 
-- artifacts: twin-android-apk 
+- artifacts: vavlt-android-apk 
