@@ -1,0 +1,278 @@
+===== plan / plan	log =====
+﻿2026-12-29T12:05:04.1336674Z Current runner version: '2.338.2'
+2026-12-29T12:05:04.1373072Z ##[group]Runner Image Provisioner
+2026-12-29T12:05:04.1374323Z Hosted Compute Agent
+2026-12-29T12:05:04.1375401Z Version: 20261111.635
+2026-12-29T12:05:04.1376540Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-29T12:05:04.1377908Z Build Date: 2026-11-11T01:49:01Z
+2026-12-29T12:05:04.1379116Z Worker ID: {ab8db236-9710-45fa-b1b2-c568bb523cce}
+2026-12-29T12:05:04.1380403Z Region: eastus
+2026-12-29T12:05:04.1381307Z Cloud: Azure
+2026-12-29T12:05:04.1382417Z ##[endgroup]
+2026-12-29T12:05:04.1384830Z ##[group]Operating System
+2026-12-29T12:05:04.1385902Z Ubuntu
+2026-12-29T12:05:04.1386862Z 24.04.5
+2026-12-29T12:05:04.1387884Z LTS
+2026-12-29T12:05:04.1388702Z ##[endgroup]
+2026-12-29T12:05:04.1389764Z ##[group]Runner Image
+2026-12-29T12:05:04.1390845Z Image: ubuntu-24.04
+2026-12-29T12:05:04.1391835Z Version: 20261129.29.1
+2026-12-29T12:05:04.1394207Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-29T12:05:04.1397036Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-29T12:05:04.1398744Z ##[endgroup]
+2026-12-29T12:05:04.1401216Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T12:05:04.1404373Z Contents: read
+2026-12-29T12:05:04.1405489Z Metadata: read
+2026-12-29T12:05:04.1406416Z ##[endgroup]
+2026-12-29T12:05:04.1409489Z Secret source: Actions
+2026-12-29T12:05:04.1411127Z Cache mode: write
+2026-12-29T12:05:04.1412860Z Prepare workflow directory
+2026-12-29T12:05:04.1890359Z Prepare all required actions
+2026-12-29T12:05:04.1994716Z Getting action download info
+2026-12-29T12:05:04.5166128Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-29T12:05:04.8188351Z Uses: tejakota/vieww_prod/.github/workflows/_plan.yml@refs/heads/main (8eadce9873df5bd8baa0bb20445f82f7152bdb76)
+2026-12-29T12:05:04.8193958Z ##[group] Inputs
+2026-12-29T12:05:04.8194814Z   workflow: build
+2026-12-29T12:05:04.8195985Z   form: {
+  "project": "U",
+  "linux": true,
+  "windows": false,
+  "macos": false,
+  "android": false,
+  "ios": false,
+  "web": false,
+  "version": "1.0.0"
+}
+2026-12-29T12:05:04.8197228Z   project: U
+2026-12-29T12:05:04.8198327Z   linux: true
+2026-12-29T12:05:04.8199026Z   windows: false
+2026-12-29T12:05:04.8199689Z   macos: false
+2026-12-29T12:05:04.8200270Z   android: false
+2026-12-29T12:05:04.8200869Z   ios: false
+2026-12-29T12:05:04.8201506Z   web: false
+2026-12-29T12:05:04.8202289Z   version: 1.0.0
+2026-12-29T12:05:04.8202965Z ##[endgroup]
+2026-12-29T12:05:04.8203669Z Complete job name: plan / plan
+2026-12-29T12:05:04.9223600Z ##[group]Run actions/checkout@v4
+2026-12-29T12:05:04.9224594Z with:
+2026-12-29T12:05:04.9225069Z   fetch-depth: 0
+2026-12-29T12:05:04.9225581Z   persist-credentials: false
+2026-12-29T12:05:04.9226168Z   repository: tejakota/vieww_prod
+2026-12-29T12:05:04.9230405Z   token: ***
+2026-12-29T12:05:04.9230900Z   ssh-strict: true
+2026-12-29T12:05:04.9231384Z   ssh-user: git
+2026-12-29T12:05:04.9231989Z   clean: true
+2026-12-29T12:05:04.9232640Z   sparse-checkout-cone-mode: true
+2026-12-29T12:05:04.9233215Z   fetch-tags: false
+2026-12-29T12:05:04.9233712Z   show-progress: true
+2026-12-29T12:05:04.9234193Z   lfs: false
+2026-12-29T12:05:04.9234645Z   submodules: false
+2026-12-29T12:05:04.9235149Z   set-safe-directory: true
+2026-12-29T12:05:04.9235716Z   allow-unsafe-pr-checkout: false
+2026-12-29T12:05:04.9236582Z ##[endgroup]
+2026-12-29T12:05:05.6251667Z Syncing repository: tejakota/vieww_prod
+2026-12-29T12:05:05.6254658Z ##[group]Getting Git version info
+2026-12-29T12:05:05.6256124Z Working directory is '/home/runner/work/vieww_prod/vieww_prod'
+2026-12-29T12:05:05.6257824Z [command]/usr/bin/git version
+2026-12-29T12:05:05.6579521Z git version 2.56.1
+2026-12-29T12:05:05.6595185Z ##[endgroup]
+2026-12-29T12:05:05.6610651Z Temporarily overriding HOME='/home/runner/work/_temp/75b2fc30-0d05-45d5-a806-ad9f2ca3af2d' before making global git config changes
+2026-12-29T12:05:05.6616977Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T12:05:05.6620574Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-29T12:05:05.6675187Z Deleting the contents of '/home/runner/work/vieww_prod/vieww_prod'
+2026-12-29T12:05:05.6681761Z ##[group]Initializing the repository
+2026-12-29T12:05:05.6686047Z [command]/usr/bin/git init /home/runner/work/vieww_prod/vieww_prod
+2026-12-29T12:05:05.7067676Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T12:05:05.7071350Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T12:05:05.7075333Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T12:05:05.7078696Z hint: call:
+2026-12-29T12:05:05.7080718Z hint:
+2026-12-29T12:05:05.7083160Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T12:05:05.7085795Z hint:
+2026-12-29T12:05:05.7088101Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T12:05:05.7092792Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T12:05:05.7096369Z hint:
+2026-12-29T12:05:05.7098070Z hint: 	git branch -m <name>
+2026-12-29T12:05:05.7099927Z hint:
+2026-12-29T12:05:05.7102625Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T12:05:05.7106708Z Initialized empty Git repository in /home/runner/work/vieww_prod/vieww_prod/.git/
+2026-12-29T12:05:05.7113533Z [command]/usr/bin/git remote add origin https://github.com/tejakota/vieww_prod
+2026-12-29T12:05:05.7174044Z ##[endgroup]
+2026-12-29T12:05:05.7177213Z ##[group]Disabling automatic garbage collection
+2026-12-29T12:05:05.7179048Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T12:05:05.7235291Z ##[endgroup]
+2026-12-29T12:05:05.7238062Z ##[group]Setting up auth
+2026-12-29T12:05:05.7243072Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T12:05:05.7296665Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T12:05:05.8130610Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T12:05:05.8177636Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T12:05:05.8437082Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T12:05:05.8487929Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T12:05:05.8742508Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T12:05:05.8793810Z ##[endgroup]
+2026-12-29T12:05:05.8795677Z ##[group]Fetching the repository
+2026-12-29T12:05:05.8807881Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-29T12:05:29.7789684Z From https://github.com/tejakota/vieww_prod
+2026-12-29T12:05:29.7790663Z  * [new branch]        backup/initial-main     -> origin/backup/initial-main
+2026-12-29T12:05:29.7791569Z  * [new branch]        ci-results              -> origin/ci-results
+2026-12-29T12:05:29.7792798Z  * [new branch]        ci-runs/close-open-gaps -> origin/ci-runs/close-open-gaps
+2026-12-29T12:05:29.7793750Z  * [new branch]        ci-runs/compare-main    -> origin/ci-runs/compare-main
+2026-12-29T12:05:29.7794654Z  * [new branch]        ci-runs/device-farm-main -> origin/ci-runs/device-farm-main
+2026-12-29T12:05:29.7795652Z  * [new branch]        ci-runs/hardware-main   -> origin/ci-runs/hardware-main
+2026-12-29T12:05:29.7796383Z  * [new branch]        ci-runs/main            -> origin/ci-runs/main
+2026-12-29T12:05:29.7797284Z  * [new branch]        claude/app-icons        -> origin/claude/app-icons
+2026-12-29T12:05:29.7797911Z  * [new branch]        claude/framework-matchup -> origin/claude/framework-matchup
+2026-12-29T12:05:29.7798512Z  * [new branch]        claude/phone-apks       -> origin/claude/phone-apks
+2026-12-29T12:05:29.7799111Z  * [new branch]        claude/phone-debug      -> origin/claude/phone-debug
+2026-12-29T12:05:29.7799658Z  * [new branch]        claude/travelnn         -> origin/claude/travelnn
+2026-12-29T12:05:29.7800272Z  * [new branch]        claude/travelnn-performance -> origin/claude/travelnn-performance
+2026-12-29T12:05:29.7800944Z  * [new branch]        claude/u-app            -> origin/claude/u-app
+2026-12-29T12:05:29.7802308Z  * [new branch]        close-open-gaps         -> origin/close-open-gaps
+2026-12-29T12:05:29.7802961Z  * [new branch]        feature/U               -> origin/feature/U
+2026-12-29T12:05:29.7803408Z  * [new branch]        main                    -> origin/main
+2026-12-29T12:05:29.7804053Z  * [new branch]        prototype/care-suite    -> origin/prototype/care-suite
+2026-12-29T12:05:29.7804612Z  * [new branch]        tejakota-patch-1        -> origin/tejakota-patch-1
+2026-12-29T12:05:29.7807689Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-29T12:05:29.7854571Z   origin/main
+2026-12-29T12:05:29.7866391Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-29T12:05:29.7911112Z 8eadce9873df5bd8baa0bb20445f82f7152bdb76
+2026-12-29T12:05:29.7921884Z ##[endgroup]
+2026-12-29T12:05:29.7923413Z ##[group]Determining the checkout info
+2026-12-29T12:05:29.7943242Z ##[endgroup]
+2026-12-29T12:05:29.7944030Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T12:05:29.7993018Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T12:05:29.8031750Z ##[group]Checking out the ref
+2026-12-29T12:05:29.8035541Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-29T12:05:31.1244105Z Updating files:  29% (1215/4058)
+2026-12-29T12:05:31.5143615Z Updating files:  30% (1218/4058)
+2026-12-29T12:05:31.5223463Z Updating files:  31% (1258/4058)
+2026-12-29T12:05:31.5276493Z Updating files:  32% (1299/4058)
+2026-12-29T12:05:31.5314964Z Updating files:  33% (1340/4058)
+2026-12-29T12:05:31.5377758Z Updating files:  34% (1380/4058)
+2026-12-29T12:05:31.5442322Z Updating files:  35% (1421/4058)
+2026-12-29T12:05:31.5489918Z Updating files:  36% (1461/4058)
+2026-12-29T12:05:31.5536264Z Updating files:  37% (1502/4058)
+2026-12-29T12:05:31.5586043Z Updating files:  38% (1543/4058)
+2026-12-29T12:05:31.5658268Z Updating files:  39% (1583/4058)
+2026-12-29T12:05:31.5701763Z Updating files:  40% (1624/4058)
+2026-12-29T12:05:31.5734690Z Updating files:  41% (1664/4058)
+2026-12-29T12:05:31.5776761Z Updating files:  42% (1705/4058)
+2026-12-29T12:05:31.5843284Z Updating files:  43% (1745/4058)
+2026-12-29T12:05:31.5886504Z Updating files:  44% (1786/4058)
+2026-12-29T12:05:31.5909928Z Updating files:  45% (1827/4058)
+2026-12-29T12:05:31.5937309Z Updating files:  46% (1867/4058)
+2026-12-29T12:05:31.5966872Z Updating files:  47% (1908/4058)
+2026-12-29T12:05:31.6017397Z Updating files:  48% (1948/4058)
+2026-12-29T12:05:31.6060982Z Updating files:  49% (1989/4058)
+2026-12-29T12:05:31.6100324Z Updating files:  50% (2029/4058)
+2026-12-29T12:05:31.6142550Z Updating files:  51% (2070/4058)
+2026-12-29T12:05:31.6207650Z Updating files:  52% (2111/4058)
+2026-12-29T12:05:31.6259078Z Updating files:  53% (2151/4058)
+2026-12-29T12:05:31.6351141Z Updating files:  54% (2192/4058)
+2026-12-29T12:05:31.6414348Z Updating files:  55% (2232/4058)
+2026-12-29T12:05:31.6451500Z Updating files:  56% (2273/4058)
+2026-12-29T12:05:31.6494697Z Updating files:  57% (2314/4058)
+2026-12-29T12:05:31.6538214Z Updating files:  58% (2354/4058)
+2026-12-29T12:05:31.6596314Z Updating files:  59% (2395/4058)
+2026-12-29T12:05:31.6649796Z Updating files:  60% (2435/4058)
+2026-12-29T12:05:31.6726677Z Updating files:  61% (2476/4058)
+2026-12-29T12:05:31.6779770Z Updating files:  62% (2516/4058)
+2026-12-29T12:05:31.6822555Z Updating files:  63% (2557/4058)
+2026-12-29T12:05:31.6877454Z Updating files:  64% (2598/4058)
+2026-12-29T12:05:31.6938314Z Updating files:  65% (2638/4058)
+2026-12-29T12:05:31.7003748Z Updating files:  66% (2679/4058)
+2026-12-29T12:05:31.7058543Z Updating files:  67% (2719/4058)
+2026-12-29T12:05:31.7100833Z Updating files:  68% (2760/4058)
+2026-12-29T12:05:31.7148547Z Updating files:  69% (2801/4058)
+2026-12-29T12:05:31.7191448Z Updating files:  70% (2841/4058)
+2026-12-29T12:05:31.7238738Z Updating files:  71% (2882/4058)
+2026-12-29T12:05:31.7267933Z Updating files:  72% (2922/4058)
+2026-12-29T12:05:31.7384917Z Updating files:  73% (2963/4058)
+2026-12-29T12:05:31.7426664Z Updating files:  74% (3003/4058)
+2026-12-29T12:05:31.7467229Z Updating files:  75% (3044/4058)
+2026-12-29T12:05:31.7501629Z Updating files:  76% (3085/4058)
+2026-12-29T12:05:31.7536165Z Updating files:  77% (3125/4058)
+2026-12-29T12:05:31.7568835Z Updating files:  78% (3166/4058)
+2026-12-29T12:05:31.7608790Z Updating files:  79% (3206/4058)
+2026-12-29T12:05:31.7646554Z Updating files:  80% (3247/4058)
+2026-12-29T12:05:31.7676036Z Updating files:  81% (3287/4058)
+2026-12-29T12:05:31.7708095Z Updating files:  82% (3328/4058)
+2026-12-29T12:05:31.7739847Z Updating files:  83% (3369/4058)
+2026-12-29T12:05:31.7775047Z Updating files:  84% (3409/4058)
+2026-12-29T12:05:31.7809782Z Updating files:  85% (3450/4058)
+2026-12-29T12:05:31.7859387Z Updating files:  86% (3490/4058)
+2026-12-29T12:05:31.7906386Z Updating files:  87% (3531/4058)
+2026-12-29T12:05:31.7962681Z Updating files:  88% (3572/4058)
+2026-12-29T12:05:31.8000313Z Updating files:  89% (3612/4058)
+2026-12-29T12:05:31.8081793Z Updating files:  90% (3653/4058)
+2026-12-29T12:05:31.8333532Z Updating files:  91% (3693/4058)
+2026-12-29T12:05:31.8418525Z Updating files:  91% (3696/4058)
+2026-12-29T12:05:31.8566660Z Updating files:  92% (3734/4058)
+2026-12-29T12:05:31.8626903Z Updating files:  93% (3774/4058)
+2026-12-29T12:05:31.8683407Z Updating files:  94% (3815/4058)
+2026-12-29T12:05:31.8766046Z Updating files:  95% (3856/4058)
+2026-12-29T12:05:31.8809049Z Updating files:  96% (3896/4058)
+2026-12-29T12:05:31.8893335Z Updating files:  97% (3937/4058)
+2026-12-29T12:05:31.8935731Z Updating files:  98% (3977/4058)
+2026-12-29T12:05:32.0905677Z Updating files:  99% (4018/4058)
+2026-12-29T12:05:32.0906528Z Updating files: 100% (4058/4058)
+2026-12-29T12:05:32.0907312Z Updating files: 100% (4058/4058), done.
+2026-12-29T12:05:32.0969658Z Switched to a new branch 'main'
+2026-12-29T12:05:32.0974003Z branch 'main' set up to track 'origin/main'.
+2026-12-29T12:05:32.1096814Z ##[endgroup]
+2026-12-29T12:05:32.1155767Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T12:05:32.1191885Z 8eadce9873df5bd8baa0bb20445f82f7152bdb76
+2026-12-29T12:05:32.1204981Z ##[group]Removing auth
+2026-12-29T12:05:32.1217204Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T12:05:32.1258413Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T12:05:32.1506142Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T12:05:32.1539312Z http.https://github.com/.extraheader
+2026-12-29T12:05:32.1547846Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-29T12:05:32.1594057Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T12:05:32.1843925Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T12:05:32.1882918Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T12:05:32.2123908Z ##[endgroup]
+2026-12-29T12:05:32.2337800Z ##[group]Run python3 ci/projects check
+2026-12-29T12:05:32.2338184Z [36;1mpython3 ci/projects check[0m
+2026-12-29T12:05:32.2385887Z shell: /usr/bin/bash -e {0}
+2026-12-29T12:05:32.2386170Z ##[endgroup]
+2026-12-29T12:05:32.4553526Z 22 projects, manifests valid, dropdowns in sync
+2026-12-29T12:05:32.4716436Z ##[group]Run python3 ci/projects plan "build"
+2026-12-29T12:05:32.4716833Z [36;1mpython3 ci/projects plan "build"[0m
+2026-12-29T12:05:32.4761353Z shell: /usr/bin/bash -e {0}
+2026-12-29T12:05:32.4761613Z env:
+2026-12-29T12:05:32.4762368Z   FORM: {
+  "project": "U",
+  "linux": true,
+  "windows": false,
+  "macos": false,
+  "android": false,
+  "ios": false,
+  "web": false,
+  "version": "1.0.0"
+}
+2026-12-29T12:05:32.4763770Z   VARS: {
+  "AWS_REGION": "us-west-2",
+  "AWS_ROLE_ARN": "arn:aws:iam::278061313767:role/GitHubViewWDeviceFarmRole",
+  "DEVICE_FARM_PROJECT_ARN": "arn:aws:devicefarm:us-west-2:278061313767:project:393108fd-d195-4dad-acb4-12581f7a212f",
+  "FIREBASE_DEVICES": "aruba:30,a10:29,bluejay:32"
+}
+2026-12-29T12:05:32.4764851Z ##[endgroup]
+2026-12-29T12:05:32.6211284Z ##[error]Nothing to run for these choices.
+2026-12-29T12:05:32.6258288Z ##[error]Process completed with exit code 1.
+2026-12-29T12:05:32.6391352Z Post job cleanup.
+2026-12-29T12:05:32.7334526Z [command]/usr/bin/git version
+2026-12-29T12:05:32.7380636Z git version 2.56.1
+2026-12-29T12:05:32.7421078Z Temporarily overriding HOME='/home/runner/work/_temp/a69db91a-38c8-4769-a9d4-aaa4de07a782' before making global git config changes
+2026-12-29T12:05:32.7422663Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T12:05:32.7427451Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-29T12:05:32.7469328Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T12:05:32.7509686Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T12:05:32.7796784Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T12:05:32.7856307Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T12:05:32.8143090Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T12:05:32.8187159Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T12:05:32.8654589Z Evaluate and set job outputs
+2026-12-29T12:05:32.8664590Z Cleaning up orphan processes
+2026-12-29T12:05:32.9146036Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+
