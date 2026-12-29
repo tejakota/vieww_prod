@@ -22,7 +22,7 @@
 //! # The opening
 //!
 //! The app opens on a splash that is this same screen assembling: the eye
-//! appears, the six tendrils grow out of it, the atmosphere arrives, the
+//! appears, the letter grows out from under it, the atmosphere arrives, the
 //! wordmark rises under it — and then the wordmark hands its place over to
 //! the home content while **the companion never moves**. That is the whole
 //! trick of the handoff: splash and home are one layout, the icon is painted
