@@ -173,6 +173,8 @@ pub(crate) enum Mode {
 
 /// GPU frames in a measurement.
 const WINDOW: usize = 30;
+/// Frames of a trial after which one that has won none of them is over.
+const FIRST_LOOK: usize = 6;
 /// Frames after a switch that are not measured.
 const SETTLE: u32 = 4;
 /// A median GPU frame at or under this share of the panel's interval is making
@@ -351,11 +353,11 @@ impl RouteChooser {
             return false;
         }
         self.samples.push(gpu);
-        if self.samples.len() < WINDOW {
+        if self.samples.len() < WINDOW && !self.trial_is_lost() {
             return false;
         }
         self.samples.sort_unstable();
-        let median = self.samples[WINDOW / 2];
+        let median = self.samples[self.samples.len() / 2];
         match self.phase.clone() {
             Phase::Measure => {
                 // Still clearly ahead of what the other route last
@@ -400,6 +402,22 @@ impl RouteChooser {
             }
             Phase::Hold { .. } => false,
         }
+    }
+
+    /// Whether a trial's answer is already known to be no. A challenger that
+    /// is slower is slower on screen for as long as it is tried: on a Redmi
+    /// Note 7 a whole window of it was two seconds of a scroll at half rate.
+    fn trial_is_lost(&self) -> bool {
+        let Phase::Trial { incumbent } = self.phase else {
+            return false;
+        };
+        let bar = incumbent.mul_f64(CLEARLY_FASTER);
+        let slow = self.samples.iter().filter(|&&gpu| gpu >= bar).count();
+        // Too many for the median to come out under it, or not one frame of
+        // the first few faster than what is in use.
+        slow > WINDOW / 2
+            || (self.samples.len() >= FIRST_LOOK
+                && self.samples.iter().all(|&gpu| gpu >= incumbent))
     }
 
     fn begin(&mut self, phase: Phase) {
@@ -751,5 +769,24 @@ mod tests {
         let mut chooser = RouteChooser::new(Mode::Auto);
         run(&mut chooser, 5_000, Duration::ZERO, Duration::ZERO);
         assert_eq!(chooser.route(), Route::Direct);
+    }
+
+    /// A challenger that is plainly slower is on screen for a few frames, not
+    /// a whole window; one that is close gets its full hearing.
+    #[test]
+    fn a_losing_trial_ends_early() {
+        let shown = |blit: Duration| {
+            let mut c = RouteChooser::new(Mode::Auto);
+            let mut frames = 0;
+            for _ in 0..400 {
+                let direct = c.route() == Route::Direct;
+                frames += usize::from(!direct);
+                c.observe(if direct { ms(14) } else { blit });
+            }
+            assert_eq!(c.route(), Route::Direct);
+            frames
+        };
+        assert!(shown(ms(19)) <= FIRST_LOOK + SETTLE as usize);
+        assert!(shown(ms(13)) > FIRST_LOOK + SETTLE as usize);
     }
 }

@@ -239,10 +239,10 @@ pub struct SceneRenderer {
     ///
     /// **Bound once a pass, never alternated with.** Drawn where they fall in
     /// painter's order, a list's cards swap the two pipelines twice a row, and
-    /// the Adreno 512's 2020 driver (Redmi Note 7) overran its own command
-    /// buffer re-emitting state for them: a SIGSEGV inside `vkCmdDrawIndexed`
-    /// on the second scrolled frame, with every variant of the pipeline that
-    /// was tried. See [`opaque_first`](Self::opaque_first).
+    /// the Adreno 512's 2020 driver (Redmi Note 7) crashed re-emitting state
+    /// for them: a SIGSEGV inside `vkCmdDrawIndexed` on the second scrolled
+    /// frame, with every variant of the pipeline that was tried. (The image
+    /// and ramp descriptors were uninitialised then, which may have been why.) See [`opaque_first`](Self::opaque_first).
     flat_pipeline: vk::Pipeline,
     /// Whether opaque interiors are drawn first, front to back, against the
     /// depth attachment. `VIEWW_GPU_FLAT=0` draws everything in painter's
@@ -1279,6 +1279,13 @@ impl SceneRenderer {
         for slot in Slot::ALL {
             let bytes = vec![0u8; bytes_per_texel(renderer.texture(slot).format)];
             renderer.upload(slot, &bytes, 1, 1, None, true)?;
+            // `upload` binds a texture it had to replace, and these are the
+            // right size already. Unbound, a slot the app never fills — an
+            // interface with no images — is an uninitialised descriptor that
+            // every scene draw hands the driver (VUID-vkCmdDrawIndexed-None-08114).
+            for index in 0..FLIGHT_SLOTS {
+                renderer.write_scene_binding(index, slot);
+            }
         }
         // The compute blur, when the device's own targets can be storage
         // images and the run has not asked it off. Decided here and not at
@@ -4858,7 +4865,10 @@ fn create_texture(
         mem_props,
         format,
         (width, height),
-        vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_DST,
+        // Copied out of, too, when it grows (`resize_with_carry`).
+        vk::ImageUsageFlags::SAMPLED
+            | vk::ImageUsageFlags::TRANSFER_DST
+            | vk::ImageUsageFlags::TRANSFER_SRC,
     )?;
     Ok(Texture {
         image,
