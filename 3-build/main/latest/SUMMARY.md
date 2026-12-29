@@ -1,12 +1,12 @@
 # 3 · Build — SUCCESS
 
 - branch: `main`  sha: `1607adb72f5107bcabb065ef316358736ade89d9`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52602353362
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52603336145
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / vavlt · android | PASS |  |
+| phase-1 / U · apk | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | phase-2 | skipped |  |
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / vavlt · android — PASS
+### phase-1 / U · apk — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: vavlt · android
+- PASS: U · apk
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -62,12 +62,8 @@
 ### phase-2 — skipped
 
 ### results / publish — running
-- PASS: Set up job
-- running: Collect the run
-- running: Run actions/checkout@v4
-- running: Per-app scorecard
-- running: Write to the ci-results branch
+- running: Set up job
 
 ### phase-3 — skipped
 
-- artifacts: vavlt-android-apk 
+- artifacts: U-android-apk 
