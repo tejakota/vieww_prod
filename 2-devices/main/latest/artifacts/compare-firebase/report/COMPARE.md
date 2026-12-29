@@ -1,56 +1,50 @@
 # Valdi vs Vieww — Market Watch
 
-run: https://github.com/tejakota/vieww_prod/actions/runs/52545175922 · vieww 39c7bea9b9 · Firebase Test Lab (free), one run per app
+run: https://github.com/tejakota/vieww_prod/actions/runs/52579678164 · vieww 6f1a628651 · Firebase Test Lab (free), one run per app
 
 Same screen in both frameworks (identical data generator, tick rule and schedule; each app's tests check its data against the same rows). Cells read **Vieww CPU / Vieww GPU / Valdi**; the clearly best of them (by 5% or more) is bold.
 
 Valdi built as it ships: `--snap_flavor=production -c opt --copt=-DANDROID_WITH_JNI --repo_env=VALDI_PLATFORM_DEPENDENCIES=android --define=client_repo_arm64=true --android_platforms=@snap_platforms//os:android_arm64` at `e90a983749b3` — arm64-v8a, JS engine quickjs, debuggable false (the flags Valdi's CLI uses for `valdi package android --build_config release`).
 
-## The target
-
-Vieww (its GPU path) against the better of Valdi and Flutter on the same phone. Level is within 5%.
-
-Ahead on 5, level on 1, behind on 0 of 6 measures.
-
 ## Phones (Firebase Test Lab)
 
 ### SM-A356U1 · Android 14 · s5e8835 · 5.3 GB · 120.00001 Hz
 
-Runs — vieww-cpu: PASS, vieww-gpu: PASS, valdi: FAIL (no frames presented in thermal: the app is not drawing)
-- vieww-cpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 21 missed a vsync at 120 Hz; own work p50 9.36 / p95 10.61 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 13.61 / p95 16.70 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 90 missed a vsync at 120 Hz; own work p50 14.11 / p95 15.97 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 9.61 / p95 11.66 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 33 missed a vsync at 120 Hz; own work p50 10.34 / p95 12.31 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 9.06 / p95 12.34 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 270 missed a vsync at 120 Hz; own work p50 26.75 / p95 27.16 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 76 missed a vsync at 60 Hz; own work p50 26.91 / p95 27.59 ms against the panel's 8.33 ms; probing the panel's rate`
-- vieww-gpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 8 missed a vsync at 120 Hz; own work p50 6.43 / p95 14.99 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 5.76 / p95 7.58 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 13 missed a vsync at 120 Hz; own work p50 7.09 / p95 14.91 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 5.74 / p95 6.70 ms against the panel's 8.33 ms; probing the panel's rate`
+Runs — vieww-cpu: PASS, vieww-gpu: PASS
+- vieww-cpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 15 missed a vsync at 120 Hz; own work p50 8.75 / p95 10.30 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 2 missed a vsync at 60 Hz; own work p50 16.20 / p95 17.19 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 122 missed a vsync at 120 Hz; own work p50 16.36 / p95 17.02 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 11.71 / p95 13.01 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 13 missed a vsync at 120 Hz; own work p50 8.77 / p95 9.58 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 10.19 / p95 12.42 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 7 missed a vsync at 120 Hz; own work p50 8.40 / p95 8.72 ms against the panel's 8.33 ms` · `window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 10.45 / p95 11.35 ms against the panel's 8.33 ms; probing the panel's rate` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 270 missed a vsync at 120 Hz; own work p50 26.65 / p95 27.10 ms against the panel's 8.33 ms`
+- vieww-gpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)`
 - vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium)`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start, median of 5 (ms) | 367 / **297** / 397 |
-| memory after the run, PSS (MB) | **112.3** / 122.7 / 444.8 |
+| cold start, median of 5 (ms) | **278** / 301 / – |
+| memory after the run, PSS (MB) | **112.8** / 124.7 / – |
 | APK (MB) | 2.9 / 2.9 / 9.2 |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| scroll2k | 116.9 / 119.4 / 95.1 | 8 / 8 / 8 | 1.4 / **0.0** / 0.3 | **7.34** / 8.03 / – | **0.43** / 4.83 / – | 107.9 / **46.2** / 80.3 |
-| live2k | 76.8 / 119.3 / 115.3 | 24 / 8 / 8 | 47.6 / **0.0** / 3.5 | **12.38** / 13.93 / – | **0.48** / 3.45 / – | 110.4 / **62.5** / 135.3 |
-| storm2k | 64.8 / **111.4** / 84.0 | 16 / 16 / 24 | 80.1 / **5.7** / 34.8 | 16.27 / **14.70** / – | **0.52** / 2.89 / – | 103.3 / **69.6** / 132.8 |
-| scroll20k | 59.4 / **89.8** / – | 16 / 16 / – | 99.8 / **31.4** / – | **6.10** / 7.77 / – | **0.42** / 3.05 / – | 54.6 / **29.9** / 99.1 |
-| live20k | 77.6 / **119.3** / – | 24 / **8** / – | 42.9 / **0.0** / – | **11.34** / 13.20 / – | **0.35** / 3.49 / – | 113.7 / **53.1** / 99.0 |
-| storm20k | 51.1 / **80.2** / – | 25 / 24 / – | 100.0 / **39.8** / – | 22.56 / **13.47** / – | **0.34** / 0.43 / – | 111.0 / **51.1** / 98.9 |
-| thermal | 80.0 / **117.9** / – | 25 / **8** / – | 29.7 / **1.5** / – | 26.89 / **12.85** / – | **0.32** / 4.34 / – | 121.9 / **58.5** / 99.0 |
-| idle20k | 0.5 / 0.5 / – | – / – / – | **0.0** / 0.0 / – | 0.13 / **0.09** / – | **0.00** / 0.00 / – | 1.5 / **1.0** / 99.0 |
-| idle2k | 0.5 / 0.5 / – | – / – / – | **0.0** / 0.0 / – | 0.15 / **0.07** / – | **0.00** / 0.00 / – | 1.5 / **1.0** / 56.0 |
-| load2k-thermal | **2.0** / 1.5 / – | 16 / **8** / – | 25.0 / **0.0** / – | 41.71 / **13.61** / – | 0.28 / **0.09** / – | 3.5 / **1.0** / 99.1 |
+| scroll2k | 118.8 / 119.3 / – | 8 / 8 / – | 0.3 / **0.0** / – | 6.53 / 6.76 / – | **0.62** / 5.19 / – | 155.6 / **84.6** / – |
+| live2k | 78.7 / **119.4** / – | 17 / **8** / – | 47.0 / **0.0** / – | 12.73 / 12.43 / – | **0.64** / 3.82 / – | 136.8 / **86.4** / – |
+| storm2k | 58.6 / **118.6** / – | 17 / **8** / – | 97.4 / **0.0** / – | 17.04 / **13.80** / – | **0.46** / 3.07 / – | 120.7 / **98.4** / – |
+| scroll20k | 59.3 / **119.4** / – | 24 / **8** / – | 70.9 / **0.0** / – | 11.16 / **6.43** / – | **1.11** / 5.22 / – | 103.8 / **86.9** / – |
+| live20k | 79.4 / **119.3** / – | 17 / **8** / – | 45.2 / **0.0** / – | 12.79 / 12.51 / – | **0.62** / 3.77 / – | 126.2 / **98.7** / – |
+| storm20k | 59.0 / **119.0** / – | 24 / **8** / – | 92.8 / **0.0** / – | 16.94 / **13.83** / – | **0.46** / 3.01 / – | 118.8 / **101.7** / – |
+| thermal | 78.3 / **119.8** / – | 25 / **8** / – | 34.7 / **0.0** / – | 26.66 / **12.60** / – | **0.52** / 4.00 / – | 118.8 / **97.3** / – |
+| idle20k | 0.5 / 0.5 / – | – / – / – | **0.0** / 0.0 / – | 0.12 / **0.10** / – | **0.00** / 0.00 / – | 1.0 / 1.0 / – |
+| idle2k | 0.5 / 0.5 / – | – / – / – | **0.0** / 0.0 / – | **0.16** / 0.25 / – | **0.00** / 0.00 / – | 2.0 / 2.0 / – |
+| load2k-thermal | **1.5** / 1.0 / – | 16 / **8** / – | 33.3 / **0.0** / – | 36.80 / **14.56** / – | 0.46 / **0.05** / – | 3.0 / **2.5** / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |
 |---|---|---|---|---|
-| load2k | 35.19 / **8.23** / – | 0.52 / **0.03** / – | – / – / – | **0.0** / 0.3 / 102.6 |
-| tick2k | 14.63 / **10.03** / – | 0.28 / **0.04** / – | – / – / – | 4.0 / 2.1 / **0.0** |
-| jump2k | 36.66 / **12.09** / – | 0.28 / **0.05** / – | 3 / – / – | 4.9 / **2.0** / 4.0 |
-| load20k | 40.55 / **7.06** / – | 0.43 / **0.07** / – | – / – / 121 | 1.0 / **0.5** / 125.0 |
-| tick20k | 8.45 / **5.62** / – | 0.33 / **0.15** / – | – / – / – | 3.0 / **1.9** / 99.9 |
-| jump20k | 32.16 / **12.52** / – | 0.28 / **0.09** / – | **3** / 2 / – | 4.9 / **2.0** / 97.9 |
-| idle2k | 0.15 / **0.07** / – | **0.00** / 0.00 / – | – / – / – | 1.5 / **1.0** / 56.0 |
-| idle20k | 0.13 / **0.09** / – | **0.00** / 0.00 / – | – / – / – | 1.5 / **1.0** / 99.0 |
+| load2k | 32.72 / **8.57** / – | 0.59 / **0.03** / – | – / – / – | 0.6 / 0.6 / – |
+| tick2k | 16.93 / **10.74** / – | 0.37 / **0.03** / – | – / – / – | 6.0 / **2.9** / – |
+| jump2k | 36.84 / **12.48** / – | 0.25 / **0.04** / – | 4 / 4 / – | 4.9 / **3.9** / – |
+| load20k | 30.27 / **7.29** / – | 0.26 / **0.06** / – | – / – / – | 1.0 / 1.0 / – |
+| tick20k | 8.04 / **6.60** / – | 0.30 / **0.10** / – | – / – / – | 4.0 / **2.0** / – |
+| jump20k | 31.34 / **9.64** / – | 0.31 / **0.06** / – | 3 / 3 / – | 5.0 / 5.0 / – |
+| idle2k | **0.16** / 0.25 / – | **0.00** / 0.00 / – | – / – / – | 2.0 / 2.0 / – |
+| idle20k | 0.12 / **0.10** / – | **0.00** / 0.00 / – | – / – / – | 1.0 / 1.0 / – |
 
 ## Reading this
 

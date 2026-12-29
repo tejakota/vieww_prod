@@ -34,23 +34,19 @@
     "density": "450",
     "refresh_hz": "120.00001",
     "mode": "firebase-probe",
-    "valdi_cold_start_ms": "596 397 403 376 342",
-    "valdi_pss_kb": "455437",
-    "valdi_battery_temp_dC": "317",
-    "valdi_status": "FAIL (no frames presented in thermal: the app is not drawing)",
-    "status": "FAIL",
-    "vieww-gpu_cold_start_ms": "339 308 289 297 297",
-    "vieww-gpu_pss_kb": "125650",
-    "vieww-gpu_battery_temp_dC": "272",
+    "vieww-gpu_cold_start_ms": "403 301 306 288 272",
+    "vieww-gpu_pss_kb": "127689",
+    "vieww-gpu_battery_temp_dC": "247",
     "vieww-gpu_status": "PASS",
-    "vieww-cpu_cold_start_ms": "369 367 293 298 393",
-    "vieww-cpu_pss_kb": "115015",
-    "vieww-cpu_battery_temp_dC": "284",
+    "vieww-cpu_cold_start_ms": "284 260 282 278 266",
+    "vieww-cpu_pss_kb": "115554",
+    "vieww-cpu_battery_temp_dC": "250",
     "vieww-cpu_status": "PASS",
-    "vieww-gpu-again_cold_start_ms": "287 276 261 250 275",
-    "vieww-gpu-again_pss_kb": "126302",
-    "vieww-gpu-again_battery_temp_dC": "288",
+    "vieww-gpu-again_cold_start_ms": "266 253 261 277 259",
+    "vieww-gpu-again_pss_kb": "128135",
+    "vieww-gpu-again_battery_temp_dC": "253",
     "vieww-gpu-again_status": "PASS",
+    "status": "PASS",
     "apk_file_bytes_vieww": "3002784",
     "apk_file_bytes_valdi": "9688517",
     "apk_file_bytes_flutter": "14120717"
@@ -60,15 +56,15 @@
     "vieww-cpu": {
      "status": "PASS",
      "cold_start_ms": [
-      369.0,
-      367.0,
-      293.0,
-      298.0,
-      393.0
+      284.0,
+      260.0,
+      282.0,
+      278.0,
+      266.0
      ],
-     "cold_start_median": 367.0,
-     "pss_kb": "115015",
-     "battery_temp_dC": "284",
+     "cold_start_median": 278.0,
+     "pss_kb": "115554",
+     "battery_temp_dC": "250",
      "phases": {
       "idle20k": {
        "app": {
@@ -77,10 +73,10 @@
         "phase": "idle20k",
         "frames": 1,
         "work_ms": [
-         0.129,
-         0.129,
-         0.129,
-         0.129
+         0.123,
+         0.123,
+         0.123,
+         0.123
         ],
         "wait_ms": [
          0.0,
@@ -96,7 +92,7 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 35503.5
+        "t": 35510.9
        },
        "stages": {
         "raster_p50": 0.01,
@@ -104,9 +100,9 @@
         "acquire_p50": 0.0,
         "kinds": null
        },
-       "wall_ms": 2011,
-       "cpu_pct": 1.5,
-       "rss_kb": 185432,
+       "wall_ms": 1999,
+       "cpu_pct": 1.0,
+       "rss_kb": 188136,
        "app_fps": 0.5,
        "app_jank_pct": 0.0
       },
@@ -117,10 +113,10 @@
         "phase": "idle2k",
         "frames": 1,
         "work_ms": [
-         0.146,
-         0.146,
-         0.146,
-         0.146
+         0.158,
+         0.158,
+         0.158,
+         0.158
         ],
         "wait_ms": [
          0.0,
@@ -136,7 +132,7 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 5502.2
+        "t": 5505.5
        },
        "stages": {
         "raster_p50": 0.01,
@@ -144,9 +140,9 @@
         "acquire_p50": 0.0,
         "kinds": null
        },
-       "wall_ms": 1997,
-       "cpu_pct": 1.5,
-       "rss_kb": 170116,
+       "wall_ms": 2001,
+       "cpu_pct": 2.0,
+       "rss_kb": 172108,
        "app_fps": 0.5,
        "app_jank_pct": 0.0
       },
@@ -157,16 +153,16 @@
         "phase": "jump20k",
         "frames": 1,
         "work_ms": [
-         32.163,
-         32.163,
-         32.163,
-         32.163
+         31.336,
+         31.336,
+         31.336,
+         31.336
         ],
         "wait_ms": [
-         0.277,
-         0.277,
-         0.277,
-         0.277
+         0.311,
+         0.311,
+         0.311,
+         0.311
         ],
         "interval_ms": [
          0.0,
@@ -176,17 +172,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 37503.6
+        "t": 37512.7
        },
        "stages": {
-        "raster_p50": 27.09,
-        "present_p50": 2.58,
-        "acquire_p50": 0.28,
+        "raster_p50": 25.1,
+        "present_p50": 2.3,
+        "acquire_p50": 0.31,
         "kinds": null
        },
-       "wall_ms": 1015,
-       "cpu_pct": 4.9,
-       "rss_kb": 184692,
+       "wall_ms": 997,
+       "cpu_pct": 5.0,
+       "rss_kb": 186724,
        "sf_frames": 3,
        "sf_fps": 3.0,
        "sf_gap_p50": 8,
@@ -201,16 +197,16 @@
         "phase": "jump2k",
         "frames": 1,
         "work_ms": [
-         36.663,
-         36.663,
-         36.663,
-         36.663
+         36.837,
+         36.837,
+         36.837,
+         36.837
         ],
         "wait_ms": [
-         0.28,
-         0.28,
-         0.28,
-         0.28
+         0.248,
+         0.248,
+         0.248,
+         0.248
         ],
         "interval_ms": [
          0.0,
@@ -220,19 +216,19 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 7503.1
+        "t": 7507.7
        },
        "stages": {
-        "raster_p50": 31.31,
-        "present_p50": 2.66,
-        "acquire_p50": 0.28,
+        "raster_p50": 29.18,
+        "present_p50": 2.41,
+        "acquire_p50": 0.25,
         "kinds": null
        },
-       "wall_ms": 1018,
+       "wall_ms": 1011,
        "cpu_pct": 4.9,
-       "rss_kb": 173376,
-       "sf_frames": 3,
-       "sf_fps": 2.9,
+       "rss_kb": 175136,
+       "sf_frames": 4,
+       "sf_fps": 4.0,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
        "sf_gap_p99": 8,
@@ -243,88 +239,88 @@
         "fw": "vieww",
         "ev": "stats",
         "phase": "live20k",
-        "frames": 627,
+        "frames": 640,
         "work_ms": [
-         9.237,
-         11.341,
-         12.401,
-         17.635
+         9.253,
+         12.787,
+         13.428,
+         14.018
         ],
         "wait_ms": [
-         0.271,
          0.349,
-         0.439,
-         0.527
+         0.621,
+         0.713,
+         0.768
         ],
         "interval_ms": [
-         11.173,
-         16.68,
-         16.754,
-         19.264
+         9.887,
+         16.673,
+         16.78,
+         16.947
         ],
-        "jank": 274,
+        "jank": 278,
         "budget_ms": 8.33,
-        "t": 53511.2
+        "t": 53524.0
        },
        "stages": {
-        "raster_p50": 6.01,
-        "present_p50": 2.58,
-        "acquire_p50": 0.27,
+        "raster_p50": 5.79,
+        "present_p50": 2.92,
+        "acquire_p50": 0.35,
         "kinds": null
        },
-       "wall_ms": 8012,
-       "cpu_pct": 113.7,
-       "rss_kb": 185788,
-       "sf_frames": 622,
-       "sf_fps": 77.6,
+       "wall_ms": 7997,
+       "cpu_pct": 126.2,
+       "rss_kb": 188196,
+       "sf_frames": 635,
+       "sf_fps": 79.4,
        "sf_gap_p50": 8,
-       "sf_gap_p95": 24,
+       "sf_gap_p95": 17,
        "sf_gap_p99": 25,
-       "sf_jank_pct": 42.9
+       "sf_jank_pct": 45.2
       },
       "live2k": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "live2k",
-        "frames": 623,
+        "frames": 640,
         "work_ms": [
-         10.49,
-         12.384,
-         13.181,
-         15.792
+         9.449,
+         12.729,
+         13.82,
+         15.676
         ],
         "wait_ms": [
-         0.302,
-         0.477,
-         0.593,
-         0.731
+         0.366,
+         0.639,
+         0.717,
+         0.957
         ],
         "interval_ms": [
-         11.074,
-         16.702,
-         16.866,
-         17.195
+         10.034,
+         16.68,
+         16.759,
+         16.909
         ],
-        "jank": 252,
+        "jank": 279,
         "budget_ms": 8.33,
-        "t": 23519.0
+        "t": 23506.8
        },
        "stages": {
-        "raster_p50": 7.16,
-        "present_p50": 2.51,
-        "acquire_p50": 0.3,
+        "raster_p50": 5.72,
+        "present_p50": 2.96,
+        "acquire_p50": 0.37,
         "kinds": null
        },
-       "wall_ms": 8013,
-       "cpu_pct": 110.4,
-       "rss_kb": 176216,
-       "sf_frames": 615,
-       "sf_fps": 76.8,
+       "wall_ms": 7981,
+       "cpu_pct": 136.8,
+       "rss_kb": 179260,
+       "sf_frames": 628,
+       "sf_fps": 78.7,
        "sf_gap_p50": 8,
-       "sf_gap_p95": 24,
+       "sf_gap_p95": 17,
        "sf_gap_p99": 25,
-       "sf_jank_pct": 47.6
+       "sf_jank_pct": 47.0
       },
       "load20k": {
        "app": {
@@ -333,16 +329,16 @@
         "phase": "load20k",
         "frames": 1,
         "work_ms": [
-         40.546,
-         40.546,
-         40.546,
-         40.546
+         30.267,
+         30.267,
+         30.267,
+         30.267
         ],
         "wait_ms": [
-         0.434,
-         0.434,
-         0.434,
-         0.434
+         0.261,
+         0.261,
+         0.261,
+         0.261
         ],
         "interval_ms": [
          0.0,
@@ -352,17 +348,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 33503.0
+        "t": 33509.9
        },
        "stages": {
-        "raster_p50": 33.45,
-        "present_p50": 2.94,
-        "acquire_p50": 0.43,
+        "raster_p50": 24.97,
+        "present_p50": 2.29,
+        "acquire_p50": 0.26,
         "kinds": null
        },
-       "wall_ms": 1972,
+       "wall_ms": 1997,
        "cpu_pct": 1.0,
-       "rss_kb": 188812,
+       "rss_kb": 190856,
        "app_fps": 0.5,
        "app_jank_pct": 0.0
       },
@@ -373,36 +369,36 @@
         "phase": "load2k",
         "frames": 4,
         "work_ms": [
-         35.187,
-         78.452,
-         78.452,
-         78.452
+         32.722,
+         79.213,
+         79.213,
+         79.213
         ],
         "wait_ms": [
-         0.519,
-         14.237,
-         14.237,
-         14.237
+         0.592,
+         5.481,
+         5.481,
+         5.481
         ],
         "interval_ms": [
-         1321.385,
-         2000.063,
-         2000.063,
-         2000.063
+         1324.002,
+         2002.396,
+         2002.396,
+         2002.396
         ],
         "jank": 3,
         "budget_ms": 8.33,
-        "t": 3502.0
+        "t": 3504.7
        },
        "stages": {
-        "raster_p50": 24.26,
-        "present_p50": 2.07,
-        "acquire_p50": 0.52,
+        "raster_p50": 23.27,
+        "present_p50": 1.96,
+        "acquire_p50": 0.59,
         "kinds": null
        },
-       "wall_ms": 3347,
-       "cpu_pct": 0.0,
-       "rss_kb": 171572,
+       "wall_ms": 3335,
+       "cpu_pct": 0.6,
+       "rss_kb": 173408,
        "app_fps": 1.2,
        "app_jank_pct": 75.0
       },
@@ -413,16 +409,16 @@
         "phase": "load2k-thermal",
         "frames": 1,
         "work_ms": [
-         41.711,
-         41.711,
-         41.711,
-         41.711
+         36.805,
+         36.805,
+         36.805,
+         36.805
         ],
         "wait_ms": [
-         0.285,
-         0.285,
-         0.285,
-         0.285
+         0.46,
+         0.46,
+         0.46,
+         0.46
         ],
         "interval_ms": [
          0.0,
@@ -432,243 +428,243 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 63506.5
+        "t": 63515.4
        },
        "stages": {
-        "raster_p50": 29.04,
-        "present_p50": 2.42,
-        "acquire_p50": 0.29,
+        "raster_p50": 24.36,
+        "present_p50": 2.63,
+        "acquire_p50": 0.46,
         "kinds": null
        },
-       "wall_ms": 1993,
-       "cpu_pct": 3.5,
-       "rss_kb": 181112,
-       "sf_frames": 4,
-       "sf_fps": 2.0,
+       "wall_ms": 2010,
+       "cpu_pct": 3.0,
+       "rss_kb": 184712,
+       "sf_frames": 3,
+       "sf_fps": 1.5,
        "sf_gap_p50": 8,
        "sf_gap_p95": 16,
        "sf_gap_p99": 16,
-       "sf_jank_pct": 25.0
+       "sf_jank_pct": 33.3
       },
       "scroll20k": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "scroll20k",
-        "frames": 482,
+        "frames": 481,
         "work_ms": [
-         4.878,
-         6.098,
-         6.998,
-         8.157
+         9.216,
+         11.157,
+         11.747,
+         12.779
         ],
         "wait_ms": [
-         0.291,
-         0.425,
-         0.527,
-         1.482
+         0.643,
+         1.107,
+         1.197,
+         7.471
         ],
         "interval_ms": [
          16.667,
-         16.825,
-         16.946,
-         17.726
+         16.8,
+         17.048,
+         17.623
         ],
-        "jank": 480,
+        "jank": 479,
         "budget_ms": 8.33,
-        "t": 45520.2
+        "t": 45515.7
        },
        "stages": {
-        "raster_p50": 2.27,
-        "present_p50": 2.19,
-        "acquire_p50": 0.29,
+        "raster_p50": 4.17,
+        "present_p50": 4.36,
+        "acquire_p50": 0.64,
         "kinds": null
        },
-       "wall_ms": 8027,
-       "cpu_pct": 54.6,
-       "rss_kb": 185636,
-       "sf_frames": 477,
-       "sf_fps": 59.4,
+       "wall_ms": 8009,
+       "cpu_pct": 103.8,
+       "rss_kb": 187728,
+       "sf_frames": 475,
+       "sf_fps": 59.3,
        "sf_gap_p50": 16,
-       "sf_gap_p95": 16,
-       "sf_gap_p99": 16,
-       "sf_jank_pct": 99.8
+       "sf_gap_p95": 24,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 70.9
       },
       "scroll2k": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "scroll2k",
-        "frames": 943,
+        "frames": 955,
         "work_ms": [
-         5.211,
-         7.342,
-         10.267,
-         18.832
+         5.768,
+         6.533,
+         7.551,
+         10.595
         ],
         "wait_ms": [
-         0.294,
-         0.435,
-         0.551,
-         15.441
+         0.356,
+         0.625,
+         0.709,
+         14.19
         ],
         "interval_ms": [
          8.335,
-         8.603,
-         12.628,
-         23.767
+         8.418,
+         8.659,
+         25.103
         ],
-        "jank": 10,
+        "jank": 1,
         "budget_ms": 8.33,
-        "t": 15510.3
+        "t": 15507.8
        },
        "stages": {
-        "raster_p50": 2.62,
-        "present_p50": 2.18,
-        "acquire_p50": 0.29,
+        "raster_p50": 2.63,
+        "present_p50": 2.73,
+        "acquire_p50": 0.36,
         "kinds": null
        },
-       "wall_ms": 7987,
-       "cpu_pct": 107.9,
-       "rss_kb": 176880,
-       "sf_frames": 934,
-       "sf_fps": 116.9,
+       "wall_ms": 7995,
+       "cpu_pct": 155.6,
+       "rss_kb": 179052,
+       "sf_frames": 950,
+       "sf_fps": 118.8,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
-       "sf_gap_p99": 16,
-       "sf_jank_pct": 1.4
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.3
       },
       "storm20k": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "storm20k",
-        "frames": 416,
+        "frames": 479,
         "work_ms": [
-         18.175,
-         22.563,
-         24.957,
-         30.917
+         16.154,
+         16.937,
+         18.107,
+         19.388
         ],
         "wait_ms": [
-         0.282,
-         0.342,
-         0.397,
-         0.528
+         0.283,
+         0.463,
+         0.494,
+         0.541
         ],
         "interval_ms": [
-         18.545,
-         22.976,
-         25.399,
-         31.301
+         16.644,
+         17.39,
+         18.498,
+         19.054
         ],
-        "jank": 415,
+        "jank": 478,
         "budget_ms": 8.33,
-        "t": 61519.1
+        "t": 61524.0
        },
        "stages": {
-        "raster_p50": 15.75,
-        "present_p50": 1.43,
+        "raster_p50": 13.81,
+        "present_p50": 1.47,
         "acquire_p50": 0.28,
         "kinds": null
        },
-       "wall_ms": 8008,
-       "cpu_pct": 111.0,
-       "rss_kb": 186328,
-       "sf_frames": 409,
-       "sf_fps": 51.1,
+       "wall_ms": 8004,
+       "cpu_pct": 118.8,
+       "rss_kb": 188800,
+       "sf_frames": 472,
+       "sf_fps": 59.0,
        "sf_gap_p50": 16,
-       "sf_gap_p95": 25,
+       "sf_gap_p95": 24,
        "sf_gap_p99": 25,
-       "sf_jank_pct": 100.0
+       "sf_jank_pct": 92.8
       },
       "storm2k": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "storm2k",
-        "frames": 525,
+        "frames": 476,
         "work_ms": [
-         13.701,
-         16.273,
-         18.008,
-         19.837
+         16.332,
+         17.044,
+         18.246,
+         22.84
         ],
         "wait_ms": [
-         0.333,
-         0.518,
-         0.66,
-         0.746
+         0.282,
+         0.464,
+         0.509,
+         0.532
         ],
         "interval_ms": [
-         15.069,
-         16.817,
-         18.622,
-         20.511
+         16.723,
+         17.521,
+         18.715,
+         20.52
         ],
-        "jank": 518,
+        "jank": 475,
         "budget_ms": 8.33,
-        "t": 31503.6
+        "t": 31521.0
        },
        "stages": {
-        "raster_p50": 10.9,
+        "raster_p50": 13.96,
         "present_p50": 1.49,
-        "acquire_p50": 0.33,
+        "acquire_p50": 0.28,
         "kinds": null
        },
-       "wall_ms": 7977,
-       "cpu_pct": 103.3,
-       "rss_kb": 188812,
-       "sf_frames": 517,
-       "sf_fps": 64.8,
+       "wall_ms": 8020,
+       "cpu_pct": 120.7,
+       "rss_kb": 190856,
+       "sf_frames": 470,
+       "sf_fps": 58.6,
        "sf_gap_p50": 16,
-       "sf_gap_p95": 16,
-       "sf_gap_p99": 24,
-       "sf_jank_pct": 80.1
+       "sf_gap_p95": 17,
+       "sf_gap_p99": 25,
+       "sf_jank_pct": 97.4
       },
       "thermal": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "thermal",
-        "frames": 4810,
+        "frames": 4707,
         "work_ms": [
-         8.506,
-         26.892,
-         27.313,
-         29.679
+         8.491,
+         26.664,
+         26.957,
+         28.925
         ],
         "wait_ms": [
-         0.257,
-         0.316,
-         0.36,
-         2.079
+         0.278,
+         0.519,
+         0.652,
+         1.277
         ],
         "interval_ms": [
-         8.868,
-         27.265,
-         27.673,
-         30.166
+         8.915,
+         27.085,
+         27.467,
+         29.439
         ],
-        "jank": 1312,
+        "jank": 1570,
         "budget_ms": 8.33,
-        "t": 123529.9
+        "t": 123537.8
        },
        "stages": {
-        "raster_p50": 5.68,
-        "present_p50": 2.13,
-        "acquire_p50": 0.26,
+        "raster_p50": 5.67,
+        "present_p50": 2.22,
+        "acquire_p50": 0.28,
         "kinds": null
        },
-       "wall_ms": 59970,
-       "cpu_pct": 121.9,
-       "rss_kb": 182984,
-       "sf_frames": 4798,
-       "sf_fps": 80.0,
+       "wall_ms": 59976,
+       "cpu_pct": 118.8,
+       "rss_kb": 185772,
+       "sf_frames": 4697,
+       "sf_fps": 78.3,
        "sf_gap_p50": 8,
        "sf_gap_p95": 25,
        "sf_gap_p99": 33,
-       "sf_jank_pct": 29.7
+       "sf_jank_pct": 34.7
       },
       "tick20k": {
        "app": {
@@ -677,16 +673,16 @@
         "phase": "tick20k",
         "frames": 1,
         "work_ms": [
-         8.449,
-         8.449,
-         8.449,
-         8.449
+         8.039,
+         8.039,
+         8.039,
+         8.039
         ],
         "wait_ms": [
-         0.328,
-         0.328,
-         0.328,
-         0.328
+         0.298,
+         0.298,
+         0.298,
+         0.298
         ],
         "interval_ms": [
          0.0,
@@ -696,17 +692,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 36503.3
+        "t": 36511.4
        },
        "stages": {
-        "raster_p50": 5.33,
-        "present_p50": 2.5,
-        "acquire_p50": 0.33,
+        "raster_p50": 4.77,
+        "present_p50": 2.69,
+        "acquire_p50": 0.3,
         "kinds": null
        },
-       "wall_ms": 1000,
-       "cpu_pct": 3.0,
-       "rss_kb": 187136,
+       "wall_ms": 1002,
+       "cpu_pct": 4.0,
+       "rss_kb": 189428,
        "app_fps": 1.0,
        "app_jank_pct": 0.0
       },
@@ -717,16 +713,16 @@
         "phase": "tick2k",
         "frames": 1,
         "work_ms": [
-         14.634,
-         14.634,
-         14.634,
-         14.634
+         16.928,
+         16.928,
+         16.928,
+         16.928
         ],
         "wait_ms": [
-         0.28,
-         0.28,
-         0.28,
-         0.28
+         0.372,
+         0.372,
+         0.372,
+         0.372
         ],
         "interval_ms": [
          0.0,
@@ -736,17 +732,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 6502.2
+        "t": 6505.8
        },
        "stages": {
-        "raster_p50": 11.62,
-        "present_p50": 2.51,
-        "acquire_p50": 0.28,
+        "raster_p50": 13.47,
+        "present_p50": 2.16,
+        "acquire_p50": 0.37,
         "kinds": null
        },
-       "wall_ms": 1011,
-       "cpu_pct": 4.0,
-       "rss_kb": 174436,
+       "wall_ms": 1003,
+       "cpu_pct": 6.0,
+       "rss_kb": 176312,
        "app_fps": 1.0,
        "app_jank_pct": 0.0
       }
@@ -756,28 +752,29 @@
       "window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held",
       "performance hint on (target 8.33 ms)",
       "window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 21 missed a vsync at 120 Hz; own work p50 9.36 / p95 10.61 ms against the panel's 8.33 ms",
-      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 13.61 / p95 16.70 ms against the panel's 8.33 ms; probing the panel's rate",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 90 missed a vsync at 120 Hz; own work p50 14.11 / p95 15.97 ms against the panel's 8.33 ms",
-      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 9.61 / p95 11.66 ms against the panel's 8.33 ms; probing the panel's rate",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 33 missed a vsync at 120 Hz; own work p50 10.34 / p95 12.31 ms against the panel's 8.33 ms",
-      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 9.06 / p95 12.34 ms against the panel's 8.33 ms; probing the panel's rate",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 270 missed a vsync at 120 Hz; own work p50 26.75 / p95 27.16 ms against the panel's 8.33 ms",
-      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 76 missed a vsync at 60 Hz; own work p50 26.91 / p95 27.59 ms against the panel's 8.33 ms; probing the panel's rate"
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 15 missed a vsync at 120 Hz; own work p50 8.75 / p95 10.30 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 2 missed a vsync at 60 Hz; own work p50 16.20 / p95 17.19 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 122 missed a vsync at 120 Hz; own work p50 16.36 / p95 17.02 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 11.71 / p95 13.01 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 13 missed a vsync at 120 Hz; own work p50 8.77 / p95 9.58 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 10.19 / p95 12.42 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 7 missed a vsync at 120 Hz; own work p50 8.40 / p95 8.72 ms against the panel's 8.33 ms",
+      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 10.45 / p95 11.35 ms against the panel's 8.33 ms; probing the panel's rate",
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 270 missed a vsync at 120 Hz; own work p50 26.65 / p95 27.10 ms against the panel's 8.33 ms"
      ]
     },
     "vieww-gpu": {
      "status": "PASS",
      "cold_start_ms": [
-      339.0,
-      308.0,
-      289.0,
-      297.0,
-      297.0
+      403.0,
+      301.0,
+      306.0,
+      288.0,
+      272.0
      ],
-     "cold_start_median": 297.0,
-     "pss_kb": "125650",
-     "battery_temp_dC": "272",
+     "cold_start_median": 301.0,
+     "pss_kb": "127689",
+     "battery_temp_dC": "247",
      "phases": {
       "idle20k": {
        "app": {
@@ -786,10 +783,10 @@
         "phase": "idle20k",
         "frames": 1,
         "work_ms": [
-         0.087,
-         0.087,
-         0.087,
-         0.087
+         0.099,
+         0.099,
+         0.099,
+         0.099
         ],
         "wait_ms": [
          0.0,
@@ -805,7 +802,7 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 35506.5
+        "t": 35510.5
        },
        "stages": {
         "raster_p50": 0,
@@ -813,9 +810,9 @@
         "acquire_p50": 0,
         "kinds": null
        },
-       "wall_ms": 1990,
+       "wall_ms": 2023,
        "cpu_pct": 1.0,
-       "rss_kb": 197696,
+       "rss_kb": 197540,
        "app_fps": 0.5,
        "app_jank_pct": 0.0
       },
@@ -826,10 +823,10 @@
         "phase": "idle2k",
         "frames": 1,
         "work_ms": [
-         0.071,
-         0.071,
-         0.071,
-         0.071
+         0.253,
+         0.253,
+         0.253,
+         0.253
         ],
         "wait_ms": [
          0.0,
@@ -845,7 +842,7 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 5503.4
+        "t": 5505.6
        },
        "stages": {
         "raster_p50": 0,
@@ -853,9 +850,9 @@
         "acquire_p50": 0,
         "kinds": null
        },
-       "wall_ms": 1998,
-       "cpu_pct": 1.0,
-       "rss_kb": 151628,
+       "wall_ms": 1972,
+       "cpu_pct": 2.0,
+       "rss_kb": 150788,
        "app_fps": 0.5,
        "app_jank_pct": 0.0
       },
@@ -866,16 +863,16 @@
         "phase": "jump20k",
         "frames": 1,
         "work_ms": [
-         12.52,
-         12.52,
-         12.52,
-         12.52
+         9.637,
+         9.637,
+         9.637,
+         9.637
         ],
         "wait_ms": [
-         0.087,
-         0.087,
-         0.087,
-         0.087
+         0.059,
+         0.059,
+         0.059,
+         0.059
         ],
         "interval_ms": [
          0.0,
@@ -885,19 +882,19 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 37506.0
+        "t": 37512.9
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 4.49,
-        "acquire_p50": 0.06,
+        "present_p50": 1.41,
+        "acquire_p50": 0.04,
         "kinds": null
        },
-       "wall_ms": 988,
-       "cpu_pct": 2.0,
-       "rss_kb": 197576,
-       "sf_frames": 2,
-       "sf_fps": 2.0,
+       "wall_ms": 1001,
+       "cpu_pct": 5.0,
+       "rss_kb": 199408,
+       "sf_frames": 3,
+       "sf_fps": 3.0,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
        "sf_gap_p99": 8,
@@ -910,16 +907,16 @@
         "phase": "jump2k",
         "frames": 1,
         "work_ms": [
-         12.093,
-         12.093,
-         12.093,
-         12.093
+         12.477,
+         12.477,
+         12.477,
+         12.477
         ],
         "wait_ms": [
-         0.051,
-         0.051,
-         0.051,
-         0.051
+         0.045,
+         0.045,
+         0.045,
+         0.045
         ],
         "interval_ms": [
          0.0,
@@ -929,19 +926,23 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 7503.8
+        "t": 7506.9
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 2.19,
+        "present_p50": 1.48,
         "acquire_p50": 0.02,
         "kinds": null
        },
-       "wall_ms": 1016,
-       "cpu_pct": 2.0,
-       "rss_kb": 164400,
-       "app_fps": 1.0,
-       "app_jank_pct": 0.0
+       "wall_ms": 1013,
+       "cpu_pct": 3.9,
+       "rss_kb": 165920,
+       "sf_frames": 4,
+       "sf_fps": 3.9,
+       "sf_gap_p50": 8,
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
       },
       "live20k": {
        "app": {
@@ -950,37 +951,37 @@
         "phase": "live20k",
         "frames": 960,
         "work_ms": [
-         6.859,
-         13.196,
-         15.183,
-         16.784
+         5.896,
+         12.51,
+         14.055,
+         14.586
         ],
         "wait_ms": [
-         0.607,
-         3.49,
-         4.019,
-         9.944
+         1.876,
+         3.775,
+         4.533,
+         5.63
         ],
         "interval_ms": [
-         8.23,
-         13.786,
-         15.941,
-         16.991
+         8.123,
+         13.67,
+         14.789,
+         16.068
         ],
-        "jank": 55,
+        "jank": 54,
         "budget_ms": 8.33,
-        "t": 53508.8
+        "t": 53516.9
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 4.15,
-        "acquire_p50": 0.48,
+        "present_p50": 1.04,
+        "acquire_p50": 1.83,
         "kinds": null
        },
-       "wall_ms": 8056,
-       "cpu_pct": 53.1,
-       "rss_kb": 205116,
-       "sf_frames": 961,
+       "wall_ms": 8005,
+       "cpu_pct": 98.7,
+       "rss_kb": 208548,
+       "sf_frames": 955,
        "sf_fps": 119.3,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
@@ -994,38 +995,38 @@
         "phase": "live2k",
         "frames": 960,
         "work_ms": [
-         6.878,
-         13.928,
-         15.528,
-         16.565
+         6.009,
+         12.434,
+         14.136,
+         15.738
         ],
         "wait_ms": [
-         0.661,
-         3.45,
-         4.822,
-         11.771
+         1.659,
+         3.822,
+         4.781,
+         6.108
         ],
         "interval_ms": [
-         8.22,
-         14.45,
-         16.2,
-         17.302
+         8.224,
+         13.844,
+         15.898,
+         16.378
         ],
-        "jank": 55,
+        "jank": 53,
         "budget_ms": 8.33,
-        "t": 23503.6
+        "t": 23507.4
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 3.6,
-        "acquire_p50": 0.6,
+        "present_p50": 1.32,
+        "acquire_p50": 1.61,
         "kinds": null
        },
-       "wall_ms": 7996,
-       "cpu_pct": 62.5,
-       "rss_kb": 201824,
-       "sf_frames": 954,
-       "sf_fps": 119.3,
+       "wall_ms": 8029,
+       "cpu_pct": 86.4,
+       "rss_kb": 201280,
+       "sf_frames": 959,
+       "sf_fps": 119.4,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
        "sf_gap_p99": 8,
@@ -1038,16 +1039,16 @@
         "phase": "load20k",
         "frames": 1,
         "work_ms": [
-         7.062,
-         7.062,
-         7.062,
-         7.062
+         7.292,
+         7.292,
+         7.292,
+         7.292
         ],
         "wait_ms": [
-         0.07,
-         0.07,
-         0.07,
-         0.07
+         0.061,
+         0.061,
+         0.061,
+         0.061
         ],
         "interval_ms": [
          0.0,
@@ -1057,17 +1058,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 33505.7
+        "t": 33509.2
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 0.5,
+        "present_p50": 0.62,
         "acquire_p50": 0.04,
         "kinds": null
        },
-       "wall_ms": 1983,
-       "cpu_pct": 0.5,
-       "rss_kb": 202408,
+       "wall_ms": 1966,
+       "cpu_pct": 1.0,
+       "rss_kb": 202208,
        "app_fps": 0.5,
        "app_jank_pct": 0.0
       },
@@ -1078,36 +1079,36 @@
         "phase": "load2k",
         "frames": 4,
         "work_ms": [
-         8.231,
-         36.046,
-         36.046,
-         36.046
+         8.573,
+         32.757,
+         32.757,
+         32.757
         ],
         "wait_ms": [
-         0.034,
-         0.042,
-         0.042,
-         0.042
+         0.026,
+         0.043,
+         0.043,
+         0.043
         ],
         "interval_ms": [
-         1368.78,
-         2000.2,
-         2000.2,
-         2000.2
+         1372.535,
+         2001.653,
+         2001.653,
+         2001.653
         ],
         "jank": 2,
         "budget_ms": 8.33,
-        "t": 3501.7
+        "t": 3504.1
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 0.9,
+        "present_p50": 0.89,
         "acquire_p50": 0.03,
         "kinds": null
        },
-       "wall_ms": 3322,
-       "cpu_pct": 0.3,
-       "rss_kb": 152996,
+       "wall_ms": 3389,
+       "cpu_pct": 0.6,
+       "rss_kb": 152148,
        "app_fps": 1.2,
        "app_jank_pct": 50.0
       },
@@ -1118,16 +1119,16 @@
         "phase": "load2k-thermal",
         "frames": 1,
         "work_ms": [
-         13.61,
-         13.61,
-         13.61,
-         13.61
+         14.557,
+         14.557,
+         14.557,
+         14.557
         ],
         "wait_ms": [
-         0.089,
-         0.089,
-         0.089,
-         0.089
+         0.052,
+         0.052,
+         0.052,
+         0.052
         ],
         "interval_ms": [
          0.0,
@@ -1137,19 +1138,19 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 63507.4
+        "t": 63514.7
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 1.0,
-        "acquire_p50": 0.05,
+        "present_p50": 0.64,
+        "acquire_p50": 0.03,
         "kinds": null
        },
-       "wall_ms": 1980,
-       "cpu_pct": 1.0,
-       "rss_kb": 194000,
-       "sf_frames": 3,
-       "sf_fps": 1.5,
+       "wall_ms": 1992,
+       "cpu_pct": 2.5,
+       "rss_kb": 195988,
+       "sf_frames": 2,
+       "sf_fps": 1.0,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
        "sf_gap_p99": 8,
@@ -1160,44 +1161,44 @@
         "fw": "vieww",
         "ev": "stats",
         "phase": "scroll20k",
-        "frames": 723,
+        "frames": 959,
         "work_ms": [
-         5.741,
-         7.771,
-         12.361,
-         16.042
+         4.556,
+         6.429,
+         12.4,
+         14.95
         ],
         "wait_ms": [
-         1.224,
-         3.05,
-         4.689,
-         10.249
+         3.605,
+         5.216,
+         6.221,
+         11.814
         ],
         "interval_ms": [
-         8.679,
-         16.673,
-         16.993,
-         19.12
+         8.309,
+         10.231,
+         14.449,
+         16.681
         ],
-        "jank": 249,
+        "jank": 18,
         "budget_ms": 8.33,
-        "t": 45509.8
+        "t": 45514.1
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 4.01,
-        "acquire_p50": 0.96,
+        "present_p50": 1.04,
+        "acquire_p50": 3.55,
         "kinds": null
        },
-       "wall_ms": 8003,
-       "cpu_pct": 29.9,
-       "rss_kb": 206268,
-       "sf_frames": 719,
-       "sf_fps": 89.8,
+       "wall_ms": 7975,
+       "cpu_pct": 86.9,
+       "rss_kb": 207816,
+       "sf_frames": 952,
+       "sf_fps": 119.4,
        "sf_gap_p50": 8,
-       "sf_gap_p95": 16,
-       "sf_gap_p99": 25,
-       "sf_jank_pct": 31.4
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
       },
       "scroll2k": {
        "app": {
@@ -1206,38 +1207,38 @@
         "phase": "scroll2k",
         "frames": 959,
         "work_ms": [
-         5.646,
-         8.03,
-         13.593,
-         24.987
+         4.558,
+         6.758,
+         12.617,
+         20.207
         ],
         "wait_ms": [
-         2.455,
-         4.828,
-         6.231,
-         10.421
+         3.517,
+         5.192,
+         6.159,
+         10.855
         ],
         "interval_ms": [
-         8.334,
-         10.608,
-         15.881,
-         25.67
+         8.263,
+         10.271,
+         14.549,
+         20.432
         ],
-        "jank": 22,
+        "jank": 21,
         "budget_ms": 8.33,
-        "t": 15512.3
+        "t": 15515.3
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 3.79,
-        "acquire_p50": 2.4,
+        "present_p50": 1.06,
+        "acquire_p50": 3.46,
         "kinds": null
        },
-       "wall_ms": 8017,
-       "cpu_pct": 46.2,
-       "rss_kb": 202272,
-       "sf_frames": 957,
-       "sf_fps": 119.4,
+       "wall_ms": 7970,
+       "cpu_pct": 84.6,
+       "rss_kb": 199848,
+       "sf_frames": 951,
+       "sf_fps": 119.3,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
        "sf_gap_p99": 8,
@@ -1248,132 +1249,132 @@
         "fw": "vieww",
         "ev": "stats",
         "phase": "storm20k",
-        "frames": 656,
+        "frames": 960,
         "work_ms": [
-         6.285,
-         13.466,
-         16.894,
-         28.148
+         6.717,
+         13.829,
+         14.993,
+         15.631
         ],
         "wait_ms": [
-         0.076,
-         0.434,
-         2.15,
-         6.722
+         0.286,
+         3.006,
+         3.738,
+         5.709
         ],
         "interval_ms": [
-         14.04,
-         16.777,
-         17.931,
-         28.321
+         7.528,
+         14.452,
+         15.899,
+         17.783
         ],
-        "jank": 348,
+        "jank": 80,
         "budget_ms": 8.33,
-        "t": 61517.9
+        "t": 61518.6
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 1.02,
-        "acquire_p50": 0.04,
+        "present_p50": 1.26,
+        "acquire_p50": 0.25,
         "kinds": null
        },
-       "wall_ms": 7980,
-       "cpu_pct": 51.1,
-       "rss_kb": 200664,
-       "sf_frames": 640,
-       "sf_fps": 80.2,
+       "wall_ms": 8010,
+       "cpu_pct": 101.7,
+       "rss_kb": 204180,
+       "sf_frames": 953,
+       "sf_fps": 119.0,
        "sf_gap_p50": 8,
-       "sf_gap_p95": 24,
-       "sf_gap_p99": 25,
-       "sf_jank_pct": 39.8
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
       },
       "storm2k": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "storm2k",
-        "frames": 900,
+        "frames": 961,
         "work_ms": [
-         6.581,
-         14.701,
-         16.14,
-         20.968
+         6.675,
+         13.8,
+         15.057,
+         16.283
         ],
         "wait_ms": [
-         0.077,
-         2.891,
-         3.614,
-         6.635
+         0.176,
+         3.073,
+         3.849,
+         5.207
         ],
         "interval_ms": [
-         7.873,
-         16.666,
-         18.065,
-         21.605
+         7.514,
+         14.888,
+         15.886,
+         17.896
         ],
-        "jank": 145,
+        "jank": 85,
         "budget_ms": 8.33,
-        "t": 31514.7
+        "t": 31521.4
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 2.28,
-        "acquire_p50": 0.04,
+        "present_p50": 1.28,
+        "acquire_p50": 0.14,
         "kinds": null
        },
-       "wall_ms": 8008,
-       "cpu_pct": 69.6,
-       "rss_kb": 208720,
-       "sf_frames": 892,
-       "sf_fps": 111.4,
+       "wall_ms": 8007,
+       "cpu_pct": 98.4,
+       "rss_kb": 208248,
+       "sf_frames": 950,
+       "sf_fps": 118.6,
        "sf_gap_p50": 8,
-       "sf_gap_p95": 16,
-       "sf_gap_p99": 16,
-       "sf_jank_pct": 5.7
+       "sf_gap_p95": 8,
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
       },
       "thermal": {
        "app": {
         "fw": "vieww",
         "ev": "stats",
         "phase": "thermal",
-        "frames": 7081,
+        "frames": 7201,
         "work_ms": [
-         5.994,
-         12.853,
-         14.779,
-         23.871
+         5.812,
+         12.604,
+         14.11,
+         16.119
         ],
         "wait_ms": [
-         1.677,
-         4.341,
-         5.268,
-         18.515
+         1.962,
+         3.995,
+         5.209,
+         8.79
         ],
         "interval_ms": [
-         8.241,
-         15.598,
-         16.669,
-         26.63
+         8.121,
+         13.754,
+         14.829,
+         18.695
         ],
-        "jank": 549,
+        "jank": 411,
         "budget_ms": 8.33,
-        "t": 123508.8
+        "t": 123515.4
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 2.88,
-        "acquire_p50": 1.62,
+        "present_p50": 1.05,
+        "acquire_p50": 1.91,
         "kinds": null
        },
-       "wall_ms": 59981,
-       "cpu_pct": 58.5,
-       "rss_kb": 202088,
-       "sf_frames": 7072,
-       "sf_fps": 117.9,
+       "wall_ms": 60010,
+       "cpu_pct": 97.3,
+       "rss_kb": 205676,
+       "sf_frames": 7191,
+       "sf_fps": 119.8,
        "sf_gap_p50": 8,
        "sf_gap_p95": 8,
-       "sf_gap_p99": 16,
-       "sf_jank_pct": 1.5
+       "sf_gap_p99": 8,
+       "sf_jank_pct": 0.0
       },
       "tick20k": {
        "app": {
@@ -1382,16 +1383,16 @@
         "phase": "tick20k",
         "frames": 1,
         "work_ms": [
-         5.623,
-         5.623,
-         5.623,
-         5.623
+         6.602,
+         6.602,
+         6.602,
+         6.602
         ],
         "wait_ms": [
-         0.148,
-         0.148,
-         0.148,
-         0.148
+         0.103,
+         0.103,
+         0.103,
+         0.103
         ],
         "interval_ms": [
          0.0,
@@ -1401,17 +1402,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 36506.4
+        "t": 36511.2
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 1.43,
-        "acquire_p50": 0.1,
+        "present_p50": 2.18,
+        "acquire_p50": 0.07,
         "kinds": null
        },
-       "wall_ms": 1026,
-       "cpu_pct": 1.9,
-       "rss_kb": 197860,
+       "wall_ms": 1006,
+       "cpu_pct": 2.0,
+       "rss_kb": 197688,
        "app_fps": 1.0,
        "app_jank_pct": 0.0
       },
@@ -1422,16 +1423,16 @@
         "phase": "tick2k",
         "frames": 1,
         "work_ms": [
-         10.032,
-         10.032,
-         10.032,
-         10.032
+         10.739,
+         10.739,
+         10.739,
+         10.739
         ],
         "wait_ms": [
-         0.042,
-         0.042,
-         0.042,
-         0.042
+         0.029,
+         0.029,
+         0.029,
+         0.029
         ],
         "interval_ms": [
          0.0,
@@ -1441,17 +1442,17 @@
         ],
         "jank": 0,
         "budget_ms": 8.33,
-        "t": 6503.3
+        "t": 6506.3
        },
        "stages": {
         "raster_p50": 0.0,
-        "present_p50": 2.15,
-        "acquire_p50": 0.04,
+        "present_p50": 0.66,
+        "acquire_p50": 0.03,
         "kinds": null
        },
-       "wall_ms": 975,
-       "cpu_pct": 2.1,
-       "rss_kb": 154276,
+       "wall_ms": 1022,
+       "cpu_pct": 2.9,
+       "rss_kb": 153316,
        "app_fps": 1.0,
        "app_jank_pct": 0.0
       }
@@ -1460,147 +1461,8 @@
      "rate_log": [
       "window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held",
       "performance hint on (target 8.33 ms)",
-      "window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 8 missed a vsync at 120 Hz; own work p50 6.43 / p95 14.99 ms against the panel's 8.33 ms",
-      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 5.76 / p95 7.58 ms against the panel's 8.33 ms; probing the panel's rate",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 13 missed a vsync at 120 Hz; own work p50 7.09 / p95 14.91 ms against the panel's 8.33 ms",
-      "window#primary frame rate 60 -> 120 Hz on a 120 Hz panel; paced by the window; last 120 frames: 0 missed a vsync at 60 Hz; own work p50 5.74 / p95 6.70 ms against the panel's 8.33 ms; probing the panel's rate"
+      "window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)"
      ]
-    },
-    "valdi": {
-     "status": "FAIL (no frames presented in thermal: the app is not drawing)",
-     "cold_start_ms": [
-      596.0,
-      397.0,
-      403.0,
-      376.0,
-      342.0
-     ],
-     "cold_start_median": 397.0,
-     "pss_kb": "455437",
-     "battery_temp_dC": "317",
-     "phases": {
-      "idle20k": {
-       "app": {},
-       "wall_ms": 1989,
-       "cpu_pct": 99.0,
-       "rss_kb": 313072
-      },
-      "idle2k": {
-       "app": {},
-       "wall_ms": 1982,
-       "cpu_pct": 56.0,
-       "rss_kb": 282864
-      },
-      "jump20k": {
-       "app": {},
-       "wall_ms": 1001,
-       "cpu_pct": 97.9,
-       "rss_kb": 330428
-      },
-      "jump2k": {
-       "app": {},
-       "wall_ms": 996,
-       "cpu_pct": 4.0,
-       "rss_kb": 280408
-      },
-      "live20k": {
-       "app": {},
-       "wall_ms": 8000,
-       "cpu_pct": 99.0,
-       "rss_kb": 401992
-      },
-      "live2k": {
-       "app": {},
-       "wall_ms": 8006,
-       "cpu_pct": 135.3,
-       "rss_kb": 277840,
-       "sf_frames": 923,
-       "sf_fps": 115.3,
-       "sf_gap_p50": 8,
-       "sf_gap_p95": 8,
-       "sf_gap_p99": 16,
-       "sf_jank_pct": 3.5
-      },
-      "load20k": {
-       "app": {},
-       "wall_ms": 2000,
-       "cpu_pct": 125.0,
-       "rss_kb": 297792,
-       "sf_frames": 121,
-       "sf_fps": 60.5,
-       "sf_gap_p50": 8,
-       "sf_gap_p95": 24,
-       "sf_gap_p99": 25,
-       "sf_jank_pct": 49.6
-      },
-      "load2k": {
-       "app": {},
-       "wall_ms": 1999,
-       "cpu_pct": 102.6,
-       "rss_kb": 262760
-      },
-      "load2k-thermal": {
-       "app": {},
-       "wall_ms": 2008,
-       "cpu_pct": 99.1,
-       "rss_kb": 428052
-      },
-      "scroll20k": {
-       "app": {},
-       "wall_ms": 8014,
-       "cpu_pct": 99.1,
-       "rss_kb": 369964
-      },
-      "scroll2k": {
-       "app": {},
-       "wall_ms": 7984,
-       "cpu_pct": 80.3,
-       "rss_kb": 272060,
-       "sf_frames": 759,
-       "sf_fps": 95.1,
-       "sf_gap_p50": 8,
-       "sf_gap_p95": 8,
-       "sf_gap_p99": 8,
-       "sf_jank_pct": 0.3
-      },
-      "storm20k": {
-       "app": {},
-       "wall_ms": 7997,
-       "cpu_pct": 98.9,
-       "rss_kb": 423148
-      },
-      "storm2k": {
-       "app": {},
-       "wall_ms": 8014,
-       "cpu_pct": 132.8,
-       "rss_kb": 271744,
-       "sf_frames": 673,
-       "sf_fps": 84.0,
-       "sf_gap_p50": 8,
-       "sf_gap_p95": 24,
-       "sf_gap_p99": 25,
-       "sf_jank_pct": 34.8
-      },
-      "thermal": {
-       "app": {},
-       "wall_ms": 60008,
-       "cpu_pct": 99.0,
-       "rss_kb": 541980
-      },
-      "tick20k": {
-       "app": {},
-       "wall_ms": 1001,
-       "cpu_pct": 99.9,
-       "rss_kb": 320680
-      },
-      "tick2k": {
-       "app": {},
-       "wall_ms": 1031,
-       "cpu_pct": 0.0,
-       "rss_kb": 282864
-      }
-     }
     }
    }
   }
