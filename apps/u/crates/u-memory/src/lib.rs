@@ -492,7 +492,9 @@ mod tests {
         for file in ["decisions.jsonl", "persona.json"] {
             let bytes = fs::read(dir.join(file)).unwrap();
             let text = String::from_utf8_lossy(&bytes);
-            assert!(!text.contains("coast") && !text.contains("money") && !text.contains('{'), "{file}: {text}");
+            // Whole words only: sealed bytes are random, and a single
+            // character of JSON turns up among them by chance.
+            assert!(!text.contains("coast") && !text.contains("money") && !text.contains("\"id\""), "{file}: {text}");
         }
         // Read back whole, the old decision and the new.
         let (records, recovered) = store.load::<DecisionRecord>("decisions").unwrap();

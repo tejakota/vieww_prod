@@ -202,7 +202,7 @@ mod tests {
         log.set("family/anna.jpg", "0.75,0.125").unwrap();
         drop(log);
         let on_disk = fs::read_to_string(dir.join(FILE)).unwrap();
-        for word in ["beach", "anna", "0.25", "0.75", "\t"] {
+        for word in ["beach.jpg", "anna.jpg", "0.25", "0.75", "\t"] {
             assert!(!on_disk.contains(word), "{word:?} is readable in the log");
         }
         let log = VectorLog::open(&dir);

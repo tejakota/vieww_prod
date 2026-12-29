@@ -484,7 +484,8 @@ fn the_journal_is_not_readable_on_the_disk_and_an_old_one_is_sealed() {
     drop(st);
 
     let on_disk = std::fs::read_to_string(dir.join("journal")).unwrap();
-    for word in ["ana", "Ana Plain", "ben", "Ben Hidden"] {
+    // Words base64 cannot spell by chance: each has a space or a tab.
+    for word in ["Ana Plain", "Ben Hidden", "\tana", "\tben"] {
         assert!(!on_disk.contains(word), "{word:?} is readable in the journal");
     }
     assert_eq!(on_disk.lines().count(), 2);
