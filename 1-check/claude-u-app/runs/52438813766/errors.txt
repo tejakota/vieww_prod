@@ -1,0 +1,967 @@
+-----
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.4000797Z [1m[92m Documenting[0m vieww-ui-kit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.7060964Z [1m[92m Documenting[0m vieww-element v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-element)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.7109278Z [1m[92m    Checking[0m accesskit_winit v0.34.1
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.7989961Z [1m[92m    Checking[0m vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9710456Z [1m[91merror[0m[1m: public documentation for `Timed` links to private item `Self::over`[0m
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9711277Z    [1m[94m--> [0mcrates/vieww-ui-kit/src/flow.rs:353:14
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9711994Z     [1m[94m|[0m
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9741683Z [1m[94m353[0m [1m[94m|[0m /// [`over`](Self::over) while it is `running`, and falls back when it is not.
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9769383Z     [1m[94m|[0m              [1m[91m^^^^^^^^^^[0m [1m[91mthis item is private[0m
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9798923Z     [1m[94m|[0m
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9829090Z     [1m[94m= [0m[1mnote[0m: this link will resolve properly if you pass `--document-private-items`
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9859393Z     [1m[94m= [0m[1mnote[0m: `-D rustdoc::private-intra-doc-links` implied by `-D warnings`
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9881029Z     [1m[94m= [0m[1mhelp[0m: to override `-D warnings` add `#[allow(rustdoc::private_intra_doc_links)]`
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:13.9909681Z 
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:14.0240850Z [1m[91merror[0m: could not document `vieww-ui-kit`
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:14.0269310Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:14.0283941Z [1m[92m Documenting[0m vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:14.5440229Z [1m[92m Documenting[0m vieww-scroll v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-scroll)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:14.8290514Z [1m[92m    Checking[0m feature-harness v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/harness)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:15.0200427Z [1m[92m Documenting[0m viewwstudio v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:16:15.4530520Z [1m[92m    Checking[0m wright v1.0.2 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/wright/app)
+-----
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:21.7845425Z [1m[92m Documenting[0m vieww-graph v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-graph)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:22.1962712Z [1m[92m Documenting[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:22.5746750Z [1m[92m Documenting[0m vieww-mesh v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:22.9593967Z [1m[92m Documenting[0m vieww-image v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:23.3537218Z [1m[92m Documenting[0m vieww-dataviz v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-dataviz)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:23.7597694Z [1m[92m Documenting[0m vieww-game v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-game)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:24.1660003Z [1m[92m Documenting[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:24.5753301Z [1m[92m Documenting[0m vieww-physics v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:25.0165329Z [1m[92m Documenting[0m vieww-interaction v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-interaction)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:25.4491701Z [1m[92m Documenting[0m vieww-collab v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-collab)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:26.0040316Z [1m[92m Documenting[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:26.4551035Z [1m[92m Documenting[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:26.9355723Z [1m[92m Documenting[0m vieww-update v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-update)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:27.4051094Z [1m[92m Documenting[0m vieww-platform-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:28.0757740Z [1m[92m Documenting[0m vieww-platform v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:29.9982047Z     FAILED: docs (workspace, broken intra-doc links are errors) (exit 101)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:30.1200978Z 
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:30.1201553Z ==> docs (markdown, broken relative links)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:30.1454333Z docs-links: every relative link in 2 root(s) resolves
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:30.1695597Z 
+phase-1 / vieww · framework-gate	log	2026-12-29T03:17:30.1696341Z ==> minimum supported Rust (1.89) — skipped, not installed
+-----
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:44.3213598Z [1m[92m   Compiling[0m feature-colors-rgba v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/10-colors-rgba)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:44.3868936Z [1m[92m   Compiling[0m feature-box-fit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/19-box-fit)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:44.4079929Z [1m[92m   Compiling[0m feature-splash-screen v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/08-splash-screen)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:44.5460939Z [1m[92m   Compiling[0m feature-rectangle-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/05-rectangle-animation)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:49.9946827Z [1m[92m   Compiling[0m vieww-standard v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vieww-standard)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:50.0497576Z [1m[92m   Compiling[0m feature-accessibility-audit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/55-accessibility-audit)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.0090506Z [1m[92m   Compiling[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.1741854Z [1m[92m   Compiling[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.1850612Z [1m[92m   Compiling[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.3260603Z [1m[92m   Compiling[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.4181290Z [1m[92m   Compiling[0m screenshot v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/screenshot)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.5930258Z [1m[92m   Compiling[0m lumen v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/lumen)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:54.9720411Z [1m[92m   Compiling[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:21:55.0121530Z [1m[92m   Compiling[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:01.3770260Z [1m[92m   Compiling[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:08.2533078Z ##[error]The operation was canceled.
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:08.2730091Z Post job cleanup.
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:08.5048072Z [command]/usr/bin/git version
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:08.5081760Z git version 2.56.1
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:08.5903970Z Temporarily overriding HOME='/home/runner/work/_temp/e1535939-fe02-4b36-b863-af73a2f54cb2' before making global git config changes
+phase-1 / vieww · framework-gate	log	2026-12-29T03:22:08.5940532Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / U · check	log	2026-12-29T03:12:32.6957889Z test engine::tests::the_baseline_engine_can_be_cancelled_for_free ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6958390Z test engine::tests::feedback_is_recorded_and_teaches_the_persona_nothing ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6958915Z test engine::tests::hints_retrieve_by_the_situation_own_world_not_the_whole_person ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6959434Z test events::tests::a_future_version_is_neither_folded_nor_written_to ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6959890Z test events::tests::a_half_written_line_is_skipped_rather_than_fatal ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6961551Z test events::tests::a_name_with_spaces_round_trips ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6962077Z test events::tests::a_volatile_log_reads_empty_and_writes_nowhere ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6962560Z test engine::tests::saving_marks_a_decision_and_history_lists_each_list_honestly ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6963030Z test events::tests::an_answer_survives_being_reopened ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6963509Z test mark::tests::the_letter_is_one_line_from_the_top_of_one_stem_to_the_top_of_the_other ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6964148Z test events::tests::the_first_line_written_is_the_version_header ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6965775Z test mark::tests::the_stroke_runs_from_violet_to_mint ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6966085Z test mark::tests::the_letter_grows_out_from_the_foot_of_the_bowl_both_ways ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6966434Z test events::tests::a_sealed_log_keeps_no_readable_line_and_seals_an_old_log_in_place ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6966640Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6966801Z test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / U · check	log	2026-12-29T03:12:32.6967032Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6973317Z [1m[92m     Running[0m unittests src/main.rs (target/release/deps/u-4e5f246ead3b0ba9)
+phase-1 / U · check	log	2026-12-29T03:12:32.6982591Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6982681Z running 0 tests
+phase-1 / U · check	log	2026-12-29T03:12:32.6982828Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6983065Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / U · check	log	2026-12-29T03:12:32.6983267Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6986247Z [1m[92m     Running[0m unittests src/lib.rs (target/release/deps/u_core-5e9fc5663067af8f)
+phase-1 / U · check	log	2026-12-29T03:12:32.6994848Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6994976Z running 5 tests
+phase-1 / U · check	log	2026-12-29T03:12:32.6996962Z test tests::a_list_is_clamped_not_rejected ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6997355Z test tests::an_empty_situation_is_refused_by_name ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6997803Z test tests::cancellation_and_unreadable_output_are_named_and_actionable ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6999029Z test tests::the_input_bound_counts_characters_after_trimming ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6999444Z test tests::unverified_weights_are_refused_by_name ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.6999675Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.6999912Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / U · check	log	2026-12-29T03:12:32.7000229Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7000571Z [1m[92m     Running[0m unittests src/lib.rs (target/release/deps/u_decision-09a84e380c3d2ccc)
+phase-1 / U · check	log	2026-12-29T03:12:32.7007832Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7007945Z running 18 tests
+phase-1 / U · check	log	2026-12-29T03:12:32.7010371Z test compose::tests::an_empty_situation_still_gets_a_contract_valid_assessment ... ok
+-----
+phase-1 / U · check	log	2026-12-29T03:12:32.7015027Z test compose::tests::no_numbers_are_invented_anywhere ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7015355Z test interpret::tests::a_choice_between_two_things_yields_both_theirs ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7015690Z test interpret::tests::a_hint_becomes_a_stated_assumption_never_a_silent_one ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7016377Z test interpret::tests::money_without_numbers_is_an_unknown_money_with_numbers_is_not ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7016924Z test interpret::tests::a_question_mark_does_not_hide_a_cue_word ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7017362Z test interpret::tests::normalisation_collapses_whitespace_and_nothing_else ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7017756Z test interpret::tests::a_user_supplied_option_is_never_duplicated ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7018058Z test interpret::tests::tags_are_inferred_but_never_required ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7018341Z test tests::a_contract_valid_assessment_reports_no_violations ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7018652Z test interpret::tests::the_plan_own_example_reads_as_expected ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7019108Z test interpret::tests::zero_one_and_many_options_are_all_real_states ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7019548Z test tests::a_schema_from_the_future_is_refused_by_name ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7019933Z test tests::an_empty_situation_is_refused_by_the_budget ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7020331Z test tests::an_empty_spine_is_a_named_contract_violation ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7020599Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7020850Z test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / U · check	log	2026-12-29T03:12:32.7021171Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7021686Z [1m[92m     Running[0m unittests src/lib.rs (target/release/deps/u_feedback-28b06d9ab7b12866)
+phase-1 / U · check	log	2026-12-29T03:12:32.7029919Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7030269Z running 6 tests
+phase-1 / U · check	log	2026-12-29T03:12:32.7030864Z test tests::a_correction_supersedes_and_states ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7031203Z test tests::a_named_priority_becomes_weak_scoped_evidence ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7031459Z test tests::double_taps_are_one_opinion ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7031670Z test tests::notes_are_bounded ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7032387Z test tests::an_unlisted_priority_is_kept_not_learned ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7032850Z test tests::usefulness_feedback_is_recorded_but_never_learned_from ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7033134Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7033371Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / U · check	log	2026-12-29T03:12:32.7033834Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7034191Z [1m[92m     Running[0m unittests src/lib.rs (target/release/deps/u_memory-a5064a4d2b08f3e6)
+phase-1 / U · check	log	2026-12-29T03:12:32.7041647Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7041760Z running 9 tests
+phase-1 / U · check	log	2026-12-29T03:12:32.7045402Z test tests::a_fresh_store_has_an_empty_persona ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7045867Z test tests::a_fresh_store_writes_its_schema_down ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7046835Z test tests::a_fresh_store_has_no_decisions_and_says_so ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7047219Z test tests::a_corrupt_line_costs_only_itself ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7048394Z test tests::records_round_trip_through_the_store ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7048748Z test tests::a_future_schema_is_refused_not_guessed_at ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7049173Z test tests::the_latest_decision_wins ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7053191Z test tests::the_persona_round_trips_whole ... ok
+phase-1 / U · check	log	2026-12-29T03:12:32.7064867Z test tests::a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place ... FAILED
+phase-1 / U · check	log	2026-12-29T03:12:32.7065221Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7065321Z failures:
+phase-1 / U · check	log	2026-12-29T03:12:32.7065442Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7065715Z ---- tests::a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place stdout ----
+phase-1 / U · check	log	2026-12-29T03:12:32.7066053Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7066476Z thread 'tests::a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place' (4434) panicked at crates/u-memory/src/lib.rs:495:13:
+phase-1 / U · check	log	2026-12-29T03:12:32.7067475Z persona.json: SLD1$0���.���Rj$��7��(�7�#w�
+phase-1 / U · check	log	2026-12-29T03:12:32.7067957Z v�***
+phase-1 / U · check	log	l7��n����\"-�
+phase-1 / U · check	log	2026-12-29T03:12:32.7068178Z stack backtrace:
+phase-1 / U · check	log	2026-12-29T03:12:32.7068426Z    0: __rustc::rust_begin_unwind
+phase-1 / U · check	log	2026-12-29T03:12:32.7068708Z    1: core::panicking::panic_fmt
+phase-1 / U · check	log	2026-12-29T03:12:32.7069118Z    2: u_memory::tests::a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place
+phase-1 / U · check	log	2026-12-29T03:12:32.7069874Z    3: <u_memory::tests::a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place::***closure#0*** as core::ops::function::FnOnce<()>>::call_once
+phase-1 / U · check	log	2026-12-29T03:12:32.7070594Z note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+phase-1 / U · check	log	2026-12-29T03:12:32.7070911Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7070915Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7071009Z failures:
+phase-1 / U · check	log	2026-12-29T03:12:32.7071232Z     tests::a_sealed_store_keeps_nothing_readable_and_seals_an_old_store_in_place
+phase-1 / U · check	log	2026-12-29T03:12:32.7071419Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7071599Z test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / U · check	log	2026-12-29T03:12:32.7071813Z 
+phase-1 / U · check	log	2026-12-29T03:12:32.7071977Z [1m[91merror[0m: test failed, to rerun pass `-p u-memory --lib`
+phase-1 / U · check	log	2026-12-29T03:12:32.7156350Z ##[endgroup]
+phase-1 / U · check	log	2026-12-29T03:12:32.7174558Z ##[error]cargo test --release $*** matrix.test_args *** failed (exit 101)
+phase-1 / U · check	log	2026-12-29T03:12:32.7276205Z ##[error]Process completed with exit code 1.
+phase-1 / U · check	log	2026-12-29T03:12:32.7405403Z Post job cleanup.
+phase-1 / U · check	log	2026-12-29T03:12:32.8013411Z [command]/usr/bin/git version
+phase-1 / U · check	log	2026-12-29T03:12:32.8049585Z git version 2.56.1
+phase-1 / U · check	log	2026-12-29T03:12:32.8077580Z Temporarily overriding HOME='/home/runner/work/_temp/6f281db3-5724-42ed-ab5b-2c066f45179b' before making global git config changes
+phase-1 / U · check	log	2026-12-29T03:12:32.8078494Z Adding repository directory to the temporary git global config as a safe directory
+-----
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4112952Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4113280Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4113546Z   WRIGHT_SECRET_MACOS_P12: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4113793Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4114060Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4114319Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4114563Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4114814Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4115075Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4115334Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4115617Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4115904Z ##[endgroup]
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4176239Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4196623Z ##[group]Run bail() ***
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4196903Z [36;1mbail() ***[0m
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4197167Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4197451Z [36;1m  exit 1[0m
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4197655Z [36;1m***[0m
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4197990Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4198445Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
+phase-1 / vieww · quick	log	2026-12-29T03:11:16.4198829Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
+-----
+phase-1 / vieww · quick	log	2026-12-29T03:15:32.5943462Z [1m[92m Documenting[0m vieww-accessibility v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-accessibility)
+phase-1 / vieww · quick	log	2026-12-29T03:15:32.6912223Z [1m[92m Documenting[0m vieww-test-harness v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-test-harness)
+phase-1 / vieww · quick	log	2026-12-29T03:15:32.9412429Z [1m[92m Documenting[0m vieww-ui-kit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-ui-kit)
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4374484Z [1m[91merror[0m[1m: public documentation for `Timed` links to private item `Self::over`[0m
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4376038Z    [1m[94m--> [0mcrates/vieww-ui-kit/src/flow.rs:353:14
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4376598Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4377372Z [1m[94m353[0m [1m[94m|[0m /// [`over`](Self::over) while it is `running`, and falls back when it is not.
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4402020Z     [1m[94m|[0m              [1m[91m^^^^^^^^^^[0m [1m[91mthis item is private[0m
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4431256Z     [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4462033Z     [1m[94m= [0m[1mnote[0m: this link will resolve properly if you pass `--document-private-items`
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4463677Z     [1m[94m= [0m[1mnote[0m: `-D rustdoc::private-intra-doc-links` implied by `-D warnings`
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4491561Z     [1m[94m= [0m[1mhelp[0m: to override `-D warnings` add `#[allow(rustdoc::private_intra_doc_links)]`
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4511626Z 
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4816728Z [1m[92m Documenting[0m vieww-reload v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-reload)
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4927931Z [1m[91merror[0m: could not document `vieww-ui-kit`
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4941747Z [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.4978037Z [1m[92m Documenting[0m vieww-render v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-render)
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.7742441Z [1m[92m Documenting[0m vieww-effects v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-effects)
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.8945739Z [1m[92m    Checking[0m accesskit_winit v0.34.1
+phase-1 / vieww · quick	log	2026-12-29T03:15:33.9832480Z [1m[92m    Checking[0m vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+phase-1 / vieww · quick	log	2026-12-29T03:15:34.3864680Z [1m[92m Documenting[0m vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)
+-----
+phase-1 / vieww · quick	log	2026-12-29T03:16:42.7718306Z [1m[92m Documenting[0m vieww-spatial v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-spatial)
+phase-1 / vieww · quick	log	2026-12-29T03:16:43.1702951Z [1m[92m Documenting[0m vieww-game v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-game)
+phase-1 / vieww · quick	log	2026-12-29T03:16:43.5842412Z [1m[92m Documenting[0m vieww-mesh v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-mesh)
+phase-1 / vieww · quick	log	2026-12-29T03:16:43.9525437Z [1m[92m Documenting[0m vieww-interaction v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-interaction)
+phase-1 / vieww · quick	log	2026-12-29T03:16:44.3652339Z [1m[92m Documenting[0m vieww-network v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-network)
+phase-1 / vieww · quick	log	2026-12-29T03:16:44.7823654Z [1m[92m Documenting[0m vieww-collab v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-collab)
+phase-1 / vieww · quick	log	2026-12-29T03:16:45.2120710Z [1m[92m Documenting[0m vieww-image v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-image)
+phase-1 / vieww · quick	log	2026-12-29T03:16:45.5910452Z [1m[92m Documenting[0m vieww-animation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-animation)
+phase-1 / vieww · quick	log	2026-12-29T03:16:46.0211812Z [1m[92m Documenting[0m vieww-physics v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-physics)
+phase-1 / vieww · quick	log	2026-12-29T03:16:46.4275827Z [1m[92m Documenting[0m vieww-dataviz v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-dataviz)
+phase-1 / vieww · quick	log	2026-12-29T03:16:46.8544866Z [1m[92m Documenting[0m vieww-foundation v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-foundation)
+phase-1 / vieww · quick	log	2026-12-29T03:16:47.4057163Z [1m[92m Documenting[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+phase-1 / vieww · quick	log	2026-12-29T03:16:47.8598505Z [1m[92m Documenting[0m vieww-platform v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform)
+phase-1 / vieww · quick	log	2026-12-29T03:16:48.3818640Z [1m[92m Documenting[0m vieww-update v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-update)
+phase-1 / vieww · quick	log	2026-12-29T03:16:49.0132502Z [1m[92m Documenting[0m vieww-platform-web v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-web)
+phase-1 / vieww · quick	log	2026-12-29T03:16:51.0319238Z     FAILED: docs (workspace, broken intra-doc links are errors) (exit 101)
+phase-1 / vieww · quick	log	2026-12-29T03:16:51.1465649Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:51.1466233Z ==> docs (markdown, broken relative links)
+phase-1 / vieww · quick	log	2026-12-29T03:16:51.1691630Z docs-links: every relative link in 2 root(s) resolves
+phase-1 / vieww · quick	log	2026-12-29T03:16:51.1948199Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:51.1949106Z ==> minimum supported Rust (1.89) — skipped, not installed
+-----
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9349579Z     [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock:532:1
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9349951Z     [0m[36m│[0m  
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9350667Z [0m[36m532[0m [0m[36m│[0m [0m[33m╭[0m [0m[33mwindows_x86_64_gnu 0.42.2 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9351788Z [0m[36m533[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_gnu 0.52.6 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9352691Z [0m[36m534[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_gnu 0.53.1 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9353549Z     [0m[36m│[0m [0m[33m╰[0m[0m[33m───────────────────────────────────────────────────────────────────────────────┘ lock entries[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9353952Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9354314Z [0m[1m[38;5;11mwarning[duplicate][0m[1m: found 3 duplicate entries for crate 'windows_x86_64_msvc'[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9354935Z     [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock:535:1
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9355306Z     [0m[36m│[0m  
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9355787Z [0m[36m535[0m [0m[36m│[0m [0m[33m╭[0m [0m[33mwindows_x86_64_msvc 0.42.2 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9356549Z [0m[36m536[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_msvc 0.52.6 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9357235Z [0m[36m537[0m [0m[36m│[0m [0m[33m│[0m [0m[33mwindows_x86_64_msvc 0.53.1 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9357937Z     [0m[36m│[0m [0m[33m╰[0m[0m[33m────────────────────────────────────────────────────────────────────────────────┘ lock entries[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9358228Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9358580Z [0m[1m[38;5;9merror[vulnerability][0m[1m: A message with an unknown header field can cut a program off from D-Bus[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9359149Z     [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/Cargo.lock:557:1
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9359524Z     [0m[36m│[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9359927Z [0m[36m557[0m [0m[36m│[0m [0m[31mzbus 5.19.0 registry+https://github.com/rust-lang/crates.io-index[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9360747Z     [0m[36m│[0m [0m[31m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m [0m[31msecurity vulnerability detected[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9361153Z     [0m[36m│[0m
+-----
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9370764Z [0m[36m72[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0370[0m",
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9371217Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9371469Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9371721Z [0m[1m[38;5;11mwarning[advisory-not-detected][0m[1m: advisory was not encountered[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9372219Z    [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/deny.toml:73:6
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9372559Z    [0m[36m│[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9372866Z [0m[36m73[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0371[0m",
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9373301Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9373552Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9373862Z [0m[1m[38;5;11mwarning[advisory-not-detected][0m[1m: advisory was not encountered[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9374349Z    [0m[36m┌─[0m /home/runner/work/vieww_prod/vieww_prod/vieww_base/deny.toml:74:6
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9374693Z    [0m[36m│[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9374998Z [0m[36m74[0m [0m[36m│[0m     "[0m[33mRUSTSEC-2026-0372[0m",
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9375434Z    [0m[36m│[0m      [0m[33m━━━━━━━━━━━━━━━━━[0m [0m[33mno crate matched advisory criteria[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9375680Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9563908Z advisories [31mFAILED[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9603118Z     FAILED: licences and advisories (exit 1)
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9613018Z 
+phase-1 / vieww · quick	log	2026-12-29T03:16:52.9613706Z ==> tests (workspace)
+phase-1 / vieww · quick	log	2026-12-29T03:16:53.1771854Z [1m[33mwarning[0m: output filename collision at /home/runner/work/vieww_prod/vieww_prod/vieww_base/target/debug/examples/libandroid.so
+phase-1 / vieww · quick	log	2026-12-29T03:16:53.1772759Z   [1m[94m|[0m
+phase-1 / vieww · quick	log	2026-12-29T03:16:53.1774500Z   [1m[94m= [0m[1mnote[0m: the example target `android` in package `vieww-platform-winit v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-platform-winit)` has the same output filename as the example target `android` in package `market-watch v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/market-watch)`
+-----
+phase-1 / vieww · quick	log	2026-12-29T03:21:12.6732002Z [1m[92m   Compiling[0m keynote v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/keynote)
+phase-1 / vieww · quick	log	2026-12-29T03:21:13.4562371Z [1m[92m   Compiling[0m viewwstudio-plugin-example v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/apps/viewwstudio/plugins/example)
+phase-1 / vieww · quick	log	2026-12-29T03:21:13.7362320Z [1m[92m   Compiling[0m vector-probe v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/vector-probe)
+phase-1 / vieww · quick	log	2026-12-29T03:21:13.7430620Z [1m[92m   Compiling[0m audit-sheets v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/audit-sheets)
+phase-1 / vieww · quick	log	2026-12-29T03:21:13.8962827Z [1m[92m   Compiling[0m shot-diff v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/shot-diff)
+phase-1 / vieww · quick	log	2026-12-29T03:21:13.9642346Z [1m[92m   Compiling[0m full-showcase v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/full-showcase)
+phase-1 / vieww · quick	log	2026-12-29T03:21:17.9522597Z [1m[92m   Compiling[0m feature-image-mipmaps-atlas v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/examples/features/54-image-mipmaps-atlas)
+phase-1 / vieww · quick	log	2026-12-29T03:21:36.8594965Z [1m[92m   Compiling[0m vieww-plugin-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-plugin-macros)
+phase-1 / vieww · quick	log	2026-12-29T03:21:37.0722376Z [1m[92m   Compiling[0m vieww-widget-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-widget-macros)
+phase-1 / vieww · quick	log	2026-12-29T03:21:37.9062495Z [1m[92m   Compiling[0m vieww-audio-macros v0.1.0 (/home/runner/work/vieww_prod/vieww_prod/vieww_base/crates/vieww-audio-macros)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.0742662Z [1m[92m    Finished[0m `test` profile [unoptimized] target(s) in 4m 52s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4249581Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/animation_showcase-5aee4212c9301ea5)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4264539Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4264774Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4264945Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4265180Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4265540Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4266000Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/audit_sheets-8b73436748839c65)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4276208Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4277870Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4278096Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4278471Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4278877Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4279395Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/character_forge-cc31d4387c9a41c0)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4288877Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4289244Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4289516Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4290424Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4290883Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4291346Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/editor-02994e06c9accfc6)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4305626Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4305780Z running 4 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4389239Z test tests::typing_over_a_selection_replaces_it ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4407642Z test tests::the_pane_scrolls_and_clamps ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4409969Z test tests::dragging_selects_without_editing ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4412629Z test ime::selecting_then_an_ime_reset_keeps_the_document ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4413096Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4413456Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4414067Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4417264Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_3d_advanced-9394b10069112304)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4429465Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4429617Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4429794Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4430072Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4430519Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4431661Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_3d_scene-6bcd065823fa8724)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4442983Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4443194Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4443355Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4443630Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4443907Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4444950Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_accessibility_audit-e56e7cacd7c9208c)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4454049Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4454269Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4454419Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4454728Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4455014Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4455524Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_animated_container-7f1c542c326e8370)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4466673Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4466824Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4466989Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4467250Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4467541Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4468483Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_audio_reactive-b46413ec18d2e20e)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4479134Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4479584Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4479743Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4480008Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4480452Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4481036Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_audio_waveform-3ad3d6b8d71966d0)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4492068Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4492432Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4492581Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4492840Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4493144Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4493559Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_bar_chart-9ba5607003e6f01a)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4504397Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4504583Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4504742Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4504999Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4505268Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4505994Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_baseline_alignment-e61920578047a0ab)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4517028Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4517264Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4517412Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4517690Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4518007Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4518522Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_blend_modes-bef636afd2d40119)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4529389Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4529707Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4529865Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4530125Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4530606Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4531249Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_blend_tree-be559533110c3168)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4541967Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4542117Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4542265Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4542524Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4542798Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4543555Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_blur_effect-d2a3e0c46a35e47f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4554200Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4554520Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4554739Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4555024Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4555327Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4555973Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_box_fit-f629491fefff1f55)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4568483Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4568818Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4568967Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4569218Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4569536Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4570405Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_button_pressable-00512c975a34a3bb)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4581475Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4581686Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4581881Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4582130Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4582408Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4583020Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_canvas_dataviz-5b05a532431c6cee)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4593856Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4594206Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4594474Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4594787Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4595068Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4595983Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_checkbox-c3f1ce7be0f4b946)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4608322Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4608532Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4608692Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4608988Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4609337Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4609767Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_chip_badge-ec6b56b9615b7d9b)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4620989Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4621292Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4621497Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4621747Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4622251Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4622606Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_circle-be6ffc9e9c9afce0)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4633267Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4633448Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4633613Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4633878Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4634166Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4634863Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_circular_progress-bf164c1d72f0be07)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4645826Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4646113Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4646279Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4646526Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4646827Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4647267Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_clip_rounded-8dca8274e7f6cd46)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4658424Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4658634Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4658798Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4659168Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4659478Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4659942Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_code_binding_sprites-de8b5ba882e2d6f5)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4671001Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4671194Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4671352Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4671607Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4671883Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4672866Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_colors_rgb-0192d40091f7fba7)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4683221Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4683764Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4683971Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4684243Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4684541Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4685099Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_colors_rgba-cb3833d46f8a2c21)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4696665Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4696808Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4696959Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4697173Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4697463Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4698638Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_container_padding-c32c2affb48631d9)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4709367Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4709490Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4709644Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4709965Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4710445Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4711524Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_curves-11549b3c9001441f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4721983Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4722126Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4722271Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4722484Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4722846Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4724119Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_custom_paint-aead19731b47dd8d)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4734838Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4734966Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4735156Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4735471Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4735782Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4736554Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_data_table-650b46e99da2d68f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4747295Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4747452Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4747594Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4747805Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4748076Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4749274Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_decoration-8b813c2084a19db9)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4759758Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4759885Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4760041Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4760371Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4760642Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4761835Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_directionality_rtl-48e06967e2b1a7da)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4772639Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4772762Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4772903Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4773119Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4773387Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4774541Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_donut_chart-d66c6a2e78bbcfaf)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4785616Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4785747Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4785884Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4786088Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4786367Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4787615Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_easing_presets-6f6c4a223cd17577)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4798023Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4798152Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4798299Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4798499Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4798766Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4799918Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_embed-90a14b58ba96e2aa)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4810738Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4810870Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4811027Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4811249Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4811526Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4813043Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_flex_column-b99f68ff332403a2)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4823562Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4823897Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4824046Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4824282Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4824658Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4825426Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_flex_row-78e22a7383786a36)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4837222Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4837413Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4837560Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4837831Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4838161Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4839104Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_form_controls-0c9d6c20c02c8143)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4850351Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4850568Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4850720Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4850977Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4851257Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4852329Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_function_graph-3f46c12989eaba8b)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4863523Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4863803Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4863948Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4864164Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4864519Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4865405Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_graph_game_collab_lottie-cf5fe7b88b4e286d)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4876553Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4876699Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4876837Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4877050Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4877318Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4878536Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_grayscale-3d73f86d08913803)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4889450Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4889641Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4889794Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4890053Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4890611Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4891302Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_grid_view-b5208a19f91ed6b1)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4902138Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4902380Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4902540Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4902788Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4903052Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4903666Z [1m[92m     Running[0m unittests src/lib.rs (target/debug/deps/feature_harness-6927bcacd5d667ce)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4917000Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4917309Z running 2 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4932203Z test page::tests::a_page_that_fits_does_not_scroll ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4933371Z test page::tests::a_page_that_overflows_scrolls ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4933620Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4933883Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4934250Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4936991Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_ik-c4edbdf0cece799a)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4947950Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4948179Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4948351Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4948615Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4948899Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4949515Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_image_display-31fc7f334fec3c3f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4960630Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4961072Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4961263Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4961506Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4961797Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4962310Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_image_mipmaps_atlas-3d2d660c4fc49be5)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4971840Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4971960Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4972150Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4972389Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4972695Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4973942Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_keyframes-670c4ffcd9fb80d2)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4984932Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4985071Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4985201Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4985418Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4985689Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4987370Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_lfo-6959877b0c40c3dd)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4998681Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4998891Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4999053Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4999354Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.4999751Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5000167Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_line_chart-0bf034141c42c786)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5011312Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5011512Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5011683Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5011943Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5012223Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5012874Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_linear_progress-d19836b7f620f316)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5023282Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5023521Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5023667Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5023927Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5024187Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5024828Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_list_view-a34212890a9cf6ec)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5035521Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5035685Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5035837Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5036093Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5036480Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5037039Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_locale_formatting-a28b1f7edc2d9cf2)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5047873Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5048127Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5048291Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5048543Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5048818Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5049379Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_markdown-c4445a52aca9b64f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5060112Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5060551Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5060702Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5060965Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5061234Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5062281Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_math_text-3cf421dcd37fff6d)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5072634Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5072839Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5072991Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5073306Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5073582Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5074162Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_media_player-73f5295eeda1f64d)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5085222Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5085402Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5085564Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5085820Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5086083Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5086595Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_mesh-563112332177d4c1)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5097092Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5097400Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5097549Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5097824Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5098092Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5098761Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_midi_dsp_osc-4466aec8ca1d9939)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5109612Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5109747Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5109903Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5110164Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5110564Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5111288Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_motion_tokens-3caa7f2ed35606c1)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5121983Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5122180Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5122310Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5122554Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5122829Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5123411Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_network-669370dfd89bc4c7)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5134149Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5134607Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5134811Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5135112Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5135405Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5135954Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_noise-10632acc0330192b)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5147621Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5147813Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5147976Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5148407Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5148774Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5149217Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_opacity-c8fc3cea3080b8ed)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5159915Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5160137Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5160442Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5160706Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5160990Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5161563Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_particles-fa20f90d389456ac)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5172437Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5172645Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5172800Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5173076Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5173351Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5174008Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_particles_retarget-82a8158308603386)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5184717Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5184945Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5185097Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5185361Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5185693Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5186233Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_path_ops-a0d8d89795a1dc3a)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5197071Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5197273Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5197429Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5197688Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5197958Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5198965Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_physics-46ffdafb62475fa9)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5209428Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5209655Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5209810Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5210069Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5210490Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5211883Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_physics_advanced-4ba0cb83ff8f16fa)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5222203Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5222334Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5222492Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5222747Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5223009Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5224031Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_physics_joint-f4e618890ec996c2)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5234738Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5235016Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5235166Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5235430Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5235690Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5236596Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_pie_chart-134ed61babab62ad)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5247007Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5247162Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5247333Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5247593Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5247953Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5248572Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_radio-26cf7b4b60af2105)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5259416Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5259673Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5259824Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5260101Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5260504Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5261064Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_rectangle-ffffcda81ecd044f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5272474Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5272747Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5272917Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5273189Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5273473Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5273984Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_rectangle_animation-6c92b0b2d6a07a56)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5284694Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5285023Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5285224Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5285514Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5285794Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5286455Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_rigging-2b0074a3ba15094f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5298317Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5298579Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5298743Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5299014Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5299477Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5299886Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_scatter_chart-49e1e9a2c148260d)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5310667Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5310886Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5311049Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5311316Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5311586Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5312220Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_scroll_driven-667fa9159f0ef337)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5322692Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5323036Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5323220Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5323471Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5323744Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5324360Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_sepia-b8996289e5982c4f)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5335115Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5336548Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5336675Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5336981Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5337255Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5337593Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_shape_morph-c787386297a44afd)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5347376Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5347514Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5347694Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5348054Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5348411Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5349821Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_sized_box-edf35d93a53ac880)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5360552Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5360690Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5360847Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5361054Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5361338Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5362845Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_skeletal-f1e78a1407270d65)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5373601Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5373799Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5373972Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5374235Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5374583Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5375287Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_splash_screen-c89037b656c345d5)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5385917Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5386102Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5386256Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5386526Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5386873Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5387485Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_split_text-988101d1f5d418c3)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5398119Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5398324Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5398484Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5398741Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5399080Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5399637Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_spring_animation-be51264b366547cb)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5410652Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5411126Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5411334Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5411596Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5411884Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5412581Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_stack_positioned-6df5dcbfe4bf3250)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5424116Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5424352Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5424506Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5424777Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5425054Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5425468Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_state_machine-806ffd0e61fe1eca)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5436320Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5436547Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5436716Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5437010Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5437367Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5438015Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_switch-d3031e9ddc565e8c)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5448622Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5448927Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5449097Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5449376Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5449734Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5450377Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_text_box-f8c8b7e0636ad971)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5461280Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5461466Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5461612Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5461883Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5462165Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5462877Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_text_display-0210666cc42abc18)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5473593Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5473806Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5473954Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5474213Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5474491Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5475079Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_theme_light_dark-5f4e190255767d97)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5485791Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5485996Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5486203Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5486455Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5486728Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5487297Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_timeline_stagger-8ca91009074d0fe0)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5498015Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5498309Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5498521Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5498843Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5499123Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5499786Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_timelines-79bb6026baa39d84)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5511392Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5511621Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5511791Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5512052Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5512413Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5513350Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_tint_frosted-eed0fa1211e7129c)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5524032Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5524164Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5524306Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5524522Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5524848Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5526031Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_transform_translate-d88bf5ecd33b7c3e)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5536774Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5537083Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5537241Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5538604Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5538930Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5539258Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_transition_fade-4dafcbc9782de97e)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5549218Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5549489Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5549656Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5549918Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5550450Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5551041Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_transition_slide-6e8a8b2b9095f771)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5561736Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5561977Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5562289Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5562569Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5562858Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5563358Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_tween-c5f7e9dea8d5c0af)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5574062Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5574242Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5574390Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5574655Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5574923Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5575539Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_video_effects-98440a6144cc4049)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5586096Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5586233Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5586394Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5586648Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5586921Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5587537Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_video_filmstrip-51c049b87658b5ed)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5598171Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5598378Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5598594Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5598877Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5599209Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5599856Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/feature_wide_gamut_color-9af14ce3125f8b40)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5612080Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5612361Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5612547Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5612809Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5613097Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5613716Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/film_lab-5d7e34854b2f2816)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5624664Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5624986Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5625149Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5625425Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5625751Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5626214Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/fixtures-c1941b7c2dbf9986)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5636196Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5636383Z running 7 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5638338Z test cli::tests::a_flag_value_is_never_mistaken_for_the_output_directory ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5638986Z test cli::tests::bad_input_is_refused_rather_than_guessed_at ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5639469Z test cli::tests::the_historical_forms_still_mean_what_they_meant ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5639940Z test receipt::tests::json_escapes_and_nests ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5640752Z test receipt::tests::milliseconds_are_kept_to_the_microsecond ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5641418Z test receipt::tests::utc_formatting_matches_known_instants ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5642045Z test receipt::tests::percentiles_are_nearest_rank_and_always_a_real_sample ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5642311Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5642621Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5642947Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5643367Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/full_showcase-264a133b00024679)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5651978Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5652228Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5652412Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5652676Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5652956Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5653464Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/guide_counter-0256260e359eeb0c)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5664485Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5664659Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5664809Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5665067Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5665335Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5665978Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/keynote-61fcd30f74350224)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5674691Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5674873Z running 10 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5676596Z test studio::tests::lines_tile_by_the_leading ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5677005Z test studio::tests::a_truncated_line_is_a_prefix ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5677820Z test studio::tests::the_button_sits_below_the_dial_in_both_states ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5678805Z test studio::tests::the_lexer_keeps_every_character ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5679458Z test scenes::s13_foundation::tests::every_layer_has_members ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5680085Z test scenes::s13_foundation::tests::the_drawn_crates_are_unique ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5680834Z test studio::tests::the_product_metrics_are_the_products ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5681204Z test studio::tests::unit_rects_map_into_the_body ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5681575Z test studio::tests::the_regions_tile_with_one_gutter_between_them ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5681971Z test studio::tests::the_window_leaves_the_caption_band_free ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5682199Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5682429Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5682929Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5683278Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/lumen-6ced0f7312d9bc78)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5690554Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5690779Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5690950Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5691204Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5691492Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5692008Z [1m[92m     Running[0m unittests src/lib.rs (target/debug/deps/market_watch-0087be583f80d89e)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5703280Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5703457Z running 3 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5711157Z test tests::a_tick_preserves_history_length_and_signal_identity_semantics ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5730121Z test tests::quotes_match_the_valdi_generator ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5756635Z test tests::phone_rows_do_not_overflow ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5756954Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5757258Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5757648Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5759241Z [1m[92m     Running[0m unittests src/main.rs (target/debug/deps/market_watch-befe058c9ca59178)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5768742Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5769003Z running 0 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5769187Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5769461Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5769812Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5770422Z [1m[92m     Running[0m tests/retained_scroll.rs (target/debug/deps/retained_scroll-b6a221d24682b481)
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5781579Z 
+phase-1 / vieww · quick	log	2026-12-29T03:21:45.5781808Z running 2 tests
+phase-1 / vieww · quick	log	2026-12-29T03:21:48.8224809Z test a_scroll_drawn_by_its_damage_shows_the_full_frames_at_1x ... ok
+phase-1 / vieww · quick	log	2026-12-29T03:22:08.2176046Z ##[error]The operation was canceled.
+phase-1 / vieww · quick	log	2026-12-29T03:22:08.2323071Z Post job cleanup.
+phase-1 / vieww · quick	log	2026-12-29T03:22:08.3052754Z [command]/usr/bin/git version
+phase-1 / vieww · quick	log	2026-12-29T03:22:08.3076948Z git version 2.56.1
+phase-1 / vieww · quick	log	2026-12-29T03:22:08.3111031Z Temporarily overriding HOME='/home/runner/work/_temp/1845eedf-6fd6-4de2-8604-26bc3740a6d2' before making global git config changes
+phase-1 / vieww · quick	log	2026-12-29T03:22:08.3112011Z Adding repository directory to the temporary git global config as a safe directory
