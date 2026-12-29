@@ -1,88 +1,23 @@
 -----
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3485336Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3485680Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3485997Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3486305Z   WRIGHT_SECRET_WINDOWS_PFX: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3486611Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3486943Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3487258Z   WRIGHT_SECRET_WRIGHT_ZAI: 
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3487783Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3488264Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3488801Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.3489243Z ##[endgroup]
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.4328605Z (node:2263) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.4329249Z (Use `node --trace-deprecation ...` to show where the warning was created)
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.5082977Z Cache hit for restore-key: valdi-mw-e90a983749b384ba403c3bcdd40f7d0432404694-f59ee810525e6c8b246b7b71598f421234ae420ed49b54780bec614d83d0075e
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:26.5151947Z (node:2263) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:27.1882066Z ##[error]The operation was canceled.
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:27.2030031Z Post job cleanup.
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:27.3041246Z (node:2276) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:27.3041852Z (Use `node --trace-deprecation ...` to show where the warning was created)
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:27.3193390Z Post job cleanup.
-phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:24:27.3935710Z [command]/usr/bin/git version
------
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7344110Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7344306Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7354528Z   WRIGHT_SECRET_MACOS_P12: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7354739Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7354947Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7355150Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7355339Z   WRIGHT_SECRET_WINDOWS_PFX: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7355526Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7355726Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7355920Z   WRIGHT_SECRET_WRIGHT_ZAI: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7356134Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7356356Z ##[endgroup]
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7408739Z ##[start-action display=Run bail() ***;id=__taiki-e_install-action.__run]
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7429779Z ##[group]Run bail() ***
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7430015Z [36;1mbail() ***[0m
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7430217Z [36;1m  printf '::error::install-action: %s\n' "$*"[0m
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7430439Z [36;1m  exit 1[0m
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7430601Z [36;1m***[0m
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7430868Z [36;1m# If /bin/sh is dash, environment variable containing % is not imported, but is fine[0m
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7431378Z [36;1m# because it also means that it will not be exposed to subprocess.[0m
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:20.7431670Z [36;1mif /usr/bin/env | grep -Eq '^BASH_FUNC_'; then[0m
------
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3412788Z   IOS_PROFILE: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3412949Z   WINDOWS_CERT_PASSWORD: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3413117Z   WINDOWS_CERT_PFX: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3413293Z   WRIGHT_SECRET_MACOS_NOTARY_KEY: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3413491Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3413689Z   WRIGHT_SECRET_MACOS_P12: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3413877Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3414082Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3414282Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3414468Z   WRIGHT_SECRET_WINDOWS_PFX: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3414660Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3414864Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3415059Z   WRIGHT_SECRET_WRIGHT_ZAI: 
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3415276Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:22.3415503Z ##[endgroup]
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:27.1419778Z ##[error]The operation was canceled.
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:27.1614675Z Post job cleanup.
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:27.2265653Z [command]/usr/bin/git version
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:27.2311252Z git version 2.56.1
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:27.2332771Z Temporarily overriding HOME='/home/runner/work/_temp/a09b0346-c24e-478d-938a-93707ccda61d' before making global git config changes
-phase-1 / Market Watch · compare-vieww-apk	log	2026-12-29T13:24:27.2333754Z Adding repository directory to the temporary git global config as a safe directory
------
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2168229Z   WRIGHT_SECRET_MACOS_P12: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2168518Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2168880Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2169241Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2169556Z   WRIGHT_SECRET_WINDOWS_PFX: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2169892Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2170255Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2170593Z   WRIGHT_SECRET_WRIGHT_ZAI: 
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2170952Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2171386Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2171896Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2172488Z   CI_PART: main
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2172745Z ##[endgroup]
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:22.2764372Z ##[group]Flutter
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:28.5461712Z /home/runner/work/_temp/flutter.tar.xz: OK
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:39.6653843Z ##[error]The operation was canceled.
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:39.6776521Z Post job cleanup.
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:39.7920786Z (node:2704) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:39.7921831Z (Use `node --trace-deprecation ...` to show where the warning was created)
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:39.8090476Z Post job cleanup.
-phase-1 / Market Watch · compare-flutter-apk	log	2026-12-29T13:24:39.8888401Z [command]/usr/bin/git version
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:06.7568606Z   Information in locals-table is invalid with respect to the stack map table. Local refers to non-present stack map type for register: 2 with constraint OBJECT.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:06.7569816Z Info: Some warnings are typically a sign of using an outdated Java toolchain. To fix, recompile the source with an updated toolchain.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:07.7084468Z [12,623 / 12,661] [Prepa] Compiling snap_drawing/src/snap_drawing/cpp/Text/LoadableTypeface.cpp ... (4 actions, 0 running)
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:09.2002729Z [12,648 / 12,661] Packaging Android Resources in @@//apps/market_watch:market_watch_app_android; 1s disk-cache, processwrapper-sandbox
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1592078Z INFO: Found 1 target...
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1947550Z Target //apps/market_watch:market_watch_app_android up-to-date:
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1948548Z   bazel-bin/apps/market_watch/market_watch_app_android_deploy.jar
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1949184Z   bazel-bin/apps/market_watch/market_watch_app_android_unsigned.apk
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1949771Z   bazel-bin/apps/market_watch/market_watch_app_android.apk
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.2671914Z INFO: Elapsed time: 443.279s, Critical Path: 8.01s
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.2673925Z INFO: 12532 processes: 8410 disk cache hit, 4113 internal, 8 processwrapper-sandbox, 1 worker.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.2674448Z INFO: Build completed successfully, 12532 total actions
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8439362Z linked engines: quickjs=yes hermes=no jscore=no
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8455087Z cp: cannot create regular file '/home/runner/.cache/valdi-mw/apk/valdi-market-watch.apk': Permission denied
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8460090Z ##[endgroup]
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8475111Z ##[error]Release APK, as Valdi's CLI builds it failed (exit 1)
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8562120Z ##[error]Process completed with exit code 1.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8726623Z Post job cleanup.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.9757794Z (node:10933) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.9758538Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:27.0006743Z Post job cleanup.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:27.0882053Z [command]/usr/bin/git version

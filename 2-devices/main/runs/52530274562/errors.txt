@@ -1,0 +1,23 @@
+-----
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:06.7568606Z   Information in locals-table is invalid with respect to the stack map table. Local refers to non-present stack map type for register: 2 with constraint OBJECT.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:06.7569816Z Info: Some warnings are typically a sign of using an outdated Java toolchain. To fix, recompile the source with an updated toolchain.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:07.7084468Z [12,623 / 12,661] [Prepa] Compiling snap_drawing/src/snap_drawing/cpp/Text/LoadableTypeface.cpp ... (4 actions, 0 running)
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:09.2002729Z [12,648 / 12,661] Packaging Android Resources in @@//apps/market_watch:market_watch_app_android; 1s disk-cache, processwrapper-sandbox
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1592078Z INFO: Found 1 target...
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1947550Z Target //apps/market_watch:market_watch_app_android up-to-date:
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1948548Z   bazel-bin/apps/market_watch/market_watch_app_android_deploy.jar
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1949184Z   bazel-bin/apps/market_watch/market_watch_app_android_unsigned.apk
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.1949771Z   bazel-bin/apps/market_watch/market_watch_app_android.apk
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.2671914Z INFO: Elapsed time: 443.279s, Critical Path: 8.01s
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.2673925Z INFO: 12532 processes: 8410 disk cache hit, 4113 internal, 8 processwrapper-sandbox, 1 worker.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:10.2674448Z INFO: Build completed successfully, 12532 total actions
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8439362Z linked engines: quickjs=yes hermes=no jscore=no
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8455087Z cp: cannot create regular file '/home/runner/.cache/valdi-mw/apk/valdi-market-watch.apk': Permission denied
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8460090Z ##[endgroup]
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8475111Z ##[error]Release APK, as Valdi's CLI builds it failed (exit 1)
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8562120Z ##[error]Process completed with exit code 1.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.8726623Z Post job cleanup.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.9757794Z (node:10933) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:26.9758538Z (Use `node --trace-deprecation ...` to show where the warning was created)
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:27.0006743Z Post job cleanup.
+phase-1 / Market Watch · compare-valdi-apk	log	2026-12-29T13:35:27.0882053Z [command]/usr/bin/git version
