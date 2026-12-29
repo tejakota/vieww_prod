@@ -1,12 +1,12 @@
 # 3 · Build — SUCCESS
 
 - branch: `main`  sha: `1607adb72f5107bcabb065ef316358736ade89d9`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52600475874
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52601289263
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / three · android | PASS |  |
+| phase-1 / twin · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / three · android — PASS
+### phase-1 / twin · android — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: three · android
+- PASS: twin · android
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -60,10 +60,14 @@
 ### phase-1 / matrix.title — skipped
 
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-2 — skipped
 
 ### phase-3 — skipped
 
-- artifacts: three-android-apk 
+- artifacts: twin-android-apk 
