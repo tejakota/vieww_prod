@@ -1,0 +1,22 @@
+{
+  "format": "vieww.parity-certificate/1",
+  "commit": "45a94f853df007e9230dae41e169db548c73b98f",
+  "generated": "2026-12-29T20:21:03+00:00",
+  "runner": "GitHub Actions 1000005822",
+  "oracle": "vieww-paint NativeRenderer (CPU)",
+  "backends": [
+    {
+      "backend": "vulkan",
+      "adapters": [
+        "lavapipe"
+      ],
+      "contract": "interior<=2/255,edges-free",
+      "comparisons": 5,
+      "tests": 5,
+      "interior_violations": 0,
+      "worst_delta_anywhere": 161,
+      "holds": true,
+      "failed_tests": []
+    }
+  ]
+}
