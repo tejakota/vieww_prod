@@ -2380,7 +2380,14 @@ impl NativeRenderer {
                     // pixel by design; a three-row tick or a caret is a
                     // sliver of that, which the blit route redraws and copies
                     // alone. Only under `auto` (a pinned route is pinned).
-                    let share = damage_share(gpu_damage.as_deref(), extent);
+                    //
+                    // What a scroll carries counts as damage here: the kept
+                    // frame's moved rows are copied out and back in, which is
+                    // the same traffic as drawing them. A list's scroll is 2%
+                    // new pixels and 69% carried ones, and that took a Redmi
+                    // Note 7 15.6 ms of GPU where drawing it all took 13.8.
+                    let share = damage_share(gpu_damage.as_deref(), extent)
+                        + carried_share(&gpu_copies, extent);
                     let retained_small = eligible
                         && chosen == crate::gpu_route::Route::Direct
                         && self.gpu_route.is_auto()
@@ -2854,6 +2861,15 @@ fn gpu_route_mode() -> crate::gpu_route::Mode {
         Err(_) if cfg!(target_os = "android") => Mode::Auto,
         Err(_) => Mode::Fixed(Route::Direct),
     })
+}
+
+/// The share of the surface a frame's scroll copies move, `0..=1`.
+fn carried_share(copies: &[(PixelRect, i32, i32)], extent: (u32, u32)) -> f32 {
+    if copies.is_empty() {
+        return 0.0;
+    }
+    let moved: Vec<PixelRect> = copies.iter().map(|&(rect, ..)| rect).collect();
+    damage_share(Some(&moved), extent)
 }
 
 /// The share of the surface `damage` covers: `1.0` for a full redraw
@@ -3870,4 +3886,25 @@ pub(crate) fn may_want_d3d12(present_env: Option<&str>, prefer_gpu: bool, auto: 
 #[cfg(target_os = "windows")]
 fn env_on(name: &str) -> bool {
     std::env::var(name).is_ok_and(|v| v == "1")
+}
+
+#[cfg(test)]
+mod small_work_tests {
+    use super::*;
+
+    /// A market-watch scroll step at the Redmi Note 7's size: a sliver of new
+    /// pixels, and most of the screen carried. It is a big frame, and it takes
+    /// one step of it to leave the kept picture.
+    #[test]
+    fn what_a_scroll_carries_is_work() {
+        let extent = (1080, 2340);
+        let rect = |x0, y0, x1, y1| PixelRect { x0, y0, x1, y1 };
+        let new = [rect(50, 2230, 1030, 2262)];
+        let carried = [(rect(50, 460, 1030, 2230), 0, -22)];
+        let share = damage_share(Some(&new), extent);
+        assert!(share < crate::gpu_route::SMALL_SHARE);
+        let work = share + carried_share(&carried, extent);
+        assert!(work > crate::gpu_route::LEAVE_ABOVE, "{work}");
+        assert_eq!(carried_share(&[], extent), 0.0);
+    }
 }
