@@ -858,7 +858,7 @@
         "directAccessVersionInfo": {
           "directAccessSupported": true
         },
-        "interactiveDeviceAvailabilityEstimate": "390s",
+        "interactiveDeviceAvailabilityEstimate": "30s",
         "versionId": "31"
       }
     ],
@@ -1271,7 +1271,7 @@
         "directAccessVersionInfo": {
           "directAccessSupported": true
         },
-        "interactiveDeviceAvailabilityEstimate": "480s",
+        "interactiveDeviceAvailabilityEstimate": "30s",
         "versionId": "33"
       }
     ],
@@ -1418,7 +1418,7 @@
         "directAccessVersionInfo": {
           "directAccessSupported": true
         },
-        "interactiveDeviceAvailabilityEstimate": "287s",
+        "interactiveDeviceAvailabilityEstimate": "30s",
         "versionId": "34"
       }
     ],
@@ -1449,7 +1449,6 @@
         "directAccessVersionInfo": {
           "directAccessSupported": true
         },
-        "interactiveDeviceAvailabilityEstimate": "1830s",
         "versionId": "34"
       },
       {
@@ -4873,7 +4872,7 @@
         "directAccessVersionInfo": {
           "directAccessSupported": true
         },
-        "interactiveDeviceAvailabilityEstimate": "930s",
+        "interactiveDeviceAvailabilityEstimate": "630s",
         "versionId": "33"
       }
     ],

@@ -1,0 +1,31 @@
+-----
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:08:23.8733289Z 15:08:23 Firebase Test Lab is deprecated and will be fully shut down on September 30, 2027. To maintain your testing workflows, you can migrate to the Developer Device Platform on Google Cloud. See the Developer Device Platform Migration Guide (https://docs.cloud.google.com/developer-device-platform/device-run/migrate) and FAQ (https://docs.cloud.google.com/developer-device-platform/troubleshooting) for more details.
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:08:23.8734681Z 15:08:23 Starting attempt 1.
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:08:23.8734961Z 15:08:23 Test is Running
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:36.9613979Z 15:11:36 A non-retryable error occurred.
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:36.9614551Z 15:11:36 Done. Test time = 154 (secs)
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:36.9615215Z 15:11:36 Starting results processing. Attempt: 1
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:36.9616149Z 15:11:36 Completed results processing. Time taken = 2 (secs)
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:36.9620485Z 15:11:36 Test is Finished
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.0314063Z 
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.0314685Z Instrumentation testing complete.
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.0315059Z 
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.0315670Z More details are available at [ https://console.firebase.google.com/project/***/testlab/histories/bh.344c4e9fe9e21759/matrices/7711074504563969153 ].
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.4927086Z ┌─────────┬─────────────────────┬─────────────────────┐
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.4927790Z │ OUTCOME │   TEST_AXIS_VALUE   │     TEST_DETAILS    │
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.4928414Z ├─────────┼─────────────────────┼─────────────────────┤
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.4929360Z │ Failed  │ a35x-34-en-portrait │ 1 test cases failed │
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.4930006Z └─────────┴─────────────────────┴─────────────────────┘
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:37.5867887Z valdi: gcloud exited 10
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.0695362Z ##[error]valdi was not measured; stopped, and any run after it is unspent
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.1071562Z phones: SM-A356U1
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.1734455Z ##[endgroup]
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.1745576Z ##[error]A run each, one phone failed (exit 1)
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.1746739Z ##[group]mark: upload compare-firebase
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.1762540Z ##[endgroup]
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.2052597Z ##[error]Process completed with exit code 1.
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.2180677Z ##[group]Run actions/upload-artifact@v4
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.2181184Z with:
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.2181558Z   name: compare-firebase
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.2181982Z   path: /home/runner/work/_temp/firebase
+phase-2 / Market Watch · compare-firebase	log	2026-12-29T15:11:39.2182448Z   if-no-files-found: warn

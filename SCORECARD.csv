@@ -1,5 +1,6 @@
 app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
-market-watch,medium,SM-A356U1,cpu,275,6.667,7.304,,19.601,23.416,,,109.4,1,aca0b6205c55860a2bf3658b6afd26f8477669a2
-market-watch,medium,SM-A356U1,gpu,327,4.734,6.781,,9.903,13.553,,,124.1,1,aca0b6205c55860a2bf3658b6afd26f8477669a2
-market-watch,low,no run,-,,,,,,,,,,,aca0b6205c55860a2bf3658b6afd26f8477669a2
-market-watch,high,no run,-,,,,,,,,,,,aca0b6205c55860a2bf3658b6afd26f8477669a2
+market-watch,unknown,SM-A356U1,valdi,397,,,,,,,,444.8,,39c7bea9b9cf4394ba4fedc72faa322da7802bee
+market-watch,medium,SM-A356U1,cpu,367,5.211,7.342,,13.701,16.273,,,112.3,1,39c7bea9b9cf4394ba4fedc72faa322da7802bee
+market-watch,medium,SM-A356U1,gpu,297,5.646,8.03,,6.581,14.701,,,122.7,1,39c7bea9b9cf4394ba4fedc72faa322da7802bee
+market-watch,low,no run,-,,,,,,,,,,,39c7bea9b9cf4394ba4fedc72faa322da7802bee
+market-watch,high,no run,-,,,,,,,,,,,39c7bea9b9cf4394ba4fedc72faa322da7802bee
