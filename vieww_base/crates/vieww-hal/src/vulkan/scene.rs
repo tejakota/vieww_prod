@@ -967,7 +967,7 @@ impl SceneRenderer {
             ),
             (vieww_shaders::library::FLAT_WGSL, Stage::Vertex, "vs_main"),
             (
-                vieww_shaders::library::FLAT_WGSL,
+                if std::env::var("VIEWW_X").as_deref() == Ok("tex") { vieww_shaders::library::FLATTEX_WGSL } else { vieww_shaders::library::FLAT_WGSL },
                 Stage::Fragment,
                 "fs_main",
             ),
@@ -1028,10 +1028,10 @@ impl SceneRenderer {
             (&handle, device.pipeline_cache()),
             rp_load,
             scene_layout,
-            (shaders[4], shaders[5]),
+            (if std::env::var("VIEWW_X").as_deref() == Ok("scenevs") { shaders[0] } else { shaders[4] }, if std::env::var("VIEWW_X").as_deref() == Ok("uber") { shaders[1] } else { shaders[5] }),
             &[scene_binding],
-            &scene_attributes,
-            false,
+            &if std::env::var("VIEWW_X").as_deref() == Ok("attr") { scene_attributes.iter().filter(|a| a.location != 1).copied().collect::<Vec<_>>() } else { scene_attributes.to_vec() },
+            std::env::var("VIEWW_X").as_deref() == Ok("blend"),
         )?;
         let post_replace = create_pipeline(
             (&handle, device.pipeline_cache()),
@@ -2311,7 +2311,7 @@ impl SceneRenderer {
             (&self.device, cache),
             rp_clear,
             scene_layout,
-            (shaders[4], shaders[5]),
+            (if std::env::var("VIEWW_X").as_deref() == Ok("scenevs") { shaders[0] } else { shaders[4] }, if std::env::var("VIEWW_X").as_deref() == Ok("uber") { shaders[1] } else { shaders[5] }),
             &[binding],
             &attributes,
             false,

@@ -57,6 +57,7 @@ pub const SCENE_WGSL: &str = include_str!("../shaders/scene.wgsl");
 /// The opaque, flat-coloured part of the same mesh, for a second pipeline that
 /// neither fetches nor blends: `scene`'s SOLID material at full alpha, pixel for
 /// pixel. See the file's header for what it saves.
+pub const FLATTEX_WGSL: &str = include_str!("../shaders/flattex.wgsl");
 pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
 /// Offscreen compositing for `vieww_gpu::Step`: copy, three-box blur passes,
 /// colour matrix, mask multiply, all 28 blend modes, and the shadow
