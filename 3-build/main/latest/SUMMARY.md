@@ -1,12 +1,12 @@
 # 3 · Build — SUCCESS
 
 - branch: `main`  sha: `1607adb72f5107bcabb065ef316358736ade89d9`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52599557144
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52600475874
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / soma · android | PASS |  |
+| phase-1 / three · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / soma · android — PASS
+### phase-1 / three · android — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- PASS: soma · android
+- PASS: three · android
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -66,4 +66,4 @@
 
 ### phase-3 — skipped
 
-- artifacts: soma-android-apk 
+- artifacts: three-android-apk 
