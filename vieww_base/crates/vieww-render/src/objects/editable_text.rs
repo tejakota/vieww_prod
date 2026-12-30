@@ -99,6 +99,8 @@ pub struct RenderEditableText {
     pub cursor_when_focused: bool,
     /// Whether it is, as the tree last said.
     focused: std::cell::Cell<bool>,
+    /// The half of the blink that shows the caret. The frame driver's.
+    caret_lit: std::cell::Cell<bool>,
     /// What the field shows instead of what it holds. See [`Obscured`].
     pub obscure: Obscured,
     /// Shown when the value is empty, in [`placeholder_color`](Self::placeholder_color).
@@ -321,6 +323,7 @@ impl RenderEditableText {
             show_cursor: true,
             cursor_when_focused: false,
             focused: std::cell::Cell::new(false),
+            caret_lit: std::cell::Cell::new(true),
             obscure: Obscured::No,
             placeholder: String::new(),
             placeholder_color: Color::BLACK,
@@ -1252,7 +1255,9 @@ impl RenderObject for RenderEditableText {
         // On top, so it stays visible over a glyph it happens to sit against.
         // One per caret, all blinking together: carets that blinked out of
         // phase would read as several fields rather than one.
-        let shown = self.show_cursor && (self.focused.get() || !self.cursor_when_focused);
+        let shown = self.show_cursor
+            && self.caret_lit.get()
+            && (self.focused.get() || !self.cursor_when_focused);
         if shown && !self.cursor_color.is_transparent() {
             let paint = Paint::solid(self.cursor_color);
             for caret in self.caret_rects() {
@@ -1261,8 +1266,15 @@ impl RenderObject for RenderEditableText {
         }
     }
 
+    fn set_caret_lit(&self, lit: bool) {
+        self.caret_lit.set(lit);
+    }
+
     fn set_focused(&self, focused: bool) {
         self.focused.set(focused);
+        if !focused {
+            self.caret_lit.set(true);
+        }
     }
 
     fn takes_taps(&self) -> bool {

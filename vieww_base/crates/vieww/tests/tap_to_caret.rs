@@ -361,6 +361,8 @@ fn selecting_across_a_wrap_highlights_both_lines() {
         "the field has to wrap for this to mean anything"
     );
 
+    // The caret is a touched field's.
+    harness.tap(harness.caret_point(0));
     harness.edit(|value| value.select_all());
 
     assert!(
@@ -504,6 +506,7 @@ fn the_caret_moves_with_the_text_it_is_in() {
 fn a_composing_region_is_drawn_and_survives_until_it_is_committed() {
     let mut harness = Harness::new("");
 
+    harness.tap(harness.caret_point(0));
     // What a bridge will do: put the provisional text in so it can be seen, and
     // mark it as still being decided.
     harness.edit(|value| {

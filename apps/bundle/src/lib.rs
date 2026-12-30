@@ -479,6 +479,74 @@ mod tests {
         assert!(!phone.bundle.back(), "Back on the home screen leaves the bundle");
     }
 
+    /// Every text box an app shows on its first screen or its sheet, on a
+    /// phone with three buttons and a keyboard over them: it is above the
+    /// keyboard, whatever the app does or does not do about one.
+    #[test]
+    fn a_text_box_is_never_under_the_keyboard() {
+        use vieww::foundation::{EdgeInsets, ViewMetrics};
+        let keyboard = 330.0;
+        let mut phone = Phone::new("typing");
+        let bars = EdgeInsets::only(0.0, 29.0, 0.0, 47.0);
+        let height = phone.driver.surface().height();
+        let mut seen = std::collections::BTreeMap::new();
+        for (index, app) in APPS.iter().enumerate() {
+            phone.bundle.go(index);
+            phone.frames(30);
+            for sheet in [false, true] {
+                phone.bundle.sheet(sheet);
+                phone.frames(40);
+                if app.id == "u" && !sheet {
+                    // Its boxes are behind "New decision".
+                    phone.frames(400);
+                    phone.tap(195.0, 532.0);
+                    phone.frames(90);
+                }
+                let boxes: Vec<_> = {
+                    let tree = phone.driver.renders();
+                    tree.ids()
+                        .into_iter()
+                        .filter(|&id| tree.object(id).is_some_and(|o| o.accepts_text()))
+                        // Where a finger can reach it: a closed drawer's is not.
+                        .filter(|&id| {
+                            let r = tree.global_bounds(id);
+                            let middle = Offset::new((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
+                            tree.hit_test(middle).bubble().any(|entry| entry.id == id)
+                        })
+                        .collect()
+                };
+                for id in boxes {
+                    let metrics = phone.driver.view_metrics();
+                    phone.driver.set_focus(Some(id));
+                    phone.driver.set_view_metrics(ViewMetrics {
+                        safe_area: bars,
+                        view_insets: EdgeInsets::only(0.0, 0.0, 0.0, keyboard),
+                        ..metrics
+                    });
+                    phone.frames(40);
+                    if let Some(caret) = phone.driver.ime_cursor_area() {
+                        assert!(
+                            caret.top >= 0.0 && caret.bottom <= height - keyboard,
+                            "{} (sheet {sheet}): typing at {caret:?}, the keyboard starts at {}",
+                            app.id,
+                            height - keyboard
+                        );
+                        *seen.entry(app.id).or_insert(0) += 1;
+                    }
+                    phone.driver.set_focus(None);
+                    phone.driver.set_view_metrics(ViewMetrics { safe_area: bars, view_insets: EdgeInsets::ZERO, ..metrics });
+                    phone.frames(10);
+                }
+            }
+            phone.bundle.go_home();
+            phone.frames(3);
+        }
+        println!("text boxes checked: {seen:?}");
+        for app in ["soma", "u"] {
+            assert!(seen.contains_key(app), "{app} showed no text box: {seen:?}");
+        }
+    }
+
     #[test]
     fn an_app_left_behind_costs_nothing() {
         let mut phone = Phone::new("quiet");

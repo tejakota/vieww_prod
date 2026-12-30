@@ -69,7 +69,7 @@ pub(crate) fn shadow_alpha(
     let mut alpha = masks.caster;
 
     if let Some(box_radius) = masks.box_radius {
-        box_blur_3_radius(&mut alpha, w, h, box_radius);
+        blur_mask(&mut alpha, w, h, box_radius);
     }
 
     if let Some(inner_alpha) = masks.inner {
@@ -376,6 +376,134 @@ fn fits(bounds: Rect, surface: Rect, reach: f32) -> bool {
 pub(crate) fn box_radius_for_sigma(sigma: f32) -> i32 {
     let diameter = (4.0 * sigma * sigma + 1.0).sqrt();
     (((diameter - 1.0) / 2.0).round() as i32).max(1)
+}
+
+/// [`box_blur_3_radius`], on a smaller picture when the blur is wide.
+///
+/// # Why this is the same shadow
+///
+/// A blur of radius `r` leaves nothing finer than `r`, so what it leaves can
+/// be worked out on a coarser grid and read back between the samples. The
+/// grid is at most a fifth of the radius a cell, where the straight line
+/// between two samples is about 1/255 from the curve at its worst, and the boxes
+/// are made narrower by exactly the spread the averaging down and the reading
+/// back add (`wide_blurs_agree_with_the_full_size_one`).
+///
+/// # Why it is worth a second path
+///
+/// The running sums cost six passes over every pixel whatever the radius, on
+/// one thread: a sheet with a soft shadow, opening, is a new size every frame
+/// and was 6 ms of blur a frame on a desktop core, 85 on a Galaxy A04s.
+fn blur_mask(alpha: &mut [f32], w: u32, h: u32, radius: i32) {
+    let mut cell = 1usize;
+    while cell * 10 <= usize::try_from(radius).unwrap_or(0) && cell < 16 {
+        cell *= 2;
+    }
+    if cell == 1 {
+        box_blur_3_radius(alpha, w, h, radius);
+        return;
+    }
+    let (w, h) = (w as usize, h as usize);
+    let (cw, ch) = (w.div_ceil(cell), h.div_ceil(cell));
+    // Down: the mean of each cell, what is past the edge being transparent.
+    let mut small = vec![0.0f32; cw * ch];
+    let share = 1.0 / (cell * cell) as f32;
+    for (y, row) in alpha.chunks_exact(w).enumerate() {
+        let out = &mut small[y / cell * cw..][..cw];
+        for (sum, part) in out.iter_mut().zip(row.chunks(cell)) {
+            *sum += part.iter().sum::<f32>() * share;
+        }
+    }
+    let width = coarse_box(radius, cell);
+    let mut turned = vec![0.0f32; small.len()];
+    for _ in 0..3 {
+        coarse_box_rows(&mut small, cw, width);
+    }
+    transpose(&small, &mut turned, cw);
+    for _ in 0..3 {
+        coarse_box_rows(&mut turned, ch, width);
+    }
+    transpose(&turned, &mut small, ch);
+    // And up: each pixel between the four cells around it.
+    let between = |i: usize, cells: usize| {
+        let at = (i as f32 - (cell as f32 - 1.0) * 0.5) / cell as f32;
+        let at = at.clamp(0.0, (cells - 1) as f32);
+        let first = (at as usize).min(cells.saturating_sub(2));
+        (first, at - first as f32)
+    };
+    let columns: Vec<(usize, f32)> = (0..w).map(|x| between(x, cw)).collect();
+    let mut line = vec![0.0f32; cw + 1];
+    for (y, row) in alpha.chunks_exact_mut(w).enumerate() {
+        let (first, t) = between(y, ch);
+        let above = &small[first * cw..][..cw];
+        let below = &small[(first + 1).min(ch - 1) * cw..][..cw];
+        for ((l, a), b) in line.iter_mut().zip(above).zip(below) {
+            *l = a + (b - a) * t;
+        }
+        line[cw] = line[cw - 1];
+        for (out, &(first, t)) in row.iter_mut().zip(&columns) {
+            let (a, b) = (line[first], line[first + 1]);
+            *out = a + (b - a) * t;
+        }
+    }
+}
+
+/// How wide a box over cells must be, in cells, for three of them, the
+/// averaging down and the reading back to spread as three of `2 * radius + 1`
+/// pixels do.
+fn coarse_box(radius: i32, cell: usize) -> f32 {
+    let (full, cell) = ((2 * radius + 1) as f32, cell as f32);
+    let want = (full * full - 1.0) / 4.0;
+    let taken = (cell * cell - 1.0) / 12.0 + cell * cell / 6.0;
+    let each = ((want - taken) / (3.0 * cell * cell)).max(0.0);
+    let spread = |width: f32| {
+        let whole = ((width - 1.0) * 0.5).floor();
+        let part = (width - 1.0) * 0.5 - whole;
+        let squares = whole * (whole + 1.0) * (2.0 * whole + 1.0) / 6.0;
+        2.0 * (squares + part * (whole + 1.0) * (whole + 1.0)) / width
+    };
+    let (mut low, mut high) = (1.0f32, full);
+    for _ in 0..40 {
+        let middle = (low + high) * 0.5;
+        if spread(middle) < each {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    (low + high) * 0.5
+}
+
+/// A running-sum box `width` cells wide along each row, the outermost cell on
+/// each side counting for the part of it the box reaches. Outside is
+/// transparent, as in [`box_blur_horizontal`].
+fn coarse_box_rows(data: &mut [f32], w: usize, width: f32) {
+    let half = (width - 1.0) * 0.5;
+    let whole = half as usize;
+    let part = half - whole as f32;
+    let scale = 1.0 / width;
+    // The row with room either side, so no sample is asked where it is.
+    let pad = whole + 2;
+    let mut row = vec![0.0f32; w + 2 * pad];
+    for line in data.chunks_exact_mut(w) {
+        row[pad..pad + w].copy_from_slice(line);
+        let mut sum: f32 = row[pad - whole..=pad + whole].iter().sum();
+        for (x, out) in line.iter_mut().enumerate() {
+            let at = pad + x;
+            *out = (sum + part * (row[at - whole - 1] + row[at + whole + 1])) * scale;
+            sum += row[at + whole + 1] - row[at - whole];
+        }
+    }
+}
+
+/// `src`, `w` across, on its side.
+fn transpose(src: &[f32], dst: &mut [f32], w: usize) {
+    let h = src.len() / w;
+    for (y, row) in src.chunks_exact(w).enumerate() {
+        for (x, &v) in row.iter().enumerate() {
+            dst[x * h + y] = v;
+        }
+    }
 }
 
 /// Three passes of a box blur, radius derived from `sigma` (the standard
@@ -1015,5 +1143,47 @@ mod blur_bit_tests {
         // shadow by `a_shadow_from_the_cache_is_the_shadow_drawn_in_place`
         // and by `raster-identity.sh` over the whole gallery: the cache path
         // and the in-place path both go through these two kernels.
+    }
+
+    /// Every radius the coarse path takes, on a shadow's own silhouette, with
+    /// a size that is no multiple of a cell: about one level of 255.
+    #[test]
+    fn wide_blurs_agree_with_the_full_size_one() {
+        for radius in [8, 9, 13, 16, 23, 34, 51, 64, 90, 128, 200] {
+            let reach = radius * 2;
+            let (w, h) = (2 * reach + 143, 2 * reach + 77);
+            let clip = vieww_foundation::Rect::new(0.0, 0.0, w as f32, h as f32);
+            let at = reach as f32 + 0.25;
+            let card = vieww_foundation::Rect::new(at, at, at + 141.5, at + 75.5);
+            let mask = super::rasterize(
+                &[super::rounded_rect_polygon_transformed(
+                    card,
+                    24.0,
+                    vieww_foundation::Transform::IDENTITY,
+                )],
+                clip,
+            );
+            let mut full = vec![0.0f32; (w * h) as usize];
+            for y in 0..mask.height as i32 {
+                for x in 0..mask.width as i32 {
+                    full[((mask.y0 + y) * w + mask.x0 + x) as usize] =
+                        mask.data[(y * mask.width as i32 + x) as usize];
+                }
+            }
+            let mut coarse = full.clone();
+            super::box_blur_3_radius(&mut full, w as u32, h as u32, radius);
+            super::blur_mask(&mut coarse, w as u32, h as u32, radius);
+            let worst = full
+                .iter()
+                .zip(&coarse)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0f32, f32::max);
+            println!("radius {radius}: {:.2} of 255", worst * 255.0);
+            assert!(
+                worst * 255.0 <= 1.25,
+                "radius {radius}: {:.2}",
+                worst * 255.0
+            );
+        }
     }
 }

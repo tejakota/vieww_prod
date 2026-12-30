@@ -12,8 +12,11 @@ be inherited across workspaces, so the block is copied, between markers, into
 each app's Cargo.toml, and `--check` (run by ci/tests) keeps the copies equal.
 
 The vieww crates are non-members of an app workspace, so a blanket
-`"*" = "s"` would size-optimise the rasteriser. The pixel-facing crates are
-named and keep `opt-level = 3`; everything else is `"s"`.
+`"*" = "s"` would size-optimise them. The ones a frame runs through — build,
+layout, the GPU's frame planner, the pixels — are named and keep
+`opt-level = 3`; everything else is `"s"`. Until 2026-12-30 only the four that
+touch pixels were named, and an app laid out and planned its frames with code
+built for size.
 """
 import pathlib
 import re
@@ -23,6 +26,24 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 APPS = ["snapsearch", "upxcale", "vavlt", "three", "soma", "twin", "bundle", "travelnn"]
 BEGIN = "# >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>"
 END = "# <<< vieww app dist profile <<<"
+# What a frame runs through.
+FAST = "\n".join(
+    f"[profile.dist.package.{crate}]\nopt-level = 3"
+    for crate in (
+        "vieww-paint",
+        "vieww-hal",
+        "vieww-text",
+        "vieww-gpu",
+        "vieww-foundation",
+        "vieww-runtime",
+        "vieww-element",
+        "vieww-render",
+        "vieww-widget",
+        "vieww-animation",
+        "vieww-platform-winit",
+        "vieww",
+    )
+)
 BLOCK = f'''{BEGIN}
 [profile.dist]
 inherits = "release"
@@ -35,14 +56,7 @@ strip = "symbols"
 
 [profile.dist.package."*"]
 opt-level = "s"
-[profile.dist.package.vieww-paint]
-opt-level = 3
-[profile.dist.package.vieww-hal]
-opt-level = 3
-[profile.dist.package.vieww-text]
-opt-level = 3
-[profile.dist.package.vieww-effects]
-opt-level = 3
+{FAST}
 {END}
 '''
 

@@ -3131,6 +3131,7 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
         // `open_windows` — minted from the same runtime — mark the right
         // elements pending.
         let mut driver = FrameDriver::with_runtime(logical, self.runtime.clone());
+        driver.set_caret_blink(true);
         // The tier's quality profile, published before the application's tree
         // is built so a widget reads it on its very first build (FW-01).
         driver.set_quality(crate::device_tier::default_quality_profile());
@@ -3827,6 +3828,7 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                     // moment the person comes back — ask again, and make sure a
                     // frame runs to do it.
                     window.os_accessibility.mark_dirty();
+                    window.inset_watch.disturbed();
                     window.scheduler.request_frame();
                 }
                 if !focused {
@@ -4004,6 +4006,9 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
             }
             WindowEvent::Touch(touch) => {
                 let window = &mut self.windows[index];
+                if touch.phase != winit::event::TouchPhase::Moved {
+                    window.inset_watch.glanced();
+                }
                 // `Force::normalized` is done here, at the one call site that
                 // is allowed to know `winit::event::Force` exists —
                 // `input.rs`'s own module doc explains why its translator

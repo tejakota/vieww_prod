@@ -200,8 +200,14 @@ fn shape_distance(rect: vec4<f32>, radius: f32, p: vec2<f32>) -> f32 {
 // the shape, one a pixel inside — the same band the CPU renderer's scanline
 // coverage produces, which is what makes the census's edge comparison
 // meaningful rather than best-effort.
-fn shape_coverage(rect: vec4<f32>, radius: f32, p: vec2<f32>) -> f32 {
-    return clamp(0.5 - shape_distance(rect, radius, p), 0.0, 1.0);
+//
+// `band.x` is the corner radius; `band.y`, when it is more than zero, says
+// only that much of the shape's edge is there, measured inwards: a ring.
+fn shape_coverage(rect: vec4<f32>, band: vec2<f32>, p: vec2<f32>) -> f32 {
+    let d = shape_distance(rect, band.x, p);
+    let whole = clamp(0.5 - d, 0.0, 1.0);
+    let hole = clamp(0.5 - (d + band.y), 0.0, 1.0);
+    return select(whole, whole - hole, band.y > 0.0);
 }
 
 // The coverage gamma the CPU compositor puts a *fill's* antialiased fringe
@@ -211,6 +217,13 @@ fn shape_coverage(rect: vec4<f32>, radius: f32, p: vec2<f32>) -> f32 {
 // sides; glyph coverage arrives from the atlas already transferred.
 fn fill_coverage(coverage: f32) -> f32 {
     return sqrt(coverage);
+}
+
+// A mask texel, and nothing before the first row and column: past a mask's
+// other edges is the empty texel kept between it and the next.
+fn mask_at(i: vec2<i32>) -> f32 {
+    let inside = f32(all(i >= vec2<i32>(0)));
+    return textureLoad(t_mask, max(i, vec2<i32>(0)), 0).r * inside;
 }
 
 @fragment
@@ -240,7 +253,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     } else if in.kind < 4.5 {
         // A flat colour, edged analytically.
-        let coverage = fill_coverage(shape_coverage(in.shape, in.uv.x, in.clip_position.xy));
+        let coverage = fill_coverage(shape_coverage(in.shape, in.uv, in.clip_position.xy));
         out = premul(in.color) * coverage;
     } else {
         // A gradient, edged analytically: the gradient branch's own maths,
@@ -252,12 +265,24 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             let offset = BAYER4[((px.y & 3) * 4) + (px.x & 3)] / 255.0;
             out = clamp(out + vec4<f32>(offset), vec4<f32>(0.0), vec4<f32>(1.0));
         }
-        let coverage = fill_coverage(shape_coverage(in.shape, in.uv.x, in.clip_position.xy));
+        let coverage = fill_coverage(shape_coverage(in.shape, in.uv, in.clip_position.xy));
         out = out * coverage;
     }
     if in.mask.z > 0.5 {
-        let texel = px - vec2<i32>(round(in.mask.xy));
-        out = out * textureLoad(t_mask, texel, 0).r;
+        if in.mask.z > 1.5 {
+            // A shape on the move, at a fraction of a pixel from where its
+            // mask was made: between the four texels it falls among.
+            let at = vec2<f32>(px) - in.mask.xy;
+            let first = floor(at);
+            let t = at - first;
+            let i = vec2<i32>(first);
+            let above = mix(mask_at(i), mask_at(i + vec2<i32>(1, 0)), t.x);
+            let below = mix(mask_at(i + vec2<i32>(0, 1)), mask_at(i + vec2<i32>(1, 1)), t.x);
+            out = out * mix(above, below, t.y);
+        } else {
+            let texel = px - vec2<i32>(round(in.mask.xy));
+            out = out * textureLoad(t_mask, texel, 0).r;
+        }
     }
     return out;
 }

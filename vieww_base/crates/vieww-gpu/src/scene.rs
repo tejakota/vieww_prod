@@ -60,7 +60,7 @@ use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
 use vieww_foundation::{
-    BlendMode, Color, GradientGeometry, Offset, Path, PathVerb, Rect, Transform,
+    BlendMode, Color, FastMap, GradientGeometry, Offset, Path, PathVerb, Rect, Transform,
 };
 use vieww_paint::native::{ColorGlyphParts, GlyphAlpha, GlyphCoverage, GpuSeam, SeamShape};
 use vieww_paint::{Clip, Command, Paint, Scene};
@@ -327,6 +327,16 @@ pub struct FilterOp {
 pub struct MaskRef {
     /// `device pixel - offset = atlas texel`.
     pub offset: [f32; 2],
+}
+
+impl MaskRef {
+    /// [`DrawConstants::mask`] for it: read texel for texel, or between them
+    /// when it is not at a whole pixel.
+    fn slot(self) -> [f32; 4] {
+        let [x, y] = self.offset;
+        let whole = x.fract() == 0.0 && y.fract() == 0.0;
+        [x, y, if whole { 1.0 } else { 2.0 }, 0.0]
+    }
 }
 
 impl From<MaskSlot> for MaskRef {
@@ -639,7 +649,16 @@ pub struct Planner {
     glyphs: GlyphCoverage,
     seam: GpuSeam,
     tessellation: TessellationCache,
+    motion: Motion,
+    /// The last few shadows blurred small, to be stretched to size.
+    corners: Vec<([u32; 16], vieww_paint::native::CoveragePatch)>,
+    /// Masks kept as pieces: how many, and the frame they were last drawn in.
+    pieces: FastMap<u64, (u32, u64)>,
 }
+
+/// How many shadows blurred small are kept: four phases of two that change
+/// size at once.
+const CORNERS: usize = 8;
 
 impl Planner {
     #[must_use]
@@ -692,6 +711,11 @@ impl Planner {
     pub fn plan(&mut self, scene: &Scene, width: f32, height: f32) -> ScenePlan {
         self.atlas.begin_frame();
         self.masks.begin_frame();
+        self.motion.begin_frame();
+        if self.pieces.len() > 256 {
+            let now = self.motion.frame;
+            self.pieces.retain(|_, (_, used)| *used + 120 > now);
+        }
         self.ramps.begin_frame();
         self.images.begin_frame();
         plan_with(scene, width, height, Some(self))
@@ -1501,6 +1525,128 @@ impl ShadowPiece {
     }
 }
 
+/// The key of the `i`th piece of a mask kept in pieces.
+fn piece_key(whole: MaskKey, i: u32) -> MaskKey {
+    MaskKey::of(&("piece", whole, i))
+}
+
+/// Where a mostly empty mask has ink, as rectangles `[x, y, w, h]` of it that
+/// do not overlap; `None` for one that is small or mostly inked.
+///
+/// The box of a thin line is what is around the line: a chart's, or an
+/// outline's that turns, is a tenth ink or less. Kept whole, one such outline
+/// turning was 230 000 texels made, sent and blended every frame, and two of
+/// them filled the largest atlas there is every few.
+fn inked_runs(alpha: &[u8], width: u32, height: u32) -> Option<Vec<[u32; 4]>> {
+    const CELL: u32 = 32;
+    const SMALL: u32 = 128 * 128;
+    let area = width * height;
+    if area < SMALL || whole_masks() {
+        return None;
+    }
+    let mut runs: Vec<[u32; 4]> = Vec::new();
+    let mut kept = 0;
+    for y in (0..height).step_by(CELL as usize) {
+        let h = CELL.min(height - y);
+        let mut open: Option<[u32; 4]> = None;
+        for x in (0..width).step_by(CELL as usize) {
+            let w = CELL.min(width - x);
+            let inked = (y..y + h).any(|row| {
+                let from = (row * width + x) as usize;
+                alpha[from..from + w as usize].iter().any(|&a| a != 0)
+            });
+            if inked {
+                kept += w * h;
+                match &mut open {
+                    Some(run) => run[2] += w,
+                    None => open = Some([x, y, w, h]),
+                }
+            } else {
+                runs.extend(open.take());
+            }
+        }
+        runs.extend(open);
+    }
+    (kept * 2 < area).then_some(runs)
+}
+
+fn shape_hash(shape: SeamShape<'_>, state: &mut impl Hasher) {
+    match shape {
+        SeamShape::Rect(r) => {
+            (0u8, [r.left, r.top, r.right, r.bottom].map(f32::to_bits)).hash(state);
+        }
+        SeamShape::Fill(path) => {
+            1u8.hash(state);
+            hash_path(path, state);
+        }
+        SeamShape::Stroke(path, stroke) => {
+            2u8.hash(state);
+            hash_path(path, state);
+            // `Debug` of the stroke prints every field, floats in their
+            // shortest round-trip form — a complete key.
+            format!("{stroke:?}").hash(state);
+        }
+    }
+}
+
+/// Where each masked shape was in the last frame, to tell one that drifts
+/// from one that stands still. See [`Planner::shape_mask`].
+#[derive(Debug, Default)]
+struct Motion {
+    /// By shape and linear transform, and which of the frame's shapes of that
+    /// kind it is: a row of the same icon is several, each in its own place.
+    last: FastMap<(u64, u32), Place>,
+    now: FastMap<(u64, u32), Place>,
+    seen: FastMap<u64, u32>,
+    frame: u64,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Place {
+    at: [f32; 2],
+    /// How many frames it has been exactly there, for one that drifted;
+    /// [`Motion::REST`] for one that has not.
+    still: u8,
+}
+
+impl Motion {
+    /// Frames without moving after which a shape has stopped. More than one:
+    /// an animation stepped at half the display's rate holds every other
+    /// frame, and one at the top of its rise barely moves for a few.
+    const REST: u8 = 12;
+
+    fn begin_frame(&mut self) {
+        std::mem::swap(&mut self.last, &mut self.now);
+        self.now.clear();
+        self.frame += 1;
+        self.seen.clear();
+    }
+
+    /// Whether the shape is moving by parts of a pixel, and has not since
+    /// stopped. Asked once for every draw of it.
+    fn drifting(&mut self, shape: u64, at: [f32; 2]) -> bool {
+        let nth = self.seen.entry(shape).or_insert(0);
+        let key = (shape, *nth);
+        *nth += 1;
+        let still = match self.last.get(&key) {
+            None => Self::REST,
+            Some(was) => {
+                let part = |i: usize| {
+                    let by = at[i] - was.at[i];
+                    (by - by.round()).abs() > 1.0 / 1024.0
+                };
+                if part(0) || part(1) {
+                    0
+                } else {
+                    was.still.saturating_add(1).min(Self::REST)
+                }
+            }
+        };
+        self.now.insert(key, Place { at, still });
+        still < Self::REST
+    }
+}
+
 fn hash_path(path: &Path, state: &mut impl Hasher) {
     for verb in path.verbs() {
         match *verb {
@@ -1594,7 +1740,7 @@ impl Planner {
         region: PixelRect,
         clip: &Clip,
         clip_mask: Option<[f32; 2]>,
-    ) -> Option<(MaskRef, PixelRect)> {
+    ) -> Option<Vec<(MaskRef, PixelRect)>> {
         // **Translation-invariant when it can be.** A shape's coverage
         // depends on its geometry, the transform's linear part, the
         // sub-pixel phase of its position and — only where the clip cuts it —
@@ -1615,6 +1761,14 @@ impl Planner {
         } else {
             None
         };
+        let linear_key = {
+            let mut h = std::hash::DefaultHasher::new();
+            shape_hash(shape, &mut h);
+            [transform.a, transform.b, transform.c, transform.d]
+                .map(f32::to_bits)
+                .hash(&mut h);
+            h.finish()
+        };
         let contained = shift.is_some() && {
             let linear =
                 (transform.a.abs() + transform.c.abs()).max(transform.b.abs() + transform.d.abs());
@@ -1633,39 +1787,49 @@ impl Planner {
                 && device.right <= r.right
                 && device.bottom <= r.bottom
         };
+        // **A shape that drifts keeps one mask, and the mask slides.** One that
+        // floats, pulls or springs is at a new fraction of a pixel every frame,
+        // and by its exact phase that is a new mask every frame: a letter
+        // bobbing by ten pixels re-rasterised its fifty strokes thirty times a
+        // second, 83 ms a frame on a Galaxy A04s. Its mask is made at a whole
+        // pixel and read between its texels by the rest. One that stands
+        // still, or moves by whole pixels, keeps its exact phase and its exact
+        // pixels.
+        //
+        // One cut by the edge of what it is drawn in cannot slide: the cut
+        // would go with it. It is drawn to the nearest quarter pixel, which is
+        // what the shadows are kept by, and is a few masks.
+        let mut transform = transform;
+        let mut shift = shift;
+        let mut slide = None;
+        if shift.is_some()
+            && self
+                .motion
+                .drifting(linear_key, [transform.tx, transform.ty])
+        {
+            let to = |v: f32| {
+                if contained {
+                    v.floor()
+                } else {
+                    (v * 4.0).round() / 4.0
+                }
+            };
+            let (tx, ty) = (to(transform.tx), to(transform.ty));
+            slide = contained.then_some([transform.tx - tx, transform.ty - ty]);
+            (transform.tx, transform.ty) = (tx, ty);
+            #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
+            let whole = (tx.floor() as i32, ty.floor() as i32);
+            shift = Some(whole);
+        }
         let key = {
             let mut h = std::hash::DefaultHasher::new();
             "shape".hash(&mut h);
-            match shape {
-                SeamShape::Rect(r) => {
-                    (0u8, [r.left, r.top, r.right, r.bottom].map(f32::to_bits)).hash(&mut h)
-                }
-                SeamShape::Fill(path) => {
-                    1u8.hash(&mut h);
-                    hash_path(path, &mut h);
-                }
-                SeamShape::Stroke(path, stroke) => {
-                    2u8.hash(&mut h);
-                    hash_path(path, &mut h);
-                    // `Debug` of the stroke prints every field, floats in
-                    // their shortest round-trip form — a complete key.
-                    format!("{stroke:?}").hash(&mut h);
-                }
-            }
+            linear_key.hash(&mut h);
             match shift {
                 Some((ix, iy)) => {
                     #[expect(clippy::cast_precision_loss, reason = "bounded integer shift")]
                     let phase = [transform.tx - ix as f32, transform.ty - iy as f32];
-                    [
-                        transform.a,
-                        transform.b,
-                        transform.c,
-                        transform.d,
-                        phase[0],
-                        phase[1],
-                    ]
-                    .map(f32::to_bits)
-                    .hash(&mut h);
+                    phase.map(f32::to_bits).hash(&mut h);
                     if contained {
                         "contained".hash(&mut h);
                     } else {
@@ -1679,22 +1843,14 @@ impl Planner {
                     }
                 }
                 None => {
-                    [
-                        transform.a,
-                        transform.b,
-                        transform.c,
-                        transform.d,
-                        transform.tx,
-                        transform.ty,
-                    ]
-                    .map(f32::to_bits)
-                    .hash(&mut h);
+                    [transform.tx, transform.ty].map(f32::to_bits).hash(&mut h);
                     region.hash(&mut h);
                 }
             }
             if clip_mask.is_some() {
                 ClipMaskKey(clip, region).hash(&mut h);
             }
+            slide.is_some().hash(&mut h);
             MaskKey(h.finish())
         };
         let rect_of = |slot: MaskSlot| PixelRect {
@@ -1709,11 +1865,25 @@ impl Planner {
         let placed = move |mut slot: MaskSlot| {
             slot.device_x += sx;
             slot.device_y += sy;
-            slot
+            let (mut mask, mut rect) = (MaskRef::from(slot), rect_of(slot));
+            if let Some([dx, dy]) = slide {
+                mask.offset = [mask.offset[0] + dx, mask.offset[1] + dy];
+                (rect.x1, rect.y1) = (rect.x1 + 1, rect.y1 + 1);
+            }
+            (mask, rect)
         };
         if let Some(slot) = self.masks.get(key) {
-            let slot = placed(slot);
-            return Some((MaskRef::from(slot), rect_of(slot)));
+            return Some(vec![placed(slot)]);
+        }
+        // Kept as pieces, and all of them still here.
+        if let Some((pieces, used)) = self.pieces.get_mut(&key.0) {
+            *used = self.motion.frame;
+            let found: Option<Vec<_>> = (0..*pieces)
+                .map(|i| self.masks.get(piece_key(key, i)).map(placed))
+                .collect();
+            if found.is_some() {
+                return found;
+            }
         }
         // On a miss, the clip's coverage over `region`, read out of the atlas
         // before the build borrows it.
@@ -1737,38 +1907,57 @@ impl Planner {
             }
             out
         });
-        let seam = &self.seam;
-        let slot = self.masks.get_or_insert(key, || {
-            let mut patch = seam.shape_coverage(shape, transform, region.to_rect())?;
-            if u64::from(patch.width) * u64::from(patch.height) > MAX_SHAPE_MASK_PIXELS {
-                return None;
-            }
-            if let Some(clip) = &clip_bytes {
-                let w = region.width() as usize;
-                for y in 0..patch.height as usize {
-                    for x in 0..patch.width as usize {
-                        // The patch lies inside `region` by construction.
-                        let rx = usize::try_from(patch.x - region.x0).unwrap_or(0) + x;
-                        let ry = usize::try_from(patch.y - region.y0).unwrap_or(0) + y;
-                        let c = clip.get(ry * w + rx).copied().unwrap_or(0);
-                        let i = y * patch.width as usize + x;
-                        let product = u16::from(patch.alpha[i]) * u16::from(c);
-                        #[expect(clippy::cast_possible_truncation, reason = "<= 255")]
-                        let byte = ((product + 127) / 255) as u8;
-                        patch.alpha[i] = byte;
-                    }
+        let mut patch = self
+            .seam
+            .shape_coverage(shape, transform, region.to_rect())?;
+        if u64::from(patch.width) * u64::from(patch.height) > MAX_SHAPE_MASK_PIXELS {
+            return None;
+        }
+        if let Some(clip) = &clip_bytes {
+            let w = region.width() as usize;
+            for y in 0..patch.height as usize {
+                for x in 0..patch.width as usize {
+                    // The patch lies inside `region` by construction.
+                    let rx = usize::try_from(patch.x - region.x0).unwrap_or(0) + x;
+                    let ry = usize::try_from(patch.y - region.y0).unwrap_or(0) + y;
+                    let c = clip.get(ry * w + rx).copied().unwrap_or(0);
+                    let i = y * patch.width as usize + x;
+                    let product = u16::from(patch.alpha[i]) * u16::from(c);
+                    #[expect(clippy::cast_possible_truncation, reason = "<= 255")]
+                    let byte = ((product + 127) / 255) as u8;
+                    patch.alpha[i] = byte;
                 }
             }
-            Some((
-                patch.x - sx,
-                patch.y - sy,
-                patch.width,
-                patch.height,
-                patch.alpha,
-            ))
-        })?;
-        let slot = placed(slot);
-        Some((MaskRef::from(slot), rect_of(slot)))
+        }
+        // Whole when it slides: between two pieces is neither's texel.
+        let runs = (slide.is_none() && matches!(shape, SeamShape::Stroke(..)))
+            .then(|| inked_runs(&patch.alpha, patch.width, patch.height))
+            .flatten();
+        let (x0, y0) = (patch.x - sx, patch.y - sy);
+        let Some(runs) = runs else {
+            let slot = self.masks.get_or_insert(key, || {
+                Some((x0, y0, patch.width, patch.height, patch.alpha))
+            })?;
+            return Some(vec![placed(slot)]);
+        };
+        let count = u32::try_from(runs.len()).unwrap_or(u32::MAX);
+        self.pieces.insert(key.0, (count, self.motion.frame));
+        runs.into_iter()
+            .zip(0..)
+            .map(|([x, y, w, h], i)| {
+                let slot = self.masks.get_or_insert(piece_key(key, i), || {
+                    let mut bytes = Vec::with_capacity((w * h) as usize);
+                    for row in y..y + h {
+                        let from = (row * patch.width + x) as usize;
+                        bytes.extend_from_slice(&patch.alpha[from..from + w as usize]);
+                    }
+                    #[expect(clippy::cast_possible_wrap, reason = "inside a patch")]
+                    let at = (x0 + x as i32, y0 + y as i32);
+                    Some((at.0, at.1, w, h, bytes))
+                })?;
+                Some(placed(slot))
+            })
+            .collect()
     }
 
     /// The mask for `clip`'s shapes over `region`. `None` only when the atlas
@@ -1894,11 +2083,17 @@ impl Planner {
         if kx == 0 || ky == 0 {
             return None;
         }
+        // Its size to a quarter of a pixel, as its place already is
+        // (`shadow_placement`): a sheet that opens is a new height every
+        // frame, and the corners of its shadow are four pictures and not one
+        // a frame.
+        let left =
+            |extent: f32, taken: i32| ((extent * scale * 4.0).round() / 4.0 - taken as f32) / scale;
         let small = Rect::new(
             rect.left,
             rect.top,
-            rect.right - kx as f32 / scale,
-            rect.bottom - ky as f32 / scale,
+            rect.left + left(rect.width(), kx),
+            rect.top + left(rect.height(), ky),
         );
         let placement = self
             .seam
@@ -1908,9 +2103,24 @@ impl Planner {
         let keys = [0, 1, 2, 3].map(key);
         let mut slots = keys.map(|key| self.masks.get(key));
         if slots.iter().any(Option::is_none) {
-            let Some(c) = self.seam.shadow_coverage(&placement, radius, shadow) else {
-                return Some(Some(Vec::new()));
+            let held = self
+                .corners
+                .iter()
+                .position(|(key, _)| *key == placement.key);
+            let at = match held {
+                Some(at) => at,
+                None => {
+                    let Some(c) = self.seam.shadow_coverage(&placement, radius, shadow) else {
+                        return Some(Some(Vec::new()));
+                    };
+                    if self.corners.len() >= CORNERS {
+                        self.corners.remove(0);
+                    }
+                    self.corners.push((placement.key, c));
+                    self.corners.len() - 1
+                }
             };
+            let c = &self.corners[at].1;
             let (w, h) = (c.width as usize, c.height as usize);
             let (cx, cy) = (w / 2, h / 2);
             if cx < 2 || cy < 2 || w - cx < 3 || h - cy < 3 {
@@ -2236,6 +2446,33 @@ fn plan_primitive(
                     }
                 }
             }
+            // **A circle is a rounded rect that is all corner.** Drawn as any
+            // other path it is a mask made on the CPU, and a new one every
+            // time it moves by part of a pixel or changes size: the eye, the
+            // sparks and the aura of one animated mark were twenty masks a
+            // frame.
+            if let Some((device, radius)) = device_circle(path, *transform, paint.gradient) {
+                emit_shape_painted(
+                    out,
+                    planner,
+                    device,
+                    radius,
+                    *paint,
+                    path.bounds(),
+                    *transform,
+                    scissor,
+                    mask,
+                );
+                return;
+            }
+            // And a ring is a circle with less of it: the pulse that spreads
+            // from a mark is a new size, so a new mask, every frame.
+            if paint.gradient.is_none() {
+                if let Some((device, radius, width)) = device_ring(path, *transform) {
+                    emit_ring(out, device, radius, width, paint.color, scissor, mask);
+                    return;
+                }
+            }
             if let Some(p) = planner.as_deref_mut() {
                 let shape = SeamShape::Fill(path);
                 let bounds = path.bounds();
@@ -2399,29 +2636,28 @@ fn emit_covered(
     mask: [f32; 4],
 ) -> bool {
     let clip_mask = (mask[2] > 0.5).then_some([mask[0], mask[1]]);
-    let Some((coverage, inked)) = planner.shape_mask(shape, transform, target, clip, clip_mask)
-    else {
+    let Some(masks) = planner.shape_mask(shape, transform, target, clip, clip_mask) else {
         return false;
     };
-    #[expect(clippy::cast_precision_loss, reason = "device pixels")]
-    let (x0, y0, x1, y1) = (
-        inked.x0 as f32,
-        inked.y0 as f32,
-        inked.x1 as f32,
-        inked.y1 as f32,
-    );
-    let quad = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    emit_painted(
-        out,
-        Some(planner),
-        &quad,
-        &[0, 1, 2, 0, 2, 3],
-        paint,
-        local_bounds,
-        transform,
-        target.to_rect(),
-        [coverage.offset[0], coverage.offset[1], 1.0, 0.0],
-    );
+    for (coverage, inked) in masks {
+        let r = inked.to_rect();
+        emit_painted(
+            out,
+            Some(&mut *planner),
+            &[
+                [r.left, r.top],
+                [r.right, r.top],
+                [r.right, r.bottom],
+                [r.left, r.bottom],
+            ],
+            &[0, 1, 2, 0, 2, 3],
+            paint,
+            local_bounds,
+            transform,
+            target.to_rect(),
+            coverage.slot(),
+        );
+    }
     true
 }
 
@@ -2568,6 +2804,144 @@ fn as_rounded_rect(path: &Path) -> Option<(Rect, f32)> {
     };
     let radius = (start.dx - bounds.left).max(0.0);
     same_geometry(path, &Path::rounded_rect(bounds, radius)).then_some((bounds, radius))
+}
+
+/// The device-space square and radius of a circle — a path built by
+/// [`Path::arc`](vieww_foundation::Path::arc) as a whole turn — under a
+/// transform that leaves it one. By reconstruction, as [`as_rounded_rect`] is.
+///
+/// Turned as well as moved and scaled when its paint is one colour; a
+/// gradient's square turns with the transform and the quad's would not.
+fn device_circle(
+    path: &Path,
+    transform: Transform,
+    gradient: Option<vieww_foundation::Gradient>,
+) -> Option<(Rect, f32)> {
+    // A pen, four quarter arcs and a close: said first, because every path
+    // that is not one asks too.
+    let [PathVerb::MoveTo(start), PathVerb::CubicTo(..), PathVerb::CubicTo(..), PathVerb::CubicTo(..), PathVerb::CubicTo(..), PathVerb::Close] =
+        path.verbs()
+    else {
+        return None;
+    };
+    let scale = similarity(transform)?;
+    if gradient.is_some() && !is_axis_aligned_uniform(transform) {
+        return None;
+    }
+    let bounds = path.bounds();
+    let center = Offset::new(
+        (bounds.left + bounds.right) * 0.5,
+        (bounds.top + bounds.bottom) * 0.5,
+    );
+    let radius = start.dx - center.dx;
+    if radius <= 0.0 || !same_geometry(path, &Path::arc(center, radius, 0.0, std::f32::consts::TAU))
+    {
+        return None;
+    }
+    let (at, r) = (transform.apply(center), radius * scale);
+    Some((Rect::new(at.dx - r, at.dy - r, at.dx + r, at.dy + r), r))
+}
+
+/// How much `transform` scales by, when all it does is scale evenly, turn,
+/// mirror and move: a circle stays one.
+fn similarity(transform: Transform) -> Option<f32> {
+    let scale = (transform.a * transform.a + transform.b * transform.b).sqrt();
+    let near = |a: f32, b: f32| (a - b).abs() <= scale * 1e-4;
+    let similar = (near(transform.a, transform.d) && near(transform.b, -transform.c))
+        || (near(transform.a, -transform.d) && near(transform.b, transform.c));
+    (similar && scale > 1e-9).then_some(scale)
+}
+
+/// The device-space square, radius and width of a whole ring — a path built
+/// by [`Path::arc_ring`](vieww_foundation::Path::arc_ring) as a full turn —
+/// as [`device_circle`] is of a circle.
+fn device_ring(path: &Path, transform: Transform) -> Option<(Rect, f32, f32)> {
+    let verbs = path.verbs();
+    // Two closed circles of a pen and four quarters.
+    if verbs.len() != 12 {
+        return None;
+    }
+    let (PathVerb::MoveTo(outer), PathVerb::MoveTo(inner)) = (verbs[0], verbs[6]) else {
+        return None;
+    };
+    let scale = similarity(transform)?;
+    let bounds = path.bounds();
+    let center = Offset::new(
+        (bounds.left + bounds.right) * 0.5,
+        (bounds.top + bounds.bottom) * 0.5,
+    );
+    let (radius, width) = (outer.dx - center.dx, outer.dx - inner.dx);
+    if radius <= 0.0
+        || width <= 0.0
+        || width >= radius
+        || !same_geometry(
+            path,
+            &Path::arc_ring(center, radius, width, 0.0, std::f32::consts::TAU),
+        )
+    {
+        return None;
+    }
+    let (at, r) = (transform.apply(center), radius * scale);
+    Some((
+        Rect::new(at.dx - r, at.dy - r, at.dx + r, at.dy + r),
+        r,
+        width * scale,
+    ))
+}
+
+/// One analytic ring, drawn as the four sides around what its hole surely
+/// holds: the middle of a wide one is most of it and is nothing.
+fn emit_ring(
+    out: &mut Builder,
+    rect: Rect,
+    radius: f32,
+    width: f32,
+    color: Color,
+    scissor: Rect,
+    mask: [f32; 4],
+) {
+    let constants = DrawConstants {
+        color: decoded_rgba(color),
+        uv_kind: [radius, width, material::SHAPE_SOLID, 0.0],
+        params: [0.0; 4],
+        extra: [0.0; 4],
+        shape: [rect.left, rect.top, rect.right, rect.bottom],
+        mask,
+    };
+    let quad = rect.inflate(1.0);
+    let half = (radius - width) * std::f32::consts::FRAC_1_SQRT_2 - 2.0;
+    let sides = if half > 8.0 {
+        let (cx, cy) = (
+            (rect.left + rect.right) * 0.5,
+            (rect.top + rect.bottom) * 0.5,
+        );
+        let hole = Rect::new(
+            (cx - half).ceil(),
+            (cy - half).ceil(),
+            (cx + half).floor(),
+            (cy + half).floor(),
+        );
+        vec![
+            Rect::new(quad.left, quad.top, quad.right, hole.top),
+            Rect::new(quad.left, hole.bottom, quad.right, quad.bottom),
+            Rect::new(quad.left, hole.top, hole.left, hole.bottom),
+            Rect::new(hole.right, hole.top, quad.right, hole.bottom),
+        ]
+    } else {
+        vec![quad]
+    };
+    for r in sides {
+        out.quad(
+            constants,
+            [
+                ([r.left, r.top], [0.0; 2]),
+                ([r.right, r.top], [0.0; 2]),
+                ([r.right, r.bottom], [0.0; 2]),
+                ([r.left, r.bottom], [0.0; 2]),
+            ],
+            scissor,
+        );
+    }
 }
 
 /// Recognise a path built by
@@ -4186,15 +4560,38 @@ mod tests {
                         if shaped {
                             let rect = Rect::new(c.shape[0], c.shape[1], c.shape[2], c.shape[3]);
                             let d = shape_distance(Offset::new(px, py), rect, c.uv_kind[0]);
-                            a *= (0.5 - d).clamp(0.0, 1.0);
+                            let hole = c.uv_kind[1];
+                            let hole = if hole > 0.0 {
+                                (0.5 - (d + hole)).clamp(0.0, 1.0)
+                            } else {
+                                0.0
+                            };
+                            a *= (0.5 - d).clamp(0.0, 1.0) - hole;
                         }
                         if c.mask[2] > 0.5 {
-                            let (tx, ty) = (x - c.mask[0] as i32, y - c.mask[1] as i32);
-                            assert!(
-                                tx >= 0 && ty >= 0 && tx < side && ty < side,
-                                "a pixel read off the atlas"
-                            );
-                            a *= b(texels[(ty * side + tx) as usize]);
+                            let sliding = c.mask[2] > 1.5;
+                            let at = [x as f32 - c.mask[0], y as f32 - c.mask[1]];
+                            let (tx, ty) = (at[0].floor() as i32, at[1].floor() as i32);
+                            let (fx, fy) = (at[0] - tx as f32, at[1] - ty as f32);
+                            let texel = |x: i32, y: i32| {
+                                let inside = x >= 0 && y >= 0 && x < side && y < side;
+                                assert!(inside || sliding, "a pixel read off the atlas");
+                                if inside {
+                                    b(texels[(y * side + x) as usize])
+                                } else {
+                                    0.0
+                                }
+                            };
+                            a *= if sliding {
+                                let mix = |a: f32, b: f32, t: f32| a + (b - a) * t;
+                                mix(
+                                    mix(texel(tx, ty), texel(tx + 1, ty), fx),
+                                    mix(texel(tx, ty + 1), texel(tx + 1, ty + 1), fx),
+                                    fy,
+                                )
+                            } else {
+                                texel(tx, ty)
+                            };
                         }
                         let d = &mut frame[(y * w as i32 + x) as usize];
                         for (d, color) in d.iter_mut().zip(c.color).take(3) {
@@ -4546,6 +4943,153 @@ mod tests {
                 .fold(f32::INFINITY, f32::min)
         };
         assert!((top(&moved) - top(&first) - 40.0).abs() < 1e-3);
+    }
+
+    /// A stroke that floats by parts of a pixel is a handful of masks however
+    /// long it floats, at most an eighth of a pixel from where it is; one
+    /// that stops is drawn exactly where it stopped.
+    #[test]
+    fn a_shape_that_drifts_settles_into_a_few_masks_and_is_exact_at_rest() {
+        let at = |dy: f32| {
+            let mut line = Path::new();
+            line.move_to(Offset::new(10.3, 10.0));
+            line.line_to(Offset::new(40.0, 25.0));
+            line.line_to(Offset::new(80.0, 12.0));
+            let mut scene = Scene::default();
+            // Two of them, each still or moving on its own.
+            for (dx, dy) in [(0.0, dy), (100.3, 0.37)] {
+                scene.push_command(Command::StrokePath {
+                    path: line.clone(),
+                    stroke: Stroke::new(2.5),
+                    paint: Paint::solid(opaque()),
+                    transform: Transform::translate(Offset::new(dx, dy)),
+                    clip: Clip::NONE,
+                });
+            }
+            scene
+        };
+        let mut planner = Planner::new();
+        for i in 0..200 {
+            planner.plan(&at(20.0 + 5.0 * (i as f32 * 0.07).sin()), 200.0, 200.0);
+        }
+        // The one that slides, the first frame's exact one, and the one that
+        // stands.
+        let masks = planner.mask_atlas().len();
+        assert_eq!(masks, 3);
+        let rest = at(21.13);
+        for _ in 0..Motion::REST {
+            planner.plan(&rest, 200.0, 200.0);
+        }
+        let settled = planner.plan(&rest, 200.0, 200.0);
+        let mut fresh = Planner::new();
+        let exact = fresh.plan(&rest, 200.0, 200.0);
+        let base = Color::rgb(0, 0, 0);
+        assert_eq!(
+            replay(&planner, &settled, 200, 200, base),
+            replay(&fresh, &exact, 200, 200, base)
+        );
+    }
+
+    /// A circle is computed by the shader, wherever and however large, and
+    /// agrees with the CPU renderer; an ellipse and a part turn are not one.
+    #[test]
+    fn circles_need_no_mask_and_match_the_cpu() {
+        use std::f32::consts::TAU;
+        let scene_of = |path: Path, transform: Transform| {
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillPath {
+                path,
+                paint: Paint::solid(opaque()),
+                transform,
+                clip: Clip::NONE,
+            });
+            scene
+        };
+        let circle = || Path::arc(Offset::new(31.4, 28.7), 17.3, 0.0, TAU);
+        let card = Path::rounded_rect(Rect::new(14.1, 11.4, 48.7, 46.0), 17.3);
+        let (corner, _) = against_the_oracle(&scene_of(card, Transform::IDENTITY), 96, 96);
+        let turned = Transform::rotate_around(Offset::new(40.0, 40.0), 0.7);
+        for transform in [
+            Transform::IDENTITY,
+            Transform::scale_around(Offset::new(30.0, 30.0), 1.4, 1.4),
+            turned,
+        ] {
+            let scene = scene_of(circle(), transform);
+            let (worst, planner) = against_the_oracle(&scene, 96, 96);
+            assert!(planner.mask_atlas().is_empty(), "no mask: {transform:?}");
+            // The contract a rounded corner of the same radius already has.
+            assert!(
+                worst <= corner + 16,
+                "{worst} of 255 off, a corner is {corner}: {transform:?}"
+            );
+        }
+        let squashed = Transform::scale_around(Offset::new(30.0, 30.0), 1.0, 0.5);
+        for (path, transform) in [
+            (circle(), squashed),
+            (
+                Path::arc(Offset::new(30.0, 30.0), 15.0, 0.0, 4.0),
+                Transform::IDENTITY,
+            ),
+        ] {
+            let mut planner = Planner::new();
+            planner.plan(&scene_of(path, transform), 96.0, 96.0);
+            assert_eq!(planner.mask_atlas().len(), 1);
+        }
+    }
+
+    /// A ring is a circle with less of it: no mask, at any size, and as close
+    /// to the CPU's as the circle is.
+    #[test]
+    fn rings_need_no_mask_and_match_the_cpu() {
+        use std::f32::consts::TAU;
+        for (radius, width) in [(40.3, 3.0), (31.0, 12.5), (9.4, 1.5)] {
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillPath {
+                path: Path::arc_ring(Offset::new(47.6, 48.2), radius, width, 0.0, TAU),
+                paint: Paint::solid(opaque()),
+                transform: Transform::rotate_around(Offset::new(48.0, 48.0), 0.4),
+                clip: Clip::NONE,
+            });
+            let (worst, planner) = against_the_oracle(&scene, 96, 96);
+            assert!(planner.mask_atlas().is_empty());
+            // Without the coverage curve the shader applies, which this replay
+            // leaves out; `vieww-hal`'s parity suite has the pixels.
+            assert!(worst <= 96, "{radius} by {width}: {worst} of 255 off");
+        }
+        // Part of one is not one.
+        let mut scene = Scene::default();
+        scene.push_command(Command::FillPath {
+            path: Path::arc_ring(Offset::new(47.6, 48.2), 30.0, 4.0, 0.0, 4.0),
+            paint: Paint::solid(opaque()),
+            transform: Transform::IDENTITY,
+            clip: Clip::NONE,
+        });
+        let mut planner = Planner::new();
+        planner.plan(&scene, 96.0, 96.0);
+        assert_eq!(planner.mask_atlas().len(), 1);
+    }
+
+    /// The mask of a thin outline is kept where it has ink and nowhere else,
+    /// and is the same picture to the level.
+    #[test]
+    fn a_thin_outline_keeps_only_its_ink_and_is_the_same_picture() {
+        let mut scene = Scene::default();
+        scene.push_command(Command::StrokePath {
+            path: Path::arc(Offset::new(160.4, 150.2), 130.0, 0.0, std::f32::consts::TAU),
+            stroke: Stroke::new(2.0),
+            paint: Paint::solid(opaque()),
+            transform: Transform::rotate_around(Offset::new(160.0, 150.0), 0.3),
+            clip: Clip::NONE,
+        });
+        let (worst, mut planner) = against_the_oracle(&scene, 320, 300);
+        assert!(worst <= 2, "off by {worst}/255");
+        let kept = planner.mask_atlas().used_texels();
+        assert!(kept < 262 * 262 / 2, "{kept} texels");
+        // And drawn again it is found, not made.
+        let (masks, version) = (planner.mask_atlas().len(), planner.mask_atlas().version());
+        planner.plan(&scene, 320.0, 300.0);
+        assert_eq!(planner.mask_atlas().len(), masks);
+        assert_eq!(planner.mask_atlas().version(), version);
     }
 
     /// A fill moved by whole pixels reuses its mesh: the tessellation key

@@ -261,6 +261,8 @@ pub struct RenderTree {
     focus_ring: Option<RenderId>,
     /// The object the keyboard is on, as [`RenderObject::set_focused`] told it.
     focused: Option<RenderId>,
+    /// Whether the focused object's caret is in the shown half of its blink.
+    caret_lit: bool,
     /// The layer → boundary map `paint_layers_with_ratio` rebuilds each frame,
     /// kept for its capacity for the same reason.
     owner_scratch: FastMap<LayerId, RenderId>,
@@ -322,6 +324,7 @@ impl Default for RenderTree {
             boundary_scratch: Vec::new(),
             focus_ring: None,
             focused: None,
+            caret_lit: true,
             owner_scratch: FastMap::default(),
             boundary_walks: 0,
             previous_boundaries: Vec::new(),
@@ -814,6 +817,28 @@ impl RenderTree {
     #[must_use]
     pub fn global_bounds(&self, id: RenderId) -> Rect {
         Rect::from_origin_size(self.global_offset(id), self.size(id))
+    }
+
+    /// Where `local`, a rectangle in `id`'s own coordinates, is on the screen:
+    /// through every offset **and every transform** above it.
+    ///
+    /// [`global_bounds`](Self::global_bounds) adds offsets alone, which is the
+    /// same thing until something above scales or turns what it holds: a whole
+    /// screen designed at one size and fitted to another is one of those. A
+    /// turned rectangle answers with the box around it.
+    #[must_use]
+    pub fn on_screen(&self, id: RenderId, local: Rect) -> Rect {
+        let mut rect = local.translate(self.node(id).offset);
+        let mut above = self.node(id).parent;
+        while let Some(at) = above {
+            let node = self.node(at);
+            if let Some(transform) = node.object.as_deref().and_then(RenderObject::transform) {
+                rect = transform.apply_rect(rect);
+            }
+            rect = rect.translate(node.offset);
+            above = node.parent;
+        }
+        rect
     }
 
     pub(crate) fn set_offset(&mut self, id: RenderId, offset: Offset) {
@@ -1326,6 +1351,25 @@ impl RenderTree {
         }
         if let Some(object) = self.focused.and_then(|id| self.object(id)) {
             object.set_focused(true);
+            object.set_caret_lit(self.caret_lit);
+        }
+    }
+
+    /// Show or hide the focused object's caret, for its blink.
+    pub(crate) fn set_caret_lit(&mut self, lit: bool) {
+        if self.caret_lit != lit {
+            self.caret_lit = lit;
+            if let Some(id) = self.focused {
+                self.mark_needs_paint(id);
+            }
+        }
+    }
+
+    /// Lift the whole picture by `by` points, and everything about where
+    /// things are with it: layers, hit testing, global offsets.
+    pub(crate) fn lift_root(&mut self, by: f32) {
+        if let Some(root) = self.root {
+            self.set_offset(root, Offset::new(0.0, -by));
         }
     }
 
@@ -1484,7 +1528,7 @@ impl RenderTree {
             root,
             None,
             LayerEffect::default(),
-            Offset::ZERO,
+            self.node(root).offset,
             Transform::IDENTITY,
             &mut out,
             &mut cache,
@@ -1517,7 +1561,7 @@ impl RenderTree {
                 root,
                 None,
                 LayerEffect::default(),
-                Offset::ZERO,
+                self.node(root).offset,
                 Transform::IDENTITY,
                 &mut out,
                 &mut ctx,
