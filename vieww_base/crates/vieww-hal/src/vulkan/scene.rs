@@ -260,11 +260,11 @@ pub struct SceneRenderer {
     ///
     /// | recorded as | frames |
     /// |---|---|
-    /// | several passes in a command buffer | die in seconds, 21 runs of 24 |
+    /// | several passes in a command buffer | die in seconds, 10 runs of 12 |
     /// | several, but 40 draws in all at most | die, 13 of 16 |
     /// | one pass each | live, 20 of 20 |
     /// | one pass each, of up to 270 draws | die, 2 of 6 |
-    /// | those in parts of 8 to 64 draws | live, 16 of 16 |
+    /// | those in parts of 8 to 64 draws | live, 20 of 20 |
     ///
     /// So there each pass has a command buffer, and one of more draws than
     /// this is recorded in parts, as secondary command buffers: one pass
