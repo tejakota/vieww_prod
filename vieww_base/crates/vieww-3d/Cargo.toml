@@ -17,6 +17,9 @@ vieww-foundation.workspace = true
 # `Mesh` is the geometry currency: an OBJ, an STL, a glTF primitive and a
 # generated box are all the same struct by the time they reach a renderer.
 vieww-mesh.workspace = true
+# Its pool of raster threads: a frame is drawn in bands of rows, on the same
+# threads the 2D rasterizer fills its rows with (`render.rs`'s `draw_items`).
+vieww-paint = { workspace = true, features = ["native"] }
 # For the `Viewport3D` widget: a render lands in the tree as an `Image`.
 vieww-widget.workspace = true
 # The GPU seam (`gpu::GpuRenderer`) — optional, and deliberately so. This

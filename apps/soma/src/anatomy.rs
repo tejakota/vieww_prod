@@ -136,7 +136,7 @@ pub struct Placement {
 }
 
 /// Build the anatomical scene: flesh, muscles, organs, lights, marker.
-fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
+pub fn build_scene(db: &Db) -> (Scene, Parts, Vec<Placement>) {
     let mut s = Scene::new();
     s.background = GROUND;
     // A faint fog keeps the figure grounded without a floor plane.

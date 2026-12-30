@@ -2894,6 +2894,7 @@ version = "0.1.0"
 dependencies = [
  "vieww-foundation",
  "vieww-mesh",
+ "vieww-paint",
  "vieww-widget",
 ]
 

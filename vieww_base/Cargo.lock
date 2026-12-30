@@ -5467,6 +5467,7 @@ dependencies = [
  "vieww-foundation",
  "vieww-hal",
  "vieww-mesh",
+ "vieww-paint",
  "vieww-widget",
 ]
 

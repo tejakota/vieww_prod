@@ -133,27 +133,6 @@ fn lerp_v(a: &VertexOut, b: &VertexOut, t: f32) -> VertexOut {
     }
 }
 
-/// Clip a triangle against the near plane `z + w >= 0` (Sutherland–Hodgman).
-fn clip_near(tri: [VertexOut; 3]) -> Vec<VertexOut> {
-    let inside = |v: &VertexOut| v.clip[2] + v.clip[3] >= 1e-5;
-    if tri.iter().all(inside) {
-        return tri.to_vec();
-    }
-    let mut out = Vec::with_capacity(4);
-    for i in 0..3 {
-        let (a, b) = (&tri[i], &tri[(i + 1) % 3]);
-        let (da, db) = (a.clip[2] + a.clip[3], b.clip[2] + b.clip[3]);
-        if inside(a) {
-            out.push(*a);
-        }
-        if inside(a) != inside(b) {
-            let t = (da - 1e-5) / (da - db);
-            out.push(lerp_v(a, b, t));
-        }
-    }
-    out
-}
-
 struct Target {
     w: usize,
     h: usize,
@@ -191,10 +170,24 @@ impl Frame {
     /// sRGB-encode (clamped) into an image — what `Renderer::render` returns.
     #[must_use]
     pub fn to_image(&self) -> Image {
-        let mut px = Vec::with_capacity(self.width * self.height * 4);
-        for c in &self.color {
-            px.extend_from_slice(&[srgb(c.r), srgb(c.g), srgb(c.b), 255]);
-        }
+        let mut px = vec![255_u8; self.width * self.height * 4];
+        // In runs of rows, on the raster pool: three channels of every pixel.
+        let rows = (self.height / (threads_now() * 4)).max(16);
+        let parts: Vec<(usize, &mut [u8])> =
+            px.chunks_mut(rows * self.width * 4).enumerate().collect();
+        let _ = on_pool(&(self, rows), parts, |(frame, rows), _, (index, out)| {
+            let from = *index * rows * frame.width;
+            for (pixel, c) in out
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(&frame.color[from..])
+            {
+                pixel[0] = srgb_byte(c.r);
+                pixel[1] = srgb_byte(c.g);
+                pixel[2] = srgb_byte(c.b);
+            }
+        });
         #[allow(clippy::cast_possible_truncation)]
         Image::from_rgba8(px, self.width as u32, self.height as u32)
     }
@@ -304,6 +297,96 @@ pub(crate) fn sphere_visible(planes: &[[f32; 4]; 6], c: Vec3, r: f32) -> bool {
     planes
         .iter()
         .all(|p| p[0] * c.x + p[1] * c.y + p[2] * c.z + p[3] >= -r)
+}
+
+/// The byte [`srgb`] gives, without its `powf`: the byte the value's cell of
+/// a table begins at, stepped up past each byte's threshold it has reached.
+/// A cell is a 4096th of the range, in which the curve rises less than one
+/// byte, so that is one comparison or two. `to_image` was a sixth of a
+/// frame's time at a phone's size.
+fn srgb_byte(v: f32) -> u8 {
+    static CELLS: std::sync::OnceLock<[u8; 4097]> = std::sync::OnceLock::new();
+    // NaN, zero and below: nothing.
+    if v.is_nan() || v <= 0.0 {
+        return 0;
+    }
+    if v >= 1.0 {
+        return 255;
+    }
+    let cells = CELLS.get_or_init(|| {
+        let mut cells = [0_u8; 4097];
+        for (n, cell) in cells.iter_mut().enumerate() {
+            #[allow(clippy::cast_precision_loss)]
+            let low = n as f32 / 4096.0;
+            *cell = srgb(low);
+        }
+        cells
+    });
+    let steps = srgb_steps();
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let mut byte = cells[(v * 4096.0) as usize];
+    while byte < 255 && steps[usize::from(byte)] <= v {
+        byte += 1;
+    }
+    byte
+}
+
+/// Run `run` over every one of `parts`, each on whichever of the raster
+/// pool's threads takes it, and hand them back in order.
+fn on_pool<C: Sync, T: Send>(context: &C, parts: Vec<T>, run: fn(&C, usize, &mut T)) -> Vec<T> {
+    struct Job<'a, C, T> {
+        context: &'a C,
+        parts: Vec<std::sync::Mutex<T>>,
+        run: fn(&C, usize, &mut T),
+    }
+    fn part<C: Sync, T: Send>(job: &Job<'_, C, T>, index: usize) {
+        // Each part is taken once, by whichever thread claims its index.
+        let mut part = job.parts[index]
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        (job.run)(job.context, index, &mut part);
+    }
+    let count = parts.len();
+    let job = Job {
+        context,
+        parts: parts.into_iter().map(std::sync::Mutex::new).collect(),
+        run,
+    };
+    let threads = threads_now().min(count);
+    vieww_paint::native::raster_pool::run_chunks(&job, count, threads, part::<C, T>);
+    job.parts
+        .into_iter()
+        .map(|part| {
+            part.into_inner()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+        })
+        .collect()
+}
+
+/// For each byte above zero, the least linear value [`srgb`] encodes to it.
+fn srgb_steps() -> &'static [f32; 255] {
+    static STEPS: std::sync::OnceLock<[f32; 255]> = std::sync::OnceLock::new();
+    STEPS.get_or_init(|| {
+        let mut steps = [0.0_f32; 255];
+        for (n, step) in steps.iter_mut().enumerate() {
+            #[allow(clippy::cast_possible_truncation)]
+            let byte = n as u8 + 1;
+            // The curve only rises, so the first value that reaches `byte`
+            // is found by halving between one that does not and one that
+            // does, down to neighbouring floats.
+            let (mut below, mut reaches) = (0.0_f32, 1.0_f32);
+            while f32::from_bits(below.to_bits() + 1) < reaches {
+                let middle = f32::from_bits(u32::midpoint(below.to_bits(), reaches.to_bits()));
+                if srgb(middle) >= byte {
+                    reaches = middle;
+                } else {
+                    below = middle;
+                }
+            }
+            *step = reaches;
+        }
+        steps
+    })
 }
 
 fn srgb(v: f32) -> u8 {
@@ -491,9 +574,7 @@ impl Renderer {
             env: scene.environment.as_deref(),
             gi: scene.gi.as_deref(),
         };
-        for item in &opaque {
-            draw_item(item, &vp, &mut target, &ctx, &mut stats);
-        }
+        draw_items(&opaque, &vp, &mut target, &ctx, &mut stats);
         for id in clouds {
             let n = scene.node(id);
             if let Content::Points {
@@ -515,11 +596,20 @@ impl Renderer {
                 );
             }
         }
-        for item in &transparent {
-            draw_item(item, &vp, &mut target, &ctx, &mut stats);
-        }
+        draw_items(&transparent, &vp, &mut target, &ctx, &mut stats);
 
-        // Resolve.
+        // Resolve. One sample a pixel is the target as it stands.
+        if s == 1 {
+            let frame = Frame {
+                width: w,
+                height: h,
+                color: target.color,
+                position: target.position,
+                normal: target.normal,
+                projection: proj,
+            };
+            return (frame, stats);
+        }
         let (ow, oh) = (self.width as usize, self.height as usize);
         let mut color = Vec::with_capacity(ow * oh);
         let mut position = Vec::with_capacity(ow * oh);
@@ -705,26 +795,195 @@ struct ShadeCtx<'a> {
     gi: Option<&'a crate::gi::IrradianceVolume>,
 }
 
+/// One item's vertices, through the vertex stage.
+struct Prepared<'a> {
+    item: &'a Item,
+    verts: Vec<VertexOut>,
+    has_n: bool,
+}
+
+/// One triangle that reaches the screen: where, and how to find the rest.
+#[derive(Clone, Copy)]
+struct Tri {
+    /// Which [`Prepared`] it belongs to.
+    item: u32,
+    /// Its place among the mesh's triangles; or, `cut`, among the pieces the
+    /// near plane left.
+    at: u32,
+    cut: bool,
+    back: bool,
+    /// Screen x, y and depth of its corners.
+    sp: [[f32; 3]; 3],
+    area: f32,
+    /// The pixels its box covers, inclusive.
+    x: (u32, u32),
+    y: (u32, u32),
+}
+
+/// A band of the target's rows, and the triangles that touch it, in the order
+/// they are drawn.
+struct Strip<'a> {
+    /// Its first row.
+    top: usize,
+    rows: usize,
+    color: &'a mut [Rgb],
+    depth: &'a mut [f32],
+    position: &'a mut [Vec3],
+    normal: &'a mut [Vec3],
+    tris: Vec<u32>,
+    fragments: usize,
+    shaded_custom: usize,
+}
+
+/// What every strip of a pass draws from.
+struct Pass<'a> {
+    width: usize,
+    prepared: &'a [Prepared<'a>],
+    tris: &'a [Tri],
+    /// The triangles the near plane cut, with the whole triangle's normal.
+    pieces: &'a [([VertexOut; 3], Vec3)],
+    ctx: &'a ShadeCtx<'a>,
+}
+
+/// A run of one item's triangles through setup, and what came of it.
+struct Run {
+    item: usize,
+    from: usize,
+    to: usize,
+    tris: Vec<Tri>,
+    pieces: Vec<([VertexOut; 3], Vec3)>,
+    triangles: usize,
+    near_clipped: usize,
+    backfaces: usize,
+}
+
+/// How many threads a pass is drawn on, this one included. Read once: it
+/// does not change while the process runs, and asking costs file reads.
+///
+/// As many as the CPU present asks the same pool for
+/// (`vieww_platform_winit`'s `present_cores`): whichever of the two goes
+/// first decides how many workers the pool has, for good. One where there are
+/// no threads to have. `VIEWW_3D_THREADS` overrides it.
+fn raster_threads() -> usize {
+    static THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *THREADS.get_or_init(|| {
+        if cfg!(target_arch = "wasm32") {
+            return 1;
+        }
+        std::env::var("VIEWW_3D_THREADS")
+            .ok()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or_else(|| {
+                std::thread::available_parallelism()
+                    .map_or(1, std::num::NonZero::get)
+                    .min(8)
+            })
+            .max(1)
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many threads the test on this thread draws with.
+    static THREADS_FOR_TEST: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+/// [`raster_threads`], or what a test has asked for.
+fn threads_now() -> usize {
+    #[cfg(test)]
+    if let Some(threads) = THREADS_FOR_TEST.with(std::cell::Cell::get) {
+        return threads;
+    }
+    raster_threads()
+}
+
+/// Clip a triangle against the near plane `z + w >= 0` (Sutherland–Hodgman)
+/// into `out`; how many corners it has left. No allocation: this runs for
+/// every triangle of every frame.
+fn clip_near_into(tri: &[VertexOut; 3], out: &mut [VertexOut; 4]) -> usize {
+    let inside = |v: &VertexOut| v.clip[2] + v.clip[3] >= 1e-5;
+    let mut n = 0;
+    for i in 0..3 {
+        let (a, b) = (&tri[i], &tri[(i + 1) % 3]);
+        let (da, db) = (a.clip[2] + a.clip[3], b.clip[2] + b.clip[3]);
+        if inside(a) {
+            out[n] = *a;
+            n += 1;
+        }
+        if inside(a) != inside(b) {
+            let t = (da - 1e-5) / (da - db);
+            out[n] = lerp_v(a, b, t);
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Draw `items`, in order, into `target`.
+///
+/// # In bands, on every core
+///
+/// This drew one triangle after another on the calling thread, which is the
+/// thread that draws the interface. A figure of a hundred thousand triangles
+/// at a phone's size took the frame and the next four with it: Soma's body
+/// at rest was 40 to 100 ms a picture where the display wants one every 8,
+/// and every page change that moved the camera was drawn at ten frames a
+/// second (Galaxy S23 Ultra, 2026-12-30: 59 frames a second through its
+/// sheet's animation where the other apps held 120).
+///
+/// A pixel's colour depends only on the triangles over it and their order.
+/// So the target is cut into bands of rows, each given the triangles that
+/// touch it in the order they were drawn, and the bands are drawn on the
+/// rasterizer's own pool of threads. Each band is the picture it always was,
+/// to the bit; a band is a few rows so that the body's share of them is
+/// spread across the cores whichever way it stands.
 #[allow(
     clippy::too_many_lines,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss
 )]
-fn draw_item(
-    item: &Item,
+fn draw_items(
+    items: &[&Item],
     vp: &Mat4,
     target: &mut Target,
     ctx: &ShadeCtx<'_>,
     stats: &mut RenderStats,
 ) {
-    let mesh = &item.mesh;
-    let mat = &item.material;
-    let normal_m = item.model.inverse().map_or(item.model, |m| m.transpose());
-    let has_n = mesh.has_normals();
-    let has_uv = mesh.has_uvs();
-    let verts: Vec<VertexOut> = (0..mesh.positions.len())
-        .map(|i| {
+    if items.is_empty() || target.w == 0 || target.h == 0 {
+        return;
+    }
+    // The vertex stage, a few thousand vertices to a thread.
+    const VERTS: usize = 4096;
+    let blank = VertexOut {
+        clip: [0.0; 4],
+        world: Vec3::ZERO,
+        normal: Vec3::ZERO,
+        uv: [0.0; 2],
+    };
+    let mut prepared: Vec<Prepared<'_>> = items
+        .iter()
+        .map(|&item| Prepared {
+            item,
+            verts: vec![blank; item.mesh.positions.len()],
+            has_n: item.mesh.has_normals(),
+        })
+        .collect();
+    let parts: Vec<(&Item, usize, &mut [VertexOut])> = prepared
+        .iter_mut()
+        .flat_map(|p| {
+            let item = p.item;
+            p.verts
+                .chunks_mut(VERTS)
+                .enumerate()
+                .map(move |(n, out)| (item, n * VERTS, out))
+        })
+        .collect();
+    let _ = on_pool(vp, parts, |vp, _, (item, from, out)| {
+        let mesh = &item.mesh;
+        let normal_m = item.model.inverse().map_or(item.model, |m| m.transpose());
+        let (has_n, has_uv) = (mesh.has_normals(), mesh.has_uvs());
+        for (i, vertex) in (*from..).zip(out.iter_mut()) {
             let world = item
                 .model
                 .transform_point(Vec3::from_array(mesh.positions[i]));
@@ -735,34 +994,140 @@ fn draw_item(
             } else {
                 Vec3::ZERO
             };
-            VertexOut {
+            *vertex = VertexOut {
                 clip: vp.mul_vec4([world.x, world.y, world.z, 1.0]),
                 world,
                 normal,
                 uv: if has_uv { mesh.uvs[i] } else { [0.0, 0.0] },
-            }
+            };
+        }
+    });
+
+    // The triangles' setup, a few thousand to a thread: which reach the
+    // screen, and where.
+    const TRIS: usize = 2048;
+    let runs: Vec<Run> = prepared
+        .iter()
+        .enumerate()
+        .flat_map(|(item, p)| {
+            let count = p.item.mesh.indices.len() / 3;
+            (0..count).step_by(TRIS).map(move |from| Run {
+                item,
+                from,
+                to: (from + TRIS).min(count),
+                tris: Vec::new(),
+                pieces: Vec::new(),
+                triangles: 0,
+                near_clipped: 0,
+                backfaces: 0,
+            })
         })
         .collect();
-    let (w, h) = (target.w as f32, target.h as f32);
-    for t in mesh.indices.as_chunks::<3>().0 {
-        stats.triangles += 1;
+    let size = (target.w, target.h);
+    let runs = on_pool(&(&prepared[..], size), runs, |(prepared, size), _, run| {
+        set_up(&prepared[run.item], *size, run);
+    });
+    let mut tris: Vec<Tri> = Vec::with_capacity(runs.iter().map(|r| r.tris.len()).sum());
+    let mut pieces: Vec<([VertexOut; 3], Vec3)> = Vec::new();
+    for run in runs {
+        stats.triangles += run.triangles;
+        stats.near_clipped += run.near_clipped;
+        stats.backfaces += run.backfaces;
+        let before = pieces.len() as u32;
+        tris.extend(run.tris.into_iter().map(|mut tri| {
+            if tri.cut {
+                tri.at += before;
+            }
+            tri
+        }));
+        pieces.extend(run.pieces);
+    }
+    if tris.is_empty() {
+        return;
+    }
+
+    // Bands of rows: a few to a thread, so a figure standing in the middle
+    // of the picture is shared out whichever rows it is in.
+    let threads = threads_now();
+    let band = if threads == 1 {
+        target.h
+    } else {
+        (target.h / (threads * 6)).max(8)
+    };
+    let width = target.w;
+    let mut strips: Vec<Strip<'_>> = target
+        .color
+        .chunks_mut(band * width)
+        .zip(target.depth.chunks_mut(band * width))
+        .zip(target.position.chunks_mut(band * width))
+        .zip(target.normal.chunks_mut(band * width))
+        .enumerate()
+        .map(|(n, (((color, depth), position), normal))| Strip {
+            top: n * band,
+            rows: color.len() / width,
+            color,
+            depth,
+            position,
+            normal,
+            tris: Vec::new(),
+            fragments: 0,
+            shaded_custom: 0,
+        })
+        .collect();
+    let count = strips.len();
+    for (n, tri) in tris.iter().enumerate() {
+        let (first, last) = (tri.y.0 as usize / band, tri.y.1 as usize / band);
+        let last = last.min(count - 1);
+        for strip in &mut strips[first..=last] {
+            strip.tris.push(n as u32);
+        }
+    }
+    let pass = Pass {
+        width,
+        prepared: &prepared,
+        tris: &tris,
+        pieces: &pieces,
+        ctx,
+    };
+    for strip in on_pool(&pass, strips, draw_strip) {
+        stats.fragments += strip.fragments;
+        stats.shaded_custom += strip.shaded_custom;
+    }
+}
+
+/// One run of an item's triangles: clipped by the near plane, turned to the
+/// screen, culled; those left are placed.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)]
+fn set_up(prepared: &Prepared<'_>, (width, height): (usize, usize), run: &mut Run) {
+    let (w, h) = (width as f32, height as f32);
+    let (mesh, mat, verts) = (
+        &prepared.item.mesh,
+        &prepared.item.material,
+        &prepared.verts,
+    );
+    let all = mesh.indices.as_chunks::<3>().0;
+    for (at, t) in (run.from..).zip(&all[run.from..run.to]) {
+        run.triangles += 1;
         let tri = [
             verts[t[0] as usize],
             verts[t[1] as usize],
             verts[t[2] as usize],
         ];
-        let face_n = (tri[1].world - tri[0].world)
-            .cross(tri[2].world - tri[0].world)
-            .normalize();
-        let poly = clip_near(tri);
-        if poly.len() < 3 {
+        let mut poly = [tri[0]; 4];
+        let corners = clip_near_into(&tri, &mut poly);
+        if corners < 3 {
             continue;
         }
-        if poly.len() != 3 {
-            stats.near_clipped += 1;
+        let cut = corners != 3;
+        if cut {
+            run.near_clipped += 1;
         }
         // Fan-triangulate the clipped polygon.
-        for k in 1..poly.len() - 1 {
+        for k in 1..corners - 1 {
             let v = [poly[0], poly[k], poly[k + 1]];
             let sp: [[f32; 3]; 3] = v.map(|p| {
                 let iw = 1.0 / p.clip[3];
@@ -778,137 +1143,201 @@ fn draw_item(
             // negative area here.
             let back = area > 0.0;
             if back && !mat.double_sided {
-                stats.backfaces += 1;
+                run.backfaces += 1;
                 continue;
             }
             if area.abs() < 1e-12 {
                 continue;
             }
-            if mat.wireframe {
-                for e in 0..3 {
-                    draw_line(
-                        sp[e],
-                        sp[(e + 1) % 3],
-                        target,
-                        mat.color.add(mat.emissive),
-                        stats,
-                    );
-                }
+            let low = |axis: usize| {
+                sp.iter()
+                    .map(|p| p[axis])
+                    .fold(f32::INFINITY, f32::min)
+                    .floor()
+                    .max(0.0)
+            };
+            let high = |axis: usize, most: f32| {
+                sp.iter()
+                    .map(|p| p[axis])
+                    .fold(f32::NEG_INFINITY, f32::max)
+                    .ceil()
+                    .min(most)
+            };
+            let (minx, maxx) = (low(0), high(0, w - 1.0));
+            let (miny, maxy) = (low(1), high(1, h - 1.0));
+            // Off the target altogether: a wireframe's lines too, which lie
+            // inside the triangle's box.
+            if maxx < 0.0 || maxy < 0.0 || minx > maxx || miny > maxy {
                 continue;
             }
-            let inv_w = [1.0 / v[0].clip[3], 1.0 / v[1].clip[3], 1.0 / v[2].clip[3]];
-            let minx = sp
-                .iter()
-                .map(|p| p[0])
-                .fold(f32::INFINITY, f32::min)
-                .floor()
-                .max(0.0) as usize;
-            let maxx = (sp
-                .iter()
-                .map(|p| p[0])
-                .fold(f32::NEG_INFINITY, f32::max)
-                .ceil())
-            .min(w - 1.0);
-            let miny = sp
-                .iter()
-                .map(|p| p[1])
-                .fold(f32::INFINITY, f32::min)
-                .floor()
-                .max(0.0) as usize;
-            let maxy = (sp
-                .iter()
-                .map(|p| p[1])
-                .fold(f32::NEG_INFINITY, f32::max)
-                .ceil())
-            .min(h - 1.0);
-            if maxx < 0.0 || maxy < 0.0 {
+            let place = if cut {
+                let face_n = (tri[1].world - tri[0].world)
+                    .cross(tri[2].world - tri[0].world)
+                    .normalize();
+                run.pieces.push((v, face_n));
+                run.pieces.len() - 1
+            } else {
+                at
+            };
+            run.tris.push(Tri {
+                item: run.item as u32,
+                at: place as u32,
+                cut,
+                back,
+                sp,
+                area,
+                x: (minx as u32, maxx as u32),
+                y: (miny as u32, maxy as u32),
+            });
+        }
+    }
+}
+
+/// Draw one band: its triangles, in order, into its rows.
+fn draw_strip(pass: &Pass<'_>, _: usize, strip: &mut Strip<'_>) {
+    for n in 0..strip.tris.len() {
+        let tri = pass.tris[strip.tris[n] as usize];
+        draw_tri(pass, &tri, strip);
+    }
+}
+
+/// One triangle's pixels in one band: the depth test, perspective-correct
+/// attributes, shading.
+#[allow(
+    clippy::too_many_lines,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)]
+fn draw_tri(pass: &Pass<'_>, tri: &Tri, strip: &mut Strip<'_>) {
+    let prepared = &pass.prepared[tri.item as usize];
+    let mat = &prepared.item.material;
+    let ctx = pass.ctx;
+    let (sp, area, back) = (tri.sp, tri.area, tri.back);
+    if mat.wireframe {
+        for e in 0..3 {
+            draw_line_in(
+                sp[e],
+                sp[(e + 1) % 3],
+                pass.width,
+                strip,
+                mat.color.add(mat.emissive),
+            );
+        }
+        return;
+    }
+    let (v, face_n) = if tri.cut {
+        pass.pieces[tri.at as usize]
+    } else {
+        let t = prepared.item.mesh.indices.as_chunks::<3>().0[tri.at as usize];
+        let v = [
+            prepared.verts[t[0] as usize],
+            prepared.verts[t[1] as usize],
+            prepared.verts[t[2] as usize],
+        ];
+        // Only read where the face's own normal is the one that shades.
+        let face_n = if mat.flat || !prepared.has_n {
+            (v[1].world - v[0].world)
+                .cross(v[2].world - v[0].world)
+                .normalize()
+        } else {
+            Vec3::ZERO
+        };
+        (v, face_n)
+    };
+    let has_n = prepared.has_n;
+    let inv_w = [1.0 / v[0].clip[3], 1.0 / v[1].clip[3], 1.0 / v[2].clip[3]];
+    let (minx, maxx) = (tri.x.0 as usize, tri.x.1 as usize);
+    let miny = (tri.y.0 as usize).max(strip.top);
+    let maxy = (tri.y.1 as usize).min(strip.top + strip.rows - 1);
+    if miny > maxy {
+        return;
+    }
+    for y in miny..=maxy {
+        let py = y as f32 + 0.5;
+        for x in minx..=maxx {
+            let px = x as f32 + 0.5;
+            let e = |a: [f32; 3], b: [f32; 3]| {
+                (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])
+            };
+            let (b0, b1, b2) = (
+                e(sp[1], sp[2]) / area,
+                e(sp[2], sp[0]) / area,
+                e(sp[0], sp[1]) / area,
+            );
+            if b0 < 0.0 || b1 < 0.0 || b2 < 0.0 {
                 continue;
             }
-            for y in miny..=maxy as usize {
-                let py = y as f32 + 0.5;
-                for x in minx..=maxx as usize {
-                    let px = x as f32 + 0.5;
-                    let e = |a: [f32; 3], b: [f32; 3]| {
-                        (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])
-                    };
-                    let (b0, b1, b2) = (
-                        e(sp[1], sp[2]) / area,
-                        e(sp[2], sp[0]) / area,
-                        e(sp[0], sp[1]) / area,
-                    );
-                    if b0 < 0.0 || b1 < 0.0 || b2 < 0.0 {
-                        continue;
-                    }
-                    let z = b0 * sp[0][2] + b1 * sp[1][2] + b2 * sp[2][2];
-                    if !(-1.0..=1.0).contains(&z) {
-                        continue;
-                    }
-                    let idx = y * target.w + x;
-                    if z >= target.depth[idx] {
-                        continue;
-                    }
-                    // Perspective-correct weights.
-                    let (p0, p1, p2) = (b0 * inv_w[0], b1 * inv_w[1], b2 * inv_w[2]);
-                    let s = 1.0 / (p0 + p1 + p2);
-                    let (q0, q1, q2) = (p0 * s, p1 * s, p2 * s);
-                    let world = v[0].world * q0 + v[1].world * q1 + v[2].world * q2;
-                    let mut n = if mat.flat || !has_n {
-                        face_n
-                    } else {
-                        (v[0].normal * q0 + v[1].normal * q1 + v[2].normal * q2).normalize()
-                    };
-                    if back {
-                        n = -n;
-                    }
-                    let uv = [
-                        v[0].uv[0] * q0 + v[1].uv[0] * q1 + v[2].uv[0] * q2,
-                        v[0].uv[1] * q0 + v[1].uv[1] * q1 + v[2].uv[1] * q2,
-                    ];
-                    let (mut color, mut alpha) = shade(mat, world, n, uv, ctx);
-                    if let Some(prog) = &mat.shader {
-                        let mut albedo = mat.color;
-                        if let Some(t) = &mat.map {
-                            let s = t.sample(uv[0], uv[1]);
-                            albedo = albedo.mul(Rgb::new(s[0], s[1], s[2]));
-                        }
-                        let out = prog.run(&crate::shader::Fragment {
-                            world,
-                            normal: n,
-                            uv,
-                            view: (ctx.eye - world).normalize(),
-                            screen: [px, py],
-                            time: ctx.time,
-                            lit: color,
-                            albedo,
-                        });
-                        color = Rgb::new(out[0], out[1], out[2]);
-                        alpha *= out[3];
-                        stats.shaded_custom += 1;
-                    }
-                    stats.fragments += 1;
-                    let a = alpha * mat.opacity;
-                    if a >= 1.0 {
-                        target.color[idx] = color;
-                        target.depth[idx] = z;
-                        target.position[idx] = ctx.view.transform_point(world);
-                        target.normal[idx] = ctx.view.transform_vector(n).normalize();
-                    } else {
-                        target.color[idx] = target.color[idx].lerp(color, a.clamp(0.0, 1.0));
-                        // Transparent surfaces do not write depth.
-                    }
+            let z = b0 * sp[0][2] + b1 * sp[1][2] + b2 * sp[2][2];
+            if !(-1.0..=1.0).contains(&z) {
+                continue;
+            }
+            let idx = (y - strip.top) * pass.width + x;
+            if z >= strip.depth[idx] {
+                continue;
+            }
+            // Perspective-correct weights.
+            let (p0, p1, p2) = (b0 * inv_w[0], b1 * inv_w[1], b2 * inv_w[2]);
+            let s = 1.0 / (p0 + p1 + p2);
+            let (q0, q1, q2) = (p0 * s, p1 * s, p2 * s);
+            let world = v[0].world * q0 + v[1].world * q1 + v[2].world * q2;
+            let mut n = if mat.flat || !has_n {
+                face_n
+            } else {
+                (v[0].normal * q0 + v[1].normal * q1 + v[2].normal * q2).normalize()
+            };
+            if back {
+                n = -n;
+            }
+            let uv = [
+                v[0].uv[0] * q0 + v[1].uv[0] * q1 + v[2].uv[0] * q2,
+                v[0].uv[1] * q0 + v[1].uv[1] * q1 + v[2].uv[1] * q2,
+            ];
+            let (mut color, mut alpha) = shade(mat, world, n, uv, ctx);
+            if let Some(prog) = &mat.shader {
+                let mut albedo = mat.color;
+                if let Some(t) = &mat.map {
+                    let s = t.sample(uv[0], uv[1]);
+                    albedo = albedo.mul(Rgb::new(s[0], s[1], s[2]));
                 }
+                let out = prog.run(&crate::shader::Fragment {
+                    world,
+                    normal: n,
+                    uv,
+                    view: (ctx.eye - world).normalize(),
+                    screen: [px, py],
+                    time: ctx.time,
+                    lit: color,
+                    albedo,
+                });
+                color = Rgb::new(out[0], out[1], out[2]);
+                alpha *= out[3];
+                strip.shaded_custom += 1;
+            }
+            strip.fragments += 1;
+            let a = alpha * mat.opacity;
+            if a >= 1.0 {
+                strip.color[idx] = color;
+                strip.depth[idx] = z;
+                strip.position[idx] = ctx.view.transform_point(world);
+                strip.normal[idx] = ctx.view.transform_vector(n).normalize();
+            } else {
+                strip.color[idx] = strip.color[idx].lerp(color, a.clamp(0.0, 1.0));
+                // Transparent surfaces do not write depth.
             }
         }
     }
 }
 
+/// A wireframe's edge, the part of it in one band.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss
 )]
-fn draw_line(a: [f32; 3], b: [f32; 3], target: &mut Target, color: Rgb, stats: &mut RenderStats) {
+fn draw_line_in(a: [f32; 3], b: [f32; 3], width: usize, strip: &mut Strip<'_>, color: Rgb) {
     let steps = (b[0] - a[0]).abs().max((b[1] - a[1]).abs()).ceil().max(1.0) as usize;
+    let (top, below) = (strip.top as f32, (strip.top + strip.rows) as f32);
     for i in 0..=steps {
         let t = i as f32 / steps as f32;
         let (x, y, z) = (
@@ -916,19 +1345,14 @@ fn draw_line(a: [f32; 3], b: [f32; 3], target: &mut Target, color: Rgb, stats: &
             a[1] + (b[1] - a[1]) * t,
             a[2] + (b[2] - a[2]) * t,
         );
-        if x < 0.0
-            || y < 0.0
-            || x >= target.w as f32
-            || y >= target.h as f32
-            || !(-1.0..=1.0).contains(&z)
-        {
+        if x < 0.0 || y < top || x >= width as f32 || y >= below || !(-1.0..=1.0).contains(&z) {
             continue;
         }
-        let idx = y as usize * target.w + x as usize;
-        if z - 1e-4 <= target.depth[idx] {
-            target.color[idx] = color;
-            target.depth[idx] = z - 1e-4;
-            stats.fragments += 1;
+        let idx = (y as usize - strip.top) * width + x as usize;
+        if z - 1e-4 <= strip.depth[idx] {
+            strip.color[idx] = color;
+            strip.depth[idx] = z - 1e-4;
+            strip.fragments += 1;
         }
     }
 }
@@ -1240,6 +1664,99 @@ mod tests {
         let i = ((y * img.width() + x) * 4) as usize;
         let p = img.pixels();
         [p[i], p[i + 1], p[i + 2], p[i + 3]]
+    }
+
+    /// Solid, lit, seen through, in outline, cut by the near plane: on one
+    /// thread and on five it is the same picture, to the byte, and the same
+    /// count of everything.
+    #[test]
+    fn a_frame_drawn_in_bands_is_the_frame_drawn_whole() {
+        let scene = || {
+            let mut s = lit_scene();
+            s.add(
+                Node::new(
+                    "ball",
+                    Content::mesh(
+                        sphere(1.0, 48, 32),
+                        Material::standard(Color::rgb(200, 90, 60), 0.2, 0.5),
+                    ),
+                ),
+                None,
+            );
+            let glass = Material::lambert(Color::rgb(80, 160, 240))
+                .opacity(0.45)
+                .double_sided();
+            s.add(
+                Node::new("glass", Content::mesh(box_mesh(1.6, 2.6, 1.6), glass))
+                    .at(Vec3::new(0.3, 0.1, 0.4)),
+                None,
+            );
+            let wire = Material::basic(Color::rgb(250, 240, 120))
+                .wireframe()
+                .double_sided();
+            s.add(
+                Node::new("cage", Content::mesh(box_mesh(2.4, 0.6, 2.4), wire))
+                    .at(Vec3::new(0.0, -1.2, 0.0)),
+                None,
+            );
+            // Through the camera: the near plane cuts it.
+            let floor = Material::lambert(Color::rgb(90, 110, 90)).double_sided();
+            s.add(
+                Node::new("floor", Content::mesh(plane(30.0, 30.0, 4, 4), floor))
+                    .at(Vec3::new(0.0, -1.6, 0.0)),
+                None,
+            );
+            s
+        };
+        let camera = Camera::perspective(Vec3::new(1.4, 0.9, 3.6), Vec3::new(0.0, -0.2, 0.0), 0.9);
+        let draw = |threads: usize| {
+            THREADS_FOR_TEST.with(|t| t.set(Some(threads)));
+            let out = Renderer::new(233, 301)
+                .samples(1)
+                .render(&mut scene(), &camera);
+            THREADS_FOR_TEST.with(|t| t.set(None));
+            out
+        };
+        let (whole, counted) = draw(1);
+        assert!(
+            counted.fragments > 20_000 && counted.near_clipped > 0,
+            "{counted:?}"
+        );
+        for threads in [2, 5] {
+            let (banded, stats) = draw(threads);
+            assert!(
+                banded.pixels() == whole.pixels(),
+                "{threads} threads drew another picture"
+            );
+            assert_eq!(stats, counted, "{threads} threads");
+        }
+    }
+
+    /// `to_image` encodes without the curve's `powf`, to the same byte.
+    #[test]
+    fn the_quick_srgb_is_the_curve() {
+        let mut v = -0.25_f32;
+        while v < 1.5 {
+            assert_eq!(srgb_byte(v), srgb(v), "at {v}");
+            v += 1.0 / 99_991.0;
+        }
+        // Either side of every step.
+        let steps = srgb_steps();
+        for byte in 1..=255_u8 {
+            let at = steps[usize::from(byte) - 1];
+            let under = f32::from_bits(at.to_bits() - 1);
+            assert_eq!((srgb(at), srgb(under)), (byte, byte - 1));
+            assert_eq!((srgb_byte(at), srgb_byte(under)), (byte, byte - 1));
+        }
+        for odd in [
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            -0.0,
+            f32::MIN_POSITIVE,
+        ] {
+            assert_eq!(srgb_byte(odd), srgb(odd), "at {odd}");
+        }
     }
 
     #[test]
