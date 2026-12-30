@@ -257,10 +257,15 @@ pub struct SceneRenderer {
     /// outgrows the piece of it the driver began with: a SIGSEGV inside
     /// `vkCmdDrawIndexed`, on whichever draw comes to the edge. No kind of
     /// draw, pipeline or pass brings it on, only how much is recorded
-    /// (`examples/layers_stress.rs`, run from that phone's shell). So there a
-    /// pass is recorded as short secondary command buffers, one after the
-    /// other: one pass still, with nothing stored and loaded again between
-    /// them. `VIEWW_GPU_SHORT_DRAWS` sets the limit on any device.
+    /// (`examples/layers_stress.rs`, run from that phone's shell). It took
+    /// more than 64 there; the limit is 40.
+    ///
+    /// So a frame with more draws goes on in another command buffer, between
+    /// passes where it can. A pass that alone has more is recorded in parts,
+    /// as secondary command buffers: one pass still, with nothing stored and
+    /// loaded again between them, but this driver draws those at half the
+    /// speed (`u`, 18 ms a frame against 33), so only then.
+    /// `VIEWW_GPU_SHORT_DRAWS` sets the limit on any device.
     short_draws: u32,
     /// The depth attachment of `levels` and `scratch`, at their size.
     depth: Option<Depth>,
@@ -578,7 +583,13 @@ const QUERY_SLOTS: u32 = 128;
 /// [`FLIGHT_SLOTS`] before it and waits for that frame's fence first, so
 /// nothing the GPU may still be reading is rewritten.
 struct FlightSlot {
-    command_buffer: vk::CommandBuffer,
+    command_buffer: Cell<vk::CommandBuffer>,
+    /// How many draws it holds.
+    drawn: Cell<u32>,
+    /// The frame's earlier ones, ended, in the order they are submitted, and
+    /// ones an earlier frame used ([`SceneRenderer::short_draws`]).
+    earlier: RefCell<Vec<vk::CommandBuffer>>,
+    idle: RefCell<Vec<vk::CommandBuffer>>,
     /// The part of the open pass being recorded, when passes are recorded in
     /// parts ([`SceneRenderer::short_draws`]).
     part: Cell<Option<vk::CommandBuffer>>,
@@ -1197,7 +1208,10 @@ impl SceneRenderer {
             let mut slots = [const { None }; FLIGHT_SLOTS];
             for (index, slot) in slots.iter_mut().enumerate() {
                 *slot = Some(FlightSlot {
-                    command_buffer: command_buffers[index],
+                    command_buffer: Cell::new(command_buffers[index]),
+                    drawn: Cell::new(0),
+                    earlier: RefCell::default(),
+                    idle: RefCell::default(),
                     part: Cell::new(None),
                     parts: RefCell::default(),
                     used: RefCell::default(),
@@ -1228,7 +1242,7 @@ impl SceneRenderer {
             short_draws: std::env::var("VIEWW_GPU_SHORT_DRAWS")
                 .ok()
                 .and_then(|n| n.parse().ok())
-                .unwrap_or(if device.is_adreno_5xx() { 16 } else { 0 }),
+                .unwrap_or(if device.is_adreno_5xx() { 40 } else { 0 }),
             depth: None,
             dummy_depth,
             scene_layout,
@@ -1351,7 +1365,52 @@ impl SceneRenderer {
     /// pass that is.
     fn cmd(&self) -> vk::CommandBuffer {
         let slot = &self.slots[self.recording];
-        slot.part.get().unwrap_or(slot.command_buffer)
+        slot.part.get().unwrap_or(slot.command_buffer.get())
+    }
+
+    /// Before a pass of `draws` draws: go on in a new command buffer if this
+    /// one would grow past [`Self::short_draws`] with them. They are submitted
+    /// together and in order, so the frame is the same frame. When there is
+    /// none to be had, the pass goes where it would on any other driver.
+    fn make_room(&self, draws: u32) {
+        let slot = &self.slots[self.recording];
+        let held = slot.drawn.get();
+        slot.drawn.set(held.saturating_add(draws));
+        if self.short_draws == 0 || held == 0 || held.saturating_add(draws) <= self.short_draws {
+            return;
+        }
+        let idle = slot.idle.borrow_mut().pop();
+        // SAFETY: as for `next_part`, which says why.
+        let next = idle.or_else(|| self.another(vk::CommandBufferLevel::PRIMARY));
+        let Some(next) = next else { return };
+        let begin = vk::CommandBufferBeginInfo::default()
+            .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+        let before = slot.command_buffer.get();
+        // SAFETY: the present one is recording and outside a render pass.
+        let turned = unsafe {
+            self.device.begin_command_buffer(next, &begin).is_ok()
+                && self.device.end_command_buffer(before).is_ok()
+        };
+        if turned {
+            slot.command_buffer.set(next);
+            slot.earlier.borrow_mut().push(before);
+            slot.drawn.set(draws);
+        }
+    }
+
+    fn another(&self, level: vk::CommandBufferLevel) -> Option<vk::CommandBuffer> {
+        // SAFETY: the pool is this renderer's and used from its thread.
+        unsafe {
+            self.device
+                .allocate_command_buffers(
+                    &vk::CommandBufferAllocateInfo::default()
+                        .command_pool(self.command_pool)
+                        .level(level)
+                        .command_buffer_count(1),
+                )
+                .ok()
+                .and_then(|buffers| buffers.first().copied())
+        }
     }
 
     /// Record from here into another part of the pass over `framebuffer`,
@@ -1364,17 +1423,7 @@ impl SceneRenderer {
         // SAFETY: the pool is this renderer's and used from its thread; a
         // spare part belongs to this slot, whose last frame was waited for
         // before this one began.
-        let next = spare.or_else(|| unsafe {
-            self.device
-                .allocate_command_buffers(
-                    &vk::CommandBufferAllocateInfo::default()
-                        .command_pool(self.command_pool)
-                        .level(vk::CommandBufferLevel::SECONDARY)
-                        .command_buffer_count(1),
-                )
-                .ok()
-                .and_then(|buffers| buffers.first().copied())
-        });
+        let next = spare.or_else(|| self.another(vk::CommandBufferLevel::SECONDARY));
         let Some(next) = next else { return false };
         let inheritance = vk::CommandBufferInheritanceInfo::default()
             .render_pass(render_pass)
@@ -1420,11 +1469,11 @@ impl SceneRenderer {
         // SAFETY: the pass was begun on this command buffer, for parts if it
         // has any (`Recorder::begin`).
         unsafe {
+            let cmd = slot.command_buffer.get();
             if !parts.is_empty() {
-                self.device
-                    .cmd_execute_commands(slot.command_buffer, &parts);
+                self.device.cmd_execute_commands(cmd, &parts);
             }
-            self.device.cmd_end_render_pass(slot.command_buffer);
+            self.device.cmd_end_render_pass(cmd);
         }
         slot.used.borrow_mut().append(&mut parts);
     }
@@ -3426,8 +3475,12 @@ impl SceneRenderer {
             spare.extend(slot.part.take());
             spare.append(&mut slot.parts.borrow_mut());
             spare.append(&mut slot.used.borrow_mut());
+            slot.idle
+                .borrow_mut()
+                .append(&mut slot.earlier.borrow_mut());
+            slot.drawn.set(0);
         }
-        let cmd = self.slots[slot].command_buffer;
+        let cmd = self.slots[slot].command_buffer.get();
         unsafe {
             self.device
                 .reset_command_buffer(cmd, vk::CommandBufferResetFlags::empty())?;
@@ -3544,6 +3597,7 @@ impl SceneRenderer {
             viewport: vk::Viewport::default(),
             parts: false,
             drawn: 0,
+            ahead: 0,
             width,
             height,
             frame_area: self
@@ -3561,7 +3615,16 @@ impl SceneRenderer {
         // run of same-kind ops binds once — the dedup the traversal's single
         // mark per kind already implies.
         let mut bound = Bound::None;
-        for op in &exec.ops {
+        for (index, op) in exec.ops.iter().enumerate() {
+            let opens = match op {
+                SceneOp::Begin { .. } => true,
+                SceneOp::ClearRegions { .. } => false,
+                SceneOp::DrawRun { target, .. } => rec.open != Some(*target),
+                SceneOp::Post { pass, .. } => rec.open != Some(pass.into),
+            };
+            if self.short_draws > 0 && opens {
+                rec.ahead = crate::scene_exec::draws_ahead(&exec.ops[index..]);
+            }
             match op {
                 SceneOp::Begin {
                     target,
@@ -4056,7 +4119,9 @@ impl SceneRenderer {
             !self.slots[slot].in_flight,
             "a submission reused the fence of a frame still in flight; settle it first"
         );
-        let cmd = self.slots[slot].command_buffer;
+        let cmd = self.slots[slot].command_buffer.get();
+        let mut cmds = self.slots[slot].earlier.borrow().clone();
+        cmds.push(cmd);
         let mut waits: Vec<vk::Semaphore> = Vec::with_capacity(2);
         let mut stages: Vec<vk::PipelineStageFlags> = Vec::with_capacity(2);
         if let Some(wait) = wait {
@@ -4077,7 +4142,7 @@ impl SceneRenderer {
             self.device.queue_submit(
                 self.queue,
                 &[vk::SubmitInfo::default()
-                    .command_buffers(&[cmd])
+                    .command_buffers(&cmds)
                     .wait_semaphores(&waits)
                     .wait_dst_stage_mask(&stages)
                     .signal_semaphores(&signals)],
@@ -4293,6 +4358,8 @@ struct Recorder {
     /// present one holds.
     parts: bool,
     drawn: u32,
+    /// How many draws the pass about to be opened will hold.
+    ahead: u32,
     width: u32,
     height: u32,
     /// The render area of a pass into `L[0]`: the bounds of the frame's
@@ -4389,8 +4456,11 @@ impl Recorder {
         };
         self.pass = (render_pass, framebuffer);
         self.drawn = 0;
+        renderer.make_room(self.ahead);
         let primary = renderer.cmd();
-        self.parts = renderer.short_draws > 0 && renderer.next_part(render_pass, framebuffer);
+        self.parts = renderer.short_draws > 0
+            && self.ahead > renderer.short_draws
+            && renderer.next_part(render_pass, framebuffer);
         unsafe {
             renderer.device.cmd_begin_render_pass(
                 primary,

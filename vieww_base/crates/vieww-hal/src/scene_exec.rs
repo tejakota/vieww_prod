@@ -620,6 +620,32 @@ pub fn frame_passes(
     }
 }
 
+/// How many draws the pass that `ops` begins in holds, from there to where
+/// the next one opens.
+#[must_use]
+pub(crate) fn draws_ahead(ops: &[SceneOp]) -> u32 {
+    let mut into = None;
+    let mut draws = 0usize;
+    for (index, op) in ops.iter().enumerate() {
+        let (target, count) = match op {
+            SceneOp::Begin { target, .. } => {
+                if index > 0 {
+                    break;
+                }
+                (*target, 0)
+            }
+            SceneOp::ClearRegions { .. } => continue,
+            SceneOp::DrawRun { target, .. } => (*target, 1),
+            SceneOp::Post { pass, scissors, .. } => (pass.into, scissors.len()),
+        };
+        if *into.get_or_insert(target) != target {
+            break;
+        }
+        draws += count;
+    }
+    u32::try_from(draws).unwrap_or(u32::MAX)
+}
+
 /// Emit `pass` under its frame-clipped scissors, or not at all when it
 /// touches nothing. The clip a pass is held to is the damage clip whenever
 /// it writes the frame's own level or scratch — a top-level blend's

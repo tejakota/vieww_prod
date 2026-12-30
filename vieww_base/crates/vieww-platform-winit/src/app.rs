@@ -1284,6 +1284,10 @@ struct Gpu {
     /// presented frame, once the budget is known.
     hint: Option<PerfHint>,
     hint_tried: bool,
+    /// When it was opened, and whether it has since lived long enough
+    /// ([`crate::rasterizer_choice::LIVED`]).
+    opened: Instant,
+    lived: bool,
     /// Whether the GPU pipeline cache save has been queued after this
     /// surface's first GPU frame.
     pipelines_saved: bool,
@@ -2019,6 +2023,10 @@ impl WindowState {
                     gpu.run_chore(chore);
                 }
                 self.log.note_stages(gpu.renderer.last_stages());
+                if !gpu.lived && gpu.opened.elapsed() >= crate::rasterizer_choice::LIVED {
+                    gpu.lived = true;
+                    crate::rasterizer_choice::put_away();
+                }
                 // **The rate this window can hold** (`crate::cadence`), judged
                 // on the frame's own work: the wait for a buffer is the pacing
                 // itself, and counting it would pin a lowered rate down.
@@ -3221,6 +3229,8 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             measuring,
             hint: None,
             hint_tried: false,
+            opened: Instant::now(),
+            lived: false,
             pipelines_saved: false,
             chores: crate::frame_budget::FrameBudgetGuard::default(),
         });
@@ -3284,6 +3294,8 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
                 measuring,
                 hint: None,
                 hint_tried: false,
+                opened: Instant::now(),
+                lived: false,
                 pipelines_saved: false,
                 chores: crate::frame_budget::FrameBudgetGuard::default(),
             });

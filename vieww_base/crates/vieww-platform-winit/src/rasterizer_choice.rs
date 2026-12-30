@@ -137,8 +137,8 @@ pub(crate) enum Launch {
 /// drawn leaves the same trace, and is not the driver's fault.
 const MAX_TRIES: u32 = 3;
 
-/// Launches in a row that may draw with the GPU and end without the system
-/// having put the application away first, before it goes back to the CPU: one
+/// Launches in a row that may draw with the GPU and end within [`LIVED`],
+/// without the system having put the application away first, before it goes back to the CPU: one
 /// while the GPU is being tried, two once it is the answer.
 ///
 /// On a phone an application is always put in the background before it is
@@ -155,8 +155,13 @@ const fn deaths_allowed(launch: Launch) -> u32 {
 /// The mark this launch left that it is drawing with the GPU.
 static RUNNING: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// The application was put away, not killed: what it drew with is not to
-/// blame for its ending.
+/// How long a launch draws with the GPU before its ending is not the
+/// driver's doing. What this is for is an application that dies as it opens,
+/// every time it is opened; those took under five seconds.
+pub(crate) const LIVED: Duration = Duration::from_secs(10);
+
+/// The application was put away, not killed, or has [`LIVED`]: what it drew
+/// with is not to blame for its ending.
 pub(crate) fn put_away() {
     if let Ok(mut running) = RUNNING.lock() {
         if let Some(mark) = running.take() {
