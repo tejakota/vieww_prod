@@ -21,9 +21,9 @@
 //! which feature to turn on), so a build never falls back to plain text.
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use vieww_foundation::task::{FrameWaker, NoWaker, Task, Threads};
 
@@ -230,15 +230,138 @@ fn connect(url: &Url, timeout: Duration, trust: &Trust) -> Result<Stream, NetErr
 }
 
 fn dial(url: &Url, timeout: Duration) -> Result<TcpStream, NetError> {
-    let addr = (url.host().as_str(), url.port())
+    let addresses = (url.host().as_str(), url.port())
         .to_socket_addrs()
-        .map_err(conn_err)?
-        .next()
-        .ok_or_else(|| NetError::Connection(format!("{} did not resolve", url.host())))?;
-    let s = TcpStream::connect_timeout(&addr, timeout).map_err(conn_err)?;
-    s.set_read_timeout(Some(timeout)).map_err(conn_err)?;
-    s.set_write_timeout(Some(timeout)).map_err(conn_err)?;
-    Ok(s)
+        .map_err(conn_err)?;
+    dial_any(url.host(), addresses, timeout)
+}
+
+fn dial_any(
+    host: &str,
+    addresses: impl Iterator<Item = SocketAddr>,
+    timeout: Duration,
+) -> Result<TcpStream, NetError> {
+    // Every address the name has, in the resolver's order, until one answers.
+    // `localhost` is often `::1` and then `127.0.0.1`, and a public name often
+    // has an IPv6 address this network cannot reach; the first alone is not
+    // enough. `timeout` covers all of them together.
+    let deadline = Instant::now() + timeout;
+    let mut refused = None;
+    for addr in addresses {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        match TcpStream::connect_timeout(&addr, left) {
+            Ok(s) => {
+                s.set_read_timeout(Some(timeout)).map_err(conn_err)?;
+                s.set_write_timeout(Some(timeout)).map_err(conn_err)?;
+                return Ok(s);
+            }
+            Err(e) => refused = Some(e),
+        }
+    }
+    Err(refused.map_or_else(
+        || NetError::Connection(format!("{host} did not resolve")),
+        conn_err,
+    ))
+}
+
+/// The largest response body or WebSocket message that is read, in bytes.
+///
+/// The sizes a server states are its own words. Without a limit, one that
+/// names a huge length makes the program allocate it and abort.
+pub const MAX_BODY: usize = 512 * 1024 * 1024;
+
+/// The most bytes read for a response's status line and headers together.
+const MAX_HEAD: u64 = 256 * 1024;
+
+/// Read exactly `n` bytes onto the end of `into`, which may not pass
+/// [`MAX_BODY`]. Memory grows with what arrives, not with what was promised.
+fn read_sized(r: &mut impl Read, n: u64, into: &mut Vec<u8>) -> Result<(), NetError> {
+    if n > (MAX_BODY - into.len().min(MAX_BODY)) as u64 {
+        return Err(too_big());
+    }
+    let got = r.take(n).read_to_end(into).map_err(conn_err)?;
+    if got as u64 == n {
+        Ok(())
+    } else {
+        Err(NetError::Connection(format!(
+            "the connection closed after {got} of {n} bytes"
+        )))
+    }
+}
+
+fn too_big() -> NetError {
+    NetError::Connection(format!(
+        "the message is larger than the {} MiB that is read",
+        MAX_BODY / (1024 * 1024)
+    ))
+}
+
+/// Refuse a request whose parts could end a header line early and write
+/// headers, or a second request, of their own.
+fn check_request(req: &HttpRequest) -> Result<(), NetError> {
+    let breaks = |s: &str| s.contains(['\r', '\n', '\0']);
+    check_target(&req.url)?;
+    for (k, v) in &req.headers {
+        if k.is_empty() || breaks(v) || k.contains(|c: char| c == ':' || c <= ' ' || c == '\x7f') {
+            return Err(NetError::Connection(format!(
+                "the header {k:?} is not one that can be sent"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_target(url: &Url) -> Result<(), NetError> {
+    if url.host().contains(|c: char| c <= ' ' || c == '\x7f')
+        || target(url).contains(|c: char| c <= ' ' || c == '\x7f')
+    {
+        return Err(NetError::NotAUrl(
+            "it has a space or a control character in it (percent-encode it)".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Where a redirect from `from` to `location` leads.
+fn redirected(from: &Url, location: &str) -> Result<Url, NetError> {
+    // What follows `#` is the reader's own and is never sent.
+    let location = location.split('#').next().unwrap_or("");
+    let origin = format!(
+        "{}://{}:{}",
+        from.scheme().as_str(),
+        from.host(),
+        from.port()
+    );
+    let next = if location.starts_with("http://") || location.starts_with("https://") {
+        Url::parse(location)?
+    } else if location.starts_with("//") {
+        Url::parse(&format!("{}:{location}", from.scheme().as_str()))?
+    } else if location.starts_with('/') {
+        Url::parse(&format!("{origin}{location}"))?
+    } else if location.is_empty() {
+        from.clone()
+    } else if location.starts_with('?') {
+        Url::parse(&format!("{origin}{}{location}", from.path()))?
+    } else {
+        // Beside the page that sent us: its path up to the last `/`.
+        let folder = from.path().rsplit_once('/').map_or("", |(f, _)| f);
+        Url::parse(&format!("{origin}{folder}/{location}"))?
+    };
+    if from.scheme() == Scheme::Https && next.scheme() == Scheme::Http {
+        return Err(NetError::Connection(format!(
+            "{} redirected from https to http, which is not followed",
+            from.host()
+        )));
+    }
+    Ok(next)
+}
+
+/// Whether two URLs are one origin: scheme, host and port.
+fn same_origin(a: &Url, b: &Url) -> bool {
+    a.scheme() == b.scheme() && a.host() == b.host() && a.port() == b.port()
 }
 
 fn target(url: &Url) -> String {
@@ -249,12 +372,18 @@ fn target(url: &Url) -> String {
 }
 
 fn read_headers(r: &mut impl BufRead) -> Result<(String, Vec<(String, String)>), NetError> {
+    let r = &mut r.take(MAX_HEAD);
     let mut status = String::new();
     r.read_line(&mut status).map_err(conn_err)?;
     let mut headers = Vec::new();
     loop {
         let mut line = String::new();
         if r.read_line(&mut line).map_err(conn_err)? == 0 {
+            if r.limit() == 0 {
+                return Err(NetError::Connection(
+                    "the response's headers do not end".into(),
+                ));
+            }
             break;
         }
         let line = line.trim_end_matches(['\r', '\n']);
@@ -277,9 +406,14 @@ fn header<'a>(h: &'a [(String, String)], name: &str) -> Option<&'a str> {
 /// Send `req` and read the whole response (blocking), following up to
 /// `redirects` redirects.
 ///
+/// A redirect to another origin is followed without the request's
+/// `Authorization`, `Cookie` and `Proxy-Authorization` headers, which were
+/// meant for the first one; a redirect from `https` to `http` is refused.
+///
 /// # Errors
 /// A connection failure, `https` without the `tls` feature, a certificate
-/// the public web does not vouch for, or a malformed response.
+/// the public web does not vouch for, a header or URL with a line break in
+/// it, a malformed response, or one larger than [`MAX_BODY`].
 pub fn fetch(
     req: &HttpRequest,
     timeout: Duration,
@@ -300,6 +434,7 @@ pub fn fetch_trusting(
 ) -> Result<HttpResponse, NetError> {
     let mut req = req.clone();
     for _ in 0..=redirects {
+        check_request(&req)?;
         let mut w = connect(&req.url, timeout, trust)?;
         let host = if req.url.port() == req.url.scheme().default_port() {
             req.url.host().clone()
@@ -349,44 +484,49 @@ pub fn fetch_trusting(
             {
                 loop {
                     let mut size = String::new();
-                    r.read_line(&mut size).map_err(conn_err)?;
-                    let n = usize::from_str_radix(size.trim().split(';').next().unwrap_or("0"), 16)
+                    (&mut r)
+                        .take(MAX_HEAD)
+                        .read_line(&mut size)
+                        .map_err(conn_err)?;
+                    let size = size.trim().split(';').next().unwrap_or("").trim();
+                    let n = u64::from_str_radix(size, 16)
                         .map_err(|_| NetError::Connection("bad chunk size".into()))?;
                     if n == 0 {
                         let mut trailer = String::new();
-                        while r.read_line(&mut trailer).map_err(conn_err)? > 2 {
+                        let mut trailers = (&mut r).take(MAX_HEAD);
+                        while trailers.read_line(&mut trailer).map_err(conn_err)? > 2 {
                             trailer.clear();
                         }
                         break;
                     }
-                    let mut chunk = vec![0; n];
-                    r.read_exact(&mut chunk).map_err(conn_err)?;
-                    body.extend(chunk);
+                    read_sized(&mut r, n, &mut body)?;
                     let mut crlf = [0; 2];
                     r.read_exact(&mut crlf).map_err(conn_err)?;
                 }
             } else if let Some(n) =
-                header(&headers, "content-length").and_then(|v| v.parse::<usize>().ok())
+                header(&headers, "content-length").and_then(|v| v.parse::<u64>().ok())
             {
-                body = vec![0; n];
-                r.read_exact(&mut body).map_err(conn_err)?;
+                read_sized(&mut r, n, &mut body)?;
             } else {
-                r.read_to_end(&mut body).map_err(conn_err)?;
+                (&mut r)
+                    .take(MAX_BODY as u64 + 1)
+                    .read_to_end(&mut body)
+                    .map_err(conn_err)?;
+                if body.len() > MAX_BODY {
+                    return Err(too_big());
+                }
             }
         }
         if matches!(status, 301 | 302 | 303 | 307 | 308) {
             if let Some(loc) = header(&headers, "location") {
-                let next = if loc.contains("://") {
-                    Url::parse(loc)?
-                } else {
-                    Url::parse(&format!(
-                        "{}://{}:{}{}",
-                        req.url.scheme().as_str(),
-                        req.url.host(),
-                        req.url.port(),
-                        loc
-                    ))?
-                };
+                let next = redirected(&req.url, loc)?;
+                if !same_origin(&req.url, &next) {
+                    req.headers.retain(|(k, _)| {
+                        !["authorization", "cookie", "proxy-authorization"]
+                            .iter()
+                            .any(|secret| k.eq_ignore_ascii_case(secret))
+                    });
+                }
                 req.url = next;
                 if status == 303 {
                     req.method = Method::Get;
@@ -541,6 +681,15 @@ pub fn base64(data: &[u8]) -> String {
     s
 }
 
+/// A number nobody outside this process can guess: the standard library's
+/// hasher keys, which the operating system's random numbers seed.
+fn unpredictable() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish()
+}
+
 const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 fn accept_key(key: &str) -> String {
@@ -586,11 +735,9 @@ impl WebSocket {
             .replacen("ws://", "http://", 1)
             .replacen("wss://", "https://", 1);
         let u = Url::parse(&http)?;
+        check_target(&u)?;
         let mut s = connect(&u, timeout, trust)?;
-        let mut rng = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0x1234_5678, |d| d.as_nanos() as u64)
-            | 1;
+        let mut rng = unpredictable() | 1;
         let mut key = [0u8; 16];
         for b in &mut key {
             rng ^= rng << 13;
@@ -646,6 +793,15 @@ impl WebSocket {
         })
     }
 
+    /// The next masking key. Each is hashed under a key of its own that the
+    /// system's random numbers seed, so the ones a server has already seen do
+    /// not give away the next (RFC 6455 §5.3).
+    fn mask(&mut self) -> [u8; 4] {
+        self.rng = self.rng.wrapping_add(unpredictable());
+        #[allow(clippy::cast_possible_truncation)]
+        (self.rng as u32).to_be_bytes()
+    }
+
     fn write_frame(&mut self, opcode: u8, payload: &[u8]) -> Result<(), NetError> {
         let mut f = vec![0x80 | opcode];
         let mask_bit = if self.client { 0x80 } else { 0 };
@@ -662,11 +818,7 @@ impl WebSocket {
             f.extend((n as u64).to_be_bytes());
         }
         if self.client {
-            self.rng ^= self.rng << 13;
-            self.rng ^= self.rng >> 7;
-            self.rng ^= self.rng << 17;
-            #[allow(clippy::cast_possible_truncation)]
-            let mask = (self.rng as u32).to_be_bytes();
+            let mask = self.mask();
             f.extend(mask);
             f.extend(payload.iter().enumerate().map(|(i, b)| b ^ mask[i % 4]));
         } else {
@@ -710,8 +862,8 @@ impl WebSocket {
         if masked {
             self.stream.read_exact(&mut mask).map_err(conn_err)?;
         }
-        let mut p = vec![0u8; usize::try_from(n).map_err(conn_err)?];
-        self.stream.read_exact(&mut p).map_err(conn_err)?;
+        let mut p = Vec::new();
+        read_sized(&mut self.stream, n, &mut p)?;
         if masked {
             for (i, b) in p.iter_mut().enumerate() {
                 *b ^= mask[i % 4];
@@ -745,7 +897,12 @@ impl WebSocket {
                     let _ = self.write_frame(0x8, &p);
                     return Ok(Message::Close(code, why));
                 }
-                0x0 => buf.extend(p),
+                0x0 => {
+                    if buf.len() + p.len() > MAX_BODY {
+                        return Err(too_big());
+                    }
+                    buf.extend(p);
+                }
                 _ => {
                     kind = op;
                     buf = p;
@@ -888,6 +1045,114 @@ mod tests {
         );
         ws.send(&Message::Close(1000, "bye".into())).unwrap();
         assert_eq!(ws.recv().unwrap(), Message::Close(1000, "bye".into()));
+    }
+
+    /// Answers each connection with the next of `replies`, sending back what
+    /// it was asked on the channel.
+    fn script(replies: Vec<String>) -> (u16, std::sync::mpsc::Receiver<String>) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for (s, reply) in l.incoming().zip(replies) {
+                let mut s = s.unwrap();
+                let (line, headers) =
+                    read_headers(&mut BufReader::new(s.try_clone().unwrap())).unwrap();
+                let _ = tx.send(format!("{line} {headers:?}"));
+                let _ = s.write_all(reply.as_bytes());
+            }
+        });
+        (port, rx)
+    }
+
+    fn get(port: u16, path: &str) -> HttpRequest {
+        HttpRequest::get(Url::parse(&format!("http://127.0.0.1:{port}{path}")).unwrap())
+    }
+
+    const SOON: Duration = Duration::from_secs(5);
+
+    #[test]
+    fn a_name_with_an_address_nobody_answers_on_still_connects() {
+        // As `localhost` is on many machines: `::1` first, with nothing there.
+        let closed = {
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap()
+        };
+        let open = TcpListener::bind("127.0.0.1:0").unwrap();
+        let there = open.local_addr().unwrap();
+        let s = dial_any("two.test", [closed, there].into_iter(), SOON).unwrap();
+        assert_eq!(s.peer_addr().unwrap(), there);
+
+        let refused = dial_any("one.test", [closed].into_iter(), SOON).unwrap_err();
+        assert!(!refused.to_string().contains("resolve"), "{refused}");
+        let nowhere = dial_any("none.test", std::iter::empty(), SOON).unwrap_err();
+        assert!(nowhere.to_string().contains("did not resolve"), "{nowhere}");
+    }
+
+    #[test]
+    fn a_length_the_server_made_up_is_refused_not_allocated() {
+        for head in [
+            "HTTP/1.1 200 OK\r\nContent-Length: 18446744073709551615\r\n\r\n",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nffffffffffffffff\r\n",
+        ] {
+            let (port, _rx) = script(vec![head.into()]);
+            let e = fetch(&get(port, "/"), SOON, 0).unwrap_err();
+            assert!(e.to_string().contains("larger than"), "{e}");
+        }
+        // One within the limit that then sends less is a short read.
+        let (port, _rx) = script(vec![
+            "HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc".into()
+        ]);
+        let e = fetch(&get(port, "/"), SOON, 0).unwrap_err();
+        assert!(e.to_string().contains("3 of 9"), "{e}");
+    }
+
+    #[test]
+    fn a_redirect_elsewhere_does_not_take_the_credentials() {
+        let ok = || "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n".to_owned();
+        let (other, seen_there) = script(vec![ok()]);
+        let (port, seen_here) = script(vec![
+            "HTTP/1.1 302 Found\r\nLocation: /same\r\nContent-Length: 0\r\n\r\n".into(),
+            format!("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{other}/\r\nContent-Length: 0\r\n\r\n"),
+        ]);
+        let req = get(port, "/a")
+            .header("Authorization", "Bearer hidden")
+            .header("Accept", "text/plain");
+        assert_eq!(fetch(&req, SOON, 3).unwrap().status, 200);
+        assert!(seen_here.recv().unwrap().contains("hidden"));
+        assert!(seen_here.recv().unwrap().contains("hidden"), "same origin");
+        let there = seen_there.recv().unwrap();
+        assert!(!there.contains("hidden"), "{there}");
+        assert!(there.contains("text/plain"), "{there}");
+    }
+
+    #[test]
+    fn redirects_resolve_as_a_browser_would() {
+        let from = Url::parse("https://a.test/x/y?q=1").unwrap();
+        let to = |l: &str| {
+            let u = redirected(&from, l).unwrap();
+            format!("{}://{}{}", u.scheme().as_str(), u.host(), target(&u))
+        };
+        assert_eq!(to("/z#part"), "https://a.test/z");
+        assert_eq!(to("z"), "https://a.test/x/z");
+        assert_eq!(to("?p=2"), "https://a.test/x/y?p=2");
+        assert_eq!(to("//b.test/k"), "https://b.test/k");
+        assert_eq!(
+            to("/go?u=http://c.test/"),
+            "https://a.test/go?u=http://c.test/"
+        );
+        let e = redirected(&from, "http://a.test/").unwrap_err();
+        assert!(e.to_string().contains("https to http"), "{e}");
+    }
+
+    #[test]
+    fn a_request_cannot_smuggle_a_header() {
+        let e = fetch(&get(1, "/").header("X", "a\r\nHost: evil.test"), SOON, 0).unwrap_err();
+        assert!(e.to_string().contains("header"), "{e}");
+        assert!(matches!(
+            fetch(&get(1, "/a b"), SOON, 0),
+            Err(NetError::NotAUrl(_))
+        ));
     }
 
     /// A local HTTPS server with a certificate for `localhost` from a

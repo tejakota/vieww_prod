@@ -103,9 +103,7 @@ pub struct Swipe {
     /// from.
     pub on_page: Rc<dyn Fn(usize)>,
     /// Rebuild the widget that calls [`track_swiped`], so it builds the page
-    /// the track now needs. In the studio: [`Studio::poke_tracks`].
-    ///
-    /// [`Studio::poke_tracks`]: crate::Studio::poke_tracks
+    /// the track now needs.
     pub poke: Rc<dyn Fn()>,
 }
 

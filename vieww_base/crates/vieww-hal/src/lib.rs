@@ -1,4 +1,4 @@
-//! The hardware abstraction layer — spec §4 of `docs/RENDERER-SPEC.pdf`.
+//! The hardware abstraction layer — spec §4 of the renderer specification.
 //!
 //! A closed trait family implemented once per backend (Vulkan first, per the
 //! landing order in spec §4.3), sealed so nothing outside this crate can

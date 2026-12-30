@@ -29,7 +29,12 @@ sudo apt-get install -y -q libx11-dev libxkbcommon-dev libwayland-dev libgtk-3-d
 
 [[step]]
 name = "Free disk"
-run = "bash ci/tools/ci-runner-prep.sh || true"
+run = '''
+bash ci/tools/ci-runner-prep.sh || true
+# Nothing here builds for Android or Swift, and an instrumented workspace is large.
+sudo rm -rf /usr/local/lib/android /usr/share/swift
+df -h /
+'''
 
 [[step]]
 name = "Coverage"

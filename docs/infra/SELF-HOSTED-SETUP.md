@@ -40,7 +40,7 @@ sudo apt-get install -y orca at-spi2-core weston
 # The repo already runs headless Weston for monitor tests — reuse it.
 
 # Parity + perf gates
-git -C /opt/vieww_artifacts clone https://github.com/tejakota/vieww_artifacts
+git -C /opt clone https://github.com/tejakota/vieww_prod
 echo 'export VIEWW_DEVICE_CLASS=kabylake-linux' | sudo tee /etc/profile.d/vieww.sh
 ```
 

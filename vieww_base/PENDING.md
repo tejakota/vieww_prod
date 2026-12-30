@@ -25,21 +25,20 @@ written down yet, and there are two of those, marked as such.
 ## Read this before believing anything is easy here
 
 Three facts sit behind most of the list and are not repeated in every entry
-(all three changed on 2026-10-14; `TRACKER.md` has that day's evidence):
+(the evidence is in `TRACKER.md`, 2026-10-14, and `TODO.md`, 2026-11-20 to 23):
 
 1. **GPU correctness is proven on real hardware; GPU speed is proven on one
    phone.** The Vulkan suites pass on Intel (Mesa) and NVIDIA drivers, and the
    planned GPU path is 1.7x faster than the CPU rasterizer on an Adreno 612.
-   No desktop GPU *timing* exists yet (§1.1). Metal has run only on a CI
-   runner's paravirtual GPU and D3D12 only on WARP, so neither has a
-   performance number either.
-2. **Every leg of `framework-checks.yml` has passed** — Linux, macOS (Metal),
+   Metal has passed its suite on one real Mac and D3D12 on one laptop's Intel
+   HD 620, which also held 60 frames a second presenting through it. No other
+   desktop GPU has been timed (§1.1).
+2. **Every `framework-*` job of 1 · Check has passed** — Linux, macOS (Metal),
    Windows (D3D12 on WARP), the cross type-check, web in three browsers, the
-   Android emulator and the iOS simulator. The workflow is manual-only; legs
-   that have passed run again only with `run_passed` ticked.
-3. **Frames have reached real screens on Linux, Android and iOS** — a laptop,
-   a Redmi Note 7 Pro and an iPhone 13 Pro. Never yet on a real Mac or a
-   Windows PC with a GPU.
+   Android emulator and the iOS simulator. Every workflow is
+   started by hand, so a green mark is only as new as its last run.
+3. **Frames have reached real screens on every platform, but few of each** — one
+   laptop for Linux and Windows, one Mac, and a handful of phones.
 
 ---
 

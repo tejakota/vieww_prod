@@ -54,18 +54,11 @@
 //!
 //! What is genuinely still open:
 //!
-//! - **No frame has reached an iPhone.** The iOS paths compile, link and — for
-//!   the portable half — run on a simulator in CI. `src/ios.rs` is written against
-//!   UIKit and has never executed against it. Treat every iOS number as
-//!   unverified until a device says otherwise.
-//! - **Neither phone's screen reader has been heard.** Both are now *wired*,
-//!   which is a correction: this list previously said `accesskit_winit` had no
-//!   Android backend and did not wire the iOS one, and by 0.33.2 neither was
-//!   true. iOS goes through `accesskit_winit`'s own unconditional iOS arm and
-//!   has been in every build since; Android goes through `a11y_android`,
-//!   which drives `accesskit_android` directly because that crate's `winit`
-//!   shim only knows how to find a `GameActivity`'s view. **Untested on both**
-//!   — nobody has switched VoiceOver or TalkBack on.
+//! - **VoiceOver has not been heard on an iPhone.** The semantics reach UIKit,
+//!   and nobody has switched the screen reader on and listened. On Android,
+//!   TalkBack has been.
+//! - **iPhones have been tried through device clouds and the simulator**, so
+//!   the safe area and the keyboard have run on few models.
 //! - **Back and forward mouse buttons are dropped** rather than translated;
 //!   `PointerButton` has no shape for them.
 

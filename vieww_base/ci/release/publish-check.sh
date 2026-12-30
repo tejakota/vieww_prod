@@ -9,13 +9,15 @@
 # Fails when a publishable crate (no `publish = false`) is missing
 # description / license / repository, when a dependency lacks a version (a
 # path-only dependency cannot be published), or when publish-order.txt is
-# stale. Publishing itself is `cargo publish --workspace` (cargo orders it),
-# run by a human with a crates.io token; publish-order.txt is the same order
-# written down for a manual or partial publish.
+# stale, or a crate lacks its licence or README (crate-files.py). Publishing
+# itself is ci/release/publish.sh, which goes through publish-order.txt.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 mode="${1:-}"
+
+# The licence and README each .crate must hold (--order only rewrites a list).
+[[ "$mode" == "--order" ]] || python3 -I ci/release/crate-files.py --check
 
 python3 - "$mode" <<'PY'
 import json, subprocess, sys
@@ -34,8 +36,11 @@ for name, p in sorted(public.items()):
             bad.append(f"{name}: dependency `{d['name']}` is path-only (needs a version)")
         if d["name"] in {q["name"] for q in m["packages"]} and d["name"] not in public and d["kind"] != "dev":
             bad.append(f"{name}: depends on unpublishable `{d['name']}`")
-# Leaf-first order over normal + build dependencies between public crates.
-deps = {n: sorted({d["name"] for d in p["dependencies"] if d["name"] in public and d["kind"] != "dev"} - {n})
+# Leaf-first order. Dev-dependencies count when they carry a version: they are
+# written into the uploaded manifest, and crates.io refuses a crate that names
+# one it does not have. (One with only a path is dropped by `cargo publish`.)
+deps = {n: sorted({d["name"] for d in p["dependencies"]
+                   if d["name"] in public and (d["kind"] != "dev" or d["req"] != "*")} - {n})
         for n, p in public.items()}
 order, done = [], set()
 def visit(n, stack=()):

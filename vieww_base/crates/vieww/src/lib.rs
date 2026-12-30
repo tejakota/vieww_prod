@@ -16,52 +16,38 @@
 //! [`vieww_animation`], which turns frames into moving values. Both sit beside
 //! the paint layer, above foundation and below everything else.
 //!
-//! Current status: **all ten phases complete except hot reload.** Widget trees
-//! build, mount into a persistent element tree, rebuild only where state
-//! changed, lay out into sized, positioned, hit-testable geometry, shape real
-//! text, rasterise on the GPU repainting only what changed, disambiguate
-//! gestures through a contest arena, animate — by controller, by spring, or
-//! implicitly through [`AnimatedContainer`] — open a window, take keys and an
-//! input method, publish a semantics tree to AccessKit, and assemble a real
-//! screen out of themed controls: buttons, switches, sliders, chips, a
-//! virtualised list, a navigation stack and dialogs.
+//! [`FrameDriver`] joins every layer: it rebuilds what a signal touched, lays
+//! out, paints, and repaints only what changed. It needs no window, which is how
+//! a user interface is tested without a screen.
 //!
-//! [`FrameDriver`] joins every layer. Rasterisation is [`vieww_paint`]'s
-//! `native` feature — this workspace's own CPU rasterizer — and the GPU path,
-//! when the application asks for one, is `vieww-hal`'s scene renderers
-//! (Vulkan, Metal, D3D12, WebGPU) driven by the platform layer; which of the
-//! two runs is a per-device choice, not a feature flag (see
-//! `vieww-platform-winit`'s `rasterizer_choice`).
+//! # A window
 //!
-//! **It runs on Android, at speed.** `android_main` is wired, and a real phone
-//! — a Redmi Note 7 Pro, Adreno 612 — renders **59.3fps over ten seconds with
-//! 4.09ms of median frame work against a 16.67ms budget**, respects its display
-//! cutout, answers a finger (taps land, and a swipe across a button is
-//! correctly *not* a tap), and reports its soft keyboard as `view_insets`
-//! separately from the safe area, so content scrolls out from under it.
-//! `cargo apk run -p vieww-platform-winit --example android --release`, and
-//! `ci/mobile/device-suite.sh` is what checks all of that on the device rather than
-//! asserting it here.
+//! This crate opens none. `vieww-platform-winit`'s `App` does, on Linux,
+//! Windows, macOS, Android and iOS, and `vieww-platform-web` puts the same tree
+//! on a `<canvas>`. `vieww new my-app`, from the `vieww-cli` crate, writes a small
+//! project with a window in it.
 //!
-//! **iOS is disputed.** This page, `vieww-platform-winit`'s page and
-//! `platform-winit/src/ios.rs` all say no frame has reached an iPhone and that
-//! the UIKit calls behind the safe area and the keyboard have never executed.
-//! `docs/PRODUCTION-GAPS.md` says the opposite, with a device and a date. Three
-//! files against one document is not a vote, and it is not settled here — see
-//! the note under that document's platform table. Treat iOS as unverified until
-//! somebody with the hardware deletes whichever of the two is wrong.
+//! # What draws the pixels
 //!
-//! **Neither phone's screen reader has been heard.** The semantics tree is
-//! built and current, and `accesskit_winit` 0.33 does have an Android backend
-//! and does wire the iOS one — this page used to say otherwise, and
-//! `vieww-platform-winit`'s own docs corrected it while this one kept the old
-//! claim, which is the kind of disagreement between two documents that is worse
-//! than either being wrong alone. What is missing is not code. It is that
-//! nobody has switched TalkBack or VoiceOver on and listened.
+//! [`vieww_paint`]'s `native` feature is a rasterizer that runs on the CPU, and
+//! is what a window uses unless told otherwise. `vieww-hal` draws the same
+//! scenes on the GPU, through Vulkan, Metal, Direct3D 12 or WebGPU. An
+//! application asks for the GPU with `App::prefer_gpu`, or lets
+//! `App::auto_rasterizer` measure both on the device and keep the faster.
 //!
-//! See `docs/ROADMAP.md` for the phase plan, `docs/DESIGN.md` for the decisions
-//! behind it, and `docs/STABILITY.md` for what any of this promises about not
-//! breaking — which today is deliberately nothing.
+//! # Features
+//!
+//! * `native`: the CPU rasterizer, for drawing without a window. A project with
+//!   `vieww-platform-winit` has it already.
+//! * `tls`: `https://` and `wss://` in [`network`].
+//!
+//! # Before you rely on it
+//!
+//! Minor versions may break the API until 1.0. Screen readers have been heard
+//! working on Android only. The full list of what is missing is
+//! [`PENDING.md`](https://github.com/tejakota/vieww_prod/blob/main/vieww_base/PENDING.md),
+//! and [the guide](https://github.com/tejakota/vieww_prod/blob/main/vieww_base/docs/guide/README.md)
+//! is the place to start.
 //!
 //! ```
 //! use vieww::prelude::*;

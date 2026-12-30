@@ -350,7 +350,7 @@ impl ElementState for SprungState {
 // ─── Timed ───────────────────────────────────────────────────────────────
 
 /// Time passing, as a value: it runs from `0.0` to `1.0` over
-/// [`over`](Self::over) while it is `running`, and falls back when it is not.
+/// the duration given to it while it is `running`, and falls back when it is not.
 ///
 /// For a thing that *is* a duration: a button that has to be held for half a
 /// second, a countdown before an action. It is not motion to be reduced — it

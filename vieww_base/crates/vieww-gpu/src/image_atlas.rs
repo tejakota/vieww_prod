@@ -297,6 +297,13 @@ impl ImageAtlas {
     fn try_allocate(&mut self, w: u32, h: u32) -> Option<Placement> {
         let total_w = w.saturating_add(Self::PAD * 2);
         let total_h = h.saturating_add(Self::PAD * 2);
+        // Wider than the whole texture: a fresh shelf does not help, only a
+        // grow does. Without this an image of 255 to 510 pixels was placed on
+        // the first 256-wide atlas, its right side cut off and each of its
+        // rows spilled over the start of the next.
+        if total_w > self.side {
+            return None;
+        }
         if self.pen_x.saturating_add(total_w) > self.side {
             let next = self
                 .shelf_y
@@ -504,6 +511,45 @@ mod tests {
         assert_eq!(a, b);
         assert_eq!(atlas.len(), 1);
         assert_eq!(atlas.version(), version);
+    }
+
+    #[test]
+    fn every_image_lands_whole_and_beside_the_others() {
+        // The first image of an app is often a banner: wider than the atlas
+        // begins, and short enough to look as though it fits.
+        for (first, second) in [
+            ((280, 186), (40, 40)),
+            ((254, 10), (255, 10)),
+            ((40, 40), (300, 20)),
+            ((1000, 3), (3, 1000)),
+        ] {
+            let mut atlas = ImageAtlas::new();
+            let images = [first, second].map(|(w, h): (u32, u32)| {
+                let pixels = (0..w * h)
+                    .flat_map(|i| [(i % 251) as u8, (i / 251 % 251) as u8, w as u8, 255])
+                    .collect();
+                Image::from_rgba8(pixels, w, h)
+            });
+            for image in &images {
+                atlas.insert(image).expect("fits an atlas that may grow");
+            }
+            for image in &images {
+                let slot = atlas.get(&ImageKey::of(image)).expect("resident");
+                assert!(slot.x + slot.width < atlas.side() && slot.y + slot.height < atlas.side());
+                for y in 0..slot.height {
+                    let from = (((slot.y + y) * atlas.side() + slot.x) * 4) as usize;
+                    let row = (slot.width * 4) as usize;
+                    let own = (y * slot.width * 4) as usize;
+                    assert_eq!(
+                        atlas.texels()[from..from + row],
+                        image.pixels()[own..own + row],
+                        "{}x{} row {y}",
+                        slot.width,
+                        slot.height
+                    );
+                }
+            }
+        }
     }
 
     #[test]

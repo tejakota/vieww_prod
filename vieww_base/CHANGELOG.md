@@ -5,14 +5,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow the policy in [docs/release/RELEASING.md](docs/release/RELEASING.md)
 (pre-1.0: a minor bump may break, a patch never does).
 
-The release job (`.github/workflows/release-gate.yml`, `release`) copies the
+The release job (`ci/jobs/gate-release.toml`, run by **4 · Release**) copies the
 section whose heading matches the tag into the GitHub Release notes, so every
 tag needs a `## [x.y.z]` section here before it is pushed.
 
 ## [Unreleased]
 
+## [0.1.0] - unreleased
+
+The first release.
+
+### Security
+
+- **`vieww-network` no longer sends credentials to another site.** A redirect to a different origin drops `Authorization`, `Cookie` and `Proxy-Authorization`, and one from `https` to `http` is refused.
+- **A server cannot make the client run out of memory by naming a huge size**: bodies, chunks, headers and WebSocket messages have limits (`tcp::MAX_BODY`), and memory grows with what arrives.
+- **A header or URL with a line break in it is refused**, so untrusted text cannot add headers to a request. WebSocket masks come from the system's random numbers.
+- **`zbus` 5.19.2**, for RUSTSEC-2026-0724: one message could cut an application off from D-Bus.
+- wright sandbox (WR-01, WR-02, WR-10, WR-16): PATH parents no longer expose
+  `$HOME`; own PID namespace; seccomp-BPF filter; 0700 scratch; macOS
+  `secret set` no longer leaks the value in argv; symlink-race-free writes;
+  private wright home.
+- wright prompts (WR-08): every inlined input is fenced and marked PRIVATE
+  or UNTRUSTED from the Rule-of-Two taint set, with a data rule in every
+  system prompt; an end-to-end test pins it on the bytes sent to the model.
+- wright native Windows workers (WR-05): every worker runs in a Job object;
+  a worker `.exe` also runs in an AppContainer whose only writable folder
+  is its workspace copy, with internet access only.
+- wright `http-post` bodies are capped at 1 MiB and its answers read to
+  64 KiB; `http-read` checks the bytes as well as the content-type (WR-20).
+- wright HTTP tools (WR-07): DNS-rebinding closed by pinning the SSRF-checked
+  addresses into the connection.
+- `clipboard-win` 5.4.1 (yanked) → 5.4.3; `tokio` → 1.54.1 (RUSTSEC-2026-0384,
+  RUSTSEC-2026-0386).
+
 ### Added
 
+- **A licence and a README in every crate**, and the licence text of every bundled font (`ci/release/crate-files.py`, `THIRD_PARTY.md`).
 - **The Vulkan path draws opaque interiors first**, front to back, against a transient depth attachment, through a shader that computes nothing (`flat.wgsl`): a pixel is never shaded for what it hides, and a pass changes pipeline once. A covered shadow draws only its fringe. On a Redmi Note 7 a full-resolution frame went from 21.4 ms of GPU to 13.4, and Market Watch from 44-46 frames a second to 60. `VIEWW_GPU_FLAT=0` draws in painter's order, the same bytes (`drawing_opaque_first_is_painters_order`).
 - **Medium phones draw at full resolution until their GPU shows it cannot** (`vieww_platform_winit::gpu_resolution`), stepping down to 75% only where that buys something. `VIEWW_GPU_SCALE` still pins it.
 - **Less planning per frame**: strokes rasterise as the union of their pieces instead of by an edge walk (`rasterize_pieces`), round clips keep their mask while they scroll, and glyph lookups use the framework's own hash. A live list's plan is half what it was.
@@ -41,32 +69,6 @@ tag needs a `## [x.y.z]` section here before it is pushed.
 - **`#[realtime]`** (AU-18): compile-time and debug run-time real-time checks (`vieww-audio-macros`, `rt::RtSection`, `rt::CheckedAlloc`).
 - **The web AudioPlayer** (AU-01): `vieww_platform_web::services()`, proven in Chromium.
 - `docs/guide/music.md`, more in `docs/guide/audio.md`, `examples/features/92-media-player` (AU-21).
-
-### Fixed (this batch)
-
-- **A shadow outside its list's clip** stayed on screen on the GPU path; its scissor is now the clip's too.
-- **Scene textures were never bound until they first grew**, so an app with no images drew with uninitialised descriptors, and a growing atlas was copied from an image not created for it. The Vulkan suites run clean under the validation layers.
-- **A 120 Hz phone is no longer put down to 60 for frames it showed**: the rate policy counts vsyncs the panel really missed, not each interval over a budget and a half (`vieww_platform_winit::cadence`).
-- **A route trial ends once it is lost**, is not started against a route that makes its frames, and what a scroll carries counts as work in choosing the retained path.
-- **An application's own fonts stay** once the system font scan finishes. `App` starts the scan before the application is built, so it always ended after the application's `set_fonts` and replaced it: an app that shipped a typeface showed it briefly and then changed to the phone's. The scanned faces now go behind the application's (`FontStore::add_fallback`, `RenderTree::add_fallback_fonts`).
-- **Android's keyboard is asked for on the UI thread, for the view that has focus**, trying the content view and the window after it (`soft_keyboard`). `winit` names the decor view only, implicitly, and some versions of Android drop that request. A tap on a field whose keyboard was put away asks again. Back puts the keyboard away before it leaves a screen or the app.
-- **A form can show one caret**: `TextField::cursor_when_focused` draws it only while the field has the keyboard (`RenderObject::set_focused`).
-- Web audio never rendered in a browser: timing each block with `Instant` trapped on wasm.
-- Say: files with more than one screen, or with a dialog, generated Rust that did not compile; `a fixed area` and `a list of text` defaults did not compile; a loop variable was read as an editing value; the home screen was assumed to be called "Home".
-- Say error messages no longer say "a an image".
-
-### Fixed
-- **`vieww-platform-web-dom`: a button says what it is called.** A `Semantics` button's label becomes `aria-label` on the element, so a screen reader can announce an icon-only button and a script can find it. 1 test.
-- **A pinch reaches `on_scale_start` / `on_scale_update` / `on_scale_end`.** Every pointer's press made recognisers of its own, so no `ScaleRecognizer` in a mounted tree ever heard of a second finger and the handlers were never called. `PointerRouter` now gives two fingers on one object to one recogniser, ending the first finger's drag if it had begun one. `GestureRecognizer::is_multi_pointer`, `GestureArena::winner`; 4 whole-stack tests (`crates/vieww/tests/two_fingers.rs`).
-- **Headset and Bluetooth media keys while the app is open (Android)**: winit marks every key but volume as handled, so Android never routed play/pause/next to the media session while a vieww app had focus. The platform crate now forwards media keys to the audio session itself (Galaxy A73, Device Farm run 40818820451). The session's remote-command queue is bounded.
-- **Device Farm audio pass on Android 9**: media keys go straight to `media dispatch` below API 29 and stderr is kept, so a refusal is seen (the Stylo 5's `cmd media_session` failed silently in run 40810844722). The Galaxy S26 Ultra's CPU known-failure entry is removed: it passed three runs in a row.
-- **The iOS example builds everywhere again**: its audio-check call is iOS-only (Framework checks on ad768f4 failed clippy and the cross type-check on it).
-- **Device Farm audio pass, media keys**: falls back from `cmd media_session dispatch` to `media dispatch` to `input keyevent KEYCODE_MEDIA_PAUSE/PLAY` — Samsung's Android 12 answers the first with its usage text (Galaxy A73, run 40753842110).
-- **GPU path on Qualcomm Adreno phones**: built-in shaders are now baked (and translated at run time) as one SPIR-V module per entry point. Since post.wgsl gained its D3D12 entry points, the whole-file module failed pipeline creation on Adreno ("Failed to link shaders", `VK_ERROR_UNKNOWN`): every GPU pass on the Adreno 506, 650 and 840 in Device Farm run 40720367260. A test now holds every baked module to exactly one `OpEntryPoint`.
-- **Device Farm audio pass**: reads the media-session state in Android 13+'s `state=PLAYING(3)` form, sends media keys with `media dispatch` on Android 9, and logs each line once; the headphones receiver is registered on the application context so it no longer leaks with the activity.
-
-### Added
-
 - Streaming playback (AU-05): `codec::stream` decodes WAV, AIFF, FLAC, MP3, AAC (MP4/ADTS) and Ogg Vorbis from disk through a bounded window, with seeking; `DiskStream` plays any of them; `Engine::play_streaming` and `MediaPlayer` (`Source::Stream`, and long files automatically) stream instead of decoding whole.
 - AAudio exclusive mode, burst-sized buffers that grow on underruns, and latency/disconnect reporting (AU-08).
 - Audio route changes are events on Windows, macOS, Linux (PulseAudio / pipewire-pulse), Android and iOS; the engine resamples when the device rate changes (AU-09).
@@ -130,25 +132,38 @@ tag needs a `## [x.y.z]` section here before it is pushed.
   first play) and `MediaPlayer` (load / play / pause / seek / position /
   volume fades / looping / ended events).
 
-### Security
-- wright sandbox (WR-01, WR-02, WR-10, WR-16): PATH parents no longer expose
-  `$HOME`; own PID namespace; seccomp-BPF filter; 0700 scratch; macOS
-  `secret set` no longer leaks the value in argv; symlink-race-free writes;
-  private wright home.
-- wright prompts (WR-08): every inlined input is fenced and marked PRIVATE
-  or UNTRUSTED from the Rule-of-Two taint set, with a data rule in every
-  system prompt; an end-to-end test pins it on the bytes sent to the model.
-- wright native Windows workers (WR-05): every worker runs in a Job object;
-  a worker `.exe` also runs in an AppContainer whose only writable folder
-  is its workspace copy, with internet access only.
-- wright `http-post` bodies are capped at 1 MiB and its answers read to
-  64 KiB; `http-read` checks the bytes as well as the content-type (WR-20).
-- wright HTTP tools (WR-07): DNS-rebinding closed by pinning the SSRF-checked
-  addresses into the connection.
-- `clipboard-win` 5.4.1 (yanked) → 5.4.3; `tokio` → 1.54.1 (RUSTSEC-2026-0384,
-  RUSTSEC-2026-0386).
+### Changed
+
+- **GPU frames of moving panels cost the processor 2 ms to plan, not 330**: a rounded clip, a card's border and a large shadow are masked along their edges only, the mask atlas packs by height, and sliding panes sit on whole pixels. Same pixels, to 1/255.
+- **`App::auto_rasterizer`** gives up on a GPU after three launches that never finished measuring it (a driver that takes the process down no longer does so for ever), and on a desktop no longer measures again for every window size. The studio and Wright use it.
 
 ### Fixed
+
+- **A picture 255 to 510 pixels wide is drawn whole on the GPU.** The first one an app showed could be placed on an atlas narrower than itself, so its right side was missing and its left side overwritten. All GPU backends; the CPU renderer was never affected.
+- **One command the GPU cannot draw is reported once**, not once for each piece its clip was cut into.
+- **`vieww-network` tries every address a name has.** It tried only the first, so `localhost`, and any host whose IPv6 address could not be reached, failed to connect.
+- **Relative redirects** (`Location: page`, `?q=1`, `//host/`) lead where a browser would go.
+- **A new project's debug build is usable**: `vieww new` and the studio now optimise the crates that work on every pixel. A blank page took 50 ms a frame and takes 6.
+- **The workspace builds on Rust 1.89 again**, the oldest version it promises. A dependency had moved to 1.90; versions are now chosen to fit (`resolver = "3"`), and the quick check in CI builds with 1.89.
+- **GPU pass times are absent, not zero, on a device whose timer stands still**, such as the virtual GPU of a macOS virtual machine.
+- **A shadow outside its list's clip** stayed on screen on the GPU path; its scissor is now the clip's too.
+- **Scene textures were never bound until they first grew**, so an app with no images drew with uninitialised descriptors, and a growing atlas was copied from an image not created for it. The Vulkan suites run clean under the validation layers.
+- **A 120 Hz phone is no longer put down to 60 for frames it showed**: the rate policy counts vsyncs the panel really missed, not each interval over a budget and a half (`vieww_platform_winit::cadence`).
+- **A route trial ends once it is lost**, is not started against a route that makes its frames, and what a scroll carries counts as work in choosing the retained path.
+- **An application's own fonts stay** once the system font scan finishes. `App` starts the scan before the application is built, so it always ended after the application's `set_fonts` and replaced it: an app that shipped a typeface showed it briefly and then changed to the phone's. The scanned faces now go behind the application's (`FontStore::add_fallback`, `RenderTree::add_fallback_fonts`).
+- **Android's keyboard is asked for on the UI thread, for the view that has focus**, trying the content view and the window after it (`soft_keyboard`). `winit` names the decor view only, implicitly, and some versions of Android drop that request. A tap on a field whose keyboard was put away asks again. Back puts the keyboard away before it leaves a screen or the app.
+- **A form can show one caret**: `TextField::cursor_when_focused` draws it only while the field has the keyboard (`RenderObject::set_focused`).
+- Web audio never rendered in a browser: timing each block with `Instant` trapped on wasm.
+- Say: files with more than one screen, or with a dialog, generated Rust that did not compile; `a fixed area` and `a list of text` defaults did not compile; a loop variable was read as an editing value; the home screen was assumed to be called "Home".
+- Say error messages no longer say "a an image".
+- **`vieww-platform-web-dom`: a button says what it is called.** A `Semantics` button's label becomes `aria-label` on the element, so a screen reader can announce an icon-only button and a script can find it. 1 test.
+- **A pinch reaches `on_scale_start` / `on_scale_update` / `on_scale_end`.** Every pointer's press made recognisers of its own, so no `ScaleRecognizer` in a mounted tree ever heard of a second finger and the handlers were never called. `PointerRouter` now gives two fingers on one object to one recogniser, ending the first finger's drag if it had begun one. `GestureRecognizer::is_multi_pointer`, `GestureArena::winner`; 4 whole-stack tests (`crates/vieww/tests/two_fingers.rs`).
+- **Headset and Bluetooth media keys while the app is open (Android)**: winit marks every key but volume as handled, so Android never routed play/pause/next to the media session while a vieww app had focus. The platform crate now forwards media keys to the audio session itself (Galaxy A73, Device Farm run 40818820451). The session's remote-command queue is bounded.
+- **Device Farm audio pass on Android 9**: media keys go straight to `media dispatch` below API 29 and stderr is kept, so a refusal is seen (the Stylo 5's `cmd media_session` failed silently in run 40810844722). The Galaxy S26 Ultra's CPU known-failure entry is removed: it passed three runs in a row.
+- **The iOS example builds everywhere again**: its audio-check call is iOS-only (Framework checks on ad768f4 failed clippy and the cross type-check on it).
+- **Device Farm audio pass, media keys**: falls back from `cmd media_session dispatch` to `media dispatch` to `input keyevent KEYCODE_MEDIA_PAUSE/PLAY` — Samsung's Android 12 answers the first with its usage text (Galaxy A73, run 40753842110).
+- **GPU path on Qualcomm Adreno phones**: built-in shaders are now baked (and translated at run time) as one SPIR-V module per entry point. Since post.wgsl gained its D3D12 entry points, the whole-file module failed pipeline creation on Adreno ("Failed to link shaders", `VK_ERROR_UNKNOWN`): every GPU pass on the Adreno 506, 650 and 840 in Device Farm run 40720367260. A test now holds every baked module to exactly one `OpEntryPoint`.
+- **Device Farm audio pass**: reads the media-session state in Android 13+'s `state=PLAYING(3)` form, sends media keys with `media dispatch` on Android 9, and logs each line once; the headphones receiver is registered on the application context so it no longer leaks with the activity.
 - `vieww new` / Studio export outside a checkout wrote `vieww = "0.0.1"`, a
   version that never existed (checklist B16).
 - wright: two processes creating the receipt signing key at once failed one
@@ -161,13 +176,3 @@ tag needs a `## [x.y.z]` section here before it is pushed.
   scratch); it now sorts in place. Clips and step sequencers gain
   `events_into` for allocation-free dispatch (AU-18).
 - `84-particles-retarget` captured a different picture on every run.
-
-### Changed
-
-- **GPU frames of moving panels cost the processor 2 ms to plan, not 330**: a rounded clip, a card's border and a large shadow are masked along their edges only, the mask atlas packs by height, and sliding panes sit on whole pixels. Same pixels, to 1/255.
-- **`App::auto_rasterizer`** gives up on a GPU after three launches that never finished measuring it (a driver that takes the process down no longer does so for ever), and on a desktop no longer measures again for every window size. The studio and Wright use it.
-
-## [0.1.0] - unreleased
-
-Not yet tagged. The first tag cuts from a commit whose release gate is green
-on every leg; see docs/release/RELEASING.md.

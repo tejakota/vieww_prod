@@ -730,6 +730,25 @@ debug = 1
 [profile.dev.package."*"]
 debug = false
 
+# The crates that work on every pixel, optimised in debug builds too. Without
+# these lines `cargo run` draws a blank page about ten times slower (50 ms a
+# frame against 6 ms), and a busy screen looks hung. They are the few that
+# matter: your code stays quick to build and easy to debug.
+[profile.dev.package.vieww-paint]
+opt-level = 3
+[profile.dev.package.vieww-text]
+opt-level = 3
+[profile.dev.package.vieww-effects]
+opt-level = 3
+[profile.dev.package.vieww-foundation]
+opt-level = 3
+[profile.dev.package.vieww-image]
+opt-level = 3
+[profile.dev.package.cosmic-text]
+opt-level = 3
+[profile.dev.package.ttf-parser]
+opt-level = 3
+
 # **What ships.** The same application as above, built with this profile, is
 # 7.6 MB.
 #
@@ -2226,6 +2245,17 @@ mod tests {
             manifest.contains(r#"{ git = "git@host:a\"b" }"#),
             "{manifest}"
         );
+    }
+
+    #[test]
+    fn a_debug_build_optimises_the_renderer() {
+        let manifest = &files("app", &dependency())[0].1;
+        for hot in ["vieww-paint", "vieww-text", "vieww-foundation"] {
+            assert!(
+                manifest.contains(&format!("[profile.dev.package.{hot}]\nopt-level = 3")),
+                "{hot} is unoptimised in `cargo run`: {manifest}"
+            );
+        }
     }
 
     #[test]

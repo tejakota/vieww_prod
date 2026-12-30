@@ -64,7 +64,7 @@ const BAR: f32 = 35.0;
 pub const COMPACT_BAR_BELOW: f32 = 520.0;
 
 /// Below this pane width the tab strip is drawn tighter and without its
-/// Hide link. See [`PreviewPane::tabs`].
+/// Hide link. See `PreviewPane::tabs`.
 pub const COMPACT_TABS_BELOW: f32 = 380.0;
 
 /// The same, on Web, where the bar also carries "Open in browser".

@@ -40,6 +40,12 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
+# No debug info: coverage reads its own maps, and with it an instrumented
+# workspace filled a hosted runner's disk and took the runner down.
+# shellcheck source=ci/lib/lean.sh
+. ci/lib/lean.sh
+vieww_lean_env
+
 FLOOR=70
 
 # **`cargo-llvm-cov` sets `RUSTFLAGS`, and setting it discards

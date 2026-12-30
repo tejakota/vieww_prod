@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: The guide
+    url: https://github.com/tejakota/vieww_prod/blob/main/vieww_base/docs/guide/README.md
+    about: How to build an application with vieww.
+  - name: What is already known to be missing
+    url: https://github.com/tejakota/vieww_prod/blob/main/vieww_base/PENDING.md
+    about: Look here before asking for something.
+  - name: Report a security problem
+    url: https://github.com/tejakota/vieww_prod/security
+    about: Privately, please.

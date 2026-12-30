@@ -33,7 +33,7 @@ sha256sum -c SHA256SUMS --ignore-missing     # macOS: shasum -a 256 -c SHA256SUM
 - **Unsigned builds** <remove if B2/B3 closed>:
   - On Windows, SmartScreen warns on first run: choose *More info → Run anyway*.
   - On macOS, Gatekeeper blocks the first launch: right-click the app, choose *Open*, then confirm.
-- GPU rendering is not used by the Studio window in this beta. The D3D12 and Metal backends are not implemented.
+- Screen readers are confirmed on Android only. Orca, Narrator and VoiceOver have not been checked.
 - There are no ARM64 builds for Linux or Windows.
 - <anything WAIVED in the checklist, with its issue link>
 
@@ -49,4 +49,4 @@ Uninstalling Studio does not remove your projects.
 
 ## Reporting problems
 
-<issues link>. Please include your OS version, GPU and driver version (`vulkaninfo --summary`).
+<https://github.com/tejakota/vieww_prod/issues>. Please include your OS version, GPU and driver version (`vulkaninfo --summary`).

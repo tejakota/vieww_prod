@@ -72,7 +72,8 @@ LEGS = [
         "mode": "cpu",
         "hosted": True,
         "headless": True,
-        "rows": "",
+        # Cancelled before it finished on 2026-12-17 (run 50065594417).
+        "rows": "G1.1,G1.3,G3.1",
     },
     # Apple's paravirtualized GPU through MoltenVK — the only test of
     # the Vulkan parity suite and census on that path. Its pixels are
@@ -84,7 +85,10 @@ LEGS = [
         "mode": "gpu",
         "hosted": True,
         "headless": True,
-        "rows": "",
+        # Failed on 2026-12-17: a pass-time test on a GPU whose timer stands
+        # still, and 2.16% of one workload frame unlike the CPU's. Both are
+        # fixed; clear this once the leg has passed.
+        "rows": "G1.3,G1.5",
     },
     # The hosted Ubuntu image carries the Android SDK, NDK and JDK a
     # laptop may not, so the export route is proved here. G2.7-G2.11

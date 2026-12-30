@@ -17,6 +17,8 @@ vieww-paint
 vieww-physics
 vieww-render
 vieww-spatial
+vieww-test-harness
+vieww-ui-kit
 vieww-image
 vieww-video
 vieww
@@ -27,6 +29,7 @@ vieww-3d
 vieww-accessibility
 vieww-audio-plugin
 vieww-hardware
+vieww-update
 vieww-build
 vieww-canvas
 vieww-cli
@@ -51,4 +54,3 @@ vieww-reload
 vieww-runtime
 vieww-say-codegen
 vieww-scroll
-vieww-test-harness

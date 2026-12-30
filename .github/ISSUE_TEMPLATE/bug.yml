@@ -1,0 +1,37 @@
+name: Something is wrong
+description: A crash, a wrong pixel, or behaviour that is not what the docs say.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps when it is about how something looks.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest program that shows it
+      render: rust
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: vieww version or commit
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: System, graphics card and driver
+      placeholder: Ubuntu 26.04, Wayland, Intel HD 620, Mesa 26.1
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Output or backtrace
+      description: Run with `RUST_BACKTRACE=1`. `vieww doctor` says what your machine has.
+      render: text

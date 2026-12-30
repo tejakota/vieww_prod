@@ -4,7 +4,7 @@ From an empty directory to a window you can click on.
 
 ## Before you start
 
-vieww needs Rust 1.85 or newer (`rust-toolchain.toml` pins it) and, on Linux,
+vieww needs Rust 1.89 or newer and, on Linux,
 the usual windowing development packages — `libx11`, `libxkbcommon`,
 `libwayland` and a Vulkan loader. On Debian and Ubuntu:
 
@@ -18,15 +18,26 @@ screen, deliberately; see [`testing.md`](./testing.md).
 
 ## A new project
 
+From a checkout of this repository, in `vieww_base/`:
+
 ```sh
 cargo run -p vieww-cli -- new my-app
 cd my-app
 cargo run
 ```
 
+Once vieww is on crates.io you need no checkout: `cargo install vieww-cli`,
+then `vieww new my-app`. Everywhere this guide says `cargo run -p vieww-cli --`,
+write `vieww`.
+
 That is a real window with a real widget in it. `vieww new` writes a
 `Cargo.toml`, a `.gitignore` and a `src/main.rs` that is about thirty lines,
 and there is nothing in it to fill in before it runs.
+
+**Adding vieww to a project you already have?** Copy the
+`[profile.dev.package.…]` lines from a generated `Cargo.toml` too. They
+optimise the few crates that work on every pixel. Without them a debug build
+draws about ten times slower and a busy screen looks hung.
 
 Check your toolchain first if anything looks wrong:
 
@@ -169,6 +180,7 @@ write.
   loading things: [`state.md`](./state.md)
 - `cargo run -p vieww-cli -- --help` for `build`, `run`, `test`, `profile`
   and `package`.
-- `examples/features/` is 57 numbered directories, one feature each, all
-  headless. `00-rectangle` upward is roughly increasing order of difficulty
+- `examples/features/` is numbered directories, one feature each. Run one with
+  `cargo run -p feature-rectangle`, or with `VIEWW_SHOT=shots` in front to get a
+  picture and no window. `00-rectangle` upward is roughly increasing order of difficulty
   and each is small enough to read in a sitting.
