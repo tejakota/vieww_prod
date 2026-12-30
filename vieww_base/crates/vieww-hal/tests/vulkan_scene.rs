@@ -748,9 +748,10 @@ fn arbitrary_paths_and_strokes_are_antialiased_like_the_cpu_everywhere() {
     );
 }
 
-/// A circle is the shader's own, as a rounded corner is, and held to the same
-/// bound against the CPU's four subsamples a row: the inside exact, the edge
-/// close.
+/// A circle is the shader's own, as a rounded corner is. Its inside is the
+/// CPU's to the level; its edge is the exact distance's, and the CPU's four
+/// subsamples a row come within a quarter of it, furthest where the edge runs
+/// along a row.
 #[test]
 #[ignore = "needs a Vulkan loader + ICD (lavapipe or a real GPU); run with `cargo test --features vulkan -- --ignored`"]
 fn circles_match_the_cpu_as_rounded_corners_do() {
@@ -776,14 +777,22 @@ fn circles_match_the_cpu_as_rounded_corners_do() {
     for y in 0..HEIGHT {
         for x in 0..WIDTH {
             let at = Offset::new(x as f32 + 0.5 - centre.dx, y as f32 + 0.5 - centre.dy);
-            let from_edge = (at.dx.hypot(at.dy) - radius).abs();
+            let from_edge = at.dx.hypot(at.dy) - radius;
             let i = ((y * WIDTH + x) * 4) as usize;
             let worst = (i..i + 4)
                 .map(|i| gpu[i].abs_diff(cpu[i]))
                 .max()
                 .unwrap_or(0);
-            let allowed = if from_edge > 1.5 { 1 } else { 48 };
-            assert!(worst <= allowed, "({x}, {y}): {worst} off");
+            if from_edge.abs() > 1.5 {
+                assert!(worst <= 1, "({x}, {y}): {worst} off");
+                continue;
+            }
+            assert!(worst <= 64, "({x}, {y}): {worst} off the CPU");
+            // Through the coverage curve both renderers apply.
+            let coverage = (0.5 - from_edge).clamp(0.0, 1.0).sqrt();
+            let green = 255.0 + (20.0 - 255.0) * coverage;
+            let off = (f32::from(gpu[i + 1]) - green).abs();
+            assert!(off <= 4.0, "({x}, {y}): {off} off the circle itself");
         }
     }
 }
