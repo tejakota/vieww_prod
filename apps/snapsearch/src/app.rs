@@ -194,6 +194,12 @@ pub fn build_root(driver: &mut FrameDriver, slot: &SharedState) {
     let spawner: Arc<dyn vieww::foundation::task::Spawn> =
         crate::workers::spawner_for(facts.tier, facts.cores.unwrap_or(4));
     let loader = Loader::new(spawner.clone(), embedder.clone(), lookup);
+    // Thumbnails kept beside the vectors: a photo read once is not read
+    // again (`cache::Thumbs`).
+    let loader = match data_dir() {
+        Some(dir) => loader.with_thumbs(Arc::new(crate::cache::Thumbs::open(&dir))),
+        None => loader,
+    };
 
     let state = AppState::new(&runtime, embedder, spawner, loader, storage);
 

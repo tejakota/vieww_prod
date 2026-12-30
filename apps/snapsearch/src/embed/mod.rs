@@ -176,6 +176,18 @@ impl EmbeddingIndex {
         self.version += 1;
     }
 
+    /// Take out the entry for `id`: a photo that has left the library.
+    /// `true` if there was one. The entries after it move up, as the photos
+    /// after it do in the list it is kept beside.
+    pub fn remove(&mut self, id: &str) -> bool {
+        let Some(at) = self.entries.iter().position(|entry| entry.id == id) else {
+            return false;
+        };
+        self.entries.remove(at);
+        self.version += 1;
+        true
+    }
+
     pub fn len(&self) -> usize {
         self.entries.len()
     }

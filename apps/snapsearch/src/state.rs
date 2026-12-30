@@ -103,8 +103,12 @@ pub struct AppState {
     /// The background reader/decoder/embedder.
     pub loader: Rc<RefCell<Loader>>,
 
-    /// How many photos are still being read in. Drives the indexing line.
+    /// How many photos are still on their way in: what keeps the frames
+    /// coming while they arrive.
     pub loading: Signal<usize>,
+    /// Of those, how many no earlier launch has read. Drives the indexing
+    /// line: a library read before is not being indexed, it is being shown.
+    pub indexing: Signal<usize>,
 
     /// The photo open full-screen, if any.
     pub detail: Signal<Option<Photo>>,
@@ -303,6 +307,7 @@ impl AppState {
             origin: runtime.signal(Origin::Samples),
             loader: Rc::new(RefCell::new(loader)),
             loading: runtime.signal(0),
+            indexing: runtime.signal(0),
             detail: runtime.signal(None),
             detail_closing: runtime.signal(false),
             detail_full: runtime.signal(None),
@@ -378,6 +383,7 @@ impl AppState {
         loader.failures.clear();
         loader.enqueue(paths);
         self.loading.set(loader.outstanding());
+        self.indexing.set(loader.indexing());
         self.load_issues.set((loader.skipped, 0));
     }
 
@@ -499,10 +505,15 @@ impl AppState {
         self.access.set(Access::Ready);
         match device.list(library::SCAN_LIMIT) {
             Ok(found) if !found.is_empty() => {
-                let paths = found
+                let paths: Vec<std::path::PathBuf> = found
                     .iter()
                     .map(|p| library::content_path(&p.uri, &p.name, p.modified_secs, p.bytes))
                     .collect();
+                // The thumbnails of photos deleted or edited since go: what
+                // is kept is what is on the phone.
+                if let Some(thumbs) = self.loader.borrow().thumbs() {
+                    thumbs.keep_only(paths.iter().map(std::path::PathBuf::as_path));
+                }
                 self.begin_library("Your photos".into(), paths, 0);
             }
             Ok(_) => self.show_toast("No photos on this phone yet"),
@@ -526,18 +537,58 @@ impl AppState {
         let Ok(found) = device.list(library::SCAN_LIMIT) else {
             return;
         };
+        let listed: Vec<std::path::PathBuf> = found
+            .iter()
+            .map(|p| library::content_path(&p.uri, &p.name, p.modified_secs, p.bytes))
+            .collect();
+        // A photo deleted since, or edited (which lists it under a new
+        // path), leaves the wall and the index. Only when the whole library
+        // was listed: past the limit, not listed is not the same as gone.
+        if found.len() < library::SCAN_LIMIT {
+            let still: std::collections::HashSet<&std::path::PathBuf> = listed.iter().collect();
+            let gone: Vec<std::path::PathBuf> =
+                self.known.borrow().iter().filter(|path| !still.contains(path)).cloned().collect();
+            if !gone.is_empty() {
+                self.forget(&gone);
+            }
+        }
         let fresh: Vec<std::path::PathBuf> = {
             let mut known = self.known.borrow_mut();
-            found
-                .iter()
-                .map(|p| library::content_path(&p.uri, &p.name, p.modified_secs, p.bytes))
-                .filter(|path| known.insert(path.clone()))
-                .collect()
+            listed.into_iter().filter(|path| known.insert(path.clone())).collect()
         };
         if !fresh.is_empty() {
             let mut loader = self.loader.borrow_mut();
             loader.enqueue(fresh);
             self.loading.set(loader.outstanding());
+            self.indexing.set(loader.indexing());
+        }
+    }
+
+    /// Take photos that have left the library off the wall and out of the
+    /// index, and their thumbnails off the disk.
+    fn forget(&self, gone: &[std::path::PathBuf]) {
+        let gone: std::collections::HashSet<&std::path::PathBuf> = gone.iter().collect();
+        self.known.borrow_mut().retain(|path| !gone.contains(path));
+        let left = |photo: &Photo| photo.source.path().is_some_and(|path| gone.contains(path));
+        let photos = self.photos.peek();
+        if !photos.iter().any(left) {
+            return;
+        }
+        {
+            let mut index = self.index.borrow_mut();
+            for photo in photos.iter().filter(|photo| left(photo)) {
+                index.remove(&photo.id);
+            }
+        }
+        self.photos.set(Rc::new(photos.iter().filter(|photo| !left(photo)).cloned().collect()));
+        // A search still on screen does not go on showing what is gone.
+        if let Some(results) = self.results.peek() {
+            if results.iter().any(|(photo, _)| left(photo)) {
+                self.results.set(Some(Rc::new(results.iter().filter(|(photo, _)| !left(photo)).cloned().collect())));
+            }
+        }
+        if let Some(thumbs) = self.loader.borrow().thumbs() {
+            thumbs.keep_only(self.known.borrow().iter().map(std::path::PathBuf::as_path));
         }
     }
 
@@ -674,6 +725,7 @@ impl AppState {
         let mut loader = self.loader.borrow_mut();
         loader.enqueue(paths);
         self.loading.set(loader.outstanding());
+        self.indexing.set(loader.indexing());
     }
 
     /// Take whatever the workers have finished and put it on screen.
@@ -692,6 +744,10 @@ impl AppState {
             if self.load_issues.peek() != issues {
                 self.load_issues.set(issues);
             }
+        }
+        let indexing = self.loader.borrow().indexing();
+        if self.indexing.peek() != indexing {
+            self.indexing.set(indexing);
         }
         if ready.is_empty() {
             let outstanding = self.loader.borrow().outstanding();

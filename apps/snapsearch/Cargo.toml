@@ -31,6 +31,8 @@ vieww = { path = "../../vieww_base/crates/vieww" }
 vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
 vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
 vieww-asset = { path = "../../vieww_base/crates/vieww-asset" }
+# Thumbnails kept between launches are JPEGs (`cache::Thumbs`).
+vieww-image = { path = "../../vieww_base/crates/vieww-image" }
 vieww-effects = { path = "../../vieww_base/crates/vieww-effects" }
 # The Space view: photos placed on a force-directed map of their embedding
 # similarity (vieww_dataviz::force), match rings through the viridis ramp.

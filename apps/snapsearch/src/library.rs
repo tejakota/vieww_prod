@@ -48,12 +48,17 @@ const MAX_DEPTH: usize = 4;
 /// library quietly looks smaller than it is.
 pub const SCAN_LIMIT: usize = 2000;
 
-/// How many finished photos are taken per frame.
+/// How many newly read photos are taken per frame.
 ///
 /// Building the `Image` and inserting into the index is UI-thread work, so
 /// it is spread out. Twelve a frame fills a screen in well under a second
 /// and never costs a visible hitch.
 const DRAIN_PER_FRAME: usize = 12;
+
+/// How many photos already known are taken per frame: they come off the disk
+/// faster than twelve a frame would show them, and a library of two thousand
+/// would take a quarter of a minute to appear for no reason but this.
+const DRAIN_KNOWN_PER_FRAME: usize = 96;
 
 /// A decoded, embedded photo on its way back from a worker.
 ///
@@ -68,6 +73,9 @@ pub struct Loaded {
     pub vector: Vec<f32>,
     /// True when the vector came out of the cache rather than the model.
     pub cached: bool,
+    /// True when the picture came from a thumbnail kept by an earlier
+    /// launch: the photo itself was not read.
+    pub kept: bool,
 }
 
 /// Whatever went wrong with one file, kept rather than swallowed.
@@ -286,8 +294,13 @@ pub struct Loader {
     spawner: Arc<dyn Spawn>,
     embedder: Arc<dyn Embedder>,
     cache: CacheLookup,
-    /// Still in flight — what the progress line counts down.
+    /// Thumbnails kept between launches, where the platform has a folder.
+    thumbs: Option<Arc<crate::cache::Thumbs>>,
+    /// Still in flight — what keeps the frames coming.
     outstanding: usize,
+    /// Of those, the ones no earlier launch has read: what the header's
+    /// INDEXING line counts down.
+    fresh: std::collections::HashSet<PathBuf>,
     /// Files a scan refused to queue, so the UI can say so.
     pub skipped: usize,
     pub failures: Vec<Failed>,
@@ -306,10 +319,31 @@ impl Loader {
             spawner,
             embedder,
             cache,
+            thumbs: None,
             outstanding: 0,
+            fresh: std::collections::HashSet::new(),
             skipped: 0,
             failures: Vec::new(),
         }
+    }
+
+    /// Keep thumbnails in `thumbs`, and read from there what is kept.
+    #[must_use]
+    pub fn with_thumbs(mut self, thumbs: Arc<crate::cache::Thumbs>) -> Self {
+        self.thumbs = Some(thumbs);
+        self
+    }
+
+    /// The thumbnails kept between launches, if any are.
+    #[must_use]
+    pub fn thumbs(&self) -> Option<&Arc<crate::cache::Thumbs>> {
+        self.thumbs.as_ref()
+    }
+
+    /// How many photos in flight have never been read before.
+    #[must_use]
+    pub fn indexing(&self) -> usize {
+        self.fresh.len()
     }
 
     pub const fn outstanding(&self) -> usize {
@@ -326,9 +360,16 @@ impl Loader {
             let tx = self.tx.clone();
             let embedder = self.embedder.clone();
             let cache = self.cache.clone();
+            let thumbs = self.thumbs.clone();
             self.outstanding += 1;
+            // Known: its picture and its vector are both kept.
+            let known = thumbs.as_ref().is_some_and(|thumbs| thumbs.has(&path))
+                && (self.cache)(&cache_key(&path, self.embedder.name())).is_some();
+            if !known {
+                self.fresh.insert(path.clone());
+            }
             self.spawner.spawn(Box::new(move || {
-                let message = load_one(&path, embedder.as_ref(), cache.as_ref());
+                let message = load_one(&path, embedder.as_ref(), cache.as_ref(), thumbs.as_deref());
                 // A closed receiver means the app is shutting down; there is
                 // nobody to tell, and that is not an error.
                 let _ = tx.send(message);
@@ -343,14 +384,18 @@ impl Loader {
     /// reports them as a count, not one at a time.
     pub fn pump(&mut self) -> Vec<Loaded> {
         let mut ready = Vec::new();
-        while ready.len() < DRAIN_PER_FRAME {
+        let mut read = 0;
+        while read < DRAIN_PER_FRAME && ready.len() < DRAIN_KNOWN_PER_FRAME {
             match self.rx.try_recv() {
                 Ok(Message::Ready(loaded)) => {
                     self.outstanding = self.outstanding.saturating_sub(1);
+                    self.fresh.remove(&loaded.path);
+                    read += usize::from(!loaded.kept);
                     ready.push(*loaded);
                 }
                 Ok(Message::Failed(failed)) => {
                     self.outstanding = self.outstanding.saturating_sub(1);
+                    self.fresh.remove(&failed.path);
                     self.failures.push(*failed);
                 }
                 Err(_) => break,
@@ -360,11 +405,14 @@ impl Loader {
     }
 }
 
-/// Read, decode, downscale, embed — all of it off the UI thread.
+/// Read, decode, downscale, embed — all of it off the UI thread. A photo an
+/// earlier launch read is none of those: its thumbnail and its vector are
+/// opened where they were kept, and the photo is not touched.
 fn load_one(
     path: &Path,
     embedder: &dyn Embedder,
     cache: &(dyn Fn(&str) -> Option<Vec<f32>> + Send + Sync),
+    thumbs: Option<&crate::cache::Thumbs>,
 ) -> Message {
     let fail = |why: String| {
         Message::Failed(Box::new(Failed {
@@ -373,16 +421,27 @@ fn load_one(
         }))
     };
 
-    let bytes = match read_source(path) {
-        Ok(bytes) => bytes,
-        Err(error) => return fail(format!("reading: {error}")),
-    };
-
-    // `decode_sized`, not `decode`: a 48-megapixel phone photo decoded at
-    // full size is 190MB of RGBA, and a few of those is the whole heap.
-    let (image, _format) = match vieww_asset::decode_sized(&bytes, THUMB_MAX, THUMB_MAX) {
-        Ok(decoded) => decoded,
-        Err(error) => return fail(format!("decoding: {error}")),
+    let kept = thumbs.and_then(|thumbs| thumbs.get(path));
+    let was_kept = kept.is_some();
+    let image = match kept {
+        Some(image) => image,
+        None => {
+            let bytes = match read_source(path) {
+                Ok(bytes) => bytes,
+                Err(error) => return fail(format!("reading: {error}")),
+            };
+            // `decode_sized`, not `decode`: a 48-megapixel phone photo decoded
+            // at full size is 190MB of RGBA, and a few of those is the whole
+            // heap.
+            let (image, _format) = match vieww_asset::decode_sized(&bytes, THUMB_MAX, THUMB_MAX) {
+                Ok(decoded) => decoded,
+                Err(error) => return fail(format!("decoding: {error}")),
+            };
+            if let Some(thumbs) = thumbs {
+                thumbs.put(path, &image);
+            }
+            image
+        }
     };
 
     let aspect = if image.width() == 0 {
@@ -407,6 +466,7 @@ fn load_one(
         path: path.to_path_buf(),
         vector,
         cached,
+        kept: was_kept,
     }))
 }
 

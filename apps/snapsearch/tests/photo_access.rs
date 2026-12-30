@@ -32,6 +32,14 @@ fn png(seed: u8) -> Vec<u8> {
     out
 }
 
+/// How many times each photo has been read out of a library, by its URI.
+static READS: Mutex<std::collections::BTreeMap<String, usize>> = Mutex::new(std::collections::BTreeMap::new());
+
+fn reads_of(i: usize) -> usize {
+    let uri = format!("content://media/external/images/media/{i}");
+    READS.lock().unwrap().get(&uri).copied().unwrap_or(0)
+}
+
 /// A photo library with `count` photos, which can gain more.
 struct FakeLibrary {
     photos: Mutex<Vec<LibraryPhoto>>,
@@ -61,14 +69,31 @@ impl FakeLibrary {
     }
 }
 
+impl FakeLibrary {
+    /// The photo is deleted from the phone.
+    fn remove(&self, i: usize) {
+        let uri = format!("content://media/external/images/media/{i}");
+        self.photos.lock().unwrap().retain(|photo| photo.uri != uri);
+    }
+
+    /// The photo is edited: the same place in the library, a later time.
+    fn edit(&self, i: usize) {
+        let uri = format!("content://media/external/images/media/{i}");
+        for photo in self.photos.lock().unwrap().iter_mut().filter(|photo| photo.uri == uri) {
+            photo.modified_secs += 60;
+        }
+    }
+}
+
 impl PhotoLibrary for FakeLibrary {
     fn list(&self, limit: usize) -> Result<Vec<LibraryPhoto>, ServiceError> {
         Ok(self.photos.lock().unwrap().iter().take(limit).cloned().collect())
     }
 
     fn read(&self, uri: &str) -> Result<Vec<u8>, ServiceError> {
-        let id: u8 = uri.rsplit('/').next().and_then(|n| n.parse().ok()).unwrap_or(0);
-        Ok(png(id.wrapping_mul(37)))
+        *READS.lock().unwrap().entry(uri.to_owned()).or_default() += 1;
+        let id: u32 = uri.rsplit('/').next().and_then(|n| n.parse().ok()).unwrap_or(0);
+        Ok(png((id as u8).wrapping_mul(37)))
     }
 
     fn save_image(&self, _: &str, _: &str, _: &str, _: &[u8]) -> Result<(), ServiceError> {
@@ -82,6 +107,28 @@ struct App {
 }
 
 impl App {
+    /// The app as it starts with `dir` to keep things in: the vectors and
+    /// the thumbnails an earlier launch left there are read.
+    fn launched_in(dir: &std::path::Path) -> Self {
+        use vieww::foundation::Storage;
+        let runtime = Runtime::new();
+        let embedder: Arc<dyn Embedder> = Arc::new(LocalEmbedder::new());
+        let spawner: Arc<dyn vieww::foundation::task::Spawn> = Arc::new(vieww::foundation::task::Threads);
+        let storage = Rc::new(snapsearch::cache::VectorLog::open(dir));
+        let vectors: std::collections::HashMap<String, String> = storage
+            .keys()
+            .unwrap()
+            .into_iter()
+            .filter_map(|key| storage.get(&key).ok().flatten().map(|value| (key, value)))
+            .collect();
+        let lookup: library::CacheLookup = Arc::new(move |key: &str| vectors.get(key).and_then(|raw| library::decode_vector(raw)));
+        let loader = Loader::new(spawner.clone(), embedder.clone(), lookup)
+            .with_thumbs(Arc::new(snapsearch::cache::Thumbs::open(dir)));
+        let state = AppState::new(&runtime, embedder, spawner, loader, Some(storage));
+        state.fall_back_to_samples();
+        Self { _runtime: runtime, state }
+    }
+
     fn new() -> Self {
         let runtime = Runtime::new();
         let embedder: Arc<dyn Embedder> = Arc::new(LocalEmbedder::new());
@@ -350,4 +397,90 @@ fn with_a_model_the_samples_show_first_and_are_indexed_behind_them() {
     }
     assert!(state.samples_are_ready(), "the vectors never arrived");
     assert_eq!(state.index.borrow().len(), 48);
+}
+
+/// Opening the app again reads no photo it has read before: the wall comes
+/// off the disk, and only what was taken, edited or deleted since is work.
+#[test]
+fn a_second_launch_reads_only_what_is_new() {
+    let dir = std::env::temp_dir().join(format!("snapsearch-relaunch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let granted = || ScriptedPermissions::new().already(PHOTOS, PermissionState::Granted);
+    let device = Arc::new(FakeLibrary { photos: Mutex::new(Vec::new()) });
+    for i in 500..506 {
+        device.add(i);
+    }
+    // What the header would count down, just after the library is listed.
+    let launch = |device: &Arc<FakeLibrary>| {
+        let app = App::launched_in(&dir);
+        let (phone, _) = phone(granted(), device);
+        app.state.connect_phone(phone);
+        while app.state.listing_is_due() {
+            app.state.list_when_due();
+        }
+        let indexing = app.state.indexing.peek();
+        app.settle();
+        assert_eq!(app.state.indexing.peek(), 0);
+        assert_eq!(app.state.load_issues.peek(), (0, 0));
+        (app, indexing)
+    };
+
+    // The first launch reads all six, once each.
+    let (first, indexing) = launch(&device);
+    assert_eq!(indexing, 6, "all of it is new the first time");
+    assert_eq!(first.state.photos.peek().len(), 6);
+    assert!((500..506).all(|i| reads_of(i) == 1));
+    let vectors: Vec<(String, Vec<f32>)> = {
+        let index = first.state.index.borrow();
+        let photos = first.state.photos.peek();
+        photos.iter().enumerate().map(|(i, p)| (p.id.clone(), index.vector(i).unwrap().to_vec())).collect()
+    };
+    drop(first);
+    // Nothing a person could look at is left lying in the folder.
+    for entry in std::fs::read_dir(dir.join("thumbs")).unwrap().flatten() {
+        let bytes = std::fs::read(entry.path()).unwrap();
+        assert!(!bytes.starts_with(&[0xFF, 0xD8]) && !bytes.starts_with(&[0x89, b'P', b'N', b'G']), "a thumbnail is readable");
+        assert!(!entry.file_name().to_string_lossy().contains("IMG"), "a thumbnail is named for its photo");
+    }
+
+    // The second: one photo taken since. That one is read; the six are not.
+    device.add(506);
+    let (second, indexing) = launch(&device);
+    assert_eq!(indexing, 1, "only the new photo is indexed");
+    assert_eq!(second.state.photos.peek().len(), 7);
+    assert!((500..506).all(|i| reads_of(i) == 1), "a photo read before was read again");
+    assert_eq!(reads_of(506), 1);
+    // And they are the photos they were: the same vectors, a picture each.
+    {
+        let index = second.state.index.borrow();
+        let photos = second.state.photos.peek();
+        for (id, vector) in &vectors {
+            let at = photos.iter().position(|p| &p.id == id).expect("still on the wall");
+            assert_eq!(index.vector(at).unwrap(), vector.as_slice(), "{id}");
+            assert!(photos[at].image.width() > 0);
+        }
+    }
+    drop(second);
+
+    // The third: one deleted, one edited. The edited one is read again.
+    device.remove(500);
+    device.edit(501);
+    let (third, indexing) = launch(&device);
+    assert_eq!(indexing, 1, "the edited photo");
+    assert_eq!(third.state.photos.peek().len(), 6);
+    assert_eq!((reads_of(500), reads_of(501), reads_of(502)), (1, 2, 1));
+    assert_eq!(snapsearch::cache::Thumbs::open(&dir).len(), 6, "the deleted and the stale thumbnails are gone");
+
+    // And while the app is open: a photo deleted leaves the wall.
+    device.remove(505);
+    for _ in 0..500 {
+        third.state.advance_clock();
+    }
+    third.settle();
+    let photos = third.state.photos.peek();
+    assert_eq!(photos.len(), 5);
+    assert_eq!(third.state.index.borrow().len(), 5);
+    assert!(photos.iter().all(|p| !p.caption().contains("0505")));
+    let _ = std::fs::remove_dir_all(&dir);
 }

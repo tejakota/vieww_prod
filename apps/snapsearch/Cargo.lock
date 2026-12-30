@@ -2739,6 +2739,7 @@ dependencies = [
  "vieww-dataviz",
  "vieww-effects",
  "vieww-foundation",
+ "vieww-image",
  "vieww-platform-winit",
  "vieww-ui-kit",
 ]

@@ -68,6 +68,9 @@ impl Widget for LibraryScreen {
         let origin = state.origin.get();
         let access = state.access.get();
         let loading = state.loading.get();
+        // What the header counts down: photos being read for the first time,
+        // not ones a launch before this one read.
+        let indexing = state.indexing.get();
         let issues = state.load_issues.get();
         let layout_pending = state.layout_pending.get();
         let detail = state.detail.get();
@@ -150,7 +153,7 @@ impl Widget for LibraryScreen {
                 frosted(
                     dim,
                     &theme,
-                    header(&state, &theme, results.as_deref(), header_t, &origin, loading, issues, access),
+                    header(&state, &theme, results.as_deref(), header_t, &origin, indexing, issues, access),
                 ),
                 // The way to the person's own photos, while the pictures
                 // on screen are still the built-in ones.
@@ -453,7 +456,7 @@ fn header(
     results: Option<&Vec<Match>>,
     collapse: f32,
     origin: &Origin,
-    loading: usize,
+    indexing: usize,
     issues: (usize, usize),
     access: Access,
 ) -> WidgetNode {
@@ -478,8 +481,8 @@ fn header(
     if eyebrow_alpha > 0.001 {
         // Says where these pictures came from, and never lets a generated
         // set pass for a photo library.
-        let eyebrow = if loading > 0 {
-            format!("INDEXING · {loading} LEFT")
+        let eyebrow = if indexing > 0 {
+            format!("INDEXING · {indexing} LEFT")
         } else {
             match origin {
                 Origin::Directory(dir) => {
@@ -503,7 +506,7 @@ fn header(
             Opacity::new(eyebrow_alpha)
                 .child(
                     Text::new(eyebrow)
-                        .color(if loading > 0 {
+                        .color(if indexing > 0 {
                             // The violet as text: the fill violet is 3.3:1 here.
                             FluidTokens::new().violet_text
                         } else {
