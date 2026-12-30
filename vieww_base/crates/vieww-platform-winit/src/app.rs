@@ -3828,6 +3828,7 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
                     // moment the person comes back — ask again, and make sure a
                     // frame runs to do it.
                     window.os_accessibility.mark_dirty();
+                    window.inset_watch.disturbed();
                     window.scheduler.request_frame();
                 }
                 if !focused {
@@ -4005,6 +4006,9 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
             }
             WindowEvent::Touch(touch) => {
                 let window = &mut self.windows[index];
+                if touch.phase != winit::event::TouchPhase::Moved {
+                    window.inset_watch.glanced();
+                }
                 // `Force::normalized` is done here, at the one call site that
                 // is allowed to know `winit::event::Force` exists —
                 // `input.rs`'s own module doc explains why its translator

@@ -2196,7 +2196,7 @@ impl CaretBlink {
     }
 
     fn lit(&self) -> bool {
-        !self.active || self.halves() % 2 == 0
+        !self.active || self.halves().is_multiple_of(2)
     }
 }
 

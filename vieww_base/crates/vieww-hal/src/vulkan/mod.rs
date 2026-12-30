@@ -427,6 +427,17 @@ impl VulkanDevice {
         )
     }
 
+    /// Whether this is one of Qualcomm's Adreno 5xx, whose last drivers need
+    /// a workaround (`scene::SceneRenderer::split_passes`). The generation is
+    /// the top byte of the device id: `0x0501_0200` is a 512.
+    pub(crate) fn is_adreno_5xx(&self) -> bool {
+        let props = unsafe {
+            self.instance
+                .get_physical_device_properties(self.physical_device)
+        };
+        props.vendor_id == 0x5143 && props.device_id >> 24 == 5
+    }
+
     /// Write the pipeline cache to its file, if it has one. Returns the bytes
     /// written. Call it once the pipelines that matter exist: a phone app is
     /// killed rather than dropped, so `Drop`'s own save is a second chance,

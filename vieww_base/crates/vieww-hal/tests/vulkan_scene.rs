@@ -640,7 +640,7 @@ fn fractional_and_rounded_rects_have_antialiased_edges_like_the_cpu() {
 }
 
 /// Every non-analytic shape — a rotated rect, a star, a dashed curved stroke,
-/// a circle under a shaped clip — antialiased like the CPU, edges included.
+/// an ellipse under a shaped clip — antialiased like the CPU, edges included.
 ///
 /// These used to be tessellated and rasterised hard, which is what the
 /// "two rasterizers differ on every edge" caveat in this file was written
@@ -715,7 +715,8 @@ fn arbitrary_paths_and_strokes_are_antialiased_like_the_cpu_everywhere() {
     scene.push_command(Command::FillPath {
         path: Path::arc(Offset::new(100.2, 74.6), 19.3, 0.0, std::f32::consts::TAU),
         paint: Paint::solid(Color::rgba(90, 20, 140, 255)),
-        transform: Transform::IDENTITY,
+        // Squashed: a whole circle is the shader's, below.
+        transform: Transform::scale_around(Offset::new(100.2, 74.6), 1.0, 0.8),
         clip,
     });
 
@@ -745,6 +746,46 @@ fn arbitrary_paths_and_strokes_are_antialiased_like_the_cpu_everywhere() {
         worst <= 2,
         "worst channel difference {worst}/255 — every edge pixel should be the CPU's"
     );
+}
+
+/// A circle is the shader's own, as a rounded corner is, and held to the same
+/// bound against the CPU's four subsamples a row: the inside exact, the edge
+/// close.
+#[test]
+#[ignore = "needs a Vulkan loader + ICD (lavapipe or a real GPU); run with `cargo test --features vulkan -- --ignored`"]
+fn circles_match_the_cpu_as_rounded_corners_do() {
+    let Some((_lock, _device, mut renderer)) = try_renderer() else {
+        return;
+    };
+    let (centre, radius) = (Offset::new(58.3, 44.6), 27.4);
+    let mut scene = Scene::default();
+    scene.push_command(Command::FillPath {
+        path: Path::arc(centre, radius, 0.0, std::f32::consts::TAU),
+        paint: Paint::solid(Color::rgba(90, 20, 140, 255)),
+        transform: Transform::IDENTITY,
+        clip: Clip::NONE,
+    });
+    let base = Color::rgba(255, 255, 255, 255);
+    let mut planner = vieww_gpu::Planner::new();
+    let plan = planner.plan(&scene, WIDTH as f32, HEIGHT as f32);
+    assert!(planner.mask_atlas().is_empty(), "no mask for a circle");
+    let gpu = renderer
+        .render_planned(&planner, &plan, WIDTH, HEIGHT, base)
+        .expect("render should succeed");
+    let cpu = on_cpu(&scene, base);
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let at = Offset::new(x as f32 + 0.5 - centre.dx, y as f32 + 0.5 - centre.dy);
+            let from_edge = (at.dx.hypot(at.dy) - radius).abs();
+            let i = ((y * WIDTH + x) * 4) as usize;
+            let worst = (i..i + 4)
+                .map(|i| gpu[i].abs_diff(cpu[i]))
+                .max()
+                .unwrap_or(0);
+            let allowed = if from_edge > 1.5 { 1 } else { 48 };
+            assert!(worst <= allowed, "({x}, {y}): {worst} off");
+        }
+    }
 }
 
 /// A shape that changes every frame adds a new mask every frame; the mask

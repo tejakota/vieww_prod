@@ -70,6 +70,7 @@
 //! frame, not a degraded one. [`SceneRenderer::render_incomplete`] exists for
 //! tools that want the partial result on purpose.
 
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::CString;
 use std::time::{Duration, Instant};
@@ -248,6 +249,17 @@ pub struct SceneRenderer {
     /// depth attachment. `VIEWW_GPU_FLAT=0` draws everything in painter's
     /// order through the scene pipeline instead: the same pixels, for an A/B.
     opaque_first: bool,
+    /// Whether each render pass gets a command buffer of its own.
+    ///
+    /// Qualcomm's Adreno 5xx driver of 2020 (Redmi Note 7, Android 10; the
+    /// same family runs a good many phones that will never have a newer one)
+    /// writes past the end of its own command memory when one command buffer
+    /// holds several render passes with many draws in them: a SIGSEGV inside
+    /// `vkCmdDrawIndexed`, on any screen with a layer. Nothing about the
+    /// passes, the draws or the pipelines matters, only that there are
+    /// several (`examples/layers_stress.rs`, run from that phone's shell).
+    /// `VIEWW_GPU_SPLIT_PASSES=1` and `=0` say so for any other device.
+    split_passes: bool,
     /// The depth attachment of `levels` and `scratch`, at their size.
     depth: Option<Depth>,
     /// And `dummy`'s, one pixel.
@@ -564,7 +576,15 @@ const QUERY_SLOTS: u32 = 128;
 /// [`FLIGHT_SLOTS`] before it and waits for that frame's fence first, so
 /// nothing the GPU may still be reading is rewritten.
 struct FlightSlot {
-    command_buffer: vk::CommandBuffer,
+    /// What is being recorded into. A frame is one of these, or one a render
+    /// pass ([`SceneRenderer::split_passes`]).
+    command_buffer: Cell<vk::CommandBuffer>,
+    /// The frame's earlier ones, ended, in the order they are submitted.
+    earlier: RefCell<Vec<vk::CommandBuffer>>,
+    /// Ones an earlier frame used, for this one to use again.
+    spare: RefCell<Vec<vk::CommandBuffer>>,
+    /// Whether the one being recorded holds a render pass already.
+    has_pass: Cell<bool>,
     fence: vk::Fence,
     /// This slot's copy of the viewport uniform, and the scene descriptor
     /// set bound to it — a submission in flight reads its own slot's set.
@@ -1174,7 +1194,10 @@ impl SceneRenderer {
             let mut slots = [const { None }; FLIGHT_SLOTS];
             for (index, slot) in slots.iter_mut().enumerate() {
                 *slot = Some(FlightSlot {
-                    command_buffer: command_buffers[index],
+                    command_buffer: Cell::new(command_buffers[index]),
+                    earlier: RefCell::default(),
+                    spare: RefCell::default(),
+                    has_pass: Cell::new(false),
                     fence: fences[index],
                     uniform: std::mem::replace(&mut uniforms[index], Buffer::EMPTY),
                     vertices: Buffer::EMPTY,
@@ -1198,6 +1221,8 @@ impl SceneRenderer {
             scene_pipeline,
             flat_pipeline,
             opaque_first: std::env::var_os("VIEWW_GPU_FLAT").is_none_or(|v| v != "0"),
+            split_passes: std::env::var_os("VIEWW_GPU_SPLIT_PASSES")
+                .map_or_else(|| device.is_adreno_5xx(), |v| v == "1"),
             depth: None,
             dummy_depth,
             scene_layout,
@@ -1318,7 +1343,56 @@ impl SceneRenderer {
 
     /// The command buffer of the slot being recorded.
     fn cmd(&self) -> vk::CommandBuffer {
-        self.slots[self.recording].command_buffer
+        self.slots[self.recording].command_buffer.get()
+    }
+
+    /// Go on in a new command buffer when the current one holds a render pass
+    /// and this driver is to have one in each ([`Self::split_passes`]). They
+    /// are submitted together and in order, so the frame is the same frame.
+    ///
+    /// When there is none to be had, the pass goes where it would have gone
+    /// on any other driver.
+    fn before_pass(&self) {
+        let slot = &self.slots[self.recording];
+        if !slot.has_pass.replace(true) || !self.split_passes {
+            return;
+        }
+        let reused = slot.spare.borrow_mut().pop();
+        // SAFETY: the pool is this renderer's and used from its thread; a
+        // spare one belongs to this slot, whose last frame was waited for
+        // before this one began.
+        let next = reused.map_or_else(
+            || unsafe {
+                self.device
+                    .allocate_command_buffers(
+                        &vk::CommandBufferAllocateInfo::default()
+                            .command_pool(self.command_pool)
+                            .level(vk::CommandBufferLevel::PRIMARY)
+                            .command_buffer_count(1),
+                    )
+                    .ok()
+                    .and_then(|buffers| buffers.first().copied())
+            },
+            Some,
+        );
+        let Some(next) = next else { return };
+        // SAFETY: as above; the current buffer is recording and outside a
+        // render pass.
+        let turned = unsafe {
+            self.device
+                .begin_command_buffer(
+                    next,
+                    &vk::CommandBufferBeginInfo::default()
+                        .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
+                )
+                .is_ok()
+                && self.device.end_command_buffer(self.cmd()).is_ok()
+        };
+        if turned {
+            slot.earlier
+                .borrow_mut()
+                .push(slot.command_buffer.replace(next));
+        }
     }
 
     /// The slot the next frame records on — and therefore the one whose
@@ -3311,7 +3385,14 @@ impl SceneRenderer {
                 }
             }
         }
-        let cmd = self.slots[slot].command_buffer;
+        {
+            let slot = &self.slots[slot];
+            slot.has_pass.set(false);
+            slot.spare
+                .borrow_mut()
+                .append(&mut slot.earlier.borrow_mut());
+        }
+        let cmd = self.slots[slot].command_buffer.get();
         unsafe {
             self.device
                 .reset_command_buffer(cmd, vk::CommandBufferResetFlags::empty())?;
@@ -3487,7 +3568,9 @@ impl SceneRenderer {
                     flat,
                 } => {
                     self.mark(PassKind::Draw);
-                    rec.ensure_open(self, *target);
+                    if rec.ensure_open(self, *target) {
+                        bound = Bound::None;
+                    }
                     let flat = *flat && opaque_first;
                     if bound != Bound::Scene(flat) {
                         self.bind_scene(if flat {
@@ -3538,7 +3621,9 @@ impl SceneRenderer {
                         bound = Bound::None;
                     } else {
                         let set = self.post_set(pass.src, pass.aux)?;
-                        rec.ensure_open(self, pass.into);
+                        if rec.ensure_open(self, pass.into) {
+                            bound = Bound::None;
+                        }
                         if bound != Bound::Post(pass.over) {
                             unsafe {
                                 self.device.cmd_bind_pipeline(
@@ -3931,7 +4016,9 @@ impl SceneRenderer {
             !self.slots[slot].in_flight,
             "a submission reused the fence of a frame still in flight; settle it first"
         );
-        let cmd = self.slots[slot].command_buffer;
+        let cmd = self.slots[slot].command_buffer.get();
+        let mut cmds = self.slots[slot].earlier.borrow().clone();
+        cmds.push(cmd);
         let mut waits: Vec<vk::Semaphore> = Vec::with_capacity(2);
         let mut stages: Vec<vk::PipelineStageFlags> = Vec::with_capacity(2);
         if let Some(wait) = wait {
@@ -3952,7 +4039,7 @@ impl SceneRenderer {
             self.device.queue_submit(
                 self.queue,
                 &[vk::SubmitInfo::default()
-                    .command_buffers(&[cmd])
+                    .command_buffers(&cmds)
                     .wait_semaphores(&waits)
                     .wait_dst_stage_mask(&stages)
                     .signal_semaphores(&signals)],
@@ -4189,6 +4276,7 @@ struct Recorder {
 impl Recorder {
     fn begin(&mut self, renderer: &SceneRenderer, target: TargetId, clear: Option<[f32; 4]>) {
         self.end(renderer);
+        renderer.before_pass();
         let clear_values = [
             vk::ClearValue {
                 color: vk::ClearColorValue {
@@ -4268,10 +4356,14 @@ impl Recorder {
         self.open = Some(target);
     }
 
-    fn ensure_open(&mut self, renderer: &SceneRenderer, target: TargetId) {
-        if self.open != Some(target) {
+    /// Draw into `target` from here. Whether that opened a pass, in which
+    /// nothing is bound yet.
+    fn ensure_open(&mut self, renderer: &SceneRenderer, target: TargetId) -> bool {
+        let opens = self.open != Some(target);
+        if opens {
             self.begin(renderer, target, None);
         }
+        opens
     }
 
     fn end(&mut self, renderer: &SceneRenderer) {

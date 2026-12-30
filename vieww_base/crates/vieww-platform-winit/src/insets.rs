@@ -617,6 +617,17 @@ impl InsetWatch {
         self.settling = SETTLE_FRAMES;
     }
 
+    /// Something that could have moved them, at small cost: a finger down or
+    /// up, the window getting the focus back. A phone can hide its navigation
+    /// bar, or bring it back, with the application open and nothing else said;
+    /// the next touch is where that is noticed.
+    ///
+    /// Two frames rather than one: before Android 11 the answer is what the
+    /// window was last sent, which can be a frame behind.
+    pub(crate) fn glanced(&mut self) {
+        self.settling = self.settling.max(2);
+    }
+
     /// Whether this frame should ask the platform. Advances the clock.
     ///
     /// Called once per frame, before the build phase — metrics have to be
@@ -677,6 +688,31 @@ mod tests {
         // Full screen: the bars are gone and the notch is not.
         let full = bars_and_keyboard([0; 4], stable, cutout);
         assert_eq!(full, ([0, 82, 0, 0], [0; 4]));
+    }
+
+    /// The bars are read where they are, not reserved: none, a gesture strip or
+    /// three buttons is each its own answer.
+    #[test]
+    fn hidden_and_gesture_bars_leave_only_the_room_they_take() {
+        let (none, _) = bars_and_keyboard([0; 4], [0, 63, 0, 126], [0; 4]);
+        assert_eq!(none, [0; 4], "hidden: nothing kept for them");
+        let (strip, _) = bars_and_keyboard([0, 63, 0, 42], [0, 63, 0, 42], [0; 4]);
+        assert_eq!(strip, [0, 63, 0, 42]);
+    }
+
+    /// A touch looks again, briefly, and never cuts a longer watch short.
+    #[test]
+    fn a_touch_asks_again_without_watching_for_long() {
+        let mut watch = InsetWatch::new();
+        assert!(!watch.due());
+        watch.glanced();
+        assert_eq!((0..5).filter(|_| watch.due()).count(), 2);
+        watch.disturbed();
+        watch.glanced();
+        assert_eq!(
+            (0..50).filter(|_| watch.due()).count(),
+            SETTLE_FRAMES as usize
+        );
     }
 
     #[test]

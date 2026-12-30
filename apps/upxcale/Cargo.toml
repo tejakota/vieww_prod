@@ -163,6 +163,22 @@ opt-level = 3
 opt-level = 3
 [profile.dist.package.vieww-text]
 opt-level = 3
-[profile.dist.package.vieww-effects]
+[profile.dist.package.vieww-gpu]
+opt-level = 3
+[profile.dist.package.vieww-foundation]
+opt-level = 3
+[profile.dist.package.vieww-runtime]
+opt-level = 3
+[profile.dist.package.vieww-element]
+opt-level = 3
+[profile.dist.package.vieww-render]
+opt-level = 3
+[profile.dist.package.vieww-widget]
+opt-level = 3
+[profile.dist.package.vieww-animation]
+opt-level = 3
+[profile.dist.package.vieww-platform-winit]
+opt-level = 3
+[profile.dist.package.vieww]
 opt-level = 3
 # <<< vieww app dist profile <<<
