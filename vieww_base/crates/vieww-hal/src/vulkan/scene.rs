@@ -249,23 +249,28 @@ pub struct SceneRenderer {
     /// depth attachment. `VIEWW_GPU_FLAT=0` draws everything in painter's
     /// order through the scene pipeline instead: the same pixels, for an A/B.
     opaque_first: bool,
-    /// The most draws recorded into one command buffer; zero for no limit.
+    /// The most draws of a pass recorded into one command buffer, each pass
+    /// having its own; zero for a frame in one command buffer, however long.
     ///
     /// Qualcomm's Adreno 5xx driver of 2020 (Redmi Note 7, Android 10; the
     /// same family runs a good many phones that will never have a newer one)
-    /// writes past the end of its own command memory when a command buffer
-    /// outgrows the piece of it the driver began with: a SIGSEGV inside
-    /// `vkCmdDrawIndexed`, on whichever draw comes to the edge. No kind of
-    /// draw, pipeline or pass brings it on, only how much is recorded
-    /// (`examples/layers_stress.rs`, run from that phone's shell). It took
-    /// more than 64 there; the limit is 40.
+    /// writes past the end of its own command memory: a SIGSEGV inside
+    /// `vkCmdDrawIndexed`. From that phone's shell (`examples/layers_stress`),
+    /// frames of up to 45 draws a pass:
     ///
-    /// So a frame with more draws goes on in another command buffer, between
-    /// passes where it can. A pass that alone has more is recorded in parts,
-    /// as secondary command buffers: one pass still, with nothing stored and
-    /// loaded again between them, but this driver draws those at half the
-    /// speed (`u`, 18 ms a frame against 33), so only then.
-    /// `VIEWW_GPU_SHORT_DRAWS` sets the limit on any device.
+    /// | recorded as | frames |
+    /// |---|---|
+    /// | several passes in a command buffer | die in seconds, 21 runs of 24 |
+    /// | several, but 40 draws in all at most | die, 13 of 16 |
+    /// | one pass each | live, 20 of 20 |
+    /// | one pass each, of up to 270 draws | die, 2 of 6 |
+    /// | those in parts of 8 to 64 draws | live, 16 of 16 |
+    ///
+    /// So there each pass has a command buffer, and one of more draws than
+    /// this is recorded in parts, as secondary command buffers: one pass
+    /// still, with nothing stored and loaded again between them. Only then,
+    /// because this driver draws those at half the speed (`u`: 18 ms a frame
+    /// against 33). `VIEWW_GPU_SHORT_DRAWS` sets the limit on any device.
     short_draws: u32,
     /// The depth attachment of `levels` and `scratch`, at their size.
     depth: Option<Depth>,
@@ -584,8 +589,8 @@ const QUERY_SLOTS: u32 = 128;
 /// nothing the GPU may still be reading is rewritten.
 struct FlightSlot {
     command_buffer: Cell<vk::CommandBuffer>,
-    /// How many draws it holds.
-    drawn: Cell<u32>,
+    /// Whether it holds a render pass already.
+    has_pass: Cell<bool>,
     /// The frame's earlier ones, ended, in the order they are submitted, and
     /// ones an earlier frame used ([`SceneRenderer::short_draws`]).
     earlier: RefCell<Vec<vk::CommandBuffer>>,
@@ -1209,7 +1214,7 @@ impl SceneRenderer {
             for (index, slot) in slots.iter_mut().enumerate() {
                 *slot = Some(FlightSlot {
                     command_buffer: Cell::new(command_buffers[index]),
-                    drawn: Cell::new(0),
+                    has_pass: Cell::new(false),
                     earlier: RefCell::default(),
                     idle: RefCell::default(),
                     part: Cell::new(None),
@@ -1242,7 +1247,7 @@ impl SceneRenderer {
             short_draws: std::env::var("VIEWW_GPU_SHORT_DRAWS")
                 .ok()
                 .and_then(|n| n.parse().ok())
-                .unwrap_or(if device.is_adreno_5xx() { 40 } else { 0 }),
+                .unwrap_or(if device.is_adreno_5xx() { 24 } else { 0 }),
             depth: None,
             dummy_depth,
             scene_layout,
@@ -1368,15 +1373,14 @@ impl SceneRenderer {
         slot.part.get().unwrap_or(slot.command_buffer.get())
     }
 
-    /// Before a pass of `draws` draws: go on in a new command buffer if this
-    /// one would grow past [`Self::short_draws`] with them. They are submitted
-    /// together and in order, so the frame is the same frame. When there is
-    /// none to be had, the pass goes where it would on any other driver.
-    fn make_room(&self, draws: u32) {
+    /// Before a pass: go on in a new command buffer if this one holds a pass
+    /// already and each is to have its own ([`Self::short_draws`]). They are
+    /// submitted together and in order, so the frame is the same frame. When
+    /// there is none to be had, the pass goes where it would on any other
+    /// driver.
+    fn before_pass(&self) {
         let slot = &self.slots[self.recording];
-        let held = slot.drawn.get();
-        slot.drawn.set(held.saturating_add(draws));
-        if self.short_draws == 0 || held == 0 || held.saturating_add(draws) <= self.short_draws {
+        if !slot.has_pass.replace(true) || self.short_draws == 0 {
             return;
         }
         let idle = slot.idle.borrow_mut().pop();
@@ -1394,7 +1398,6 @@ impl SceneRenderer {
         if turned {
             slot.command_buffer.set(next);
             slot.earlier.borrow_mut().push(before);
-            slot.drawn.set(draws);
         }
     }
 
@@ -3478,7 +3481,7 @@ impl SceneRenderer {
             slot.idle
                 .borrow_mut()
                 .append(&mut slot.earlier.borrow_mut());
-            slot.drawn.set(0);
+            slot.has_pass.set(false);
         }
         let cmd = self.slots[slot].command_buffer.get();
         unsafe {
@@ -4456,7 +4459,7 @@ impl Recorder {
         };
         self.pass = (render_pass, framebuffer);
         self.drawn = 0;
-        renderer.make_room(self.ahead);
+        renderer.before_pass();
         let primary = renderer.cmd();
         self.parts = renderer.short_draws > 0
             && self.ahead > renderer.short_draws
