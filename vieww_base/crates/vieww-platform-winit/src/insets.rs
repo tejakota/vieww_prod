@@ -580,16 +580,13 @@ const IDLE_STRIDE: u32 = 15;
 /// away without this process asking it to, so there has to be *some* polling
 /// while it is up.
 ///
-/// # What this deliberately does not do
+/// # With nothing else to draw
 ///
-/// It does not *request* frames. The stride only advances on frames that were
-/// going to happen anyway, so an application that is completely idle with the
-/// keyboard up will not notice a system-initiated dismissal until something
-/// else wakes it. In practice a focused text field is blinking a caret and
-/// therefore is not idle — but that is a happy accident, not a guarantee, and
-/// the alternative is pinning a backgrounded-looking app at four full repaints
-/// a second for the whole time a keyboard is open. The battery cost of being
-/// wrong in that direction is much worse than one stale inset.
+/// It asks for frames of its own while a keyboard is up, four a second
+/// ([`TYPING_STRIDE`]), and none once it is gone. It used not to, trusting a
+/// blinking caret to bring them; where no caret blinked, a keyboard put away
+/// with Back left the screen short for good (Soma on a Redmi Note 7). A frame
+/// that finds nothing new shows nothing, so the cost is the question.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct InsetWatch {
     /// Frames left in the settling window; queried every frame while non-zero.
@@ -647,11 +644,16 @@ impl InsetWatch {
     /// How long until a frame is wanted only to look again; `None` when none
     /// is.
     pub(crate) fn next_look(&self, now: Instant) -> Option<Duration> {
-        self.chasing(now).then(|| {
-            self.asked.map_or(Duration::ZERO, |asked| {
-                LOOK.saturating_sub(now.saturating_duration_since(asked))
-            })
-        })
+        let every = if self.chasing(now) {
+            LOOK
+        } else if self.keyboard_up {
+            TYPING_STRIDE
+        } else {
+            return None;
+        };
+        Some(self.asked.map_or(Duration::ZERO, |asked| {
+            every.saturating_sub(now.saturating_duration_since(asked))
+        }))
     }
 
     /// [`due`](Self::due), with what goes by the clock.
@@ -758,6 +760,27 @@ mod tests {
         assert_eq!(none, [0; 4], "hidden: nothing kept for them");
         let (strip, _) = bars_and_keyboard([0, 63, 0, 42], [0, 63, 0, 42], [0; 4]);
         assert_eq!(strip, [0, 63, 0, 42]);
+    }
+
+    /// Put away with Back, with nothing on the screen moving.
+    #[test]
+    fn a_keyboard_that_leaves_without_a_word_is_noticed() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut watch = InsetWatch::new();
+        watch.toggled(true, at(0));
+        let (mut now, mut looks) = (0, 0);
+        // Frames only when it asks for them; gone at ten seconds.
+        while let Some(wait) = watch.next_look(at(now)) {
+            now += u64::try_from(wait.max(LOOK).as_millis()).unwrap();
+            if watch.due_at(at(now)) {
+                looks += u32::from(now > 3_000);
+                let height = if now < 10_000 { 326.0 } else { 0.0 };
+                watch.observed(EdgeInsets::only(0.0, 0.0, 0.0, height));
+            }
+        }
+        assert!((10_000..10_300).contains(&now), "noticed at {now} ms");
+        assert!((25..=31).contains(&looks), "{looks} looks in seven seconds");
     }
 
     /// A keyboard that takes a second to say what it covers is seen, by an

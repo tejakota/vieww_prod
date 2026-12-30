@@ -547,6 +547,38 @@ mod tests {
         }
     }
 
+    /// The caret blinks in every app, whatever the bundle or the app did to
+    /// the driver's animations on the way in.
+    #[test]
+    fn the_caret_blinks_in_every_app() {
+        let mut phone = Phone::new("blink");
+        phone.driver.set_caret_blink(true);
+        let mut turns = std::collections::BTreeMap::new();
+        for id in ["snapsearch", "soma"] {
+            let index = APPS.iter().position(|app| app.id == id).expect("in the bundle");
+            phone.bundle.go(index);
+            phone.frames(60);
+            let field = {
+                let tree = phone.driver.renders();
+                tree.ids().into_iter().find(|&id| tree.object(id).is_some_and(|o| o.accepts_text()))
+            };
+            phone.driver.set_focus(Some(field.expect("a text box")));
+            phone.frames(30);
+            let mut before = phone.driver.scene().commands().len();
+            for _ in 0..250 {
+                phone.frames(1);
+                let now = phone.driver.scene().commands().len();
+                *turns.entry(id).or_insert(0) += i32::from(now != before);
+                before = now;
+            }
+            phone.driver.set_focus(None);
+            phone.bundle.go_home();
+            phone.frames(3);
+        }
+        // Four seconds, twice a second.
+        assert!(turns.values().all(|n| (7..=9).contains(n)), "{turns:?}");
+    }
+
     #[test]
     fn an_app_left_behind_costs_nothing() {
         let mut phone = Phone::new("quiet");

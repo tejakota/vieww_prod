@@ -9,8 +9,6 @@
 //! This lives in the render crate rather than the paint crate because it has to
 //! name all three trees, and the paint layer sits below them.
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::time::Duration;
 
 use vieww_animation::{Lerp, Tickers, Tween};
@@ -335,7 +333,11 @@ pub struct FrameDriver {
     /// this is the bound that stops it asking for ever if the write never
     /// settles — the memory two reverted attempts did not have.
     /// The caret's blink, once a window has asked for one.
-    caret_blink: Option<Rc<RefCell<CaretBlink>>>,
+    ///
+    /// Not one of [`animations`](Self::animations): those are the
+    /// application's, which may clear them (one that shows several others in
+    /// turn did, and no caret blinked in any of them).
+    caret_blink: Option<CaretBlink>,
     /// The focused field and where its caret was, at the last paint.
     caret_seen: Option<(Option<RenderId>, Option<Rect>)>,
     /// See [`keep_typing_in_view`](Self::keep_typing_in_view).
@@ -1698,7 +1700,9 @@ impl FrameDriver {
     /// for themselves.
     #[must_use]
     pub fn is_animating(&self) -> bool {
-        self.animations.is_animating() || self.elements.has_animating_states()
+        self.animations.is_animating()
+            || self.caret_blink.as_ref().is_some_and(|blink| blink.active)
+            || self.elements.has_animating_states()
     }
 
     /// When the next frame is owed, when nothing needs one sooner than that.
@@ -1726,7 +1730,16 @@ impl FrameDriver {
         if self.pointers.wants_tick() || self.elements.has_animating_states() {
             return None;
         }
-        self.animations.next_deadline(now)
+        let blink = self
+            .caret_blink
+            .as_ref()
+            .filter(|blink| blink.active)
+            .map(CaretBlink::next_turn);
+        if !self.animations.is_animating() {
+            return blink;
+        }
+        let next = self.animations.next_deadline(now)?;
+        Some(blink.map_or(next, |at| at.min(next)))
     }
 
     /// `true` while another frame would change something.
@@ -1875,7 +1888,10 @@ impl FrameDriver {
     {
         self.adopt_ready_fonts(scheduler);
         let stats = scheduler.pulse(now, self, elapsed);
-        if self.needs_frame() {
+        // Not for one that is only owed later: `next_action` sleeps until then,
+        // and a request here made it draw every frame there is for a caret
+        // that turns twice a second.
+        if self.needs_frame() && self.frame_deadline(now).is_none_or(|at| at <= now) {
             scheduler.request_frame();
         }
 
@@ -2198,9 +2214,8 @@ impl CaretBlink {
     fn lit(&self) -> bool {
         !self.active || self.halves().is_multiple_of(2)
     }
-}
 
-impl vieww_animation::Ticker for CaretBlink {
+    /// Whether it turned.
     fn tick(&mut self, now: Duration) -> bool {
         let before = self.lit();
         self.now = now;
@@ -2208,14 +2223,9 @@ impl vieww_animation::Ticker for CaretBlink {
         self.lit() != before
     }
 
-    fn is_animating(&self) -> bool {
-        self.active
-    }
-
-    fn next_deadline(&self, now: Duration) -> Option<Duration> {
-        let since = self.since.unwrap_or(now);
+    fn next_turn(&self) -> Duration {
         let half = u32::try_from(self.halves()).unwrap_or(0) + 1;
-        Some(since + Self::HALF * half)
+        self.since.unwrap_or(self.now) + Self::HALF * half
     }
 }
 
@@ -2228,14 +2238,10 @@ impl FrameDriver {
         if blink == self.caret_blink.is_some() {
             return;
         }
-        self.caret_blink = blink.then(|| {
-            let blink = Rc::new(RefCell::new(CaretBlink {
-                since: None,
-                now: Duration::ZERO,
-                active: false,
-            }));
-            self.animations.add(&blink);
-            blink
+        self.caret_blink = blink.then_some(CaretBlink {
+            since: None,
+            now: Duration::ZERO,
+            active: false,
         });
         if !blink {
             self.owner.tree_mut().set_caret_lit(true);
@@ -2245,13 +2251,15 @@ impl FrameDriver {
     /// Start the blink again when the caret moved, stop it when there is none,
     /// and tell the tree which half it is in.
     fn blink_caret(&mut self) {
-        let Some(blink) = self.caret_blink.clone() else {
+        if self.caret_blink.is_none() {
             return;
-        };
+        }
         let caret = self
             .accepts_text()
             .then(|| (self.focused(), self.ime_cursor_area()));
-        let mut blink = blink.borrow_mut();
+        let Some(blink) = &mut self.caret_blink else {
+            return;
+        };
         if caret != self.caret_seen {
             self.caret_seen = caret;
             blink.active = caret.is_some();
@@ -2427,7 +2435,11 @@ impl FrameSink for FrameDriver {
         // because a build can start an animation that the animate phase has not
         // seen yet — that is exactly what an implicit animation noticing a new
         // target *is*.
-        if self.animations.advance(frame.timestamp) {
+        let turned = self
+            .caret_blink
+            .as_mut()
+            .is_some_and(|blink| blink.tick(frame.timestamp));
+        if self.animations.advance(frame.timestamp) || turned {
             self.invalidation.upgrade(InvalidationKind::State);
         }
         if self.elements.tick_states(frame.timestamp) {
