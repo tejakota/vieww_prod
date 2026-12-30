@@ -12,6 +12,8 @@
 //! here beside it and are tested on every machine. A phone is needed to *get*
 //! the numbers, not to check what is done with them.
 
+use std::time::{Duration, Instant};
+
 use vieww_foundation::EdgeInsets;
 
 /// Both kinds of obstruction, as one platform answer.
@@ -596,7 +598,27 @@ pub(crate) struct InsetWatch {
     since_query: u32,
     /// What the last query came back with, so a change can extend the settle.
     keyboard_up: bool,
+    /// A field has the keyboard, whether or not one has been seen yet.
+    typing: bool,
+    /// Until when every frame asks, and there is one to ask ([`CHASE`]).
+    chase: Option<Instant>,
+    asked: Option<Instant>,
 }
+
+/// How long to look for a keyboard that was asked for, or sent away.
+///
+/// By the clock and not by frames: one that has nothing else to draw draws
+/// none, and then nobody looks. A Redmi Note 7 (Android 10) says what its
+/// keyboard covers well after half a second; by then the settling window's
+/// thirty frames were long gone, and the field stayed under the keyboard
+/// until the first letter was typed.
+const CHASE: Duration = Duration::from_millis(1500);
+
+/// Between one look for it and the next.
+pub(crate) const LOOK: Duration = Duration::from_millis(16);
+
+/// How long to go without asking while a field has the keyboard.
+const TYPING_STRIDE: Duration = Duration::from_millis(250);
 
 impl InsetWatch {
     /// Nothing to watch yet.
@@ -605,7 +627,45 @@ impl InsetWatch {
             settling: 0,
             since_query: 0,
             keyboard_up: false,
+            typing: false,
+            chase: None,
+            asked: None,
         }
+    }
+
+    /// The keyboard was asked for (`typing`), or sent away.
+    pub(crate) fn toggled(&mut self, typing: bool, now: Instant) {
+        self.typing = typing;
+        self.chase = Some(now + CHASE);
+        self.disturbed();
+    }
+
+    fn chasing(&self, now: Instant) -> bool {
+        self.chase.is_some_and(|until| now < until)
+    }
+
+    /// How long until a frame is wanted only to look again; `None` when none
+    /// is.
+    pub(crate) fn next_look(&self, now: Instant) -> Option<Duration> {
+        self.chasing(now).then(|| {
+            self.asked.map_or(Duration::ZERO, |asked| {
+                LOOK.saturating_sub(now.saturating_duration_since(asked))
+            })
+        })
+    }
+
+    /// [`due`](Self::due), with what goes by the clock.
+    pub(crate) fn due_at(&mut self, now: Instant) -> bool {
+        let stale = || {
+            self.asked
+                .is_none_or(|asked| now.saturating_duration_since(asked) >= TYPING_STRIDE)
+        };
+        let by_clock = self.chasing(now) || ((self.typing || self.keyboard_up) && stale());
+        let due = self.due() || by_clock;
+        if due {
+            self.asked = Some(now);
+        }
+        due
     }
 
     /// Something happened that could move the insets: the IME was switched on
@@ -698,6 +758,33 @@ mod tests {
         assert_eq!(none, [0; 4], "hidden: nothing kept for them");
         let (strip, _) = bars_and_keyboard([0, 63, 0, 42], [0, 63, 0, 42], [0; 4]);
         assert_eq!(strip, [0, 63, 0, 42]);
+    }
+
+    /// A keyboard that takes a second to say what it covers is seen, by an
+    /// application with nothing else to draw.
+    #[test]
+    fn a_slow_keyboard_is_looked_for_until_it_shows() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut watch = InsetWatch::new();
+        assert!(!watch.due_at(at(0)) && watch.next_look(at(0)).is_none());
+        watch.toggled(true, at(0));
+        for ms in (0..1400).step_by(16) {
+            assert_eq!(watch.next_look(at(ms)), Some(Duration::ZERO), "at {ms}");
+            assert!(watch.due_at(at(ms)), "asks at {ms}");
+            watch.observed(EdgeInsets::ZERO);
+        }
+        assert_eq!(watch.next_look(at(1600)), None);
+        // After it, the caret's blink brings a frame twice a second, and each
+        // asks: the keyboard can go, or come, without a word.
+        while watch.due_at(at(1600)) {}
+        assert!(watch.due_at(at(2000)));
+        assert!(!watch.due_at(at(2016)));
+        assert!(watch.due_at(at(2500)));
+        // Nobody typing: nothing asks.
+        watch.toggled(false, at(3000));
+        while watch.due() {}
+        assert!(!watch.due_at(at(9000)));
     }
 
     /// A touch looks again, briefly, and never cuts a longer watch short.
