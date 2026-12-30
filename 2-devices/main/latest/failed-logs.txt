@@ -1,0 +1,173 @@
+===== plan / plan	log =====
+﻿2026-12-30T18:05:06.2702790Z Current runner version: '2.338.2'
+2026-12-30T18:05:06.2725013Z ##[group]Runner Image Provisioner
+2026-12-30T18:05:06.2725731Z Hosted Compute Agent
+2026-12-30T18:05:06.2726277Z Version: 20261111.635
+2026-12-30T18:05:06.2726878Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-30T18:05:06.2727493Z Build Date: 2026-11-11T01:49:01Z
+2026-12-30T18:05:06.2728142Z Worker ID: {50c63c08-2dac-4903-b095-27e35ae5fc98}
+2026-12-30T18:05:06.2728762Z Region: eastus2
+2026-12-30T18:05:06.2729253Z Cloud: Azure
+2026-12-30T18:05:06.2729978Z ##[endgroup]
+2026-12-30T18:05:06.2731197Z ##[group]Operating System
+2026-12-30T18:05:06.2731822Z Ubuntu
+2026-12-30T18:05:06.2732317Z 24.04.5
+2026-12-30T18:05:06.2732737Z LTS
+2026-12-30T18:05:06.2733372Z ##[endgroup]
+2026-12-30T18:05:06.2733842Z ##[group]Runner Image
+2026-12-30T18:05:06.2734426Z Image: ubuntu-24.04
+2026-12-30T18:05:06.2734932Z Version: 20261129.29.1
+2026-12-30T18:05:06.2736009Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-30T18:05:06.2737244Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-30T18:05:06.2738078Z ##[endgroup]
+2026-12-30T18:05:06.2739003Z ##[group]GITHUB_TOKEN Permissions
+2026-12-30T18:05:06.2741421Z Contents: read
+2026-12-30T18:05:06.2741936Z Metadata: read
+2026-12-30T18:05:06.2742479Z ##[endgroup]
+2026-12-30T18:05:06.2744247Z Secret source: Actions
+2026-12-30T18:05:06.2745118Z Cache mode: write
+2026-12-30T18:05:06.2745883Z Prepare workflow directory
+2026-12-30T18:05:06.3062650Z Prepare all required actions
+2026-12-30T18:05:06.3117212Z Getting action download info
+2026-12-30T18:05:06.5768649Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-30T18:05:06.7690004Z Uses: tejakota/vieww_prod/.github/workflows/_plan.yml@refs/heads/main (543859263657e7f752df96423bce55f1551f0ba3)
+2026-12-30T18:05:06.7693539Z ##[group] Inputs
+2026-12-30T18:05:06.7694199Z   workflow: devices
+2026-12-30T18:05:06.7695416Z   form: {
+  "linux": false,
+  "windows": false,
+  "mac": false,
+  "suite": "everything",
+  "usb_phone": false,
+  "farm": "App on Firebase Test Lab · bundle",
+  "farm_low": true,
+  "farm_mid": true,
+  "farm_high": false,
+  "video": false
+}
+2026-12-30T18:05:06.7696917Z   linux: false
+2026-12-30T18:05:06.7697454Z   windows: false
+2026-12-30T18:05:06.7697953Z   mac: false
+2026-12-30T18:05:06.7698464Z   suite: everything
+2026-12-30T18:05:06.7698935Z   usb_phone: false
+2026-12-30T18:05:06.7699406Z   farm: App on Firebase Test Lab · bundle
+2026-12-30T18:05:06.7700159Z   farm_low: true
+2026-12-30T18:05:06.7700615Z   farm_mid: true
+2026-12-30T18:05:06.7701108Z   farm_high: false
+2026-12-30T18:05:06.7701582Z   video: false
+2026-12-30T18:05:06.7702056Z ##[endgroup]
+2026-12-30T18:05:06.7702579Z Complete job name: plan / plan
+2026-12-30T18:05:06.8469413Z ##[group]Run actions/checkout@v4
+2026-12-30T18:05:06.8470405Z with:
+2026-12-30T18:05:06.8470763Z   fetch-depth: 0
+2026-12-30T18:05:06.8471135Z   persist-credentials: false
+2026-12-30T18:05:06.8471598Z   repository: tejakota/vieww_prod
+2026-12-30T18:05:06.8474585Z   token: ***
+2026-12-30T18:05:06.8474942Z   ssh-strict: true
+2026-12-30T18:05:06.8475301Z   ssh-user: git
+2026-12-30T18:05:06.8475649Z   clean: true
+2026-12-30T18:05:06.8476004Z   sparse-checkout-cone-mode: true
+2026-12-30T18:05:06.8476426Z   fetch-tags: false
+2026-12-30T18:05:06.8476784Z   show-progress: true
+2026-12-30T18:05:06.8477150Z   lfs: false
+2026-12-30T18:05:06.8477485Z   submodules: false
+2026-12-30T18:05:06.8477848Z   set-safe-directory: true
+2026-12-30T18:05:06.8478256Z   allow-unsafe-pr-checkout: false
+2026-12-30T18:05:06.8478853Z ##[endgroup]
+2026-12-30T18:05:07.0995395Z Syncing repository: tejakota/vieww_prod
+2026-12-30T18:05:07.0998081Z ##[group]Getting Git version info
+2026-12-30T18:05:07.0999331Z Working directory is '/home/runner/work/vieww_prod/vieww_prod'
+2026-12-30T18:05:07.1001119Z [command]/usr/bin/git version
+2026-12-30T18:05:07.1072755Z git version 2.56.1
+2026-12-30T18:05:07.1091516Z ##[endgroup]
+2026-12-30T18:05:07.1103943Z Temporarily overriding HOME='/home/runner/work/_temp/077a5dde-7c7c-4a48-8ce0-326e173f213d' before making global git config changes
+2026-12-30T18:05:07.1105933Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T18:05:07.1108129Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-30T18:05:07.1156099Z Deleting the contents of '/home/runner/work/vieww_prod/vieww_prod'
+2026-12-30T18:05:07.1161361Z ##[group]Initializing the repository
+2026-12-30T18:05:07.1164703Z [command]/usr/bin/git init /home/runner/work/vieww_prod/vieww_prod
+2026-12-30T18:05:07.1289761Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-30T18:05:07.1291391Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-30T18:05:07.1292764Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-30T18:05:07.1293893Z hint: call:
+2026-12-30T18:05:07.1294513Z hint:
+2026-12-30T18:05:07.1295367Z hint: 	git config --global init.defaultBranch <name>
+2026-12-30T18:05:07.1296257Z hint:
+2026-12-30T18:05:07.1297097Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-30T18:05:07.1300444Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-30T18:05:07.1301575Z hint:
+2026-12-30T18:05:07.1302150Z hint: 	git branch -m <name>
+2026-12-30T18:05:07.1302797Z hint:
+2026-12-30T18:05:07.1303679Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-30T18:05:07.1305266Z Initialized empty Git repository in /home/runner/work/vieww_prod/vieww_prod/.git/
+2026-12-30T18:05:07.1322876Z [command]/usr/bin/git remote add origin https://github.com/tejakota/vieww_prod
+2026-12-30T18:05:07.1390896Z ##[endgroup]
+2026-12-30T18:05:07.1392026Z ##[group]Disabling automatic garbage collection
+2026-12-30T18:05:07.1393969Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-30T18:05:07.1431898Z ##[endgroup]
+2026-12-30T18:05:07.1432670Z ##[group]Setting up auth
+2026-12-30T18:05:07.1437846Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T18:05:07.1473625Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T18:05:07.1841272Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T18:05:07.1885276Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T18:05:07.2094434Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T18:05:07.2131946Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T18:05:07.2337394Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-30T18:05:07.2379486Z ##[endgroup]
+2026-12-30T18:05:07.2380420Z ##[group]Fetching the repository
+2026-12-30T18:05:07.2390168Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-30T18:05:34.5421268Z From https://github.com/tejakota/vieww_prod
+2026-12-30T18:05:34.5423318Z  * [new branch]        backup/initial-main     -> origin/backup/initial-main
+2026-12-30T18:05:34.5424048Z  * [new branch]        ci-results              -> origin/ci-results
+2026-12-30T18:05:34.5424828Z  * [new branch]        ci-runs/claude-release-readiness -> origin/ci-runs/claude-release-readiness
+2026-12-30T18:05:34.5425615Z  * [new branch]        ci-runs/close-open-gaps -> origin/ci-runs/close-open-gaps
+2026-12-30T18:05:34.5426280Z  * [new branch]        ci-runs/compare-main    -> origin/ci-runs/compare-main
+2026-12-30T18:05:34.5427389Z  * [new branch]        ci-runs/device-farm-main -> origin/ci-runs/device-farm-main
+2026-12-30T18:05:34.5428113Z  * [new branch]        ci-runs/hardware-main   -> origin/ci-runs/hardware-main
+2026-12-30T18:05:34.5428774Z  * [new branch]        ci-runs/main            -> origin/ci-runs/main
+2026-12-30T18:05:34.5429416Z  * [new branch]        claude/app-icons        -> origin/claude/app-icons
+2026-12-30T18:05:34.5430247Z  * [new branch]        claude/framework-matchup -> origin/claude/framework-matchup
+2026-12-30T18:05:34.5430939Z  * [new branch]        claude/phone-apks       -> origin/claude/phone-apks
+2026-12-30T18:05:34.5431591Z  * [new branch]        claude/phone-debug      -> origin/claude/phone-debug
+2026-12-30T18:05:34.5432300Z  * [new branch]        claude/release-readiness -> origin/claude/release-readiness
+2026-12-30T18:05:34.5433092Z  * [new branch]        claude/smooth-and-readable -> origin/claude/smooth-and-readable
+2026-12-30T18:05:34.5433827Z  * [new branch]        claude/travelnn         -> origin/claude/travelnn
+2026-12-30T18:05:34.5434630Z  * [new branch]        claude/travelnn-performance -> origin/claude/travelnn-performance
+2026-12-30T18:05:34.5435374Z  * [new branch]        claude/typing-and-bars  -> origin/claude/typing-and-bars
+2026-12-30T18:05:34.5436050Z  * [new branch]        claude/u-app            -> origin/claude/u-app
+2026-12-30T18:05:34.5436598Z  * [new branch]        close-open-gaps         -> origin/close-open-gaps
+2026-12-30T18:05:34.5437168Z  * [new branch]        feature/U               -> origin/feature/U
+2026-12-30T18:05:34.5437650Z  * [new branch]        main                    -> origin/main
+2026-12-30T18:05:34.5438232Z  * [new branch]        prototype/care-suite    -> origin/prototype/care-suite
+2026-12-30T18:05:34.5438871Z  * [new branch]        tejakota-patch-1        -> origin/tejakota-patch-1
+2026-12-30T18:05:34.5440627Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-30T18:05:34.5479754Z   origin/main
+2026-12-30T18:05:34.5489250Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-30T18:05:34.5519340Z 543859263657e7f752df96423bce55f1551f0ba3
+2026-12-30T18:05:34.5523249Z ##[endgroup]
+2026-12-30T18:05:34.5523922Z ##[group]Determining the checkout info
+2026-12-30T18:05:34.5538946Z ##[endgroup]
+2026-12-30T18:05:34.5542549Z [command]/usr/bin/git sparse-checkout disable
+2026-12-30T18:05:34.6243472Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-30T18:05:34.6280930Z ##[group]Checking out the ref
+2026-12-30T18:05:34.6284117Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-30T18:05:35.7626317Z Updating files:  29% (1238/4206)
+2026-12-30T18:05:35.7800980Z ##[error]The operation was canceled.
+2026-12-30T18:05:35.7947740Z Post job cleanup.
+2026-12-30T18:05:35.8698461Z [command]/usr/bin/git version
+2026-12-30T18:05:35.8767372Z git version 2.56.1
+2026-12-30T18:05:35.8799823Z Temporarily overriding HOME='/home/runner/work/_temp/3033b072-0951-40b8-be58-9001bcdd5fa7' before making global git config changes
+2026-12-30T18:05:35.8801001Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T18:05:35.8804653Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/vieww_prod/vieww_prod
+2026-12-30T18:05:35.8844147Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T18:05:35.8878066Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T18:05:35.9122184Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T18:05:35.9151116Z http.https://github.com/.extraheader
+2026-12-30T18:05:35.9161752Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-30T18:05:35.9203630Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T18:05:35.9451004Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T18:05:35.9501984Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T18:05:36.0338608Z Evaluate and set job outputs
+2026-12-30T18:05:36.0350548Z Cleaning up orphan processes
+2026-12-30T18:05:36.0739509Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

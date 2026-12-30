@@ -1,0 +1,22 @@
+-----
+plan / plan	log	2026-12-30T18:05:34.5437650Z  * [new branch]        main                    -> origin/main
+plan / plan	log	2026-12-30T18:05:34.5438232Z  * [new branch]        prototype/care-suite    -> origin/prototype/care-suite
+plan / plan	log	2026-12-30T18:05:34.5438871Z  * [new branch]        tejakota-patch-1        -> origin/tejakota-patch-1
+plan / plan	log	2026-12-30T18:05:34.5440627Z [command]/usr/bin/git branch --list --remote origin/main
+plan / plan	log	2026-12-30T18:05:34.5479754Z   origin/main
+plan / plan	log	2026-12-30T18:05:34.5489250Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+plan / plan	log	2026-12-30T18:05:34.5519340Z 543859263657e7f752df96423bce55f1551f0ba3
+plan / plan	log	2026-12-30T18:05:34.5523249Z ##[endgroup]
+plan / plan	log	2026-12-30T18:05:34.5523922Z ##[group]Determining the checkout info
+plan / plan	log	2026-12-30T18:05:34.5538946Z ##[endgroup]
+plan / plan	log	2026-12-30T18:05:34.5542549Z [command]/usr/bin/git sparse-checkout disable
+plan / plan	log	2026-12-30T18:05:34.6243472Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+plan / plan	log	2026-12-30T18:05:34.6280930Z ##[group]Checking out the ref
+plan / plan	log	2026-12-30T18:05:34.6284117Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+plan / plan	log	2026-12-30T18:05:35.7626317Z Updating files:  29% (1238/4206)
+plan / plan	log	2026-12-30T18:05:35.7800980Z ##[error]The operation was canceled.
+plan / plan	log	2026-12-30T18:05:35.7947740Z Post job cleanup.
+plan / plan	log	2026-12-30T18:05:35.8698461Z [command]/usr/bin/git version
+plan / plan	log	2026-12-30T18:05:35.8767372Z git version 2.56.1
+plan / plan	log	2026-12-30T18:05:35.8799823Z Temporarily overriding HOME='/home/runner/work/_temp/3033b072-0951-40b8-be58-9001bcdd5fa7' before making global git config changes
+plan / plan	log	2026-12-30T18:05:35.8801001Z Adding repository directory to the temporary git global config as a safe directory
