@@ -914,7 +914,7 @@ impl Farm {
             .before_frame(move |driver: &mut FrameDriver| before.borrow_mut().before(driver))
             .on_frame(move |log: &FrameLog| after.borrow_mut().presented(log));
         match path {
-            Path::Cpu => app,
+            Path::Cpu => app.prefer_cpu(),
             Path::Gpu => app.prefer_gpu(),
             Path::GpuFull => {
                 crate::quality::force_gpu_scale(crate::quality::ScaleRequest::Full);

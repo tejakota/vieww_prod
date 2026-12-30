@@ -501,7 +501,9 @@ impl App {
             refresh_hz: 60.0,
             refresh_stated: false,
             prefer_gpu: false,
-            auto_rasterizer: false,
+            // A phone is measured unless the application says which: see
+            // `App::prefer_cpu`.
+            auto_rasterizer: cfg!(any(target_os = "android", target_os = "ios")),
             stop: Stop::OnClose,
             on_frame: Vec::new(),
             after_frame: Vec::new(),
@@ -679,33 +681,50 @@ impl App {
 
     /// Plan every frame, and rasterise on the GPU when the plan is complete.
     ///
-    /// Off by default, because the CPU rasterizer is this framework's own
-    /// and its quality is the bar; the GPU path is the one `vieww-gpu`
-    /// plans and `vieww-hal`'s `SceneRenderer` executes — one batched draw
-    /// for a whole frame, edges covered analytically. A frame the planner
+    /// Not the default anywhere: a desktop draws on the CPU, and a phone
+    /// measures both ([`auto_rasterizer`](Self::auto_rasterizer)). The GPU
+    /// path is the one `vieww-gpu` plans and `vieww-hal`'s `SceneRenderer`
+    /// executes — one batched draw for a whole frame, edges covered
+    /// analytically. A frame the planner
     /// cannot express falls back to the CPU rasterizer in full, per frame:
     /// turning this on never turns the CPU path off, it only makes the GPU
     /// available to the frames it can draw.
     ///
-    /// What it costs today: the GPU's frame is read back into host memory
-    /// and uploaded like the CPU's would be, and there is no damage-driven
-    /// repaint — every GPU frame is a full one. See
+    /// See
     /// [`NativeRenderer::present_planned`](crate::native::NativeRenderer::present_planned)
-    /// for the shape and the follow-up that makes it fast rather than
-    /// merely correct.
+    /// for how a frame gets from its plan to the screen.
     #[must_use]
     pub const fn prefer_gpu(mut self) -> Self {
         self.prefer_gpu = true;
+        self.auto_rasterizer = false;
+        self
+    }
+
+    /// Draw every frame on the CPU and load no GPU driver, whatever this
+    /// device would do faster.
+    ///
+    /// What a desktop does anyway. On a phone it turns off the measuring that
+    /// is the default there, so it is for a measurement of the CPU path, or
+    /// an application that counts its megabytes before its milliseconds.
+    #[must_use]
+    pub const fn prefer_cpu(mut self) -> Self {
+        self.prefer_gpu = false;
+        self.auto_rasterizer = false;
         self
     }
 
     /// Choose the CPU or the GPU rasterizer by measuring them on this device,
     /// instead of deciding in advance with [`prefer_gpu`](Self::prefer_gpu).
     ///
-    /// The first launch runs the CPU path and measures it; if it fits
-    /// comfortably in the frame budget it is kept and no GPU driver is ever
-    /// loaded. Otherwise the next launch measures the GPU path, and the GPU is
-    /// kept only if it is clearly faster. The answer is kept in a small file in
+    /// **The default on Android and iOS**, so that no application has to know
+    /// to ask: travelnn did not, and drew every frame on a Galaxy S23 Ultra's
+    /// CPU. [`prefer_cpu`](Self::prefer_cpu) and
+    /// [`prefer_gpu`](Self::prefer_gpu) turn it off.
+    ///
+    /// Each launch measures the path it runs — the GPU's first on Android, the
+    /// CPU's elsewhere — until there is an answer: the GPU where it is clearly
+    /// faster, or where it is tried first and is comfortable; the lighter CPU
+    /// path otherwise. The answer is kept in a small file in
     /// the application's data directory and reused until the build, the OS or
     /// the window size changes. See [`crate::rasterizer_choice`](mod@crate::rasterizer_choice) for the rules
     /// and the Device Farm numbers they were checked against, and

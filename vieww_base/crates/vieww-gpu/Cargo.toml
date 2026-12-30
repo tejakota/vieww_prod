@@ -18,3 +18,7 @@ lyon_tessellation = "1.0"
 
 [lints]
 workspace = true
+
+# `tests/crisp_atlas.rs`: shaped text to plan.
+[dev-dependencies]
+vieww-text.workspace = true

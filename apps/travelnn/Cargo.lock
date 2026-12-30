@@ -3510,14 +3510,17 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 name = "travelnn"
 version = "0.1.0"
 dependencies = [
+ "android_logger",
  "futures",
  "image",
  "js-sys",
+ "log",
  "serde",
  "serde_json",
  "travelnn-crypto",
  "travelnn-server",
  "vieww",
+ "vieww-gpu",
  "vieww-image",
  "vieww-paint",
  "vieww-platform-web",

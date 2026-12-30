@@ -105,6 +105,9 @@ static CRISP_TEXT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 /// in one are visibly different letters.
 const EDGE_CONTRAST: f32 = 1.5;
 
+/// Places across a device pixel a crisp glyph may start at.
+const QUARTERS: f32 = 4.0;
+
 /// Draw text crisp (`true`), or exactly as the outline covers each pixel
 /// (`false`, the default).
 ///
@@ -116,9 +119,10 @@ const EDGE_CONTRAST: f32 = 1.5;
 /// rows, 37% and 63%, and the next line's are spread differently. On the
 /// grid every baseline is a row boundary, so the foot of every letter is one
 /// clean edge and all lines look alike. A line moves by at most half a
-/// device pixel. Horizontal positions stay exact, because that is what keeps
-/// letter spacing even, and text under a rotation or a skew is not touched:
-/// it has no rows to sit on.
+/// device pixel. Across, a letter starts at the nearest quarter of a pixel:
+/// near enough that spacing stays even, and few enough places that a page's
+/// letters are mostly ones already drawn. Text under a rotation or a skew is
+/// not touched: it has no rows to sit on.
 ///
 /// **The edge of a glyph is steeper**, one and a half times: the grey fringe
 /// either side of a stem is two thirds as wide, and a letter keeps its weight.
@@ -241,6 +245,11 @@ pub(crate) enum Glyph<'a> {
         raster: &'a Rasterized,
         x: i32,
         y: i32,
+        /// The sub-pixel part of the origin it was rasterised at, in bits:
+        /// the entry's own [`GlyphKey::phase`]. A cache kept further along
+        /// (a GPU's atlas) keys on this and not on its own arithmetic, which
+        /// does not know what [`set_crisp_text`] moved.
+        phase: (u32, u32),
     },
 }
 
@@ -351,7 +360,19 @@ impl GlyphRasterCache {
         // vertical phase: zero. See [`set_crisp_text`].
         let on_grid = crisp_text() && transform.b == 0.0 && transform.c == 0.0 && transform.d > 0.0;
         let device = if on_grid {
-            Offset::new(device.dx, device.dy.round())
+            // **And one of four places across a pixel.** Laid out, every
+            // letter of a page starts at a fraction of its own, so a page of
+            // new text was a raster for every letter on it: 10 to 18 ms in
+            // one frame (`docs/production-readiness/perf-travelnn-s23u-2026-12.md`).
+            // At the nearest quarter, an eighth of a pixel away at most, the
+            // same letter is the same raster again: what FreeType, Skia and
+            // CoreText do. LCD coverage resolves thirds, so it stays exact.
+            let across = if lcd {
+                device.dx
+            } else {
+                (device.dx * QUARTERS).round() / QUARTERS
+            };
+            Offset::new(across, device.dy.round())
         } else {
             device
         };
@@ -385,7 +406,7 @@ impl GlyphRasterCache {
             self.hits += 1;
             let entry = &self.entries[&key];
             #[expect(clippy::cast_possible_truncation, reason = "checked finite above")]
-            return Self::answer(entry, ix as i32, iy as i32);
+            return Self::answer(entry, ix as i32, iy as i32, key.phase);
         }
 
         self.misses += 1;
@@ -404,19 +425,13 @@ impl GlyphRasterCache {
                     // sample row sits right on the baseline, and the first
                     // occurrence to be cached would decide — differently in
                     // different runs — whether that row is inside the letter.
+                    // Across, for the same reason, it is the phase itself.
                     let shifted = Transform {
-                        tx: transform.tx - ix,
+                        tx: phase.0,
                         ty: 0.0,
                         ..transform
                     };
-                    place_glyph(
-                        &path,
-                        upm,
-                        Offset::new(run_origin.dx, 0.0),
-                        Offset::new(glyph_offset.dx, 0.0),
-                        size,
-                        shifted,
-                    )
+                    place_glyph(&path, upm, Offset::ZERO, Offset::ZERO, size, shifted)
                 } else {
                     let shifted = Transform {
                         tx: transform.tx - ix,
@@ -467,11 +482,11 @@ impl GlyphRasterCache {
             return Glyph::NoOutline;
         };
         #[expect(clippy::cast_possible_truncation, reason = "checked finite above")]
-        Self::answer(entry, ix as i32, iy as i32)
+        Self::answer(entry, ix as i32, iy as i32, key.phase)
     }
 
     /// One entry, as the three-way answer callers switch on.
-    fn answer(entry: &Entry, x: i32, y: i32) -> Glyph<'_> {
+    fn answer(entry: &Entry, x: i32, y: i32, phase: (u32, u32)) -> Glyph<'_> {
         if !entry.outlined {
             Glyph::NoOutline
         } else if entry.raster.is_empty() {
@@ -481,6 +496,7 @@ impl GlyphRasterCache {
                 raster: &entry.raster,
                 x,
                 y,
+                phase,
             }
         }
     }

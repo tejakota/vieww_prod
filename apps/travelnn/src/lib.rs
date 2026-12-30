@@ -239,20 +239,22 @@ impl std::fmt::Debug for Jobs {
 
 impl Ticker for Jobs {
     fn tick(&mut self, _now: Duration) -> bool {
-        let (Some(client), Some(store)) = (self.client.clone(), self.store.clone()) else {
+        let Some(store) = self.store.clone() else {
             return false;
         };
-        let mut changed = false;
+        let mut changed = store.land();
+        let Some(client) = self.client.clone() else {
+            if changed {
+                self.rev.update(|r| *r += 1);
+            }
+            return changed;
+        };
         for (_, download) in &mut self.active {
             changed |= download.step(&*client, &store);
         }
         if !self.live.finished() {
-            let landed = self.live.progress.done;
             changed |= self.live.step(&*client, &store);
             self.refused.extend(self.live.take_failed());
-            if self.live.progress.done != landed {
-                store.refresh();
-            }
         }
         let (done, going): (Vec<_>, Vec<_>) = std::mem::take(&mut self.active).into_iter().partition(|(_, d)| d.finished());
         self.active = going;
@@ -269,7 +271,7 @@ impl Ticker for Jobs {
     }
 
     fn is_animating(&self) -> bool {
-        !self.active.is_empty() || !self.live.finished()
+        !self.active.is_empty() || !self.live.finished() || self.store.as_ref().is_some_and(|s| s.is_decoding())
     }
 
     /// A download is work, not decoration: reduced motion does not stop it.
@@ -884,6 +886,21 @@ impl App {
         self.glide_to(self.fit_view(trip, self.map_box.get(), 72.0));
     }
 
+    /// What a farm run's sheet phase shows: the map, travelling from a town
+    /// out to all of India, which redraws every shape and name on it each
+    /// frame; then Home again.
+    #[doc(hidden)]
+    pub fn show_for_measuring(&self, map: bool) {
+        if map {
+            self.go(Screen::Map);
+            self.auto_fit.set(false);
+            self.view.set(View::at((10.09, 77.06), 9.0));
+            self.frame(None);
+        } else {
+            self.go(Screen::Home);
+        }
+    }
+
     /// Call `hook` with the view each time the map is drawn.
     pub fn watch_view(&self, hook: impl Fn(View, Size) + 'static) {
         *self.on_view.borrow_mut() = Some(Rc::new(hook));
@@ -1214,7 +1231,9 @@ impl App {
         jobs.live.want(tiles.into_iter().filter(|t| !store.has(*t) && !refused.contains(t)));
     }
 
+    /// The tiles kept here. Reading this follows them as they are decoded.
     pub(crate) fn tile_store(&self) -> Option<Rc<TileStore>> {
+        let _ = self.jobs.borrow().rev.get();
         self.jobs.borrow().store.clone()
     }
 }
@@ -1262,6 +1281,9 @@ pub struct Host {
     /// Writes what the person has told the app somewhere that lasts.
     pub save: Option<Saver>,
     pub client: Option<Rc<dyn HttpClient>>,
+    /// Reads, decodes and writes map tiles beside the frames. Without it
+    /// that happens in place, as tests and pictures want.
+    pub workers: Option<std::sync::Arc<dyn vieww::foundation::task::Spawn>>,
     /// Puts text on the clipboard; `true` if it did.
     pub copy: Option<Copier>,
     /// Asks for a file, where there is a way to.
@@ -1380,7 +1402,13 @@ impl account::Remote for SocketRemote {
 pub fn build(rt: &Runtime, motion: Motion, today: Day, saved: Saved, host: Host) -> Rc<App> {
     let view = rt.signal(View::india(Size::new(SURFACE.width, 520.0)));
     let (year, month, _) = today.civil();
-    let store = host.dir.as_ref().map(|dir| Rc::new(TileStore::new(dir.join("tiles"))));
+    let store = host.dir.as_ref().map(|dir| {
+        let dir = dir.join("tiles");
+        Rc::new(match host.workers.clone() {
+            Some(workers) => TileStore::with_workers(dir, workers),
+            None => TileStore::new(dir),
+        })
+    });
     let jobs_rev = rt.signal(0u64);
     let (remote, keep, cost) = (host.remote.clone(), host.keep.clone(), host.cost.unwrap_or_default());
     let app = Rc::new(App {
@@ -1598,6 +1626,9 @@ fn start(driver: &mut vieww::FrameDriver, slot: &Slot) {
     let dir = data_dir();
     let host = Host {
         client: Some(Rc::new(vieww::network::tcp::TcpClient::default())),
+        // Two: a row of tiles is read as it comes on screen, and the frames
+        // keep the fast cores.
+        workers: Some(std::sync::Arc::new(vieww::foundation::task::Pool::with_threads(2))),
         save: Some({
             let dir = dir.clone();
             Rc::new(move |saved: &Saved| saved.save(&dir).map_err(|e| e.to_string()))
@@ -1708,9 +1739,38 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
     }
     let _ = ANDROID_APP.set(android.clone());
     vieww_ui_kit::sense::set_haptics(Rc::new(vieww_platform_winit::mobile_services::AndroidServices::new(&android)));
+    android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info));
     let (app, slot) = configure(vieww_platform_winit::App::new());
-    if let Err(error) = app.run_android(android, move |driver| launch(driver, &slot)) {
-        eprintln!("travelnn failed to start: {error}");
+    // A Firebase Game Loop launch measures the app (CI-01) and ends itself.
+    // Its scroll phase is Home; its sheet phase is the map, travelling.
+    let farm = vieww_platform_winit::farm::Farm::from_launch(&android, "travelnn");
+    let measured = farm.is_some();
+    let app = match farm {
+        Some(farm) => {
+            let slot = slot.clone();
+            farm.sheet(move |open| {
+                if let Some((app, _)) = slot.borrow().as_ref() {
+                    app.show_for_measuring(open);
+                }
+            })
+            .install(app)
+        }
+        // The framework chooses the rasteriser: a phone's default.
+        None => app,
+    };
+    let result = app.run_android(android, move |driver| {
+        if measured {
+            // No splash in the numbers, and no sign-in in the way.
+            start(driver, &slot);
+            if let Some((app, _)) = slot.borrow().as_ref() {
+                app.preview.set(true);
+            }
+        } else {
+            launch(driver, &slot);
+        }
+    });
+    if let Err(error) = result {
+        log::error!("travelnn failed to start: {error}");
     }
 }
 
@@ -1970,6 +2030,8 @@ pub fn start() -> Result<(), wasm_bindgen::JsValue> {
     let api = js_sys::Reflect::get(&window, &JsValue::from_str("TRAVELNN_API")).ok().and_then(|v| v.as_string()).unwrap_or_else(|| "/v1".to_owned());
     let remote: Rc<dyn account::Remote> = Rc::new(FetchRemote { base: api.trim_end_matches('/').to_owned() });
     let host = Host {
+        // The browser fetches and decodes its own tiles.
+        workers: None,
         dir: None,
         client: None,
         save: Some(Rc::new(|saved: &Saved| {

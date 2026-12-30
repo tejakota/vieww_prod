@@ -412,23 +412,23 @@ impl LcdMaskView<'_> {
 /// declaration happens to have, made a guarantee (`native::simd`'s `load`
 /// does the same with `Premul`).
 #[repr(C)]
-struct Edge {
-    x0: f32,
-    y0: f32,
-    x1: f32,
-    y1: f32,
+pub(super) struct Edge {
+    pub(super) x0: f32,
+    pub(super) y0: f32,
+    pub(super) x1: f32,
+    pub(super) y1: f32,
     /// The edge's vertical span, lowest first — `y0`/`y1` in whichever order
     /// puts the smaller one first. Precomputed because the scanline loop asks
     /// for it several times per row per edge, and because the active-edge
     /// table below sorts and retires edges on exactly these two numbers.
-    ymin: f32,
-    ymax: f32,
+    pub(super) ymin: f32,
+    pub(super) ymax: f32,
     /// +1 if the edge runs downward (y increasing), -1 if upward. Zero-length
     /// (in y) edges never reach here — see [`edges_from`].
-    winding: i32,
+    pub(super) winding: i32,
 }
 
-fn edges_from(polylines: &[Polyline]) -> Vec<Edge> {
+pub(super) fn edges_from(polylines: &[Polyline]) -> Vec<Edge> {
     let mut edges = Vec::new();
     for line in polylines {
         let points = &line.points;
@@ -975,6 +975,71 @@ pub fn raster_worker_limit() -> usize {
     process_raster_thread_request().clamp(1, RASTER_MAX_THREADS)
 }
 
+/// The pixels `edges` can reach within `clip_bounds`, `(x0, y0, x1, y1)`
+/// half-open, or `None` when that is none.
+pub(super) fn pixel_bounds(edges: &[Edge], clip_bounds: Rect) -> Option<(i32, i32, i32, i32)> {
+    if edges.is_empty() || clip_bounds.is_empty() {
+        return None;
+    }
+    let mut min_x = f32::INFINITY;
+    let mut max_x = f32::NEG_INFINITY;
+    let mut min_y = f32::INFINITY;
+    let mut max_y = f32::NEG_INFINITY;
+    for edge in edges {
+        min_x = min_x.min(edge.x0).min(edge.x1);
+        max_x = max_x.max(edge.x0).max(edge.x1);
+        min_y = min_y.min(edge.y0).min(edge.y1);
+        max_y = max_y.max(edge.y0).max(edge.y1);
+    }
+
+    let bx0 = min_x.floor().max(clip_bounds.left) as i32;
+    let bx1 = max_x.ceil().min(clip_bounds.right) as i32;
+    let by0 = min_y.floor().max(clip_bounds.top) as i32;
+    let by1 = max_y.ceil().min(clip_bounds.bottom) as i32;
+    (bx1 > bx0 && by1 > by0).then_some((bx0, by0, bx1, by1))
+}
+
+/// The order edges join a walk in: by where they start.
+pub(super) fn admission_order(edges: &[Edge]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..edges.len()).collect();
+    order.sort_unstable_by(|&a, &b| edges[a].ymin.total_cmp(&edges[b].ymin));
+    order
+}
+
+/// The serial walk over one rectangle of a larger shape: `order` is the edges
+/// that reach its rows, in admission order. Every pixel is what the walk over
+/// the whole shape gives it.
+///
+/// `scratch` is the caller's to keep between walks: there are a hundred of
+/// them in a large shape, each a few cells wide.
+pub(super) fn walk(
+    edges: &[Edge],
+    order: &[usize],
+    (x0, y0, x1, y1): (i32, i32, i32, i32),
+    scratch: &mut RowScratch,
+) -> CoverageMask {
+    let (width, height) = ((x1 - x0) as u32, (y1 - y0) as u32);
+    let mut data = vec![0.0f32; width as usize * height as usize];
+    let table = EdgeTable { edges, order };
+    scratch.active.clear();
+    scratch.row.resize(width as usize, 0.0);
+    rasterize_row_range(
+        y0..y1,
+        &table,
+        0,
+        &RowGeometry { bx0: x0, width },
+        &mut data,
+        scratch,
+    );
+    CoverageMask {
+        x0,
+        y0,
+        width,
+        height,
+        data,
+    }
+}
+
 /// The scanline pass, without the rectangle fast path: every non-rectangular
 /// fill ends here, and it is also the form the row-parallel walk and the
 /// serial one are held to in tests (the fast path is thread-independent, so
@@ -1039,28 +1104,9 @@ pub(crate) fn rasterize_general(
     threads_request: usize,
 ) -> CoverageMask {
     let edges = edges_from(polylines);
-    if edges.is_empty() || clip_bounds.is_empty() {
+    let Some((bx0, by0, bx1, by1)) = pixel_bounds(&edges, clip_bounds) else {
         return CoverageMask::empty();
-    }
-
-    let mut min_x = f32::INFINITY;
-    let mut max_x = f32::NEG_INFINITY;
-    let mut min_y = f32::INFINITY;
-    let mut max_y = f32::NEG_INFINITY;
-    for edge in &edges {
-        min_x = min_x.min(edge.x0).min(edge.x1);
-        max_x = max_x.max(edge.x0).max(edge.x1);
-        min_y = min_y.min(edge.y0).min(edge.y1);
-        max_y = max_y.max(edge.y0).max(edge.y1);
-    }
-
-    let bx0 = min_x.floor().max(clip_bounds.left) as i32;
-    let bx1 = max_x.ceil().min(clip_bounds.right) as i32;
-    let by0 = min_y.floor().max(clip_bounds.top) as i32;
-    let by1 = max_y.ceil().min(clip_bounds.bottom) as i32;
-    if bx1 <= bx0 || by1 <= by0 {
-        return CoverageMask::empty();
-    }
+    };
     let width = (bx1 - bx0) as u32;
     let height = (by1 - by0) as u32;
     let mut data = vec![0.0f32; (width as usize) * (height as usize)];
@@ -1069,8 +1115,7 @@ pub(crate) fn rasterize_general(
     // table's admission order — so every chunk (and the serial walk) sees
     // the same `active` sequence and, through its stable sort by `x`, the
     // same crossings order even when two edges land on the same sample.
-    let mut order: Vec<usize> = (0..edges.len()).collect();
-    order.sort_unstable_by(|&a, &b| edges[a].ymin.total_cmp(&edges[b].ymin));
+    let order = admission_order(&edges);
 
     let workers = thread_workers_for(threads_request, width, height, raster_min_parallel_dim());
     let table = EdgeTable {
@@ -1132,7 +1177,7 @@ pub(crate) fn rasterize_general(
 /// Per-worker scratch for [`rasterize_row_range`]: the admitted-edge list,
 /// the accumulating row, and the crossing buffer. One per worker — that is
 /// the whole reason the parallel walk is free of synchronisation.
-struct RowScratch {
+pub(super) struct RowScratch {
     active: Vec<ActiveEdge>,
     /// The row being accumulated: all zero between rows.
     row: Vec<f32>,
@@ -1141,7 +1186,7 @@ struct RowScratch {
 }
 
 impl RowScratch {
-    fn new(width: u32) -> Self {
+    pub(super) fn new(width: u32) -> Self {
         Self {
             active: Vec::new(),
             row: vec![0.0f32; width as usize],

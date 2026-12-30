@@ -35,7 +35,7 @@ use vieww_foundation::{
 use vieww_widget::prelude::*;
 use vieww_widget::{widget_node_from, AccessibilityOf, ElementState, Semantics};
 
-use crate::layer::on_pixel;
+use crate::layer::{on_pixel, to_pixel};
 
 /// How a spring feels. Three, so that motion across the apps reads as one hand.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -586,12 +586,16 @@ impl Widget for Enter {
         let (child, rise) = (self.child.clone(), self.rise);
         #[allow(clippy::cast_possible_truncation)]
         let steps = self.index.min(Self::MAX_STEPS) as u32;
+        // On whole pixels, as every pane in flight is (`on_pixel`): at a
+        // fraction of one, everything on the child is drawn afresh each frame.
+        let pixels = ctx.inherit_or(ViewMetrics::default()).device_pixel_ratio;
         Sprung::new(1.0)
             .from(0.0)
             .feel(Feel::Flowy)
             .delay(Self::STAGGER * steps)
             .build(move |t| {
-                let moved: WidgetNode = Transformed::translate(Offset::new(0.0, rise * (1.0 - t)))
+                let below = to_pixel(pixels, rise * (1.0 - t));
+                let moved: WidgetNode = Transformed::translate(Offset::new(0.0, below))
                     .child(child.clone())
                     .into();
                 if fade {

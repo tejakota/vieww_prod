@@ -747,7 +747,11 @@ mod app {
         let app = app
             .before_frame(move |driver: &mut FrameDriver| before.borrow_mut().before(driver))
             .on_frame(move |log: &FrameLog| after.borrow_mut().presented(log));
-        let app = if gpu { app.prefer_gpu() } else { app };
+        let app = if gpu {
+            app.prefer_gpu()
+        } else {
+            app.prefer_cpu()
+        };
         let result = app.run_android(android, move |driver| {
             let r = driver.surface();
             let size = Size::new(r.width(), r.height());

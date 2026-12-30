@@ -65,7 +65,15 @@ pub fn travels(ctx: &BuildContext) -> bool {
 /// step is one no eye can see.
 #[must_use]
 pub fn on_pixel(ctx: &BuildContext, length: f32) -> f32 {
-    let ratio = ctx.inherit_or(ViewMetrics::default()).device_pixel_ratio;
+    to_pixel(
+        ctx.inherit_or(ViewMetrics::default()).device_pixel_ratio,
+        length,
+    )
+}
+
+/// [`on_pixel`] where the context is out of reach: `ratio` device pixels a
+/// logical one.
+pub(crate) fn to_pixel(ratio: f32, length: f32) -> f32 {
     if ratio > 0.0 && ratio.is_finite() {
         (length * ratio).round() / ratio
     } else {

@@ -134,11 +134,16 @@ The first release.
 
 ### Changed
 
+- **A phone measures its rasterizers by default** (`App::auto_rasterizer` is on for Android and iOS), and an Android phone's first launch tries the GPU: an app that did not know to ask drew every frame on the CPU. `App::prefer_cpu` turns it off. Answers kept by earlier builds are measured again.
+- **The GPU planner cuts a large shape along its edge** (`GpuSeam::shape_cells`): masks where the outline runs and rectangles inside it, in place of one mask the size of its bounding box. A map being dragged plans in 5 ms where it took 35 (`docs/production-readiness/perf-travelnn-s23u-2026-12.md`), and shapes that were too big for a mask are antialiased instead of hard-edged. Coverage is byte for byte the whole mask's.
+- **Crisp text starts at the nearest quarter of a pixel across** (it was exact), so the same letter is drawn once and not once for every place on a line: an eighth of a pixel's difference at most, a page's first frame up to four times faster. LCD text is unchanged.
+- **`Enter` and `Lean` move on whole pixels**, as every other transition does.
 - **GPU frames of moving panels cost the processor 2 ms to plan, not 330**: a rounded clip, a card's border and a large shadow are masked along their edges only, the mask atlas packs by height, and sliding panes sit on whole pixels. Same pixels, to 1/255.
 - **`App::auto_rasterizer`** gives up on a GPU after three launches that never finished measuring it (a driver that takes the process down no longer does so for ever), and on a desktop no longer measures again for every window size. The studio and Wright use it.
 
 ### Fixed
 
+- **Moving text reuses its glyphs on the GPU.** The atlas is keyed on the phase a glyph was drawn at (`InkedGlyph::phase`); it was keyed on the position before `set_crisp_text` moved it, so a scroll took every glyph again each frame until the atlas was full and the CPU drew instead.
 - **A picture 255 to 510 pixels wide is drawn whole on the GPU.** The first one an app showed could be placed on an atlas narrower than itself, so its right side was missing and its left side overwritten. All GPU backends; the CPU renderer was never affected.
 - **One command the GPU cannot draw is reported once**, not once for each piece its clip was cut into.
 - **`vieww-network` tries every address a name has.** It tried only the first, so `localhost`, and any host whose IPv6 address could not be reached, failed to connect.

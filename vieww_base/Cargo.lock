@@ -5629,6 +5629,7 @@ dependencies = [
  "lyon_tessellation",
  "vieww-foundation",
  "vieww-paint",
+ "vieww-text",
 ]
 
 [[package]]

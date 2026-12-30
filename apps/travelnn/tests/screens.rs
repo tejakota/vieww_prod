@@ -235,6 +235,24 @@ fn the_map_coasts_after_a_fling_and_comes_to_rest() {
     assert!(!rig.driver.is_animating());
 }
 
+/// What the phone farm measures is the map moving, and it ends at Home.
+#[test]
+fn a_farm_run_sends_the_map_travelling() {
+    let mut rig = Rig::new(SURFACE);
+    let app = mount(&mut rig.driver, Motion::Ambient, today());
+    rig.settle();
+    app.show_for_measuring(true);
+    rig.run(4);
+    let early = app.map_view();
+    rig.run(4);
+    assert_eq!(app.screen.peek(), Screen::Map);
+    assert!(app.map_view().zoom < early.zoom, "still on its way out");
+    rig.settle();
+    app.show_for_measuring(false);
+    rig.settle();
+    assert_eq!(app.screen.peek(), Screen::Home);
+}
+
 #[test]
 fn tapping_a_place_on_the_map_picks_it_and_adds_it_to_a_trip() {
     let mut rig = Rig::new(SURFACE);

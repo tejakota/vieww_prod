@@ -56,13 +56,15 @@
 //! whole scene. A backend must not show an incomplete plan — see
 //! [`ScenePlan::is_complete`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};
 
 use vieww_foundation::{
     BlendMode, Color, FastMap, GradientGeometry, Offset, Path, PathVerb, Rect, Transform,
 };
-use vieww_paint::native::{ColorGlyphParts, GlyphAlpha, GlyphCoverage, GpuSeam, SeamShape};
+use vieww_paint::native::{
+    ColorGlyphParts, CoveragePatch, GlyphAlpha, GlyphCoverage, GpuSeam, SeamShape,
+};
 use vieww_paint::{Clip, Command, Paint, Scene};
 
 use crate::atlas::{Atlas, AtlasKey};
@@ -654,6 +656,8 @@ pub struct Planner {
     corners: Vec<([u32; 16], vieww_paint::native::CoveragePatch)>,
     /// Masks kept as pieces: how many, and the frame they were last drawn in.
     pieces: FastMap<u64, (u32, u64)>,
+    /// Large shapes' cuts, by [`Planner::shape_key`].
+    cells: HashMap<MaskKey, Cells>,
 }
 
 /// How many shadows blurred small are kept: four phases of two that change
@@ -718,6 +722,8 @@ impl Planner {
         }
         self.ramps.begin_frame();
         self.images.begin_frame();
+        let frame = self.motion.frame;
+        self.cells.retain(|_, c| c.last_used + CELLS_KEPT >= frame);
         plan_with(scene, width, height, Some(self))
     }
 }
@@ -1721,26 +1727,153 @@ impl Hash for ClipMaskKey<'_> {
     }
 }
 
-/// The largest shape-coverage patch (in pixels) worth placing in the mask
-/// atlas. Above it the shape is tessellated with hard edges instead: a
-/// full-window rotated backdrop would otherwise claim most of a 4096² atlas
-/// for one draw, and its edges are a sliver of its area.
+/// The most mask texels one shape may put in the atlas. Above it the shape is
+/// tessellated with hard edges instead. A shape is counted by its *edge*
+/// ([`CELLS_FROM`]), so only one that is nothing but edges — a dense scribble
+/// across a whole window — comes near.
 const MAX_SHAPE_MASK_PIXELS: u64 = 1366 * 1024;
 
+/// A shape spanning at least this many device pixels is cut into cells along
+/// its edge ([`GpuSeam::shape_cells`]) instead of being one mask the size of
+/// its bounding box. An icon stays whole: one quad and one mask, for fewer
+/// texels than its cells' padding would save.
+const CELLS_FROM: u64 = 128 * 128;
+
+/// Frames a large shape's cut is remembered after its last use, as
+/// [`crate::MaskAtlas`] remembers its masks.
+const CELLS_KEPT: u64 = 4;
+
+/// A large shape's pieces, at the position its key holds it at.
+#[derive(Debug)]
+struct Cells {
+    solid: Vec<PixelRect>,
+    /// How many masks the atlas holds for it: `cell_key(key, 0..partial)`.
+    partial: usize,
+    /// Too much edge to be worth masks; do not work that out again.
+    too_much: bool,
+    last_used: u64,
+}
+
+fn cell_key(shape: MaskKey, index: usize) -> MaskKey {
+    MaskKey::of(&("cell", shape, index))
+}
+
+/// Where a shape's coverage comes from.
+struct ShapeKey {
+    key: MaskKey,
+    /// What the coverage is made with: the draw's own transform, or for a
+    /// shape that drifts the nearby one its mask is kept at.
+    transform: Transform,
+    /// Whole device pixels between where the atlas holds it and where it is.
+    shift: (i32, i32),
+    /// The part of a pixel a drifting shape's one mask is read off by.
+    slide: Option<[f32; 2]>,
+}
+
+impl ShapeKey {
+    /// A slot put back where its shape is now.
+    fn placed(&self, mut slot: MaskSlot) -> (MaskRef, PixelRect) {
+        slot.device_x += self.shift.0;
+        slot.device_y += self.shift.1;
+        let mut rect = PixelRect {
+            x0: slot.device_x,
+            y0: slot.device_y,
+            x1: slot.device_x + i32::try_from(slot.width).unwrap_or(i32::MAX),
+            y1: slot.device_y + i32::try_from(slot.height).unwrap_or(i32::MAX),
+        };
+        let mut mask = MaskRef::from(slot);
+        if let Some([dx, dy]) = self.slide {
+            mask.offset = [mask.offset[0] + dx, mask.offset[1] + dy];
+            (rect.x1, rect.y1) = (rect.x1 + 1, rect.y1 + 1);
+        }
+        (mask, rect)
+    }
+}
+
+/// A shape's coverage, ready to draw.
+#[derive(Default)]
+struct Coverage {
+    solid: Vec<PixelRect>,
+    masked: Vec<(MaskRef, PixelRect)>,
+}
+
+impl Coverage {
+    const fn masks(masked: Vec<(MaskRef, PixelRect)>) -> Self {
+        Self {
+            solid: Vec::new(),
+            masked,
+        }
+    }
+}
+
+fn area_of(r: PixelRect) -> u64 {
+    u64::from(r.width()) * u64::from(r.height())
+}
+
+/// Whether a shape spanning `spans` is cut into cells along its edge.
+///
+/// An outline that fits in one mask is not: the CPU has a quicker way to make
+/// a stroke whole than to walk it cell by cell, and [`inked_runs`] then keeps
+/// only its ink. One that does not fit had hard edges; its cells do fit.
+fn in_cells(shape: SeamShape<'_>, spans: PixelRect) -> bool {
+    let from = match shape {
+        SeamShape::Stroke(..) => MAX_SHAPE_MASK_PIXELS + 1,
+        SeamShape::Rect(_) | SeamShape::Fill(_) => CELLS_FROM,
+    };
+    !whole_masks() && area_of(spans) >= from
+}
+
+const fn moved(r: PixelRect, (dx, dy): (i32, i32)) -> PixelRect {
+    PixelRect {
+        x0: r.x0 + dx,
+        y0: r.y0 + dy,
+        x1: r.x1 + dx,
+        y1: r.y1 + dy,
+    }
+}
+
+/// The device pixels `shape` can reach, generously.
+fn reach_of_shape(shape: SeamShape<'_>, transform: Transform) -> Rect {
+    let linear = (transform.a.abs() + transform.c.abs()).max(transform.b.abs() + transform.d.abs());
+    let local = match shape {
+        SeamShape::Rect(r) => r,
+        SeamShape::Fill(path) => path.bounds(),
+        SeamShape::Stroke(path, stroke) => path.bounds().inflate(stroke.reach()),
+    };
+    transform.apply_rect(local).inflate(2.0 + linear)
+}
+
+/// `patch`'s bytes multiplied by the clip's over `region`, which holds it.
+fn fold_clip(patch: &mut CoveragePatch, clip: &[u8], region: PixelRect) {
+    let across = region.width() as usize;
+    let left = usize::try_from(patch.x - region.x0).unwrap_or(0);
+    let top = usize::try_from(patch.y - region.y0).unwrap_or(0);
+    let width = patch.width as usize;
+    for (y, row) in patch.alpha.chunks_exact_mut(width.max(1)).enumerate() {
+        let from = (top + y) * across + left;
+        let clip = clip.get(from..from + width).unwrap_or(&[]);
+        for (x, byte) in row.iter_mut().enumerate() {
+            let product = u16::from(*byte) * u16::from(clip.get(x).copied().unwrap_or(0));
+            #[expect(clippy::cast_possible_truncation, reason = "<= 255")]
+            let folded = ((product + 127) / 255) as u8;
+            *byte = folded;
+        }
+    }
+}
+
 impl Planner {
-    /// The CPU renderer's own coverage for a non-analytic shape over
-    /// `region`, multiplied by the clip mask the draw already carries, as one
-    /// mask in the atlas. `None` when nothing is inked, the patch is too big
-    /// to be worth it, or the atlas is full — the caller then falls back to
-    /// hard-edged tessellation, which is what every such shape had before.
-    fn shape_mask(
+    /// What a shape's coverage over `region` depends on, and nothing else, and
+    /// where that coverage is kept and drawn. Asked once for every draw: it is
+    /// also what notices a shape that drifts.
+    fn shape_key(
         &mut self,
         shape: SeamShape<'_>,
         transform: Transform,
         region: PixelRect,
+        spans: PixelRect,
         clip: &Clip,
-        clip_mask: Option<[f32; 2]>,
-    ) -> Option<Vec<(MaskRef, PixelRect)>> {
+        clipped: bool,
+    ) -> ShapeKey {
         // **Translation-invariant when it can be.** A shape's coverage
         // depends on its geometry, the transform's linear part, the
         // sub-pixel phase of its position and — only where the clip cuts it —
@@ -1750,7 +1883,7 @@ impl Planner {
         // the same mask comes back one whole-pixel shift later, and is placed
         // there by moving the slot. A shaped clip folds its own coverage in,
         // so it keeps the exact key.
-        let shift = if clip_mask.is_none() {
+        let shift = if !clipped {
             let (ix, iy) = (transform.tx.floor(), transform.ty.floor());
             let fits = ix.abs() < 1.0e6 && iy.abs() < 1.0e6;
             fits.then(|| {
@@ -1770,17 +1903,7 @@ impl Planner {
             h.finish()
         };
         let contained = shift.is_some() && {
-            let linear =
-                (transform.a.abs() + transform.c.abs()).max(transform.b.abs() + transform.d.abs());
-            let local = match shape {
-                SeamShape::Rect(r) => r,
-                SeamShape::Fill(path) => path.bounds(),
-                SeamShape::Stroke(path, stroke) => {
-                    let reach = stroke.reach();
-                    path.bounds().inflate(reach)
-                }
-            };
-            let device = transform.apply_rect(local).inflate(2.0 + linear);
+            let device = reach_of_shape(shape, transform);
             let r = region.to_rect();
             device.left >= r.left
                 && device.top >= r.top
@@ -1799,6 +1922,11 @@ impl Planner {
         // One cut by the edge of what it is drawn in cannot slide: the cut
         // would go with it. It is drawn to the nearest quarter pixel, which is
         // what the shadows are kept by, and is a few masks.
+        //
+        // Nor does one too big to be one mask: it is cut into cells along its
+        // edge ([`Self::shape_in_cells`]), and between two of those is
+        // neither's texel. It goes by quarters of a pixel as well.
+        let slides = contained && area_of(spans) <= MAX_SHAPE_MASK_PIXELS;
         let mut transform = transform;
         let mut shift = shift;
         let mut slide = None;
@@ -1808,14 +1936,14 @@ impl Planner {
                 .drifting(linear_key, [transform.tx, transform.ty])
         {
             let to = |v: f32| {
-                if contained {
+                if slides {
                     v.floor()
                 } else {
                     (v * 4.0).round() / 4.0
                 }
             };
             let (tx, ty) = (to(transform.tx), to(transform.ty));
-            slide = contained.then_some([transform.tx - tx, transform.ty - ty]);
+            slide = slides.then_some([transform.tx - tx, transform.ty - ty]);
             (transform.tx, transform.ty) = (tx, ty);
             #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
             let whole = (tx.floor() as i32, ty.floor() as i32);
@@ -1847,117 +1975,207 @@ impl Planner {
                     region.hash(&mut h);
                 }
             }
-            if clip_mask.is_some() {
+            if clipped {
                 ClipMaskKey(clip, region).hash(&mut h);
             }
             slide.is_some().hash(&mut h);
             MaskKey(h.finish())
         };
-        let rect_of = |slot: MaskSlot| PixelRect {
-            x0: slot.device_x,
-            y0: slot.device_y,
-            x1: slot.device_x + i32::try_from(slot.width).unwrap_or(i32::MAX),
-            y1: slot.device_y + i32::try_from(slot.height).unwrap_or(i32::MAX),
-        };
-        // Slots of a shifted key hold their device position relative to the
-        // whole-pixel shift; this puts one back where the shape is now.
-        let (sx, sy) = shift.unwrap_or((0, 0));
-        let placed = move |mut slot: MaskSlot| {
-            slot.device_x += sx;
-            slot.device_y += sy;
-            let (mut mask, mut rect) = (MaskRef::from(slot), rect_of(slot));
-            if let Some([dx, dy]) = slide {
-                mask.offset = [mask.offset[0] + dx, mask.offset[1] + dy];
-                (rect.x1, rect.y1) = (rect.x1 + 1, rect.y1 + 1);
-            }
-            (mask, rect)
-        };
-        if let Some(slot) = self.masks.get(key) {
-            return Some(vec![placed(slot)]);
+        ShapeKey {
+            key,
+            transform,
+            shift: shift.unwrap_or((0, 0)),
+            slide,
         }
-        // Kept as pieces, and all of them still here.
-        if let Some((pieces, used)) = self.pieces.get_mut(&key.0) {
-            *used = self.motion.frame;
-            let found: Option<Vec<_>> = (0..*pieces)
-                .map(|i| self.masks.get(piece_key(key, i)).map(placed))
-                .collect();
-            if found.is_some() {
-                return found;
-            }
-        }
-        // On a miss, the clip's coverage over `region`, read out of the atlas
-        // before the build borrows it.
-        let clip_bytes = clip_mask.map(|offset| {
-            let side = self.masks.side() as usize;
-            let texels = self.masks.texels();
-            let (w, h) = (region.width() as usize, region.height() as usize);
-            let mut out = vec![0u8; w * h];
-            #[expect(clippy::cast_possible_truncation, reason = "integral offsets")]
-            let (ox, oy) = (offset[0] as i32, offset[1] as i32);
-            for y in 0..h {
-                for x in 0..w {
-                    let tx = usize::try_from(region.x0 + x as i32 - ox).ok();
-                    let ty = usize::try_from(region.y0 + y as i32 - oy).ok();
-                    if let (Some(tx), Some(ty)) = (tx, ty) {
-                        if tx < side {
-                            out[y * w + x] = texels.get(ty * side + tx).copied().unwrap_or(0);
-                        }
+    }
+
+    /// The clip mask at `offset` over `region`, copied out of the atlas so
+    /// that a build may write to it.
+    fn clip_bytes(&self, offset: [f32; 2], region: PixelRect) -> Vec<u8> {
+        let side = self.masks.side() as usize;
+        let texels = self.masks.texels();
+        let (w, h) = (region.width() as usize, region.height() as usize);
+        let mut out = vec![0u8; w * h];
+        #[expect(clippy::cast_possible_truncation, reason = "integral offsets")]
+        let (ox, oy) = (offset[0] as i32, offset[1] as i32);
+        for y in 0..h {
+            for x in 0..w {
+                let tx = usize::try_from(region.x0 + x as i32 - ox).ok();
+                let ty = usize::try_from(region.y0 + y as i32 - oy).ok();
+                if let (Some(tx), Some(ty)) = (tx, ty) {
+                    if tx < side {
+                        out[y * w + x] = texels.get(ty * side + tx).copied().unwrap_or(0);
                     }
                 }
             }
-            out
-        });
+        }
+        out
+    }
+
+    /// The CPU renderer's own coverage for a non-analytic shape over
+    /// `region`, multiplied by the clip mask the draw already carries, in the
+    /// atlas. `None` when nothing is inked, there is too much of it to be
+    /// worth it, or the atlas is full — the caller then falls back to
+    /// hard-edged tessellation.
+    ///
+    /// The solid part is *not* multiplied by the clip: it draws under the
+    /// clip's own mask, as any solid draw does.
+    fn shape_mask(
+        &mut self,
+        shape: SeamShape<'_>,
+        transform: Transform,
+        region: PixelRect,
+        clip: &Clip,
+        clip_mask: Option<[f32; 2]>,
+    ) -> Option<Coverage> {
+        let spans = PixelRect::round_out(reach_of_shape(shape, transform)).intersect(region);
+        if spans.is_empty() {
+            return None;
+        }
+        let at = self.shape_key(shape, transform, region, spans, clip, clip_mask.is_some());
+        // Whole when it slides: between two pieces is neither's texel.
+        if at.slide.is_none() && in_cells(shape, spans) {
+            return self.shape_in_cells(&at, shape, region, clip_mask);
+        }
+        if let Some(slot) = self.masks.get(at.key) {
+            return Some(Coverage::masks(vec![at.placed(slot)]));
+        }
+        // Kept as pieces, and all of them still here.
+        if let Some((pieces, used)) = self.pieces.get_mut(&at.key.0) {
+            *used = self.motion.frame;
+            let found: Option<Vec<_>> = (0..*pieces)
+                .map(|i| self.masks.get(piece_key(at.key, i)).map(|s| at.placed(s)))
+                .collect();
+            if let Some(found) = found {
+                return Some(Coverage::masks(found));
+            }
+        }
         let mut patch = self
             .seam
-            .shape_coverage(shape, transform, region.to_rect())?;
+            .shape_coverage(shape, at.transform, region.to_rect())?;
         if u64::from(patch.width) * u64::from(patch.height) > MAX_SHAPE_MASK_PIXELS {
             return None;
         }
-        if let Some(clip) = &clip_bytes {
-            let w = region.width() as usize;
-            for y in 0..patch.height as usize {
-                for x in 0..patch.width as usize {
-                    // The patch lies inside `region` by construction.
-                    let rx = usize::try_from(patch.x - region.x0).unwrap_or(0) + x;
-                    let ry = usize::try_from(patch.y - region.y0).unwrap_or(0) + y;
-                    let c = clip.get(ry * w + rx).copied().unwrap_or(0);
-                    let i = y * patch.width as usize + x;
-                    let product = u16::from(patch.alpha[i]) * u16::from(c);
-                    #[expect(clippy::cast_possible_truncation, reason = "<= 255")]
-                    let byte = ((product + 127) / 255) as u8;
-                    patch.alpha[i] = byte;
-                }
-            }
+        if let Some(offset) = clip_mask {
+            fold_clip(&mut patch, &self.clip_bytes(offset, region), region);
         }
-        // Whole when it slides: between two pieces is neither's texel.
-        let runs = (slide.is_none() && matches!(shape, SeamShape::Stroke(..)))
+        let runs = (at.slide.is_none() && matches!(shape, SeamShape::Stroke(..)))
             .then(|| inked_runs(&patch.alpha, patch.width, patch.height))
             .flatten();
-        let (x0, y0) = (patch.x - sx, patch.y - sy);
         let Some(runs) = runs else {
-            let slot = self.masks.get_or_insert(key, || {
-                Some((x0, y0, patch.width, patch.height, patch.alpha))
-            })?;
-            return Some(vec![placed(slot)]);
+            let slot = self.insert_patch(at.key, patch, at.shift)?;
+            return Some(Coverage::masks(vec![at.placed(slot)]));
         };
         let count = u32::try_from(runs.len()).unwrap_or(u32::MAX);
-        self.pieces.insert(key.0, (count, self.motion.frame));
+        self.pieces.insert(at.key.0, (count, self.motion.frame));
+        let (x0, y0) = (patch.x - at.shift.0, patch.y - at.shift.1);
         runs.into_iter()
             .zip(0..)
             .map(|([x, y, w, h], i)| {
-                let slot = self.masks.get_or_insert(piece_key(key, i), || {
+                let slot = self.masks.get_or_insert(piece_key(at.key, i), || {
                     let mut bytes = Vec::with_capacity((w * h) as usize);
                     for row in y..y + h {
                         let from = (row * patch.width + x) as usize;
                         bytes.extend_from_slice(&patch.alpha[from..from + w as usize]);
                     }
                     #[expect(clippy::cast_possible_wrap, reason = "inside a patch")]
-                    let at = (x0 + x as i32, y0 + y as i32);
-                    Some((at.0, at.1, w, h, bytes))
+                    let corner = (x0 + x as i32, y0 + y as i32);
+                    Some((corner.0, corner.1, w, h, bytes))
                 })?;
-                Some(placed(slot))
+                Some(at.placed(slot))
             })
-            .collect()
+            .collect::<Option<Vec<_>>>()
+            .map(Coverage::masks)
+    }
+
+    /// Put a patch in the atlas, held `shift` back from where it is.
+    fn insert_patch(
+        &mut self,
+        key: MaskKey,
+        patch: CoveragePatch,
+        (sx, sy): (i32, i32),
+    ) -> Option<MaskSlot> {
+        self.masks.get_or_insert(key, || {
+            Some((
+                patch.x - sx,
+                patch.y - sy,
+                patch.width,
+                patch.height,
+                patch.alpha,
+            ))
+        })
+    }
+
+    /// [`Self::shape_mask`] for a large shape: masks along its edge, and
+    /// rectangles for the solid middle.
+    ///
+    /// # Why
+    ///
+    /// The mask of a whole bounding box is right for an icon and ruinous for
+    /// a map: a coast, a route, a ring drawn across a phone's screen each
+    /// asked for a screenful of coverage, on the CPU, uploaded, then blended
+    /// pixel by pixel where there is nothing to blend. What changes every
+    /// frame — a map under a finger, a panel growing — never hits a cache, so
+    /// it paid that every frame. See `vieww_paint`'s `geometry::sparse`.
+    fn shape_in_cells(
+        &mut self,
+        at: &ShapeKey,
+        shape: SeamShape<'_>,
+        region: PixelRect,
+        clip_mask: Option<[f32; 2]>,
+    ) -> Option<Coverage> {
+        let &ShapeKey { key, shift, .. } = at;
+        let frame = self.motion.frame;
+        if let Some(cells) = self.cells.get_mut(&key) {
+            cells.last_used = frame;
+            if cells.too_much {
+                return None;
+            }
+            let slots: Option<Vec<MaskSlot>> = (0..cells.partial)
+                .map(|i| self.masks.get(cell_key(key, i)))
+                .collect();
+            if let Some(slots) = slots {
+                return Some(Coverage {
+                    solid: cells.solid.iter().map(|r| moved(*r, shift)).collect(),
+                    masked: slots.into_iter().map(|s| at.placed(s)).collect(),
+                });
+            }
+        }
+        let cut = self.seam.shape_cells(shape, at.transform, region.to_rect());
+        let texels: u64 = cut
+            .partial
+            .iter()
+            .map(|p| u64::from(p.width) * u64::from(p.height))
+            .sum();
+        let too_much = texels > MAX_SHAPE_MASK_PIXELS;
+        let back = (-shift.0, -shift.1);
+        let solid: Vec<PixelRect> = cut
+            .solid
+            .iter()
+            .map(|&(x0, y0, x1, y1)| PixelRect { x0, y0, x1, y1 })
+            .collect();
+        self.cells.insert(
+            key,
+            Cells {
+                solid: solid.iter().map(|r| moved(*r, back)).collect(),
+                partial: cut.partial.len(),
+                too_much,
+                last_used: frame,
+            },
+        );
+        if too_much || (solid.is_empty() && cut.partial.is_empty()) {
+            return None;
+        }
+        let clip = clip_mask.map(|offset| self.clip_bytes(offset, region));
+        let mut masked = Vec::with_capacity(cut.partial.len());
+        for (i, mut patch) in cut.partial.into_iter().enumerate() {
+            if let Some(clip) = &clip {
+                fold_clip(&mut patch, clip, region);
+            }
+            let slot = self.insert_patch(cell_key(key, i), patch, shift)?;
+            masked.push(at.placed(slot));
+        }
+        Some(Coverage { solid, masked })
     }
 
     /// The mask for `clip`'s shapes over `region`. `None` only when the atlas
@@ -2617,7 +2835,7 @@ fn plan_primitive(
     }
 }
 
-/// A non-analytic shape drawn as one quad over its inked pixels, with the
+/// A non-analytic shape drawn as quads over its inked pixels, with the
 /// CPU renderer's own coverage — clip included — in the mask atlas. This is
 /// what antialiases a rotated rect, an arbitrary path and every stroke the
 /// way `NativeRenderer` does: the edge *is* the CPU's edge, not a triangle
@@ -2636,26 +2854,46 @@ fn emit_covered(
     mask: [f32; 4],
 ) -> bool {
     let clip_mask = (mask[2] > 0.5).then_some([mask[0], mask[1]]);
-    let Some(masks) = planner.shape_mask(shape, transform, target, clip, clip_mask) else {
+    let Some(coverage) = planner.shape_mask(shape, transform, target, clip, clip_mask) else {
         return false;
     };
-    for (coverage, inked) in masks {
-        let r = inked.to_rect();
+    #[expect(clippy::cast_precision_loss, reason = "device pixels")]
+    let corners = |r: &PixelRect| {
+        let (x0, y0, x1, y1) = (r.x0 as f32, r.y0 as f32, r.x1 as f32, r.y1 as f32);
+        [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    };
+    const QUAD: [u32; 6] = [0, 1, 2, 0, 2, 3];
+    let scissor = target.to_rect();
+    if !coverage.solid.is_empty() {
+        let positions: Vec<[f32; 2]> = coverage.solid.iter().flat_map(corners).collect();
+        let indices: Vec<u32> = (0u32..)
+            .step_by(4)
+            .zip(&coverage.solid)
+            .flat_map(|(base, _)| QUAD.map(|i| base + i))
+            .collect();
         emit_painted(
             out,
             Some(&mut *planner),
-            &[
-                [r.left, r.top],
-                [r.right, r.top],
-                [r.right, r.bottom],
-                [r.left, r.bottom],
-            ],
-            &[0, 1, 2, 0, 2, 3],
+            &positions,
+            &indices,
             paint,
             local_bounds,
             transform,
-            target.to_rect(),
-            coverage.slot(),
+            scissor,
+            mask,
+        );
+    }
+    for (at, inked) in &coverage.masked {
+        emit_painted(
+            out,
+            Some(&mut *planner),
+            &corners(inked),
+            &QUAD,
+            paint,
+            local_bounds,
+            transform,
+            scissor,
+            at.slot(),
         );
     }
     true
@@ -3226,19 +3464,17 @@ impl Planner {
             GlyphAlpha::NoOutline | GlyphAlpha::Blank => return,
             GlyphAlpha::Inked(inked) => inked,
         };
-        let device = transform.apply(Offset::new(
-            run.origin.dx + offset.dx,
-            run.origin.dy + offset.dy,
-        ));
         let key = AtlasKey {
             font: run.font.id(),
             glyph: glyph_id,
             size: run.size.to_bits(),
             transform: [transform.a, transform.b, transform.c, transform.d].map(f32::to_bits),
-            phase: (
-                (device.dx - device.dx.floor()).to_bits(),
-                (device.dy - device.dy.floor()).to_bits(),
-            ),
+            // The rasteriser's own phase, not one worked out here. Upright
+            // text on whole rows has one vertical phase wherever it is; worked
+            // out from the position it had a new one on every frame of a
+            // scroll or an entrance, so the atlas took every glyph on screen
+            // again each time, filled up, and sent the frame to the CPU.
+            phase: inked.phase(),
         };
         let slot = match self.atlas.get(&key) {
             Some(slot) => Some(slot),
@@ -4297,10 +4533,10 @@ mod tests {
     #[test]
     fn a_shape_too_big_for_a_mask_is_tessellated_rather_than_dropped() {
         let mut scene = Scene::default();
-        scene.push_command(Command::FillRect {
-            rect: Rect::new(-2000.0, -2000.0, 2000.0, 2000.0),
+        scene.push_command(Command::FillPath {
+            path: comb(),
             paint: Paint::solid(Color::RED),
-            transform: Transform::rotate(0.3),
+            transform: Transform::IDENTITY,
             clip: Clip::NONE,
         });
         let mut planner = Planner::new();
@@ -4314,6 +4550,187 @@ mod tests {
             "tessellated, no mask"
         );
         assert_eq!(planner.mask_atlas().len(), 0);
+    }
+
+    /// A fill that is edge all over: teeth ten pixels apart across 2400x1400,
+    /// more mask than [`MAX_SHAPE_MASK_PIXELS`] however it is cut.
+    fn comb() -> Path {
+        let mut comb = Path::new();
+        comb.move_to(Offset::new(0.0, 1380.0));
+        for tooth in 0..240_u8 {
+            let x = f32::from(tooth) * 10.0;
+            comb.line_to(Offset::new(x + 4.0, 20.0));
+            comb.line_to(Offset::new(x + 9.0, 1380.0));
+        }
+        comb.close();
+        comb
+    }
+
+    /// The shapes a map, a chart and a sheet of glass are made of, at a
+    /// phone's size: each is the CPU renderer's picture, edge included, from
+    /// masks that follow the edge.
+    #[test]
+    fn a_large_shape_is_the_same_picture_from_masks_along_its_edge() {
+        let (w, h) = (700_u32, 900_u32);
+        let mut coast = Path::new();
+        coast.move_to(Offset::new(60.3, 120.7));
+        for i in 1..40_u8 {
+            let a = f32::from(i) / 40.0 * std::f32::consts::TAU;
+            let r = 1.0 + 0.12 * (a * 7.0).sin();
+            coast.line_to(Offset::new(
+                350.0 - 290.0 * r * a.cos(),
+                450.0 - 380.0 * r * (a + 0.4).sin(),
+            ));
+        }
+        coast.close();
+        let mut arc = Path::new();
+        arc.move_to(Offset::new(40.0, 820.0)).cubic_to(
+            Offset::new(90.0, 60.0),
+            Offset::new(640.0, 40.0),
+            Offset::new(660.0, 700.0),
+        );
+        let dashes =
+            vieww_paint::StrokeStyle::rounded().dash(vieww_foundation::Dash::new([14.0, 12.0]));
+        let mut rounded = Clip::NONE;
+        rounded.add_path(Path::rounded_rect(
+            Rect::new(20.0, 30.0, 680.0, 870.0),
+            48.0,
+        ));
+        let fill = |path: &Path, clip: &Clip, transform| Command::FillPath {
+            path: path.clone(),
+            paint: Paint::solid(Color::rgba(180, 60, 30, 200)),
+            transform,
+            clip: clip.clone(),
+        };
+        let stroke = |style, clip: &Clip| Command::StrokePath {
+            path: arc.clone(),
+            stroke: Stroke::new(5.0).styled(style),
+            paint: Paint::solid(Color::rgba(10, 90, 110, 160)),
+            transform: Transform::IDENTITY,
+            clip: clip.clone(),
+        };
+        let here = Transform::translate(Offset::new(0.37, 0.61));
+        let cases = [
+            ("a coast", fill(&coast, &Clip::NONE, here)),
+            ("a coast in a rounded frame", fill(&coast, &rounded, here)),
+            (
+                "a route",
+                stroke(vieww_paint::StrokeStyle::rounded(), &Clip::NONE),
+            ),
+            ("a dashed route", stroke(dashes.clone(), &Clip::NONE)),
+            ("a dashed route in a frame", stroke(dashes, &rounded)),
+            (
+                "a leaning panel",
+                Command::FillRect {
+                    rect: Rect::new(150.0, 100.0, 600.0, 640.0),
+                    paint: Paint::solid(Color::rgba(30, 40, 160, 220)),
+                    transform: Transform::rotate(0.2),
+                    clip: Clip::NONE,
+                },
+            ),
+        ];
+        for (what, command) in cases {
+            let mut scene = Scene::default();
+            scene.push_command(command);
+            let (worst, planner) = against_the_oracle(&scene, w, h);
+            assert!(worst <= 2, "{what}: off by {worst}/255");
+            let texels = planner.mask_atlas().used_texels();
+            assert!(
+                texels * 3 < u64::from(w * h),
+                "{what}: {texels} texels of mask"
+            );
+        }
+    }
+
+    /// Where cutting along the edge meets sliding one mask: a shape that
+    /// drifts slides whole while it fits in one mask, and is cut into cells
+    /// once it does not. Both are the CPU's picture, and neither is made again
+    /// every frame.
+    #[test]
+    fn a_large_shape_that_drifts_is_kept_whole_or_in_cells() {
+        let blob = |size: f32| {
+            let mut blob = Path::new();
+            blob.move_to(Offset::new(0.0, size * 0.1));
+            blob.line_to(Offset::new(size, 0.0));
+            blob.line_to(Offset::new(size * 0.6, size));
+            blob.close();
+            blob
+        };
+        for (what, size, cells) in [("one mask", 300.0, false), ("cells", 1500.0, true)] {
+            let mut planner = Planner::new();
+            let mut versions = std::collections::BTreeSet::new();
+            for frame in 0..40_u8 {
+                let mut scene = Scene::default();
+                scene.push_command(Command::FillPath {
+                    path: blob(size),
+                    paint: Paint::solid(opaque()),
+                    transform: Transform::translate(Offset::new(
+                        40.0,
+                        40.0 + f32::from(frame) * 0.37,
+                    )),
+                    clip: Clip::NONE,
+                });
+                let plan = planner.plan(&scene, 1700.0, 1700.0);
+                assert!(plan.is_complete(), "{what}");
+                if frame > 0 {
+                    versions.insert(planner.mask_atlas().version());
+                    let drawn_in_cells = plan.vertices.len() > 4;
+                    assert_eq!(drawn_in_cells, cells, "{what}, frame {frame}");
+                }
+            }
+            // The first frame's, and at most one for each quarter of a pixel.
+            assert!(versions.len() <= 5, "{what}: {} uploads", versions.len());
+        }
+    }
+
+    /// An outline larger than any one mask keeps its antialiased edge.
+    #[test]
+    fn an_outline_too_big_for_one_mask_is_drawn_from_cells() {
+        let mut ring = Path::new();
+        ring.move_to(Offset::new(30.0, 60.0));
+        ring.line_to(Offset::new(1280.0, 40.0));
+        ring.line_to(Offset::new(1250.0, 1390.0));
+        ring.line_to(Offset::new(60.0, 1360.0));
+        ring.close();
+        let mut scene = Scene::default();
+        scene.push_command(Command::StrokePath {
+            path: ring,
+            stroke: Stroke::new(6.0),
+            paint: Paint::solid(opaque()),
+            transform: Transform::IDENTITY,
+            clip: Clip::NONE,
+        });
+        let (worst, planner) = against_the_oracle(&scene, 1320, 1420);
+        assert!(worst <= 2, "off by {worst}/255");
+        assert!(planner.mask_atlas().used_texels() > 0);
+    }
+
+    #[test]
+    fn a_large_shape_moved_by_whole_pixels_reuses_its_cells() {
+        let at = |dy: f32| {
+            let mut blob = Path::new();
+            blob.move_to(Offset::new(100.0, 100.0));
+            blob.line_to(Offset::new(700.0, 200.0));
+            blob.line_to(Offset::new(300.0, 600.0));
+            blob.close();
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillPath {
+                path: blob,
+                paint: Paint::solid(opaque()),
+                transform: Transform::translate(Offset::new(0.0, dy)),
+                clip: Clip::NONE,
+            });
+            scene
+        };
+        let mut planner = Planner::new();
+        let first = planner.plan(&at(0.25), 900.0, 900.0);
+        let version = planner.mask_atlas().version();
+        let moved = planner.plan(&at(40.25), 900.0, 900.0);
+        assert_eq!(planner.mask_atlas().version(), version, "nothing uploaded");
+        assert_eq!(first.vertices.len(), moved.vertices.len());
+        for (a, b) in first.vertices.iter().zip(&moved.vertices) {
+            assert!((b.position[1] - a.position[1] - 40.0).abs() < 1e-3);
+        }
     }
 
     #[test]
@@ -5100,14 +5517,9 @@ mod tests {
     fn a_fill_moved_by_whole_pixels_reuses_its_mesh() {
         let mut planner = Planner::new();
         let at = |dy: f32| {
-            let mut blob = Path::new();
-            blob.move_to(Offset::new(100.0, 100.0));
-            blob.line_to(Offset::new(2300.0, 300.0));
-            blob.line_to(Offset::new(1200.0, 1300.0));
-            blob.close();
             let mut scene = Scene::default();
             scene.push_command(Command::FillPath {
-                path: blob,
+                path: comb(),
                 paint: Paint::solid(opaque()),
                 transform: Transform::translate(Offset::new(0.0, dy)),
                 clip: Clip::NONE,

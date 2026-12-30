@@ -30,7 +30,7 @@ place with no journey.
 | a finger beside a small control presses it, over any background; a mouse stays exact | `RenderTree::hit_test_reaching` | gesture, any device |
 | `FrameDriver::tap_targets`: every place a tap does something, measured by pressing | `vieww_render` | any device |
 | `Wrap`: a row that breaks | `vieww_widget` | any device |
-| `App::auto_rasterizer`: CPU or GPU, by measuring both | `vieww_platform_winit::rasterizer_choice` | any graphics |
+| `App::auto_rasterizer`, the default on phones: CPU or GPU, by measuring | `vieww_platform_winit::rasterizer_choice` | any graphics |
 | haptics, `Tilt`, `ShakeDetector` | `vieww_ui_kit::sense` (UX-03) | sensor, on phones |
 | a wheel notch eased over frames; a trackpad scroll that glides on after the lift where the OS sends no momentum | `vieww_platform_winit::wheel` | smooth, fluid |
 | the quality governor | `vieww_platform_winit::governor` | any device, any graphics |

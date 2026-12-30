@@ -47,6 +47,16 @@ pub struct CoveragePatch {
     pub alpha: Vec<u8>,
 }
 
+/// A large shape's coverage cut to where it is interesting — see
+/// [`GpuSeam::shape_cells`]. The pieces never overlap.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShapeCells {
+    /// `(x0, y0, x1, y1)`, half-open device pixels, fully covered.
+    pub solid: Vec<(i32, i32, i32, i32)>,
+    /// Where the shape's edge runs.
+    pub partial: Vec<CoveragePatch>,
+}
+
 /// A shape whose coverage [`GpuSeam::shape_coverage`] computes — one per
 /// shape-drawing `Command`.
 #[derive(Debug, Clone, Copy)]
@@ -106,6 +116,58 @@ impl std::fmt::Debug for GpuSeam {
     }
 }
 
+/// A *shape's* coverage as a byte, through the coverage gamma — the same
+/// transfer the CPU compositor applies to a fill's antialiased fringe
+/// (`Target::composite_coverage`/`composite_flat`), so the GPU blends the
+/// byte the CPU would have.
+fn shape_byte(c: f32) -> u8 {
+    to_byte(super::linear::coverage_alpha(c))
+}
+
+/// [`shape_byte`] over a whole mask.
+///
+/// Its own loop because of what it runs on: a mask is mostly zeros and ones,
+/// and one value at a time — two bounds checks, a `OnceLock` and a rounding
+/// call each — this conversion was 64% of the frame when a map was dragged
+/// (2026-12-28, `apps/travelnn/examples/bench.rs`). The byte for each level is
+/// looked up instead, and is `shape_byte`'s by construction.
+pub(super) fn shape_bytes(coverage: &[f32]) -> Vec<u8> {
+    use std::sync::OnceLock;
+    const TOP: usize = super::linear::COVERAGE_LEVELS - 1;
+    static BYTES: OnceLock<[u8; TOP + 1]> = OnceLock::new();
+    #[expect(clippy::cast_precision_loss, reason = "a small table")]
+    let bytes = BYTES.get_or_init(|| std::array::from_fn(|l| shape_byte(l as f32 / TOP as f32)));
+    let byte = |&c: &f32| {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss,
+            reason = "clamped to the table"
+        )]
+        let level = {
+            let scaled = c.clamp(0.0, 1.0) * TOP as f32;
+            let whole = scaled as usize;
+            // `f32::round`, for a value that is never negative.
+            whole + usize::from(scaled - whole as f32 >= 0.5)
+        };
+        bytes[level.min(TOP)]
+    };
+    let mut out = Vec::with_capacity(coverage.len());
+    // Sixteen at a time, because most sixteens are all empty or all full.
+    let (chunks, rest) = coverage.as_chunks::<16>();
+    for chunk in chunks {
+        if chunk.iter().all(|c| *c <= 0.0) {
+            out.extend_from_slice(&[0; 16]);
+        } else if chunk.iter().all(|c| *c >= 1.0) {
+            out.extend_from_slice(&[255; 16]);
+        } else {
+            out.extend(chunk.iter().map(byte));
+        }
+    }
+    out.extend(rest.iter().map(byte));
+    out
+}
+
 /// Coverage as a byte, **without** the gamma: what clip masks and shadows
 /// are. The CPU multiplies a clip's coverage in raw (it is a mask over the
 /// draw, not a fringe of it) and composites a shadow's blurred alpha raw
@@ -120,6 +182,43 @@ fn to_byte(c: f32) -> u8 {
     )]
     let byte = (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
     byte
+}
+
+/// A shape's outline as the CPU renderer builds it.
+fn polylines_of(
+    shape: SeamShape<'_>,
+    transform: Transform,
+) -> Vec<super::geometry::flatten::Polyline> {
+    match shape {
+        SeamShape::Rect(rect) => vec![super::rounded_rect::rounded_rect_polygon_transformed(
+            rect, 0.0, transform,
+        )],
+        SeamShape::Fill(path) => super::geometry::flatten::flatten_path(path, transform),
+        SeamShape::Stroke(path, stroke) => super::geometry::stroke::stroke_to_polygons(
+            path,
+            stroke.width,
+            &stroke.style,
+            transform,
+        ),
+    }
+}
+
+/// A fill's coverage as bytes, or `None` when nothing is inked.
+fn patch_of(mask: &super::geometry::fill::CoverageMask) -> Option<CoveragePatch> {
+    if mask.is_empty() {
+        return None;
+    }
+    let alpha = shape_bytes(&mask.data);
+    if alpha.iter().all(|&a| a == 0) {
+        return None;
+    }
+    Some(CoveragePatch {
+        x: mask.x0,
+        y: mask.y0,
+        width: mask.width,
+        height: mask.height,
+        alpha,
+    })
 }
 
 impl GpuSeam {
@@ -190,43 +289,26 @@ impl GpuSeam {
         transform: Transform,
         limit: Rect,
     ) -> Option<CoveragePatch> {
-        let polylines = match shape {
-            SeamShape::Rect(rect) => vec![super::rounded_rect::rounded_rect_polygon_transformed(
-                rect, 0.0, transform,
-            )],
-            SeamShape::Fill(path) => super::geometry::flatten::flatten_path(path, transform),
-            SeamShape::Stroke(path, stroke) => super::geometry::stroke::stroke_to_polygons(
-                path,
-                stroke.width,
-                &stroke.style,
-                transform,
-            ),
-        };
-        let mask = super::geometry::fill::rasterize(&polylines, limit);
-        if mask.is_empty() {
-            return None;
+        let mask = super::geometry::fill::rasterize(&polylines_of(shape, transform), limit);
+        patch_of(&mask)
+    }
+
+    /// [`shape_coverage`](Self::shape_coverage) for a shape too large to hand
+    /// over whole: the same bytes, but only along the shape's edge, and the
+    /// solid middle as rectangles. What it costs, and what it takes in an
+    /// atlas, follows the length of the outline and not the area inside it.
+    #[must_use]
+    pub fn shape_cells(
+        &self,
+        shape: SeamShape<'_>,
+        transform: Transform,
+        limit: Rect,
+    ) -> ShapeCells {
+        let cells = super::geometry::sparse::rasterize(&polylines_of(shape, transform), limit);
+        ShapeCells {
+            solid: cells.solid,
+            partial: cells.partial.iter().filter_map(patch_of).collect(),
         }
-        let (x0, y0, width, height) = (mask.x0, mask.y0, mask.width, mask.height);
-        // Most of a stroke's rectangle is empty: only what it covers is mapped.
-        let table = super::linear::coverage_table();
-        let mut inked = false;
-        let mut alpha = vec![0u8; width as usize * height as usize];
-        for (a, &c) in alpha.iter_mut().zip(&mask.data) {
-            if c > 0.0 {
-                *a = to_byte(super::linear::coverage_alpha_in(table, c));
-                inked |= *a != 0;
-            }
-        }
-        if !inked {
-            return None;
-        }
-        Some(CoveragePatch {
-            x: x0,
-            y: y0,
-            width,
-            height,
-            alpha,
-        })
     }
 
     /// Where a `DrawShadow` lands, separated from what it looks like — the
@@ -393,4 +475,26 @@ pub fn gradient_ramp(gradient: &Gradient, samples: usize) -> Vec<[f32; 4]> {
             ramp.at_t(t).channels()
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mask_converts_to_the_bytes_its_pixels_do() {
+        // Every level's neighbourhood, the ends, and past them.
+        let mut values: Vec<f32> = vec![-0.5, -0.0, 0.0, f32::MIN_POSITIVE, 1.0, 1.0001, 4.0];
+        for i in 0..200_000_u32 {
+            #[expect(clippy::cast_precision_loss, reason = "a sweep")]
+            values.push(i as f32 / 200_000.0);
+        }
+        for half in 0..1023_u16 {
+            let at = (f32::from(half) + 0.5) / 1023.0;
+            values.extend([at.next_down(), at, at.next_up()]);
+        }
+        for (value, byte) in values.iter().zip(shape_bytes(&values)) {
+            assert_eq!(byte, shape_byte(*value), "{value}");
+        }
+    }
 }
