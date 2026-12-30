@@ -52,6 +52,10 @@ pub mod hosted {
     struct Open(Rc<AppState>);
 
     impl Hosted for Open {
+        fn frame(&mut self, driver: &mut vieww::FrameDriver) {
+            super::on_display(&self.0, driver.display_period());
+        }
+
         fn back(&mut self) -> bool {
             system_back(&self.0)
         }
@@ -240,8 +244,13 @@ pub struct AppState {
     /// The card's two springs `(panel, pill)`, apart from the camera: a memo,
     /// so it only notifies when one of them moves (SO-01).
     pub dock: vieww::element::Memo<(f32, f32)>,
-    /// The running display frame period in ms, learned from moving renders.
+    /// The running display frame period in ms, learned from moving renders
+    /// — the fallback, for a display the platform cannot name a rate for.
     pub frame_period_ms: std::cell::Cell<f32>,
+    /// The display's own frame period in ms, as the platform reports it.
+    /// The governor budgets against this when it is known: a period learned
+    /// from this app's own frames is only as short as the app is fast.
+    pub display_period_ms: std::cell::Cell<Option<f32>>,
     /// When the previous moving render began.
     pub last_moving_render: std::cell::Cell<Option<std::time::Instant>>,
     /// The viewport's logical size, for projecting organ callouts.
@@ -284,6 +293,7 @@ pub fn build_state(runtime: &vieww::element::Runtime) -> Rc<AppState> {
         db: database,
         dock,
         frame_period_ms: std::cell::Cell::new(1000.0 / 60.0),
+        display_period_ms: std::cell::Cell::new(None),
         last_moving_render: std::cell::Cell::new(None),
         pose,
         selected,
@@ -487,6 +497,16 @@ impl vieww::Ticker for LeanToRig {
     }
 }
 
+/// Record how often the display shows a frame, as the platform reports it.
+/// Unknown (`None`) keeps whatever was known before.
+pub fn on_display(state: &AppState, period: Option<std::time::Duration>) {
+    if let Some(period) = period {
+        state
+            .display_period_ms
+            .set(Some(period.as_secs_f32() * 1000.0));
+    }
+}
+
 /// The system Back button: the open answer, then the search. `false` on the
 /// resting body, where Back leaves the app.
 pub fn system_back(state: &AppState) -> bool {
@@ -669,7 +689,15 @@ pub fn run() {
     ));
     let slot: Rc<RefCell<Option<Rc<AppState>>>> = Rc::new(RefCell::new(None));
     let for_back = Rc::clone(&slot);
-    let app = app().on_back(move |_| for_back.borrow().as_deref().is_some_and(system_back));
+    let for_frame = Rc::clone(&slot);
+    let app = app()
+        .on_back(move |_| for_back.borrow().as_deref().is_some_and(system_back))
+        // The display's own rate, for the 3D governor's budget.
+        .before_frame(move |driver| {
+            if let Some(state) = for_frame.borrow().as_deref() {
+                on_display(state, driver.display_period());
+            }
+        });
     match app.run(move |driver| {
         *slot.borrow_mut() = Some(launch(driver));
     }) {

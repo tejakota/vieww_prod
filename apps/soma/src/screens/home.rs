@@ -390,6 +390,21 @@ pub(crate) fn budget_ms(period_ms: f32) -> f32 {
     period_ms * BUDGET_SHARE
 }
 
+/// The frame period the governor budgets against: the display's own when
+/// the platform knows it, else the one learned from the frames themselves.
+///
+/// The learned one is a trap on a fast display. It is the gap between this
+/// app's renders, so a body that takes 8 ms to draw on a 120 Hz phone misses
+/// every other frame, measures 16.7 ms gaps, takes the display for a 60 Hz
+/// one, allows itself half of *that*, and stays at half the phone's rate for
+/// good: 59 to 79 frames a second on a Galaxy S23 Ultra (Firebase Test Lab,
+/// 2026-12-30). The display's own period does not move when the app is late.
+pub(crate) fn governed_period(display_ms: Option<f32>, learned_ms: f32) -> f32 {
+    display_ms
+        .filter(|ms| ms.is_finite() && *ms > 0.0)
+        .unwrap_or(learned_ms)
+}
+
 /// Fold one observed gap between moving renders into the running frame
 /// period. Gaps outside a plausible display rate are ignored (a pause is not
 /// a refresh rate).
@@ -582,7 +597,10 @@ fn body_frame(
             state.frame_period_ms.set(observe_period(state.frame_period_ms.get(), gap));
         }
         let ms = started.elapsed().as_secs_f32() * 1000.0;
-        let budget = budget_ms(state.frame_period_ms.get());
+        let budget = budget_ms(governed_period(
+            state.display_period_ms.get(),
+            state.frame_period_ms.get(),
+        ));
         let q = state.quality.get();
         let next = if ms > budget {
             q * 0.85
@@ -1923,6 +1941,23 @@ mod so01_tests {
         // …and a phone that holds the motion scale keeps its sway.
         assert!(sway_is_worth_drawing(SWAY_MIN_SCALE));
         assert!(sway_is_worth_drawing(crate::anatomy::RENDER_SCALE));
+    }
+
+    #[test]
+    fn a_late_app_does_not_talk_itself_into_a_slow_display() {
+        // A 120 Hz phone on which every other frame is missed: the gaps the
+        // app can see are 16.7 ms, and the period learned from them follows.
+        let mut learned = 1000.0 / 60.0;
+        for _ in 0..60 {
+            learned = observe_period(learned, 16.7);
+        }
+        assert!((learned - 16.7).abs() < 0.1, "{learned}");
+        // The platform's word is what is budgeted against.
+        let budget = budget_ms(governed_period(Some(1000.0 / 120.0), learned));
+        assert!((budget - 4.17).abs() < 0.01, "{budget}");
+        // With no word from the platform, the learned period still serves.
+        assert_eq!(governed_period(None, learned), learned);
+        assert_eq!(governed_period(Some(f32::NAN), learned), learned);
     }
 
     #[test]

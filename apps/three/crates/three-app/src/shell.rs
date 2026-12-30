@@ -192,6 +192,7 @@ fn app_for(
     let app = app
         .before_frame(move |driver| {
             if let Some(u) = for_hook.borrow().as_ref() {
+                u.on_display(driver.display_period());
                 let busy = u.tick_real();
                 let mut moving = moving.borrow_mut();
                 match (busy, moving.is_some()) {

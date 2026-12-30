@@ -1680,6 +1680,11 @@ impl WindowState {
             return;
         }
         self.scheduler.set_refresh_rate(hz);
+        // The panel's own rate, for code that trims its work to a frame: the
+        // cadence below may fall to 60 Hz while 120 cannot be held, and what
+        // the app budgets against must not fall with it.
+        self.driver
+            .set_display_period(Some(Duration::from_secs_f32(1.0 / hz)));
         self.log.set_budget(self.scheduler.budget());
         self.pace_grid = None;
         self.cadence = if crate::cadence::disabled() {
@@ -3164,6 +3169,14 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
         // The tier's quality profile, published before the application's tree
         // is built so a widget reads it on its very first build (FW-01).
         driver.set_quality(crate::device_tier::default_quality_profile());
+        // A rate the application stated is the display's, as far as anything
+        // drawing in this window is concerned. A detected one arrives with
+        // the window's first look at its monitor (`follow_display`).
+        if self.shared.config.refresh_stated {
+            driver.set_display_period(Some(Duration::from_secs_f32(
+                1.0 / self.shared.config.refresh_hz,
+            )));
+        }
         // The system font fallback: the default store is embedded-only (Latin,
         // Hebrew, Arabic) and a windowed application is by definition on a
         // machine with fonts — without it a shipped app renders Chinese,

@@ -304,6 +304,9 @@ pub struct FrameDriver {
     /// `ambient_motion`, `max_internal_scale`) from its `BuildContext`.
     /// Defaults to full quality: a headless render or a test has no device.
     quality: vieww_foundation::QualityProfile,
+    /// How often the display this is drawn on shows a frame, when the
+    /// platform has learned it. See [`FrameDriver::display_period`].
+    display_period: Option<Duration>,
     /// The theme published above the root, when the application set one.
     ///
     /// See [`FrameDriver::set_theme`].
@@ -455,6 +458,7 @@ impl FrameDriver {
             application_fonts: false,
             accessibility: vieww_foundation::Accessibility::default(),
             quality: vieww_foundation::QualityProfile::default(),
+            display_period: None,
             theme: None,
             file_drag: FileDrag::default(),
             dropped: DroppedFiles::default(),
@@ -1012,6 +1016,37 @@ impl FrameDriver {
         }
         self.quality = quality;
         self.republish()
+    }
+
+    /// How often the display shows a frame — 8.3 ms on a 120 Hz panel — or
+    /// `None` where the platform has not learned it (a headless render, a
+    /// display that will not say).
+    ///
+    /// **The panel's own rate, not the rate frames are arriving at.** Code
+    /// that draws for itself and trims its work to fit a frame — a software
+    /// 3D view choosing its resolution — needs the first and can only measure
+    /// the second, and measuring is a trap. Timing the gap between its own
+    /// frames tells it how fast it *is* going, so work that takes 8 ms on a
+    /// 120 Hz phone misses every other frame, sees 16.7 ms gaps, concludes the
+    /// display is a 60 Hz one, allows itself 8 ms, and stays at half the
+    /// phone's rate for good — the platform's cadence, which falls to 60 Hz
+    /// while 120 cannot be held, confirms the mistake rather than correcting
+    /// it. Two apps sat at 58–79 fps on a Galaxy S23 Ultra exactly that way.
+    /// Budget against this number instead and the same code finds the size it
+    /// can draw in half of 8.3 ms.
+    #[must_use]
+    pub const fn display_period(&self) -> Option<Duration> {
+        self.display_period
+    }
+
+    /// Record the display's own frame period. The platform layer calls this
+    /// when a window opens and whenever it moves to another display; `None`
+    /// forgets it. Absurd values are ignored rather than stored.
+    pub fn set_display_period(&mut self, period: Option<Duration>) {
+        self.display_period = period.filter(|period| {
+            // 20 Hz to 1 kHz: outside that it is not a display's rate.
+            (Duration::from_millis(1)..=Duration::from_millis(50)).contains(period)
+        });
     }
 
     /// The system accessibility preferences currently in force.
@@ -2653,6 +2688,26 @@ mod tests {
 
     fn driver() -> FrameDriver {
         FrameDriver::new(Size::new(200.0, 200.0))
+    }
+
+    #[test]
+    fn the_displays_period_is_what_the_platform_said_and_nothing_absurd() {
+        let mut driver = driver();
+        // A headless render has no display to have a rate.
+        assert_eq!(driver.display_period(), None);
+        driver.set_display_period(Some(std::time::Duration::from_secs_f32(1.0 / 120.0)));
+        let period = driver.display_period().expect("a 120 Hz panel");
+        assert!((period.as_secs_f32() * 1000.0 - 8.333).abs() < 0.01);
+        // Drawing late does not change what the panel is.
+        for late in 0..4 {
+            driver.draw_frame_at(ms(late * 17));
+        }
+        assert_eq!(driver.display_period(), Some(period));
+        // A rate no display has is not stored.
+        driver.set_display_period(Some(std::time::Duration::from_micros(10)));
+        assert_eq!(driver.display_period(), None);
+        driver.set_display_period(Some(std::time::Duration::from_secs(2)));
+        assert_eq!(driver.display_period(), None);
     }
 
     /// A widget that records the theme its build sees.

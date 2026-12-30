@@ -933,6 +933,16 @@ impl Ui {
         moving
     }
 
+    /// Tell the 3D governor how often the display shows a frame, as the
+    /// platform reports it. Unknown (`None`) leaves its budget where it was.
+    pub fn on_display(&self, period: Option<std::time::Duration>) {
+        if let Some(period) = period {
+            let mut governor = self.inner.governor.get();
+            governor.on_display(period.as_secs_f32() * 1000.0);
+            self.inner.governor.set(governor);
+        }
+    }
+
     pub fn tick_real(&self) -> bool {
         let now = Instant::now();
         let dt = self

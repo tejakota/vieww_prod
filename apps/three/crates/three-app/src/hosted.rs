@@ -24,6 +24,7 @@ struct Open {
 
 impl Hosted for Open {
     fn frame(&mut self, driver: &mut FrameDriver) {
+        self.ui.on_display(driver.display_period());
         let busy = self.ui.tick_real();
         match (busy, self.moving.is_some()) {
             (true, false) => {

@@ -12,8 +12,14 @@
 //!
 //! [`Surface::render_size`]: crate::state::Surface::render_size
 
-/// What one 3D frame may take: half of a 60 Hz frame, the rest being the
-/// screen around it, the composite and the present.
+/// What one 3D frame may take on a 60 Hz display: half of its frame, the
+/// rest being the screen around it, the composite and the present.
+///
+/// On a faster display it is half of *that* display's frame —
+/// [`Governor::on_display`]. A fixed 8 ms was the whole of a 120 Hz frame:
+/// on a Galaxy S23 Ultra the app drew its posts in 8 ms, well inside this
+/// budget, missed every other frame doing it, and ran at 58 to 60 frames a
+/// second on a phone that shows 120 (Firebase Test Lab, 2026-12-30).
 pub const BUDGET_MS: f32 = 8.0;
 /// The least a moving frame is reduced to, per side: a sixth of the pixels.
 /// Below this a turning figure stops reading as the same figure.
@@ -26,11 +32,16 @@ const STEP: f32 = 1.0 / 16.0;
 pub struct Governor {
     /// The fraction of the full size, per side, the next moving frame gets.
     factor: f32,
+    /// What a frame may take on the display this is drawn on, in ms.
+    budget: f32,
 }
 
 impl Default for Governor {
     fn default() -> Self {
-        Governor { factor: 1.0 }
+        Governor {
+            factor: 1.0,
+            budget: BUDGET_MS,
+        }
     }
 }
 
@@ -46,15 +57,35 @@ impl Governor {
         (((full.0 as f32 * k) as u32).max(16), ((full.1 as f32 * k) as u32).max(16))
     }
 
+    /// What a frame may take, in milliseconds.
+    pub fn budget(&self) -> f32 {
+        self.budget
+    }
+
+    /// Budget for a display that shows a frame every `period_ms`: just under
+    /// half of it, and never more than a 60 Hz display's share — a slower
+    /// display is no reason to draw slower than this.
+    ///
+    /// The period is the panel's own, from the platform
+    /// (`FrameDriver::display_period`), never the gap between this app's
+    /// frames: an app that times itself and is late concludes the display is
+    /// slow, and stays late.
+    pub fn on_display(&mut self, period_ms: f32) {
+        if period_ms.is_finite() && period_ms > 0.0 {
+            self.budget = (period_ms * 0.48).clamp(2.5, BUDGET_MS);
+        }
+    }
+
     /// A frame drawn at [`Self::factor`] took `ms`.
     pub fn note(&mut self, ms: f32) {
         if !ms.is_finite() || ms <= 0.0 {
             return;
         }
-        if ms > BUDGET_MS * 1.15 {
+        let budget = self.budget;
+        if ms > budget * 1.15 {
             // Cost goes with the pixels, the pixels with the square of the side.
-            self.factor = (self.factor() * (BUDGET_MS / ms).sqrt()).max(FLOOR);
-        } else if ms < BUDGET_MS * 0.6 {
+            self.factor = (self.factor() * (budget / ms).sqrt()).max(FLOOR);
+        } else if ms < budget * 0.6 {
             self.factor = (self.factor * 1.04).min(1.0);
         }
     }
@@ -72,6 +103,32 @@ mod tests {
             governor.note(full_ms * k * k);
         }
         governor
+    }
+
+    /// The S23 Ultra's case: 8 ms a frame, on a display that shows one every
+    /// 8.3. Against the old fixed budget that was "keeping up".
+    #[test]
+    fn a_120_hz_display_is_budgeted_as_one() {
+        let mut governor = Governor::default();
+        governor.on_display(1000.0 / 120.0);
+        assert!((governor.budget() - 4.0).abs() < 0.01, "{}", governor.budget());
+        for _ in 0..240 {
+            let k = governor.factor();
+            governor.note(8.0 * k * k);
+        }
+        let k = governor.factor();
+        let cost = 8.0 * k * k;
+        assert!(cost <= 4.0 * 1.15, "{cost} ms at {k}: a frame is still being missed");
+        assert!(k >= 0.6, "{k}: smaller than it had to be");
+        // A 60 Hz display, and a slower one, keep the budget they had.
+        governor.on_display(1000.0 / 60.0);
+        assert!((governor.budget() - BUDGET_MS).abs() < 0.01);
+        governor.on_display(1000.0 / 30.0);
+        assert_eq!(governor.budget(), BUDGET_MS);
+        // Nonsense is not a display.
+        governor.on_display(f32::NAN);
+        governor.on_display(0.0);
+        assert_eq!(governor.budget(), BUDGET_MS);
     }
 
     #[test]
