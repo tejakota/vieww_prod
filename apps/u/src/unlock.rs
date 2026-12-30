@@ -132,7 +132,7 @@ impl UnlockScreen {
         let auth = self.auth.clone();
         let button = Pressable::themed(ctx, move |press| {
             let sink = 1.0 - press * 0.04;
-            SizedBox::height(52.0)
+            SizedBox::height(56.0)
                 .child(
                     Align::new(Alignment::CENTER).child(
                         Transformed::new(Transform::scale_around(
@@ -153,12 +153,12 @@ impl UnlockScreen {
                                         )),
                                 )
                                 .width(372.0)
-                                .height(52.0)
+                                .height(56.0)
                                 .alignment(Alignment::CENTER)
                                 .child(
                                     Text::new(if unlocked { "Continue" } else { "Unlock" })
                                         .style(
-                                            TextStyle::new(15.0)
+                                            TextStyle::new(17.0)
                                                 .weight(FontWeight::Medium)
                                                 .color(Color::rgb(255, 255, 255)),
                                         )
@@ -230,10 +230,10 @@ impl UnlockScreen {
                 ),
             )
             .push(
-                place(0.0, top_of(287.0, 8.5)).width(420.0).child(
+                place(0.0, top_of(292.0, 11.0)).width(420.0).child(
                     Text::new("PERSONA COMPANION")
                         .style(
-                            TextStyle::new(8.5)
+                            TextStyle::new(11.0)
                                 .weight(FontWeight::Medium)
                                 .letter_spacing(2.6)
                                 .color(Color::rgb(155, 139, 220)),
@@ -241,17 +241,17 @@ impl UnlockScreen {
                         .align(TextAlign::Center),
                 ),
             )
-            .push(place(185.0, 296.0).child(neurons::sigil(50.0, t, 0.0)))
+            .push(place(185.0, 304.0).child(neurons::sigil(50.0, t, 0.0)))
             .push(
-                place(0.0, top_of(372.0, 17.0)).width(420.0).child(
+                place(0.0, top_of(384.0, 20.0)).width(420.0).child(
                     Text::new("Locked")
-                        .style(TextStyle::new(17.0).weight(FontWeight::Medium).color(INK))
+                        .style(TextStyle::new(20.0).weight(FontWeight::Medium).color(INK))
                         .align(TextAlign::Center),
                 ),
             )
             .push(
-                place(24.0, 396.0).child(
-                    SizedBox::from_size(Size::new(372.0, 44.0)).child(
+                place(24.0, 404.0).child(
+                    SizedBox::from_size(Size::new(372.0, 50.0)).child(
                         Container::new()
                             .decoration(
                                 BoxDecoration::new()
@@ -263,18 +263,18 @@ impl UnlockScreen {
                             .padding(EdgeInsets::symmetric(12.0, 0.0))
                             .child(
                                 Text::new(line)
-                                    .style(TextStyle::new(11.0).color(MUTED))
+                                    .style(TextStyle::new(13.5).color(MUTED))
                                     .align(TextAlign::Center),
                             ),
                     ),
                 ),
             )
-            .push(place(24.0, 452.0).child(button))
+            .push(place(24.0, 466.0).child(button))
             .push(
-                place(0.0, top_of(512.0, 9.0)).width(420.0).child(
+                place(0.0, top_of(550.0, 11.5)).width(420.0).child(
                     Text::new("U  ·  ON-DEVICE PERSONA")
                         .style(
-                            TextStyle::new(9.0)
+                            TextStyle::new(11.5)
                                 .letter_spacing(0.6)
                                 .color(Color::rgb(94, 109, 132)),
                         )
@@ -282,7 +282,7 @@ impl UnlockScreen {
                 ),
             );
 
-        stage::screen(screen)
+        stage::screen(ctx, screen)
     }
 }
 

@@ -30,6 +30,18 @@ use vieww::FrameDriver;
 use vieww_paint::native::NativeRenderer;
 use vieww_widget::Theme;
 
+/// The window the screens are drawn in: the design's own, or `U_SHOT_SIZE`
+/// (`384x771`, say — a phone's safe area in points) to see what a phone sees.
+fn surface() -> Size {
+    std::env::var("U_SHOT_SIZE")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some(Size::new(w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or(u::SURFACE)
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let out = std::env::args()
         .nth(1)
@@ -43,7 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut renderer = NativeRenderer::new();
 
     // ---- the opening, and the room it becomes, on a log that keeps nothing -
-    let mut driver = FrameDriver::new(u::SURFACE);
+    let mut driver = FrameDriver::new(surface());
     driver.set_fonts(u::fonts());
     let shared = u::mount(&mut driver);
     driver.set_root(Theme::new(u::palette::theme()).child(u::root(&shared)));
@@ -76,7 +88,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Twelve answers on one day, and no `ack`: the once-ever card between
     // the two phases, standing in the sheet that opened for the twelfth.
     let sketch: Vec<String> = (0..12).map(|ask| answer_line(19_000, ask, true)).collect();
-    let mut driver = FrameDriver::new(u::SURFACE);
+    let mut driver = FrameDriver::new(surface());
     driver.set_fonts(u::fonts());
     let shared = u::mount_with(
         &mut driver,
@@ -103,7 +115,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     daily.push(answer_line(19_001, 0, true));
     daily.push(answer_line(19_001, 1, false));
     daily.push(answer_line(19_001, 2, true));
-    let mut driver = FrameDriver::new(u::SURFACE);
+    let mut driver = FrameDriver::new(surface());
     driver.set_fonts(u::fonts());
     let shared = u::mount_with(
         &mut driver,
@@ -134,7 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // ---- settings at the reference's own state ----------------------------
     // A fresh log: Teja, warm, intuitive, four a day — the state the
     // reference draws — so the studio can be diffed against it directly.
-    let mut driver = FrameDriver::new(u::SURFACE);
+    let mut driver = FrameDriver::new(surface());
     driver.set_fonts(u::fonts());
     let shared = u::mount_with(
         &mut driver,
@@ -159,7 +171,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // two live options, what matters, the lease. The engine keeps nothing —
     // these renders show the room, not a life — and the assessment is the
     // deterministic baseline's own read of it.
-    let mut driver = FrameDriver::new(u::SURFACE);
+    let mut driver = FrameDriver::new(surface());
     driver.set_fonts(u::fonts());
     let shared = u::mount(&mut driver);
     driver.set_root(Theme::new(u::palette::theme()).child(u::root(&shared)));
@@ -266,7 +278,7 @@ fn shot(
     out: &str,
     name: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let size: Size = u::SURFACE;
+    let size: Size = surface();
     let (pixels, _) = renderer.render_to_pixels(
         driver.scene(),
         size.width as u32,

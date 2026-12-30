@@ -132,7 +132,7 @@ impl HistoryScreen {
                         state_for_back.nav.pop();
                     }
                 })
-                .child(stage::screen(scroller)),
+                .child(stage::screen(ctx, scroller)),
         )
     }
 }
@@ -150,7 +150,7 @@ fn header(state: &AppState, saved_only: bool, ctx: &BuildContext) -> WidgetNode 
                     .radius(15.0)
                     .border(Border::new(Color::rgba(255, 255, 255, 23), 1.0)),
             )
-            .size(42.0, 42.0)
+            .size(46.0, 46.0)
             .alignment(Alignment::CENTER)
             .child(back_chevron())
             .into()
@@ -165,17 +165,17 @@ fn header(state: &AppState, saved_only: bool, ctx: &BuildContext) -> WidgetNode 
         ("Your decisions", "A LITTLE CLARITY, OVER TIME")
     };
 
-    SizedBox::from_size(Size::new(420.0, 76.0))
+    SizedBox::from_size(Size::new(420.0, 84.0))
         .child(Stack::new().fit(StackFit::Expand).children(children![
-            place(24.0, 28.0).child(back),
-            place(82.0, top_of(48.0, 20.0)).child(Text::new(title).style(
-                TextStyle::new(20.0)
+            place(24.0, 26.0).child(back),
+            place(86.0, top_of(50.0, 24.0)).child(Text::new(title).style(
+                TextStyle::new(24.0)
                     .weight(FontWeight::Bold)
                     .letter_spacing(-0.6)
                     .color(Color::rgb(240, 242, 250)),
             )),
-            place(82.0, top_of(63.0, 9.5)).child(Text::new(brief).style(
-                TextStyle::new(9.5).letter_spacing(0.8).color(Color::rgb(127, 140, 164)),
+            place(86.0, top_of(69.0, 12.5)).child(Text::new(brief).style(
+                TextStyle::new(12.5).letter_spacing(0.8).color(Color::rgb(127, 140, 164)),
             )),
         ]))
         .into()
@@ -229,7 +229,7 @@ fn row(
                         1.0,
                     )),
             )
-            .padding(EdgeInsets::all(14.0))
+            .padding(EdgeInsets::all(16.0))
             .child(
                 Flex::row()
                     .cross_axis_alignment(CrossAxisAlignment::Center)
@@ -242,7 +242,7 @@ fn row(
                                 .spacing(4.0)
                                 .children(children![
                                     Text::new(shown.clone()).style(
-                                        TextStyle::new(12.0)
+                                        TextStyle::new(15.5)
                                             .weight(FontWeight::Medium)
                                             .color(Color::rgb(220, 227, 241)),
                                     ),
@@ -250,12 +250,12 @@ fn row(
                                         .cross_axis_alignment(CrossAxisAlignment::Center)
                                         .spacing(8.0)
                                         .children(children![
-                                            Text::new(meta.clone()).size(9.5).color(MUTED),
+                                            Text::new(meta.clone()).size(12.5).color(MUTED),
                                             chip,
                                         ]),
                                 ]),
                         ),
-                        Icon::new(icons::chevron_right()).size(16.0).color(MUTED),
+                        Icon::new(icons::chevron_right()).size(20.0).color(MUTED),
                     ]),
             )
             .into()
@@ -279,12 +279,12 @@ fn tag_disc(tag: &str) -> WidgetNode {
                 .color(Color::rgb(48, 38, 74))
                 .radius(13.0),
         )
-        .size(26.0, 26.0)
+        .size(36.0, 36.0)
         .alignment(Alignment::CENTER)
         .child(
             Text::new(initial)
                 .style(
-                    TextStyle::new(11.0)
+                    TextStyle::new(14.0)
                         .weight(FontWeight::Bold)
                         .color(Color::rgb(185, 167, 250)),
                 )
@@ -302,11 +302,11 @@ fn saved_chip() -> WidgetNode {
                 .radius(8.0)
                 .border(Border::new(AXON.with_alpha(90), 1.0)),
         )
-        .padding(EdgeInsets::symmetric(6.0, 3.0))
+        .padding(EdgeInsets::symmetric(7.0, 3.0))
         .child(
             Text::new("SAVED")
                 .style(
-                    TextStyle::new(7.5)
+                    TextStyle::new(10.5)
                         .weight(FontWeight::Bold)
                         .letter_spacing(1.0)
                         .color(AXON),
@@ -343,10 +343,10 @@ fn empty_card(saved_only: bool) -> WidgetNode {
                 .spacing(6.0)
                 .children(children![
                     Text::new(line)
-                        .style(TextStyle::new(14.0).weight(FontWeight::Medium).color(INK),)
+                        .style(TextStyle::new(17.0).weight(FontWeight::Medium).color(INK),)
                         .align(TextAlign::Center),
                     Text::new(whisper)
-                        .style(TextStyle::new(10.5).color(MUTED).line_height(1.5))
+                        .style(TextStyle::new(13.5).color(MUTED).line_height(1.5))
                         .align(TextAlign::Center),
                 ]),
         )
@@ -358,7 +358,7 @@ fn new_decision_bar(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
     let shared_for_work = shared.clone();
     Pressable::themed(ctx, move |press| {
         let sink = 1.0 - press * 0.04;
-        SizedBox::height(48.0)
+        SizedBox::height(56.0)
             .child(
                 Align::new(Alignment::CENTER).child(
                     Transformed::new(Transform::scale_around(
@@ -379,12 +379,12 @@ fn new_decision_bar(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
                                     )),
                             )
                             .width(372.0)
-                            .height(48.0)
+                            .height(56.0)
                             .alignment(Alignment::CENTER)
                             .child(
                                 Text::new("New decision")
                                     .style(
-                                        TextStyle::new(15.0)
+                                        TextStyle::new(17.0)
                                             .weight(FontWeight::Medium)
                                             .color(Color::rgb(255, 255, 255)),
                                     )

@@ -80,37 +80,65 @@ impl WorkspaceScreen {
             if let Some(question) = &assessment.follow_up_question {
                 column = column.push(follow_up_card(&self.shared, &state, question));
             }
+            // The answer first: what to do next and what U makes of it —
+            // the two things the person came for, in the first screenful.
+            // The working behind them follows as cards that open at a tap:
+            // a phone shows one screen at a time, and six paragraphs of
+            // reasoning above the answer is five too many.
             column = column
+                .push(next_step_card(&assessment))
                 .push(section(
-                    "01  /  UNDERSTANDING",
-                    prose(&assessment.understanding, INK),
-                ))
-                .push(options_card(&assessment))
-                .push(list_section(
-                    "03  /  WHAT MATTERS HERE",
-                    &assessment.relevant_priorities,
-                    AXON,
-                ))
-                .push(list_section(
-                    "04  /  TRADE-OFFS",
-                    &assessment.tradeoffs,
-                    SYNAPSE,
-                ))
-                .push(list_section(
-                    "05  /  WHAT'S MISSING",
-                    &assessment.unknowns,
-                    SOMA,
-                ))
-                .push(list_section(
-                    "06  /  ASSUMED",
-                    &assessment.assumptions,
-                    MUTED,
-                ))
-                .push(section(
-                    "07  /  U'S READ",
+                    "02  /  U'S READ",
                     prose(&assessment.assessment, Color::rgb(233, 229, 245)),
                 ))
-                .push(next_step_card(&assessment))
+                .push(fold(
+                    &state,
+                    ctx,
+                    Fold::Options,
+                    "03  /  THE OPTIONS",
+                    assessment.options.len(),
+                    || options_body(&assessment),
+                ))
+                .push(fold(
+                    &state,
+                    ctx,
+                    Fold::Missing,
+                    "04  /  WHAT'S MISSING",
+                    assessment.unknowns.len(),
+                    || list_body(&assessment.unknowns, SOMA),
+                ))
+                .push(fold(
+                    &state,
+                    ctx,
+                    Fold::Tradeoffs,
+                    "05  /  TRADE-OFFS",
+                    assessment.tradeoffs.len(),
+                    || list_body(&assessment.tradeoffs, SYNAPSE),
+                ))
+                .push(fold(
+                    &state,
+                    ctx,
+                    Fold::Matters,
+                    "06  /  WHAT MATTERS HERE",
+                    assessment.relevant_priorities.len(),
+                    || list_body(&assessment.relevant_priorities, AXON),
+                ))
+                .push(fold(
+                    &state,
+                    ctx,
+                    Fold::Assumed,
+                    "07  /  ASSUMED",
+                    assessment.assumptions.len(),
+                    || list_body(&assessment.assumptions, MUTED),
+                ))
+                .push(fold(
+                    &state,
+                    ctx,
+                    Fold::Understanding,
+                    "08  /  HOW U UNDERSTOOD IT",
+                    0,
+                    || prose(&assessment.understanding, INK),
+                ))
                 .push(feedback_row(&self.shared, &state, ctx))
                 .push(save_row(&self.shared, &state, ctx));
 
@@ -162,7 +190,7 @@ impl WorkspaceScreen {
                         state_for_back.nav.pop();
                     }
                 })
-                .child(stage::screen(scroller)),
+                .child(stage::screen(ctx, scroller)),
         )
     }
 }
@@ -184,7 +212,7 @@ fn header(state: &AppState, ctx: &BuildContext) -> WidgetNode {
                     .radius(15.0)
                     .border(Border::new(Color::rgba(255, 255, 255, 23), 1.0)),
             )
-            .size(42.0, 42.0)
+            .size(46.0, 46.0)
             .alignment(Alignment::CENTER)
             .child(back_chevron())
             .into()
@@ -193,17 +221,17 @@ fn header(state: &AppState, ctx: &BuildContext) -> WidgetNode {
         state_for_back.nav.pop();
     });
 
-    SizedBox::from_size(Size::new(420.0, 76.0))
+    SizedBox::from_size(Size::new(420.0, 84.0))
         .child(Stack::new().fit(StackFit::Expand).children(children![
-                place(24.0, 28.0).child(back),
-                place(82.0, top_of(48.0, 20.0)).child(Text::new("New decision").style(
-                    TextStyle::new(20.0)
+                place(24.0, 26.0).child(back),
+                place(86.0, top_of(50.0, 24.0)).child(Text::new("New decision").style(
+                    TextStyle::new(24.0)
                         .weight(FontWeight::Bold)
                         .letter_spacing(-0.6)
                         .color(Color::rgb(240, 242, 250)),
                 )),
-                place(82.0, top_of(63.0, 9.5)).child(Text::new("BRING ANY SITUATION").style(
-                    TextStyle::new(9.5)
+                place(86.0, top_of(69.0, 12.0)).child(Text::new("BRING ANY SITUATION").style(
+                    TextStyle::new(12.0)
                         .letter_spacing(0.8)
                         .color(Color::rgb(127, 140, 164)),
                 )),
@@ -238,6 +266,13 @@ fn back_chevron() -> Painting {
 /// The situation itself: one free-form field, the plan's example as its
 /// whisper. Multiline, because situations are paragraphs.
 fn situation_card(state: &AppState) -> WidgetNode {
+    // The field is a paragraph's room while the situation is being written,
+    // and gives most of it back once there is an answer to read under it.
+    let room = if state.assessment.get().is_some() {
+        88.0
+    } else {
+        150.0
+    };
     Container::new()
         .decoration(
             BoxDecoration::new()
@@ -252,9 +287,10 @@ fn situation_card(state: &AppState) -> WidgetNode {
                 .spacing(10.0)
                 .children(children![
                     label("THE SITUATION"),
-                    SizedBox::height(132.0).child(
-                        TextField::new(state.situation.get()).cursor_when_focused()
-                            .size(12.5)
+                    SizedBox::height(room).child(
+                        TextField::new(state.situation.get())
+                            .cursor_when_focused()
+                            .size(16.0)
                             .color(INK)
                             .placeholder(
                                 "I'm considering moving to another city, but I'm not \
@@ -326,13 +362,14 @@ fn optional_field(
         .spacing(5.0)
         .children(children![
             Text::new(title).style(
-                TextStyle::new(8.5)
+                TextStyle::new(11.5)
                     .weight(FontWeight::Bold)
                     .letter_spacing(1.5)
                     .color(Color::rgb(112, 126, 152)),
             ),
-            TextField::new(value).cursor_when_focused()
-                .size(11.5)
+            TextField::new(value)
+                .cursor_when_focused()
+                .size(15.0)
                 .color(INK)
                 .placeholder(whisper)
                 .placeholder_color(Color::rgb(96, 110, 136))
@@ -350,7 +387,7 @@ fn assess_button(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
     let shared_for_assess = shared.clone();
     Pressable::themed(ctx, move |press| {
         let sink = 1.0 - press * 0.04;
-        SizedBox::height(48.0)
+        SizedBox::height(56.0)
             .child(
                 Align::new(Alignment::CENTER).child(
                     Transformed::new(Transform::scale_around(
@@ -371,12 +408,12 @@ fn assess_button(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
                                     )),
                             )
                             .width(372.0)
-                            .height(48.0)
+                            .height(56.0)
                             .alignment(Alignment::CENTER)
                             .child(
                                 Text::new("Assess this")
                                     .style(
-                                        TextStyle::new(15.0)
+                                        TextStyle::new(17.0)
                                             .weight(FontWeight::Medium)
                                             .color(Color::rgb(255, 255, 255)),
                                     )
@@ -397,7 +434,7 @@ fn assess_button(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
 /// A refusal, said plainly.
 fn error_line(error: &str) -> WidgetNode {
     Text::new(error)
-        .size(10.5)
+        .size(13.5)
         .color(SOMA)
         .align(TextAlign::Center)
         .into()
@@ -424,7 +461,7 @@ fn follow_up_card(shared: &Shared, state: &AppState, question: &str) -> WidgetNo
                     label("ONE QUESTION"),
                     Text::new(question.to_owned())
                         .style(
-                            TextStyle::new(13.0)
+                            TextStyle::new(17.0)
                                 .weight(FontWeight::Medium)
                                 .color(Color::rgb(226, 220, 245)),
                         )
@@ -434,8 +471,9 @@ fn follow_up_card(shared: &Shared, state: &AppState, question: &str) -> WidgetNo
                         .spacing(10.0)
                         .children(children![
                             Flexible::expanded(1).child(
-                                TextField::new(state.follow_up.get()).cursor_when_focused()
-                                    .size(11.5)
+                                TextField::new(state.follow_up.get())
+                                    .cursor_when_focused()
+                                    .size(15.0)
                                     .color(INK)
                                     .placeholder("Your answer — or leave it")
                                     .placeholder_color(Color::rgb(96, 110, 136))
@@ -466,13 +504,13 @@ fn answer_button(shared: &Shared) -> WidgetNode {
                         1.0,
                     )),
             )
-            .height(26.0)
-            .padding(EdgeInsets::symmetric(14.0, 0.0))
+            .height(38.0)
+            .padding(EdgeInsets::symmetric(16.0, 0.0))
             .alignment(Alignment::CENTER)
             .child(
                 Text::new("FOLD IT IN")
                     .style(
-                        TextStyle::new(9.5)
+                        TextStyle::new(12.0)
                             .weight(FontWeight::Bold)
                             .letter_spacing(1.0)
                             .color(Color::rgb(209, 194, 255)),
@@ -489,15 +527,14 @@ fn answer_button(shared: &Shared) -> WidgetNode {
 }
 
 /// The options, theirs and U's, told apart by mark — never by guess.
-fn options_card(assessment: &Rc<u_decision::Assessment>) -> WidgetNode {
+fn options_body(assessment: &Rc<u_decision::Assessment>) -> WidgetNode {
     let mut column = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .spacing(8.0)
-        .push(label("02  /  THE OPTIONS"));
+        .spacing(10.0);
     for option in &assessment.options {
         column = column.push(option_row(option));
     }
-    card(column).into()
+    column.into()
 }
 
 /// One option and where it came from.
@@ -517,10 +554,10 @@ fn option_row(option: &u_decision::Option_) -> WidgetNode {
                         .radius(8.0)
                         .border(Border::new(chip_color.with_alpha(90), 1.0)),
                 )
-                .padding(EdgeInsets::symmetric(7.0, 3.0))
+                .padding(EdgeInsets::symmetric(8.0, 4.0))
                 .child(
                     Text::new(chip).style(
-                        TextStyle::new(7.5)
+                        TextStyle::new(11.0)
                             .weight(FontWeight::Bold)
                             .letter_spacing(1.0)
                             .color(chip_color),
@@ -528,20 +565,19 @@ fn option_row(option: &u_decision::Option_) -> WidgetNode {
                 ),
             Flexible::expanded(1).child(
                 Text::new(option.label.clone())
-                    .size(11.5)
+                    .size(15.0)
                     .color(Color::rgb(226, 231, 242)),
             ),
         ])
         .into()
 }
 
-/// A list section: the label, then one line per entry, each with a marker
-/// in the section's own colour — never a bullet that means nothing.
-fn list_section(title: &str, entries: &[String], marker: Color) -> WidgetNode {
+/// A list: one line per entry, each with a marker in the section's own
+/// colour — never a bullet that means nothing.
+fn list_body(entries: &[String], marker: Color) -> WidgetNode {
     let mut column = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
-        .spacing(7.0)
-        .push(label(title));
+        .spacing(9.0);
     for entry in entries {
         column = column.push(
             Flex::row()
@@ -551,7 +587,7 @@ fn list_section(title: &str, entries: &[String], marker: Color) -> WidgetNode {
                     marker_dot(marker),
                     Flexible::expanded(1).child(
                         Text::new(entry.clone())
-                            .size(11.0)
+                            .style(TextStyle::new(14.5).line_height(1.4))
                             .color(Color::rgb(203, 211, 224)),
                     ),
                 ]),
@@ -561,9 +597,99 @@ fn list_section(title: &str, entries: &[String], marker: Color) -> WidgetNode {
     if entries.is_empty() {
         column = column.push(
             Text::new("None — and that is a real state, not a gap")
-                .size(10.5)
+                .size(13.5)
                 .color(Color::rgb(112, 126, 152)),
         );
+    }
+    column.into()
+}
+
+/// One of the cards the working folds into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fold {
+    Options,
+    Missing,
+    Tradeoffs,
+    Matters,
+    Assumed,
+    Understanding,
+}
+
+impl Fold {
+    /// This card's bit in [`AppState::unfolded`].
+    #[must_use]
+    pub const fn bit(self) -> u8 {
+        1 << self as u8
+    }
+
+    /// What a fresh assessment shows open: the options being weighed, and
+    /// what U does not know — the two a person should not have to ask for.
+    pub const OPEN_AT_FIRST: u8 = Self::Options.bit() | Self::Missing.bit();
+}
+
+/// A card that opens at a tap: its label, how many things are in it, and a
+/// chevron that says which way it will go. Closed, it is one line — the
+/// whole row is the button, so a thumb does not have to find the chevron.
+/// The body is only built when the card is open.
+fn fold(
+    state: &AppState,
+    ctx: &BuildContext,
+    which: Fold,
+    title: &'static str,
+    count: usize,
+    body: impl FnOnce() -> WidgetNode,
+) -> WidgetNode {
+    let open = state.unfolded.get() & which.bit() != 0;
+    let state_for_flip = state.clone();
+    let head = Pressable::themed(ctx, move |press| {
+        let mut row = Flex::row()
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .push(Flexible::expanded(1).child(label(title)));
+        if count > 0 {
+            row = row
+                .push(
+                    Container::new()
+                        .decoration(
+                            BoxDecoration::new()
+                                .color(Color::rgb(33, 43, 64))
+                                .radius(11.0),
+                        )
+                        .height(22.0)
+                        .padding(EdgeInsets::symmetric(9.0, 0.0))
+                        .alignment(Alignment::CENTER)
+                        .child(
+                            Text::new(count.to_string()).style(
+                                TextStyle::new(12.0)
+                                    .weight(FontWeight::Bold)
+                                    .color(Color::rgb(196, 204, 218)),
+                            ),
+                        ),
+                )
+                .push(SizedBox::width(10.0));
+        }
+        row = row.push(
+            Icon::new(if open {
+                icons::chevron_up()
+            } else {
+                icons::chevron_down()
+            })
+            .size(20.0)
+            .color(palette::mix(MUTED, INK, press)),
+        );
+        // Tall enough for a thumb whether or not there is a body under it.
+        SizedBox::height(30.0).child(row).into()
+    })
+    .on_tap(move || {
+        let now = state_for_flip.unfolded.peek();
+        state_for_flip.unfolded.set(now ^ which.bit());
+    });
+
+    let mut column = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .spacing(10.0)
+        .push(head);
+    if open {
+        column = column.push(body());
     }
     card(column).into()
 }
@@ -571,10 +697,10 @@ fn list_section(title: &str, entries: &[String], marker: Color) -> WidgetNode {
 /// The marker: a four-point dot in the section's colour.
 fn marker_dot(color: Color) -> Painting {
     Painting::sized(
-        Size::square(12.0),
+        Size::new(12.0, 20.0),
         PaintWith::new(move |book, s| {
             let c = Offset::new(s.width / 2.0, s.height / 2.0);
-            book.circle(c, 2.0, color);
+            book.circle(c, 2.5, color);
         }),
     )
 }
@@ -599,11 +725,11 @@ fn next_step_card(assessment: &Rc<u_decision::Assessment>) -> WidgetNode {
     let column = Flex::column()
         .cross_axis_alignment(CrossAxisAlignment::Stretch)
         .spacing(9.0)
-        .push(label("08  /  THE NEXT STEP"))
+        .push(label("01  /  THE NEXT STEP"))
         .push(
             Text::new(assessment.next_step.clone())
                 .style(
-                    TextStyle::new(13.0)
+                    TextStyle::new(17.0)
                         .weight(FontWeight::Medium)
                         .color(Color::rgb(220, 250, 244)),
                 )
@@ -612,7 +738,7 @@ fn next_step_card(assessment: &Rc<u_decision::Assessment>) -> WidgetNode {
         .push(
             Text::new(confidence)
                 .style(
-                    TextStyle::new(8.0)
+                    TextStyle::new(11.5)
                         .weight(FontWeight::Bold)
                         .letter_spacing(1.6)
                         .color(Color::rgb(108, 230, 213)),
@@ -636,7 +762,7 @@ fn next_step_card(assessment: &Rc<u_decision::Assessment>) -> WidgetNode {
 fn feedback_row(shared: &Shared, state: &AppState, ctx: &BuildContext) -> WidgetNode {
     if state.feedback_given.get() {
         return Text::new("Noted — thank you.")
-            .size(10.5)
+            .size(13.5)
             .color(Color::rgb(129, 144, 168))
             .align(TextAlign::Center)
             .into();
@@ -672,7 +798,7 @@ fn save_row(shared: &Shared, state: &AppState, ctx: &BuildContext) -> WidgetNode
     if state.saved.get() {
         return Text::new("Saved.")
             .style(
-                TextStyle::new(10.5)
+                TextStyle::new(13.5)
                     .weight(FontWeight::Medium)
                     .color(SYNAPSE),
             )
@@ -683,7 +809,7 @@ fn save_row(shared: &Shared, state: &AppState, ctx: &BuildContext) -> WidgetNode
     let shared_for_save = shared.clone();
     Pressable::themed(ctx, move |press| {
         let sink = 1.0 - press * 0.04;
-        SizedBox::height(48.0)
+        SizedBox::height(56.0)
             .child(
                 Align::new(Alignment::CENTER).child(
                     Transformed::new(Transform::scale_around(
@@ -704,12 +830,12 @@ fn save_row(shared: &Shared, state: &AppState, ctx: &BuildContext) -> WidgetNode
                                     )),
                             )
                             .width(372.0)
-                            .height(48.0)
+                            .height(56.0)
                             .alignment(Alignment::CENTER)
                             .child(
                                 Text::new("Save decision")
                                     .style(
-                                        TextStyle::new(15.0)
+                                        TextStyle::new(17.0)
                                             .weight(FontWeight::Medium)
                                             .color(Color::rgb(255, 255, 255)),
                                     )
@@ -739,13 +865,13 @@ fn pill_button(text: &'static str, tint: Color, press: f32) -> WidgetNode {
                     1.0,
                 )),
         )
-        .height(28.0)
-        .padding(EdgeInsets::symmetric(16.0, 0.0))
+        .height(42.0)
+        .padding(EdgeInsets::symmetric(20.0, 0.0))
         .alignment(Alignment::CENTER)
         .child(
             Text::new(text)
                 .style(
-                    TextStyle::new(9.5)
+                    TextStyle::new(12.0)
                         .weight(FontWeight::Bold)
                         .letter_spacing(1.2)
                         .color(tint),
@@ -774,7 +900,7 @@ fn card(child: impl Into<WidgetNode>) -> Container {
 fn label(title: &str) -> WidgetNode {
     Text::new(title.to_owned())
         .style(
-            TextStyle::new(9.0)
+            TextStyle::new(12.0)
                 .weight(FontWeight::Bold)
                 .letter_spacing(2.0)
                 .color(Color::rgb(155, 139, 210)),
@@ -786,7 +912,7 @@ fn label(title: &str) -> WidgetNode {
 fn prose(text: &str, color: Color) -> WidgetNode {
     Text::new(text.to_owned())
         .style(
-            TextStyle::new(11.5)
+            TextStyle::new(15.0)
                 .weight(FontWeight::Medium)
                 .color(color)
                 .line_height(1.55),

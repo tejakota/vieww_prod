@@ -109,9 +109,9 @@ fn card_head(label: &str, counter: &str, frac: f32) -> WidgetNode {
             Flex::row()
                 .cross_axis_alignment(CrossAxisAlignment::Center)
                 .children(children![
-                    Text::new(label).size(9.0).bold().color(FAINT),
+                    Text::new(label).size(11.5).bold().color(FAINT),
                     Flexible::expanded(1).child(SizedBox::shrink()),
-                    Text::new(counter).size(9.0).color(FAINT),
+                    Text::new(counter).size(11.5).color(FAINT),
                 ]),
             LinearProgress::new(frac).thickness(3.0).label(label),
         ])
@@ -171,7 +171,7 @@ fn question_card(
                     Align::new(Alignment::CENTER)
                         .child(SizedBox::height(50.0).child(neurons::sigil(50.0, t, burst))),
                     Text::new(ask.prompt)
-                        .size(17.0)
+                        .size(19.0)
                         .color(INK)
                         .align(TextAlign::Center),
                     choices(state, ctx, ask),
@@ -219,7 +219,7 @@ fn completion_card(
                     ),
                     Align::new(Alignment::CENTER).child(neurons::sigil(54.0, t, burst)),
                     Text::new("That's twelve.")
-                        .size(19.0)
+                        .size(22.0)
                         .bold()
                         .color(INK)
                         .align(TextAlign::Center),
@@ -227,7 +227,7 @@ fn completion_card(
                         "U has a first sketch of you — loosely held, easily redrawn. \
                          A decision a day sharpens it into a portrait.",
                     )
-                    .size(12.5)
+                    .size(14.5)
                     .color(MUTED)
                     .align(TextAlign::Center),
                     Pressable::themed(ctx, move |press| {
@@ -243,7 +243,7 @@ fn completion_card(
                                         26.0,
                                     )),
                             )
-                            .height(52.0)
+                            .height(56.0)
                             .alignment(Alignment::CENTER)
                             .child(
                                 Transformed::new(Transform::scale_around(
@@ -253,7 +253,7 @@ fn completion_card(
                                 ))
                                 .child(
                                     Text::new("Begin the daily rhythm")
-                                        .size(14.0)
+                                        .size(16.0)
                                         .bold()
                                         .color(Color::rgb(18, 11, 32))
                                         .align(TextAlign::Center),
@@ -305,12 +305,12 @@ fn choice(state: AppState, ctx: &BuildContext, label: &'static str, which: bool)
                         1.0,
                     )),
             )
-            .height(52.0)
+            .height(56.0)
             .alignment(Alignment::CENTER)
             .padding(EdgeInsets::symmetric(10.0, 0.0))
             .child(
                 Text::new(label)
-                    .size(13.0)
+                    .size(15.5)
                     .color(INK)
                     .align(TextAlign::Center),
             )
@@ -332,7 +332,7 @@ fn footer(state: &AppState, ctx: &BuildContext, asking: &Asking) -> WidgetNode {
     };
     let skip = Pressable::themed(ctx, move |press| {
         Text::new(skip_text)
-            .size(10.5)
+            .size(13.0)
             .color(FAINT.with_alpha((150.0 + press * 105.0) as u8))
             .into()
     })
@@ -345,7 +345,7 @@ fn footer(state: &AppState, ctx: &BuildContext, asking: &Asking) -> WidgetNode {
     let row = if let Some(noted) = noted {
         row.children(children![
             Text::new(format!("U noted — {noted}"))
-                .size(10.5)
+                .size(13.0)
                 .color(MEMBRANE),
             skip,
         ])

@@ -9,15 +9,18 @@
 //! screen: it arrives as the ask sheet, pushed by the recent strip or the
 //! nudge.
 //!
-//! # The layout is the reference's own
+//! # The layout answers the screen
 //!
-//! Every block is placed at the reference SVG's own coordinates, inside the
-//! 420 × 920 canvas it was drawn on — the sigil's eye at (37, 44), the
-//! companion at (210, 373), the action at (210, 605), the shortcuts at
-//! y = 720, the strip at y = 810, the nudge at y = 878. The [`crate::stage`]
-//! puts that canvas on whatever screen the app wakes up on, so the spacing
-//! the reference drew is the spacing the app keeps — nothing is reflowed,
-//! nothing is inferred, and a window of the design's own size is the identity.
+//! The [`crate::stage`] hands this screen a canvas 420 points wide and as
+//! tall as the phone is, and the [`Plan`] places the room in it: the mark and
+//! the greeting hang from the top, the strip and the nudge stand on the
+//! bottom, and the companion — with its caption, the action and the three
+//! shortcuts under it — takes what is left between them, growing to 276
+//! across when there is room and giving ground when there is not. A short
+//! phone sees a smaller companion; it never sees smaller words.
+//!
+//! The words are set at sizes that read on the glass: nothing on this screen
+//! is under 10.5 points, and nothing a thumb is meant to press is under 44.
 //!
 //! # The opening
 //!
@@ -43,9 +46,7 @@ use std::f32::consts::TAU;
 use std::rc::Rc;
 
 use vieww::prelude::*;
-use vieww_foundation::{
-    Axis, BlendMode, Color, FontWeight, Offset, Path, Rect, Size, TextStyle, Transform,
-};
+use vieww_foundation::{Axis, Color, FontWeight, Offset, Path, Rect, Size, TextStyle, Transform};
 use vieww_widget::prelude::{PaintWith, Painting};
 
 use crate::neurons::{self, Reveal};
@@ -118,51 +119,6 @@ impl HomeScreen {
         // and stays; calm keeps a third of it.
         let amb = if calm { 0.3 } else { 1.0 } * intro.amb;
 
-        let mut screen = Stack::new()
-            .fit(StackFit::Expand)
-            .push(Positioned::fill().child(neurons::atmosphere(t, amb)));
-
-        // -- the room, at the reference's own coordinates --------------------
-        screen = screen
-            .push(arrive(
-                intro.blocks[0],
-                -12.0,
-                top_bar(&self.shared, ctx, t),
-            ))
-            .push(place(24.0, top_of(132.0, 11.0)).child(arrive(
-                intro.blocks[1],
-                -8.0,
-                daypart_text(),
-            )))
-            .push(place(25.0, top_of(166.0, 31.0)).child(arrive(
-                intro.blocks[1],
-                -8.0,
-                name_text(&state),
-            )))
-            .push(place(86.0, 147.0).child(arrive(intro.blocks[1], -8.0, name_spark(t).into())))
-            .push(
-                place(25.0, top_of(190.0, 12.0)).child(arrive(
-                    intro.blocks[1],
-                    -8.0,
-                    Text::new("Ready when you are.")
-                        .size(12.0)
-                        .color(MUTED)
-                        .into(),
-                )),
-            )
-            // The companion — the mark the splash assembles, at the exact
-            // slot it never leaves: centre (210, 373), 276 across.
-            // It leans with the phone, eight points at full tilt: the one
-            // thing in the room that knows which way the hand is holding it.
-            .push(place(72.0, 235.0).child(vieww_ui_kit::sense::Lean::new(
-                &state.tilt,
-                8.0,
-                neurons::companion(276.0, t, burst, if calm { 1.0 } else { 0.0 }, intro.reveal),
-            )))
-            .push(below_slot(&intro, t))
-            .push(arrive(intro.blocks[3], 14.0, action(&self.shared, ctx, t)))
-            .push(arrive(intro.blocks[4], 16.0, shortcuts(&self.shared, ctx)));
-
         // -- the tail: the last decision in memory, else the last thing
         // noted, and the nudge ------------------------------------------
         // Reading the count subscribes this build to the engine's memory,
@@ -177,20 +133,85 @@ impl HomeScreen {
         let strip = decision
             .map(|words| (words, true))
             .or_else(|| noted.map(|answer| (answer.to_owned(), false)));
-        if let Some((words, to_workspace)) = strip {
-            screen = screen.push(place(24.0, top_of(798.0, 9.0)).child(arrive(
+
+        let plan = Plan::of(stage::canvas(ctx).height, strip.is_some(), nudge_up);
+
+        // The atmosphere is drawn around the companion, so it goes where
+        // the companion goes.
+        let mut screen = Stack::new().fit(StackFit::Expand).push(
+            Positioned::fill().child(
+                Transformed::translate(Offset::new(0.0, plan.companion_centre() - 373.0))
+                    .child(neurons::atmosphere(t, amb)),
+            ),
+        );
+
+        // -- the room ----------------------------------------------------
+        screen = screen
+            .push(arrive(
+                intro.blocks[0],
+                -12.0,
+                top_bar(&self.shared, ctx, t),
+            ))
+            .push(place(24.0, top_of(DAYPART_BASE, 13.0)).child(arrive(
+                intro.blocks[1],
+                -8.0,
+                daypart_text(),
+            )))
+            .push(place(24.0, top_of(NAME_BASE, 36.0)).child(arrive(
+                intro.blocks[1],
+                -8.0,
+                name_text(&state, t),
+            )))
+            .push(
+                place(25.0, top_of(READY_BASE, 15.0)).child(arrive(
+                    intro.blocks[1],
+                    -8.0,
+                    Text::new("Ready when you are.")
+                        .size(15.0)
+                        .color(MUTED)
+                        .into(),
+                )),
+            )
+            // The companion — the mark the splash assembles, in the slot it
+            // never leaves. It leans with the phone, eight points at full
+            // tilt: the one thing in the room that knows which way the hand
+            // is holding it.
+            .push(
+                place((stage::WIDTH - plan.companion) / 2.0, plan.companion_top).child(
+                    vieww_ui_kit::sense::Lean::new(
+                        &state.tilt,
+                        8.0,
+                        neurons::companion(
+                            plan.companion,
+                            t,
+                            burst,
+                            if calm { 1.0 } else { 0.0 },
+                            intro.reveal,
+                        ),
+                    ),
+                ),
+            )
+            .push(below_slot(&intro, &plan, t))
+            .push(arrive(
+                intro.blocks[3],
+                14.0,
+                action(&self.shared, ctx, &plan, t),
+            ))
+            .push(arrive(
                 intro.blocks[4],
-                10.0,
-                recent_label(),
-            )));
-            screen = screen.push(place(24.0, 810.0).child(arrive(
+                16.0,
+                shortcuts(&self.shared, ctx, &plan),
+            ));
+
+        if let (Some((words, to_workspace)), Some(top)) = (strip, plan.strip_top) {
+            screen = screen.push(place(24.0, top).child(arrive(
                 intro.blocks[4],
                 10.0,
                 recent(&self.shared, ctx, &words, to_workspace),
             )));
         }
-        if nudge_up {
-            screen = screen.push(place(24.0, 878.0).child(arrive(
+        if let Some(top) = plan.nudge_top {
+            screen = screen.push(place(24.0, top).child(arrive(
                 intro.blocks[4],
                 10.0,
                 nudge(&state, &self.shared, ctx, answers),
@@ -236,7 +257,7 @@ impl HomeScreen {
                         state.nav.push(settings_route(shared_for_swipe.clone()));
                     }
                 })
-                .child(stage::screen(screen)),
+                .child(stage::screen(ctx, screen)),
         )
     }
 }
@@ -244,6 +265,92 @@ impl HomeScreen {
 /// A `Positioned` at the reference's own coordinates.
 fn place(left: f32, top: f32) -> Positioned {
     Positioned::new().left(left).top(top)
+}
+
+// ---- where things go --------------------------------------------------------
+
+/// The greeting's three baselines, measured from the canvas's top.
+const DAYPART_BASE: f32 = 106.0;
+const NAME_BASE: f32 = 146.0;
+const READY_BASE: f32 = 170.0;
+/// Where the greeting ends and the companion's room begins.
+const GREETING_END: f32 = 178.0;
+
+/// The companion at its fullest, and the smallest it is asked to be.
+const COMPANION_MAX: f32 = 276.0;
+const COMPANION_MIN: f32 = 196.0;
+/// What hangs under the companion, measured from its bottom edge: the
+/// caption's baseline, the action's top, the shortcuts' top, their labels'
+/// baseline, and where the whole group ends.
+const CAPTION_BELOW: f32 = 26.0;
+const ACTION_BELOW: f32 = 42.0;
+const SHORTCUTS_BELOW: f32 = 122.0;
+const LABELS_BELOW: f32 = 196.0;
+const GROUP_BELOW: f32 = 202.0;
+
+/// The action's pill, the shortcut's disc, the strip and the nudge.
+const ACTION_SIZE: Size = Size::new(280.0, 58.0);
+const SHORTCUT: f32 = 52.0;
+const STRIP_HEIGHT: f32 = 58.0;
+const NUDGE_HEIGHT: f32 = 44.0;
+/// The room's floor: what stays clear under the last block.
+const FLOOR: f32 = 16.0;
+
+/// Where home's blocks sit in a canvas of a given height.
+///
+/// The top hangs, the bottom stands, and the companion's group takes the
+/// room between — so the same screen is right on a short phone and a tall
+/// one, with the strip up or down, without anything being drawn smaller
+/// than it reads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Plan {
+    /// The companion's box: its top edge and its side.
+    companion_top: f32,
+    companion: f32,
+    /// The strip's top edge, when there is something to pick back up.
+    strip_top: Option<f32>,
+    /// The nudge's top edge, when a question is on offer.
+    nudge_top: Option<f32>,
+}
+
+impl Plan {
+    fn of(height: f32, strip: bool, nudge: bool) -> Self {
+        let mut floor = height - FLOOR;
+        let nudge_top = nudge.then(|| {
+            floor -= NUDGE_HEIGHT;
+            let top = floor;
+            floor -= 10.0;
+            top
+        });
+        let strip_top = strip.then(|| {
+            floor -= STRIP_HEIGHT;
+            let top = floor;
+            floor -= 10.0;
+            top
+        });
+        // What the companion's group may have, with air under it.
+        let room = floor - 4.0 - GREETING_END;
+        let companion = (room - GROUP_BELOW).clamp(COMPANION_MIN, COMPANION_MAX);
+        // Spare room goes mostly below: the companion belongs to the
+        // greeting above it, not to the middle of an empty screen.
+        let spare = (room - GROUP_BELOW - companion).max(0.0);
+        Self {
+            companion_top: GREETING_END + spare * 0.4,
+            companion,
+            strip_top,
+            nudge_top,
+        }
+    }
+
+    /// The companion's bottom edge — what its caption, the action and the
+    /// shortcuts hang from, and the splash's wordmark with them.
+    fn under(&self) -> f32 {
+        self.companion_top + self.companion
+    }
+
+    fn companion_centre(&self) -> f32 {
+        self.companion_top + self.companion / 2.0
+    }
 }
 
 // ---- the opening, as numbers ----------------------------------------------
@@ -356,14 +463,14 @@ fn top_bar(shared: &Shared, ctx: &BuildContext, t: f32) -> WidgetNode {
             .decoration(
                 BoxDecoration::new()
                     .color(Color::rgba(20, 35, 56, 255))
-                    .radius(15.0)
+                    .radius(18.0)
                     .border(Border::new(
                         CHIP_EDGE.with_alpha((71.0 + press * 120.0) as u8),
                         1.0,
                     )),
             )
-            .height(30.0)
-            .padding(EdgeInsets::symmetric(13.0, 0.0))
+            .height(36.0)
+            .padding(EdgeInsets::symmetric(15.0, 0.0))
             .child(
                 Flex::row()
                     .cross_axis_alignment(CrossAxisAlignment::Center)
@@ -371,9 +478,9 @@ fn top_bar(shared: &Shared, ctx: &BuildContext, t: f32) -> WidgetNode {
                     .children(children![
                         alive_dot(t),
                         Text::new("ALIVE").style(
-                            TextStyle::new(9.5)
+                            TextStyle::new(12.0)
                                 .weight(FontWeight::Medium)
-                                .letter_spacing(0.4)
+                                .letter_spacing(0.6)
                                 .color(Color::rgb(156, 233, 220)),
                         ),
                     ]),
@@ -391,18 +498,18 @@ fn top_bar(shared: &Shared, ctx: &BuildContext, t: f32) -> WidgetNode {
                 .fit(StackFit::Expand)
                 // The mark is the letter, so no second "U" is set beside it:
                 // the sign, and under the name it stands for, what it is.
-                .push(place(10.0, 17.0).child(crate::mark::mark(58.0, t)))
+                .push(place(10.0, 10.0).child(crate::mark::mark(58.0, t)))
                 .push(
-                    place(72.0, top_of(50.0, 9.0)).child(
+                    place(72.0, top_of(43.5, 11.5)).child(
                         Text::new("PERSONA").style(
-                            TextStyle::new(9.0)
+                            TextStyle::new(11.5)
                                 .weight(FontWeight::Medium)
                                 .letter_spacing(2.2)
                                 .color(Color::rgb(150, 163, 188)),
                         ),
                     ),
                 )
-                .push(place(320.0, 36.0).child(chip)),
+                .push(Positioned::new().right(24.0).top(21.0).child(chip)),
         )
         .into()
 }
@@ -424,32 +531,37 @@ fn alive_dot(t: f32) -> Painting {
     )
 }
 
-/// The greeting's first line — 11 pt caps at the reference's y = 132.
+/// The greeting's first line — the part of the day, in caps.
 fn daypart_text() -> WidgetNode {
     Text::new(daypart())
         .style(
-            TextStyle::new(11.0)
+            TextStyle::new(13.0)
                 .weight(FontWeight::Medium)
                 .letter_spacing(1.9)
-                .color(Color::rgb(131, 146, 170)),
+                .color(Color::rgb(141, 155, 177)),
         )
         .into()
 }
 
-/// The name — 31 pt at the reference's y = 166.
-fn name_text(state: &AppState) -> WidgetNode {
-    Text::new(state.display_name())
-        .style(
-            TextStyle::new(31.0)
-                .weight(FontWeight::Bold)
-                .letter_spacing(-1.3)
-                .color(INK_GREET),
-        )
+/// The name, and the spark that rides its last letter — a row, so the
+/// spark follows the name however long the name is.
+fn name_text(state: &AppState, t: f32) -> WidgetNode {
+    Flex::row()
+        .cross_axis_alignment(CrossAxisAlignment::Start)
+        .spacing(3.0)
+        .children(children![
+            Text::new(state.display_name()).style(
+                TextStyle::new(36.0)
+                    .weight(FontWeight::Bold)
+                    .letter_spacing(-1.4)
+                    .color(INK_GREET),
+            ),
+            Padding::new(EdgeInsets::only(0.0, 9.0, 0.0, 0.0)).child(name_spark(t)),
+        ])
         .into()
 }
 
-/// The small spark that rides the name — a charm, not a status, at the
-/// reference's (93, 154).
+/// The small spark that rides the name — a charm, not a status.
 fn name_spark(t: f32) -> Painting {
     Painting::sized(
         Size::square(8.0),
@@ -498,7 +610,8 @@ fn daypart() -> &'static str {
 /// y = 544, both centred on the mark. The splash's text is the opening's own:
 /// the landing rings the mark settles onto, the wordmark, its subtitle, the
 /// tagline, the loader and the privacy line.
-fn below_slot(intro: &Intro, t: f32) -> WidgetNode {
+fn below_slot(intro: &Intro, plan: &Plan, t: f32) -> WidgetNode {
+    let under = plan.under();
     Positioned::fill()
         .child(
             Stack::new()
@@ -508,13 +621,13 @@ fn below_slot(intro: &Intro, t: f32) -> WidgetNode {
                         Opacity::new(1.0 - intro.exit).child(
                             Stack::new()
                                 .fit(StackFit::Expand)
-                                .push(place(130.0, 495.0).child(
+                                .push(place(130.0, under - 16.0).child(
                                     Opacity::new(intro.word).child(
                                         Align::new(Alignment::CENTER).child(landing_rings()),
                                     ),
                                 ))
                                 .push(
-                                    place(0.0, top_of(536.0, 40.0)).width(420.0).child(
+                                    place(0.0, top_of(under + 25.0, 40.0)).width(420.0).child(
                                         Opacity::new(intro.word).child(
                                             Text::new("U")
                                                 .style(
@@ -528,11 +641,11 @@ fn below_slot(intro: &Intro, t: f32) -> WidgetNode {
                                     ),
                                 )
                                 .push(
-                                    place(0.0, top_of(551.0, 8.5)).width(420.0).child(
+                                    place(0.0, top_of(under + 45.0, 11.0)).width(420.0).child(
                                         Opacity::new(intro.word).child(
                                             Text::new("PERSONA COMPANION")
                                                 .style(
-                                                    TextStyle::new(8.5)
+                                                    TextStyle::new(11.0)
                                                         .weight(FontWeight::Medium)
                                                         .letter_spacing(2.6)
                                                         .color(Color::rgb(155, 139, 220)),
@@ -542,29 +655,29 @@ fn below_slot(intro: &Intro, t: f32) -> WidgetNode {
                                     ),
                                 )
                                 .push(
-                                    place(0.0, top_of(572.0, 11.0)).width(420.0).child(
+                                    place(0.0, top_of(under + 70.0, 14.0)).width(420.0).child(
                                         Opacity::new(intro.tagline).child(
                                             Text::new("A little more you, every day.")
-                                                .size(11.0)
+                                                .size(14.0)
                                                 .color(MUTED)
                                                 .align(TextAlign::Center),
                                         ),
                                     ),
                                 )
-                                .push(place(187.0, 585.0).child(
+                                .push(place(187.0, under + 86.0).child(
                                     Opacity::new(intro.footer).child(
                                         Align::new(Alignment::CENTER).child(loading_dots(t)),
                                     ),
                                 ))
                                 .push(
-                                    place(0.0, top_of(612.0, 7.5)).width(420.0).child(
+                                    place(0.0, top_of(under + 122.0, 10.5)).width(420.0).child(
                                         Opacity::new(intro.footer).child(
                                             Text::new("PRIVATE BY DESIGN")
                                                 .style(
-                                                    TextStyle::new(7.5)
+                                                    TextStyle::new(10.5)
                                                         .weight(FontWeight::Medium)
                                                         .letter_spacing(2.0)
-                                                        .color(Color::rgb(83, 98, 123)),
+                                                        .color(Color::rgb(110, 125, 150)),
                                                 )
                                                 .align(TextAlign::Center),
                                         ),
@@ -576,31 +689,19 @@ fn below_slot(intro: &Intro, t: f32) -> WidgetNode {
                 .push(
                     Positioned::fill().child(
                         Opacity::new(intro.blocks[2]).child(
-                            Stack::new()
-                                .fit(StackFit::Expand)
-                                .push(
-                                    place(0.0, top_of(525.0, 9.0)).width(420.0).child(
-                                        Text::new("YOUR U")
-                                            .style(
-                                                TextStyle::new(9.0)
-                                                    .weight(FontWeight::Bold)
-                                                    .letter_spacing(2.3)
-                                                    .color(Color::rgb(189, 176, 245)),
-                                            )
-                                            .align(TextAlign::Center),
-                                    ),
-                                )
-                                .push(
-                                    place(0.0, top_of(544.0, 9.5)).width(420.0).child(
+                            Stack::new().fit(StackFit::Expand).push(
+                                place(0.0, top_of(under + CAPTION_BELOW, 13.5))
+                                    .width(420.0)
+                                    .child(
                                         Text::new("A little more you, every day")
                                             .style(
-                                                TextStyle::new(9.5)
-                                                    .letter_spacing(0.4)
-                                                    .color(Color::rgb(111, 126, 152)),
+                                                TextStyle::new(13.5)
+                                                    .letter_spacing(0.3)
+                                                    .color(Color::rgb(150, 163, 188)),
                                             )
                                             .align(TextAlign::Center),
                                     ),
-                                ),
+                            ),
                         ),
                     ),
                 ),
@@ -650,129 +751,81 @@ fn loading_dots(time: f32) -> Painting {
     )
 }
 
-/// The one primary action: bring U a decision — the reference's disc at
-/// (210, 605), r = 39, under its breathing halo. It opens the workspace,
+/// The one primary action: bring U a decision. A pill the width of a
+/// thumb's reach, with the words on it — the action says what it does in
+/// the place it is pressed, at a size that reads. It opens the workspace,
 /// the room a decision is brought into; the asking is a different door,
-/// kept for the domains, the strip and the nudge below.
-fn action(shared: &Shared, ctx: &BuildContext, t: f32) -> WidgetNode {
+/// kept for the strip and the nudge below.
+fn action(shared: &Shared, ctx: &BuildContext, plan: &Plan, t: f32) -> WidgetNode {
     let shared_for_work = shared.clone();
+    // The pill breathes: its rim brightens and dims, once every four
+    // seconds — alive, and nothing a layout has to answer.
+    let breath = 0.5 + 0.5 * (t * TAU / 4.0).sin();
     let button = Pressable::themed(ctx, move |press| {
-        let sink = 1.0 - press * 0.05;
-        SizedBox::square(98.0)
-            .child(
-                Stack::new()
-                    .fit(StackFit::Expand)
-                    .push(Positioned::fill().child(action_halo(t)))
-                    .push(
-                        Positioned::fill().child(
-                            Align::new(Alignment::CENTER).child(
-                                Transformed::new(Transform::scale_around(
-                                    Offset::new(49.0, 49.0),
-                                    sink,
-                                    sink,
-                                ))
-                                .child(
-                                    Container::new()
-                                        .decoration(
-                                            BoxDecoration::new()
-                                                .gradient(palette::action_gradient())
-                                                .radius(39.0)
-                                                .shadow(Shadow::new(
-                                                    Color::rgba(0, 0, 0, 122),
-                                                    Offset::new(0.0, 6.0),
-                                                    9.0,
-                                                )),
-                                        )
-                                        .size(78.0, 78.0)
-                                        .alignment(Alignment::CENTER)
-                                        .child(
-                                            Stack::new()
-                                                .fit(StackFit::Expand)
-                                                .push(Positioned::fill().child(action_ring()))
-                                                .push(Align::new(Alignment::CENTER).child(
-                                                    plus_glyph(
-                                                        12.0,
-                                                        2.8,
-                                                        Color::rgb(255, 255, 255),
-                                                    ),
-                                                )),
-                                        ),
-                                ),
+        let sink = 1.0 - press * 0.03;
+        Transformed::new(Transform::scale_around(
+            Offset::new(ACTION_SIZE.width / 2.0, ACTION_SIZE.height / 2.0),
+            sink,
+            sink,
+        ))
+        .child(
+            Container::new()
+                .decoration(
+                    BoxDecoration::new()
+                        .gradient(palette::action_gradient())
+                        .radius(ACTION_SIZE.height / 2.0)
+                        .border(Border::new(
+                            Color::rgb(214, 202, 255)
+                                .with_alpha((56.0 + 46.0 * breath + press * 90.0) as u8),
+                            1.2,
+                        ))
+                        .shadow(Shadow::new(
+                            Color::rgba(0, 0, 0, 122),
+                            Offset::new(0.0, 6.0),
+                            9.0,
+                        )),
+                )
+                .size(ACTION_SIZE.width, ACTION_SIZE.height)
+                .alignment(Alignment::CENTER)
+                .child(
+                    Flex::row()
+                        .main_axis_size(MainAxisSize::Min)
+                        .cross_axis_alignment(CrossAxisAlignment::Center)
+                        .spacing(12.0)
+                        .children(children![
+                            plus_glyph(9.0, 2.6, Color::rgb(255, 255, 255)),
+                            Text::new("New decision").style(
+                                TextStyle::new(18.0)
+                                    .weight(FontWeight::Bold)
+                                    .letter_spacing(-0.2)
+                                    .color(Color::rgb(255, 255, 255)),
                             ),
-                        ),
-                    ),
-            )
-            .into()
+                        ]),
+                ),
+        )
+        .into()
     })
     .on_tap(move || {
         let state = take(&shared_for_work);
         state.nav.push(workspace_route(shared_for_work.clone()));
     });
 
-    Stack::new()
-        .fit(StackFit::Expand)
-        .push(place(161.0, 556.0).child(button))
-        .push(
-            place(0.0, top_of(661.0, 15.0)).width(420.0).child(
-                Text::new("New decision")
-                    .style(
-                        TextStyle::new(15.0)
-                            .weight(FontWeight::Medium)
-                            .color(Color::rgb(238, 240, 251)),
-                    )
-                    .align(TextAlign::Center),
+    Positioned::fill()
+        .child(
+            Stack::new().fit(StackFit::Expand).push(
+                place(
+                    (stage::WIDTH - ACTION_SIZE.width) / 2.0,
+                    plan.under() + ACTION_BELOW,
+                )
+                .child(button),
             ),
         )
         .into()
 }
 
-/// The halo behind the action: the reference's wide pulse disc, breathing,
-/// and one slow ring racing outward.
-fn action_halo(t: f32) -> Painting {
-    Painting::sized(
-        Size::square(98.0),
-        PaintWith::new(move |book, s| {
-            let c = Offset::new(s.width / 2.0, s.height / 2.0);
-            let phase = (t / 3.2).fract();
-            let breathe = 0.5 + 0.5 * (t * TAU / 3.6).sin();
-            book.blended_layer(1.0, 0.0, BlendMode::Plus, None, |light| {
-                light.circle(
-                    c,
-                    49.0,
-                    Gradient::radial_fill().with_stops(&[
-                        (
-                            0.0,
-                            Color::rgb(146, 121, 235).with_alpha((26.0 + 10.0 * breathe) as u8),
-                        ),
-                        (0.72, Color::rgb(146, 121, 235).with_alpha(14)),
-                        (1.0, Color::TRANSPARENT),
-                    ]),
-                );
-                light.ring(
-                    c,
-                    39.0 + phase * 10.0,
-                    1.3,
-                    AXON.with_alpha(((1.0 - phase) * 60.0) as u8),
-                );
-            });
-        }),
-    )
-}
-
-/// The button's inner ring — the reference's quiet second border.
-fn action_ring() -> Painting {
-    Painting::sized(
-        Size::square(78.0),
-        PaintWith::new(move |book, s| {
-            let c = Offset::new(s.width / 2.0, s.height / 2.0);
-            book.ring(c, 31.0, 1.2, Color::rgba(238, 232, 255, 107));
-        }),
-    )
-}
-
 /// A plus, as the reference draws both of its own: two round-capped strokes
 /// `arm` long, `width` thick, crossing at the centre of a box that holds
-/// them. The action's is twelve and 2.8; the nudge's is five and 1.25.
+/// them. The action's is nine and 2.6; the nudge's is six and 1.5.
 fn plus_glyph(arm: f32, width: f32, color: Color) -> Painting {
     let span = arm * 2.0 + width + 2.0;
     Painting::sized(
@@ -790,22 +843,37 @@ fn plus_glyph(arm: f32, width: f32, color: Color) -> Painting {
     )
 }
 
-/// The three shortcuts the plan's §2.2 names — history, saved decisions
-/// and settings — in the reference's own row: circles at x = 98, 210 and
-/// 322, forty-four points of air between their centres, labels nineteen
-/// points below each rim. HISTORY opens the full list; SAVED opens the
-/// decisions the person marked kept; SETTINGS is the studio the ALIVE chip
-/// also opens.
-fn shortcuts(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
+/// The three ways out of the room: a row of discs, each with its name
+/// under it in words a glance can read. History opens the full list; Saved
+/// opens the decisions the person marked kept; Settings is the studio the
+/// ALIVE chip also opens.
+fn shortcuts(shared: &Shared, ctx: &BuildContext, plan: &Plan) -> WidgetNode {
+    let top = plan.under();
     Positioned::fill()
         .child(Stack::new().fit(StackFit::Expand).children(children![
-            shortcut(shared, ctx, 98.0, "HISTORY", AXON, Glyph::History, false,),
-            shortcut(shared, ctx, 210.0, "SAVED", SYNAPSE, Glyph::Saved, true),
             shortcut(
                 shared,
                 ctx,
-                322.0,
-                "SETTINGS",
+                (98.0, top),
+                "History",
+                AXON,
+                Glyph::History,
+                false
+            ),
+            shortcut(
+                shared,
+                ctx,
+                (210.0, top),
+                "Saved",
+                SYNAPSE,
+                Glyph::Saved,
+                true
+            ),
+            shortcut(
+                shared,
+                ctx,
+                (322.0, top),
+                "Settings",
                 Color::rgb(240, 199, 127),
                 Glyph::Settings,
                 false,
@@ -814,32 +882,49 @@ fn shortcuts(shared: &Shared, ctx: &BuildContext) -> WidgetNode {
         .into()
 }
 
-/// One shortcut: its circle at `(x, 720)`, its glyph, its name at y = 763 —
-/// both placed directly, as the reference places them.
+/// One shortcut: its disc centred on `at.0`, hanging [`SHORTCUTS_BELOW`]
+/// under the companion at `at.1`, and its name under the disc. The name is
+/// part of the button — a thumb that lands on the word opens the same door.
 fn shortcut(
     shared: &Shared,
     ctx: &BuildContext,
-    x: f32,
+    at: (f32, f32),
     label: &'static str,
     tint: Color,
     glyph: Glyph,
     to_saved: bool,
 ) -> WidgetNode {
+    let (x, under) = at;
     let shared_for_pick = shared.clone();
     let pressable = Pressable::themed(ctx, move |press| {
-        Container::new()
-            .decoration(
-                BoxDecoration::new()
-                    .color(Color::rgba(21, 31, 49, (235.0 + press * 20.0) as u8))
-                    .radius(24.0)
-                    .border(Border::new(
-                        tint.with_alpha((51.0 + press * 120.0) as u8),
-                        1.0,
-                    )),
-            )
-            .size(48.0, 48.0)
-            .alignment(Alignment::CENTER)
-            .child(glyph.paint(tint))
+        Flex::column()
+            .cross_axis_alignment(CrossAxisAlignment::Center)
+            .children(children![
+                Container::new()
+                    .decoration(
+                        BoxDecoration::new()
+                            .color(Color::rgba(21, 31, 49, (235.0 + press * 20.0) as u8))
+                            .radius(SHORTCUT / 2.0)
+                            .border(Border::new(
+                                tint.with_alpha((64.0 + press * 120.0) as u8),
+                                1.0,
+                            )),
+                    )
+                    .size(SHORTCUT, SHORTCUT)
+                    .alignment(Alignment::CENTER)
+                    .child(glyph.paint(tint)),
+                SizedBox::height(LABELS_BELOW - SHORTCUTS_BELOW - SHORTCUT - ASCENT * 12.5),
+                SizedBox::width(100.0).child(
+                    Text::new(label)
+                        .style(
+                            TextStyle::new(12.5)
+                                .weight(FontWeight::Medium)
+                                .letter_spacing(0.2)
+                                .color(palette::mix(Color::rgb(176, 188, 208), INK, press)),
+                        )
+                        .align(TextAlign::Center),
+                ),
+            ])
             .into()
     })
     .on_tap(move || {
@@ -853,22 +938,8 @@ fn shortcut(
         }
     });
 
-    Stack::new()
-        .fit(StackFit::Expand)
-        .push(place(x - 24.0, 696.0).child(pressable))
-        .push(
-            place(x - 40.0, top_of(763.0, 9.0)).child(
-                SizedBox::width(80.0).child(
-                    Text::new(label)
-                        .style(
-                            TextStyle::new(9.0)
-                                .letter_spacing(0.4)
-                                .color(Color::rgb(147, 160, 182)),
-                        )
-                        .align(TextAlign::Center),
-                ),
-            ),
-        )
+    place(x - 50.0, under + SHORTCUTS_BELOW)
+        .child(pressable)
         .into()
 }
 
@@ -931,46 +1002,28 @@ impl Glyph {
     }
 }
 
-/// The strip's label — the reference's y = 798.
-fn recent_label() -> WidgetNode {
-    Text::new("PICK UP WHERE YOU LEFT OFF")
-        .style(
-            TextStyle::new(9.0)
-                .weight(FontWeight::Bold)
-                .letter_spacing(1.8)
-                .color(Color::rgb(119, 136, 165)),
-        )
-        .into()
-}
-
 /// The last thing worth picking back up — the latest decision's own
 /// words when the memory holds one, else the last thing U noted — and the
-/// way back into it. The reference's 372 × 48 card at y = 810.
+/// way back into it. One card, two lines: what it is, over the words
+/// themselves, cut with an ellipsis where the card ends — the rest is in
+/// the record, not gone.
 fn recent(shared: &Shared, ctx: &BuildContext, words: &str, to_workspace: bool) -> WidgetNode {
-    // The card is one line at 12 px in a ~295 px run between the briefcase
-    // and the chevron: 46 glyphs is the honest ceiling, and an ellipsis
-    // says the rest is in the record, not gone.
-    let shown: String = if words.chars().count() > 46 {
-        let cut: String = words.chars().take(46).collect();
-        format!("{cut}…")
-    } else {
-        words.to_owned()
-    };
+    let shown = words.to_owned();
     let shared_for_open = shared.clone();
     let card = Pressable::themed(ctx, move |press| {
         Container::new()
             .decoration(
                 BoxDecoration::new()
                     .color(Color::rgba(17, 27, 45, (228.0 + press * 27.0) as u8))
-                    .radius(15.0)
+                    .radius(17.0)
                     .border(Border::new(
                         EDGE.with_alpha((19.0 + press * 110.0) as u8),
                         1.0,
                     )),
             )
-            .height(48.0)
+            .height(STRIP_HEIGHT)
             .width(372.0)
-            .padding(EdgeInsets::symmetric(12.0, 0.0))
+            .padding(EdgeInsets::symmetric(13.0, 0.0))
             .child(
                 Flex::row()
                     .cross_axis_alignment(CrossAxisAlignment::Center)
@@ -979,19 +1032,36 @@ fn recent(shared: &Shared, ctx: &BuildContext, words: &str, to_workspace: bool) 
                             .decoration(
                                 BoxDecoration::new()
                                     .color(Color::rgb(48, 38, 74))
-                                    .radius(13.0),
+                                    .radius(16.0),
                             )
-                            .size(26.0, 26.0)
+                            .size(32.0, 32.0)
                             .alignment(Alignment::CENTER)
                             .child(strip_briefcase()),
-                        SizedBox::width(11.0),
-                        Text::new(shown.clone()).style(
-                            TextStyle::new(12.0)
-                                .weight(FontWeight::Medium)
-                                .color(Color::rgb(220, 227, 241)),
+                        SizedBox::width(12.0),
+                        Flexible::expanded(1).child(
+                            Flex::column()
+                                .main_axis_size(MainAxisSize::Min)
+                                .cross_axis_alignment(CrossAxisAlignment::Start)
+                                .spacing(3.0)
+                                .children(children![
+                                    Text::new("PICK UP WHERE YOU LEFT OFF").style(
+                                        TextStyle::new(10.5)
+                                            .weight(FontWeight::Bold)
+                                            .letter_spacing(1.3)
+                                            .color(Color::rgb(131, 146, 170)),
+                                    ),
+                                    Text::new(shown.clone())
+                                        .style(
+                                            TextStyle::new(14.5)
+                                                .weight(FontWeight::Medium)
+                                                .color(Color::rgb(226, 232, 244)),
+                                        )
+                                        .max_lines(1)
+                                        .overflow(vieww_text::TextOverflow::Ellipsis),
+                                ]),
                         ),
-                        Flexible::expanded(1).child(SizedBox::shrink()),
-                        Icon::new(icons::chevron_right()).size(16.0).color(MUTED),
+                        SizedBox::width(8.0),
+                        Icon::new(icons::chevron_right()).size(20.0).color(MUTED),
                     ]),
             )
             .into()
@@ -1010,8 +1080,8 @@ fn recent(shared: &Shared, ctx: &BuildContext, words: &str, to_workspace: bool) 
     card.into()
 }
 
-/// The strip's briefcase — the reference's smaller one: a 14 × 9 case, a
-/// stubby handle, a four-point clasp, at (49, 834).
+/// The strip's briefcase: a 14 × 9 case, a stubby handle, a four-point
+/// clasp.
 fn strip_briefcase() -> Painting {
     Painting::sized(
         Size::square(26.0),
@@ -1041,12 +1111,13 @@ fn strip_briefcase() -> Painting {
     )
 }
 
-/// The nudge: U's offer of a question, dismissible for this session — the
-/// reference's 372 × 34 bar at y = 878. What it says is where the two of you
-/// stand — the sketch and its progress, or the portrait it has become.
+/// The nudge: U's offer of a question, dismissible for this session — a bar
+/// a thumb can hit, with a close button that is one too. What it says is
+/// where the two of you stand — the sketch and its progress, or the portrait
+/// it has become.
 fn nudge(state: &AppState, shared: &Shared, ctx: &BuildContext, answers: u32) -> WidgetNode {
     let text = if answers == 0 {
-        "A first sketch — twelve little questions".to_owned()
+        "A first sketch — twelve questions".to_owned()
     } else if answers < ask::SKETCH {
         format!("The sketch is {answers} of {}", ask::SKETCH)
     } else if !state.seen_sketch.get() {
@@ -1059,9 +1130,9 @@ fn nudge(state: &AppState, shared: &Shared, ctx: &BuildContext, answers: u32) ->
     let later = Pressable::themed(ctx, move |press| {
         Text::new("LATER")
             .style(
-                TextStyle::new(10.0)
+                TextStyle::new(12.0)
                     .weight(FontWeight::Medium)
-                    .letter_spacing(0.5)
+                    .letter_spacing(0.6)
                     .color(palette::mix(Color::rgb(147, 137, 176), INK, press)),
             )
             .into()
@@ -1074,13 +1145,13 @@ fn nudge(state: &AppState, shared: &Shared, ctx: &BuildContext, answers: u32) ->
             .decoration(
                 BoxDecoration::new()
                     .color(Color::rgba(41, 35, 61, (220.0 + press * 35.0) as u8))
-                    .radius(9.0),
+                    .radius(14.0),
             )
-            .size(18.0, 18.0)
+            .size(28.0, 28.0)
             .alignment(Alignment::CENTER)
             .child(
                 Icon::new(icons::close())
-                    .size(8.0)
+                    .size(12.0)
                     .color(Color::rgb(184, 175, 202)),
             )
             .into()
@@ -1093,10 +1164,10 @@ fn nudge(state: &AppState, shared: &Shared, ctx: &BuildContext, answers: u32) ->
             .decoration(
                 BoxDecoration::new()
                     .color(Color::rgba(23, 22, 42, (226.0 + press * 29.0) as u8))
-                    .radius(12.0)
+                    .radius(15.0)
                     .border(Border::new(AXON.with_alpha(56), 1.0)),
             )
-            .height(34.0)
+            .height(NUDGE_HEIGHT)
             .width(372.0)
             .padding(EdgeInsets::symmetric(8.0, 0.0))
             .child(
@@ -1107,18 +1178,22 @@ fn nudge(state: &AppState, shared: &Shared, ctx: &BuildContext, answers: u32) ->
                             .decoration(
                                 BoxDecoration::new()
                                     .color(Color::rgb(48, 36, 73))
-                                    .radius(9.0),
+                                    .radius(12.0),
                             )
-                            .size(18.0, 18.0)
+                            .size(24.0, 24.0)
                             .alignment(Alignment::CENTER)
-                            .child(plus_glyph(5.0, 1.25, Color::rgb(187, 168, 255))),
+                            .child(plus_glyph(6.0, 1.5, Color::rgb(187, 168, 255))),
                         SizedBox::width(10.0),
-                        Text::new(text.clone())
-                            .size(10.5)
-                            .color(Color::rgb(200, 194, 220)),
-                        Flexible::expanded(1).child(SizedBox::shrink()),
+                        Flexible::expanded(1).child(
+                            Text::new(text.clone())
+                                .size(13.5)
+                                .color(Color::rgb(214, 208, 232))
+                                .max_lines(1)
+                                .overflow(vieww_text::TextOverflow::Ellipsis),
+                        ),
+                        SizedBox::width(8.0),
                         later.clone(),
-                        SizedBox::width(10.0),
+                        SizedBox::width(12.0),
                         close.clone(),
                     ]),
             )

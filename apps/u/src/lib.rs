@@ -44,10 +44,10 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::Duration;
 
-use vieww_animation::clock::LagSmoothing;
 use vieww::animation::Ticker;
 use vieww::prelude::*;
 use vieww::{FrameDriver, NavigatorController, ScrollController};
+use vieww_animation::clock::LagSmoothing;
 use vieww_foundation::SharedServices;
 #[cfg(target_os = "android")]
 use vieww_platform_winit::AndroidApp;
@@ -201,6 +201,10 @@ pub struct AppState {
     pub follow_up: Signal<TextEditingValue>,
     /// The last assessment, shown in the workspace.
     pub assessment: Signal<Option<Rc<u_decision::Assessment>>>,
+    /// Which of the assessment's folding cards are open — one bit each,
+    /// [`workspace::Fold::bit`]. The person's to change with a tap; it stays
+    /// as they left it from one assessment to the next.
+    pub unfolded: Signal<u8>,
     /// Why the last assess refused, when it refused.
     pub assess_error: Signal<Option<String>>,
     /// Whether the person gave their verdict on the last assessment.
@@ -566,14 +570,23 @@ pub struct Clock {
 impl Clock {
     fn new(time: Signal<f32>, cover: Duration) -> Self {
         let longest = Duration::from_millis(100);
-        Self { time, last: -1.0, paced: LagSmoothing::new(longest, longest), cover }
+        Self {
+            time,
+            last: -1.0,
+            paced: LagSmoothing::new(longest, longest),
+            cover,
+        }
     }
 }
 
 impl Ticker for Clock {
     fn tick(&mut self, now: Duration) -> bool {
         #[allow(clippy::cast_precision_loss)]
-        let t = self.paced.tick(now).saturating_sub(self.cover).as_secs_f32();
+        let t = self
+            .paced
+            .tick(now)
+            .saturating_sub(self.cover)
+            .as_secs_f32();
         let stepped = (t * 30.0).floor() / 30.0;
         if stepped != self.last {
             self.last = stepped;
@@ -689,6 +702,7 @@ pub fn mount_with(
         bounds: runtime.signal(TextEditingValue::new(String::new())),
         follow_up: runtime.signal(TextEditingValue::new(String::new())),
         assessment: runtime.signal(None::<Rc<u_decision::Assessment>>),
+        unfolded: runtime.signal(workspace::Fold::OPEN_AT_FIRST),
         assess_error: runtime.signal(None::<String>),
         feedback_given: runtime.signal(false),
         saved: runtime.signal(false),
@@ -783,11 +797,15 @@ pub fn home_route(shared: Shared) -> Route {
     )
 }
 
-/// Settings — pushed over home, and popped back to it.
+/// The settings route — the studio.
 ///
-/// The transition is a zoom from the centre with a fade and a slight rise —
-/// a thought surfacing, rather than a page sliding. Both the movement and the
-/// fade are paint-time, so the flight costs no layout.
+/// It slides in from the trailing edge, because that is the edge the swipe
+/// that opens it pulls from, and the swipe back pushes it out the way it
+/// came: the gesture and the picture agree. It used to zoom in from 92%
+/// with a fade — a transition that redraws every glyph and every card at a
+/// new size on every frame, which no phone keeps at its refresh rate (on
+/// the page-change bench it was late on 14 frames of 90). A slide moves one
+/// finished picture by whole device pixels, and is on time on every one.
 #[must_use]
 pub fn settings_route(shared: Shared) -> Route {
     Route::new(
@@ -799,23 +817,7 @@ pub fn settings_route(shared: Shared) -> Route {
             .into()
         }),
     )
-    .transition(RouteTransition::custom(|screen, t, surface| {
-        let eased = 1.0 - (1.0 - t) * (1.0 - t);
-        let scale = 0.92 + 0.08 * eased;
-        let rise = (1.0 - eased) * 26.0;
-        Opacity::new(t)
-            .child(
-                Transformed::translate(Offset::new(0.0, rise)).child(
-                    Transformed::new(Transform::scale_around(
-                        Offset::new(surface.width * 0.5, surface.height * 0.42),
-                        scale,
-                        scale,
-                    ))
-                    .child(screen),
-                ),
-            )
-            .into()
-    }))
+    .transition(RouteTransition::SlideFromEnd)
 }
 
 /// The ask sheet — the one question, rising from the bottom over a scrim.
@@ -1103,12 +1105,13 @@ fn android_main(android: AndroidApp) {
     // left untouched rather than half-read, and the app opens on a memory
     // that keeps nothing rather than not at all.
     let engine = match (&internal, key) {
-        (Some(dir), Some(key)) => engine::Engine::at_sealed(dir.join("u-store"), key).unwrap_or_else(|error| {
-            log::warn!(
+        (Some(dir), Some(key)) => engine::Engine::at_sealed(dir.join("u-store"), key)
+            .unwrap_or_else(|error| {
+                log::warn!(
                 "U: the decision memory could not be opened ({error}); this session keeps nothing"
             );
-            engine::Engine::scratch()
-        }),
+                engine::Engine::scratch()
+            }),
         _ => engine::Engine::scratch(),
     };
     // The services, with the biometric bridge loaded against this very
@@ -1161,7 +1164,10 @@ pub mod hosted {
     use vieww::widget::Inherited;
     use vieww_platform_winit::hosted::{Host, Hosted};
 
-    use super::{ask_route, device_key, engine_at, events, fonts, mount_with, palette, root, services_with, take, Shared};
+    use super::{
+        ask_route, device_key, engine_at, events, fonts, mount_with, palette, root, services_with,
+        take, Shared,
+    };
 
     struct Open(Shared);
 
@@ -1245,6 +1251,10 @@ mod clock_tests {
         clock.tick(ms(4100));
         assert_eq!(time.peek(), 0.0, "and once the launch screen has gone");
         clock.tick(ms(9000));
-        assert!((time.peek() - 0.1).abs() < 0.04, "a stall takes a tenth: {}", time.peek());
+        assert!(
+            (time.peek() - 0.1).abs() < 0.04,
+            "a stall takes a tenth: {}",
+            time.peek()
+        );
     }
 }
