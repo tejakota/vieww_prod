@@ -2,11 +2,11 @@
 
 | when (UTC) | workflow / branch | verdict | sha | details |
 |---|---|---|---|---|
+| 2026-12-30T11:10:02Z | 2-devices/main | SUCCESS | `09e82b69fd5f` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52732815512) |
 | 2026-12-30T09:58:26Z | 1-check/claude-typing-and-bars | FAILURE | `2cda58f0a0d9` | [summary](1-check/claude-typing-and-bars/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52721607606) |
 | 2026-12-30T09:37:23Z | 3-build/claude-typing-and-bars | SUCCESS | `2cda58f0a0d9` | [summary](3-build/claude-typing-and-bars/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52721603688) |
 | 2026-12-29T21:12:40Z | 1-check/claude-release-readiness | SUCCESS | `45a94f853df0` | [summary](1-check/claude-release-readiness/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52605425417) |
 | 2026-12-29T20:12:42Z | 3-build/main | SUCCESS | `1607adb72f51` | [summary](3-build/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52603336145) |
-| 2026-12-29T19:39:47Z | 2-devices/main | SUCCESS | `1607adb72f51` | [summary](2-devices/main/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52593086927) |
 | 2026-12-29T18:38:29Z | 3-build/claude-framework-matchup | SUCCESS | `1607adb72f51` | [summary](3-build/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52586616217) |
 | 2026-12-29T04:49:49Z | 1-check/claude-framework-matchup | FAILURE | `d3ddd822253d` | [summary](1-check/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52446610769) |
 | 2026-12-29T04:15:05Z | 2-devices/claude-framework-matchup | SUCCESS | `d3ddd822253d` | [summary](2-devices/claude-framework-matchup/latest/SUMMARY.md) / [run](https://github.com/tejakota/vieww_prod/actions/runs/52446607336) |

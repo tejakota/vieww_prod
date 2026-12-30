@@ -4,51 +4,51 @@ Frames a second are frames presented over the phase's length; in brackets, the m
 
 | phone | app | path | finished | cold start (ms) | PSS at start / end (MB) | scroll | sheet | idle | GPU frames | chose | picture |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| SM-A047F | snapsearch | cpu | yes | 1204 | 32 / 189 | 25 fps (33.0 ms) | 56 fps (6.8 ms) | 0 fps (6.8 ms) | 0 of 403 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/snapsearch.png (720x1600, 196100 bytes) |
-| SM-A047F | snapsearch | gpu | yes | 2380 | 35 / 212 | 25 fps (18.7 ms) | 84 fps (6.4 ms) | 0 fps (11.7 ms) | 518 of 522 | – | – |
-| SM-A047F | snapsearch | gpu-full | yes | 988 | 36 / 198 | 35 fps (18.3 ms) | 59 fps (7.5 ms) | 0 fps (11.4 ms) | 488 of 492 | – | – |
-| SM-A047F | snapsearch | auto-1 | yes | 738 | 34 / 188 | 28 fps (29.8 ms) | 79 fps (4.3 ms) | 0 fps (4.8 ms) | 0 of 522 | cpu for now; the gpu is measured next launch (measured: cpu 36.96 ms; budget 11.11 ms) | – |
-| SM-A047F | snapsearch | auto-2 | yes | 877 | 35 / 203 | 38 fps (16.5 ms) | 60 fps (8.1 ms) | 0 fps (10.4 ms) | 517 of 521 | gpu (measured: cpu 36.96 ms, gpu 25.61 ms; budget 11.11 ms) | – |
-| SM-A047F | snapsearch | auto-3 | yes | 890 | 35 / 161 | 53 fps (14.6 ms) | 59 fps (8.7 ms) | 0 fps (8.5 ms) | 624 of 624 | gpu (calibrated earlier: cpu 36.96 ms, gpu 25.61 ms) | – |
-| SM-A047F | upxcale | cpu | yes | 748 | 22 / 155 | 46 fps (22.0 ms) | 37 fps (0.6 ms) | 4 fps (0.6 ms) | 0 of 518 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/upxcale.png (720x1600, 387694 bytes) |
-| SM-A047F | upxcale | gpu | yes | 855 | 25 / 158 | 83 fps (10.4 ms) | 33 fps (0.3 ms) | 4 fps (0.3 ms) | 774 of 780 | – | – |
-| SM-A047F | upxcale | gpu-full | yes | 650 | 25 / 143 | 85 fps (10.3 ms) | 61 fps (0.3 ms) | 4 fps (0.2 ms) | 902 of 903 | – | – |
-| SM-A047F | upxcale | auto-1 | yes | 686 | 24 / 156 | 45 fps (22.1 ms) | 38 fps (0.6 ms) | 4 fps (0.6 ms) | 0 of 522 | cpu for now; the gpu is measured next launch (measured: cpu 10.28 ms; budget 11.11 ms) | – |
-| SM-A047F | upxcale | auto-2 | yes | 714 | 25 / 146 | 85 fps (10.2 ms) | 64 fps (0.3 ms) | 4 fps (0.3 ms) | 904 of 905 | cpu (measured: cpu 10.28 ms, gpu 10.95 ms; budget 11.11 ms) | – |
-| SM-A047F | upxcale | auto-3 | yes | 659 | 24 / 155 | 45 fps (22.8 ms) | 37 fps (0.5 ms) | 4 fps (0.4 ms) | 0 of 521 | cpu (calibrated earlier: cpu 10.28 ms, gpu 10.95 ms) | – |
-| SM-A047F | soma | cpu | yes | 795 | 38 / 115 | 30 fps (0.3 ms) | 6 fps (157.9 ms) | 4 fps (0.6 ms) | 0 of 285 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/soma.png (720x1600, 326122 bytes) |
-| SM-A047F | soma | gpu | yes | 810 | 42 / 99 | 36 fps (0.3 ms) | 11 fps (85.0 ms) | 3 fps (0.3 ms) | 336 of 336 | – | – |
-| SM-A047F | soma | gpu-full | yes | 815 | 41 / 100 | 36 fps (0.3 ms) | 10 fps (102.2 ms) | 4 fps (0.4 ms) | 339 of 339 | – | – |
-| SM-A047F | soma | auto-1 | yes | 783 | 41 / 117 | 30 fps (0.4 ms) | 6 fps (160.6 ms) | 4 fps (0.6 ms) | 0 of 278 | cpu for now; the gpu is measured next launch (measured: cpu 0.48 ms; budget 11.11 ms) | – |
-| SM-A047F | soma | auto-2 | yes | 819 | 42 / 98 | 36 fps (0.2 ms) | 10 fps (99.7 ms) | 3 fps (0.3 ms) | 338 of 338 | gpu (measured: cpu 0.48 ms, gpu 0.15 ms; budget 11.11 ms) | – |
-| SM-A047F | soma | auto-3 | yes | 802 | 42 / 98 | 36 fps (0.2 ms) | 10 fps (94.1 ms) | 4 fps (0.3 ms) | 344 of 344 | gpu (calibrated earlier: cpu 0.48 ms, gpu 0.15 ms) | – |
-| SM-A047F | three | cpu | yes | 1181 | 54 / 87 | 20 fps (19.7 ms) | 22 fps (21.6 ms) | 21 fps (21.6 ms) | 0 of 449 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/three.png (720x1600, 477899 bytes) |
-| SM-A047F | three | gpu | yes | 909 | 53 / 64 | 28 fps (3.3 ms) | 33 fps (3.4 ms) | 34 fps (3.4 ms) | 662 of 662 | – | – |
-| SM-A047F | three | gpu-full | yes | 866 | 54 / 64 | 27 fps (3.3 ms) | 34 fps (3.3 ms) | 34 fps (3.4 ms) | 665 of 665 | – | – |
-| SM-A047F | three | auto-1 | yes | 901 | 53 / 80 | 20 fps (19.9 ms) | 23 fps (21.5 ms) | 23 fps (21.1 ms) | 0 of 459 | cpu for now; the gpu is measured next launch (measured: cpu 18.25 ms; budget 11.11 ms) | – |
-| SM-A047F | three | auto-2 | yes | 895 | 54 / 64 | 27 fps (3.5 ms) | 34 fps (3.5 ms) | 34 fps (3.4 ms) | 663 of 663 | gpu (measured: cpu 18.25 ms, gpu 3.39 ms; budget 11.11 ms) | – |
-| SM-A047F | three | auto-3 | yes | 943 | 54 / 64 | 26 fps (3.6 ms) | 33 fps (3.3 ms) | 33 fps (3.6 ms) | 644 of 644 | gpu (calibrated earlier: cpu 18.25 ms, gpu 3.39 ms) | – |
-| SM-A047F | twin | cpu | yes | 577 | 18 / 53 | 87 fps (5.0 ms) | 90 fps (0.3 ms) | 88 fps (0.3 ms) | 0 of 1895 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/twin.png (720x1600, 54571 bytes) |
-| SM-A047F | twin | gpu | yes | 549 | 22 / 40 | 89 fps (10.6 ms) | 91 fps (0.3 ms) | 90 fps (0.3 ms) | 1915 of 1915 | – | – |
-| SM-A047F | twin | gpu-full | yes | 556 | 22 / 45 | 89 fps (5.8 ms) | 91 fps (0.3 ms) | 90 fps (0.3 ms) | 1916 of 1916 | – | – |
-| SM-A047F | twin | auto-1 | yes | 546 | 20 / 50 | 86 fps (5.1 ms) | 90 fps (0.4 ms) | 90 fps (0.3 ms) | 0 of 1894 | cpu for now; the gpu is measured next launch (measured: cpu 4.96 ms; budget 11.11 ms) | – |
-| SM-A047F | twin | auto-2 | yes | 564 | 22 / 38 | 89 fps (6.1 ms) | 91 fps (0.3 ms) | 90 fps (0.3 ms) | 1915 of 1915 | cpu (measured: cpu 4.96 ms, gpu 10.77 ms; budget 11.11 ms) | – |
-| SM-A047F | twin | auto-3 | yes | 577 | 20 / 50 | 87 fps (5.1 ms) | 90 fps (0.4 ms) | 90 fps (0.4 ms) | 0 of 1893 | cpu (calibrated earlier: cpu 4.96 ms, gpu 10.77 ms) | – |
-| SM-A047F | vavlt | cpu | yes | 638 | 17 / 106 | 65 fps (0.9 ms) | 50 fps (0.5 ms) | 0 fps (0.4 ms) | 0 of 679 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/vavlt.png (720x1600, 147146 bytes) |
-| SM-A047F | vavlt | gpu | yes | 607 | 20 / 75 | 86 fps (0.8 ms) | 75 fps (0.3 ms) | 0 fps (0.5 ms) | 937 of 937 | – | – |
-| SM-A047F | vavlt | gpu-full | yes | 628 | 20 / 72 | 85 fps (0.8 ms) | 73 fps (0.3 ms) | 0 fps (0.3 ms) | 920 of 920 | – | – |
-| SM-A047F | vavlt | auto-1 | yes | 605 | 19 / 89 | 68 fps (0.7 ms) | 44 fps (0.5 ms) | 0 fps (0.3 ms) | 0 of 685 | cpu for now; the gpu is measured next launch (measured: cpu 0.53 ms; budget 11.11 ms) | – |
-| SM-A047F | vavlt | auto-2 | yes | 584 | 20 / 62 | 86 fps (0.8 ms) | 77 fps (0.3 ms) | 0 fps (0.2 ms) | 944 of 944 | cpu (measured: cpu 0.53 ms, gpu 0.51 ms; budget 11.11 ms) | – |
-| SM-A047F | vavlt | auto-3 | yes | 583 | 19 / 118 | 64 fps (1.0 ms) | 51 fps (0.5 ms) | 0 fps (0.3 ms) | 0 of 680 | cpu (calibrated earlier: cpu 0.53 ms, gpu 0.51 ms) | – |
-| SM-A047F | u | cpu | yes | 635 | 20 / 112 | 14 fps (23.6 ms) | 4 fps (215.8 ms) | 5 fps (173.0 ms) | 0 of 179 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/u.png (720x1600, 364895 bytes) |
-| SM-A047F | u | gpu | yes | 612 | 23 / 64 | 29 fps (6.9 ms) | 13 fps (83.1 ms) | 13 fps (82.6 ms) | 392 of 392 | – | – |
-| SM-A047F | u | gpu-full | yes | 637 | 23 / 136 | 14 fps (76.5 ms) | 6 fps (119.2 ms) | 10 fps (102.5 ms) | 221 of 225 | – | – |
-| SM-A047F | u | auto-1 | yes | 644 | 22 / 106 | 14 fps (23.6 ms) | 4 fps (212.9 ms) | 6 fps (172.8 ms) | 0 of 179 | cpu for now; the gpu is measured next launch (measured: cpu 22.77 ms; budget 11.11 ms) | – |
-| SM-A047F | u | auto-2 | yes | 612 | 23 / 76 | 29 fps (6.8 ms) | 13 fps (81.8 ms) | 13 fps (82.4 ms) | 395 of 395 | gpu (measured: cpu 22.77 ms, gpu 0.15 ms; budget 11.11 ms) | – |
-| SM-A047F | u | auto-3 | yes | 641 | 23 / 77 | 29 fps (6.9 ms) | 12 fps (84.6 ms) | 13 fps (82.9 ms) | 389 of 389 | gpu (calibrated earlier: cpu 22.77 ms, gpu 0.15 ms) | – |
-| SM-A047F | travelnn | cpu | yes | 620 | 18 / 78 | 86 fps (5.6 ms) | 73 fps (0.7 ms) | 4 fps (0.6 ms) | 0 of 965 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/travelnn.png (720x1600, 112674 bytes) |
-| SM-A047F | travelnn | gpu | yes | 580 | 21 / 78 | 82 fps (7.9 ms) | 85 fps (0.4 ms) | 4 fps (0.4 ms) | 984 of 984 | – | – |
-| SM-A047F | travelnn | gpu-full | yes | 561 | 21 / 82 | 82 fps (7.6 ms) | 85 fps (0.4 ms) | 4 fps (0.3 ms) | 981 of 981 | – | – |
-| SM-A047F | travelnn | auto-1 | yes | 575 | 20 / 78 | 86 fps (5.8 ms) | 85 fps (0.7 ms) | 3 fps (0.6 ms) | 0 of 1005 | cpu for now; the gpu is measured next launch (measured: cpu 8.20 ms; budget 11.11 ms) | – |
-| SM-A047F | travelnn | auto-2 | yes | 558 | 21 / 80 | 82 fps (8.8 ms) | 85 fps (0.4 ms) | 4 fps (0.4 ms) | 983 of 983 | cpu (measured: cpu 8.19 ms, gpu 10.94 ms; budget 11.11 ms) | – |
-| SM-A047F | travelnn | auto-3 | yes | 567 | 20 / 72 | 86 fps (5.6 ms) | 85 fps (0.6 ms) | 3 fps (0.5 ms) | 0 of 1007 | cpu (calibrated earlier: cpu 8.19 ms, gpu 10.94 ms) | – |
+| SM-S918B | snapsearch | cpu | yes | 214 | 58 / 479 | 73 fps (10.9 ms) | 58 fps (2.3 ms) | 1 fps (1.6 ms) | 0 of 784 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/snapsearch.png (1080x2316, 316680 bytes) |
+| SM-S918B | snapsearch | gpu | yes | 404 | 61 / 569 | 104 fps (4.8 ms) | 112 fps (2.3 ms) | 2 fps (3.3 ms) | 1197 of 1246 | – | – |
+| SM-S918B | snapsearch | gpu-full | yes | 264 | 73 / 549 | 108 fps (5.0 ms) | 112 fps (2.0 ms) | 3 fps (2.6 ms) | 1248 of 1291 | – | – |
+| SM-S918B | snapsearch | auto-1 | yes | 228 | 68 / 461 | 75 fps (10.2 ms) | 58 fps (2.5 ms) | 3 fps (3.2 ms) | 0 of 820 | cpu for now; the gpu is measured next launch (measured: cpu 12.72 ms; budget 8.33 ms) | – |
+| SM-S918B | snapsearch | auto-2 | yes | 236 | 57 / 578 | 110 fps (4.9 ms) | 115 fps (1.8 ms) | 2 fps (2.6 ms) | 1263 of 1305 | gpu (measured: cpu 12.72 ms, gpu 8.26 ms; budget 8.33 ms) | – |
+| SM-S918B | snapsearch | auto-3 | yes | 233 | 57 / 569 | 107 fps (4.9 ms) | 111 fps (2.3 ms) | 3 fps (3.1 ms) | 1222 of 1274 | gpu (calibrated earlier: cpu 12.72 ms, gpu 8.26 ms) | – |
+| SM-S918B | upxcale | cpu | yes | 186 | 27 / 329 | 114 fps (6.9 ms) | 87 fps (0.1 ms) | 2 fps (0.2 ms) | 0 of 1218 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/upxcale.png (1080x2316, 554803 bytes) |
+| SM-S918B | upxcale | gpu | yes | 207 | 29 / 436 | 119 fps (2.6 ms) | 62 fps (0.0 ms) | 1 fps (0.1 ms) | 1101 of 1146 | – | – |
+| SM-S918B | upxcale | gpu-full | yes | 206 | 29 / 430 | 119 fps (2.6 ms) | 63 fps (0.0 ms) | 3 fps (0.1 ms) | 1120 of 1164 | – | – |
+| SM-S918B | upxcale | auto-1 | yes | 184 | 28 / 324 | 115 fps (6.7 ms) | 88 fps (0.1 ms) | 3 fps (0.2 ms) | 0 of 1244 | cpu for now; the gpu is measured next launch (measured: cpu 4.01 ms; budget 8.33 ms) | – |
+| SM-S918B | upxcale | auto-2 | yes | 200 | 29 / 427 | 119 fps (2.8 ms) | 62 fps (0.0 ms) | 3 fps (0.1 ms) | 1117 of 1160 | cpu (measured: cpu 4.01 ms, gpu 8.19 ms; budget 8.33 ms) | – |
+| SM-S918B | upxcale | auto-3 | yes | 186 | 29 / 328 | 115 fps (6.8 ms) | 89 fps (0.1 ms) | 3 fps (0.2 ms) | 0 of 1246 | cpu (calibrated earlier: cpu 4.01 ms, gpu 8.19 ms) | – |
+| SM-S918B | soma | cpu | yes | 177 | 43 / 163 | 74 fps (0.1 ms) | 49 fps (13.5 ms) | 11 fps (12.8 ms) | 0 of 862 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/soma.png (1080x2316, 580626 bytes) |
+| SM-S918B | soma | gpu | yes | 204 | 48 / 256 | 79 fps (0.0 ms) | 59 fps (0.1 ms) | 1 fps (0.1 ms) | 837 of 840 | – | – |
+| SM-S918B | soma | gpu-full | yes | 199 | 48 / 249 | 80 fps (0.0 ms) | 60 fps (0.1 ms) | 2 fps (0.2 ms) | 847 of 849 | – | – |
+| SM-S918B | soma | auto-1 | yes | 188 | 48 / 176 | 75 fps (0.1 ms) | 55 fps (12.6 ms) | 2 fps (0.1 ms) | 0 of 791 | cpu for now; the gpu is measured next launch (measured: cpu 0.03 ms; budget 8.33 ms) | – |
+| SM-S918B | soma | auto-2 | yes | 202 | 45 / 252 | 79 fps (0.0 ms) | 60 fps (0.1 ms) | 3 fps (0.1 ms) | 852 of 855 | cpu (measured: cpu 0.03 ms, gpu 0.03 ms; budget 8.33 ms) | – |
+| SM-S918B | soma | auto-3 | yes | 201 | 46 / 163 | 75 fps (0.1 ms) | 52 fps (12.8 ms) | 4 fps (0.2 ms) | 0 of 806 | cpu (calibrated earlier: cpu 0.03 ms, gpu 0.03 ms) | – |
+| SM-S918B | three | cpu | yes | 314 | 65 / 133 | 39 fps (8.8 ms) | 32 fps (19.3 ms) | 30 fps (19.5 ms) | 0 of 731 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/three.png (1080x2316, 1059590 bytes) |
+| SM-S918B | three | gpu | yes | 267 | 61 / 79 | 58 fps (1.1 ms) | 60 fps (1.0 ms) | 69 fps (1.0 ms) | 1357 of 1357 | – | – |
+| SM-S918B | three | gpu-full | yes | 281 | 62 / 82 | 58 fps (1.1 ms) | 60 fps (1.1 ms) | 69 fps (1.0 ms) | 1361 of 1361 | – | – |
+| SM-S918B | three | auto-1 | yes | 252 | 63 / 120 | 40 fps (8.9 ms) | 44 fps (9.6 ms) | 45 fps (9.1 ms) | 0 of 922 | cpu for now; the gpu is measured next launch (measured: cpu 8.09 ms; budget 8.33 ms) | – |
+| SM-S918B | three | auto-2 | yes | 269 | 63 / 83 | 60 fps (1.1 ms) | 60 fps (1.1 ms) | 69 fps (1.0 ms) | 1371 of 1371 | gpu (measured: cpu 8.09 ms, gpu 1.20 ms; budget 8.33 ms) | – |
+| SM-S918B | three | auto-3 | yes | 279 | 64 / 88 | 59 fps (1.1 ms) | 59 fps (1.1 ms) | 68 fps (1.0 ms) | 1354 of 1354 | gpu (calibrated earlier: cpu 8.09 ms, gpu 1.20 ms) | – |
+| SM-S918B | twin | cpu | yes | 168 | 23 / 98 | 118 fps (2.7 ms) | 120 fps (0.0 ms) | 4 fps (0.1 ms) | 0 of 1399 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/twin.png (1080x2316, 78551 bytes) |
+| SM-S918B | twin | gpu | yes | 184 | 24 / 79 | 120 fps (0.9 ms) | 122 fps (0.0 ms) | 4 fps (0.1 ms) | 1419 of 1419 | – | – |
+| SM-S918B | twin | gpu-full | yes | 190 | 26 / 74 | 120 fps (0.9 ms) | 122 fps (0.0 ms) | 1 fps (0.1 ms) | 1397 of 1397 | – | – |
+| SM-S918B | twin | auto-1 | yes | 168 | 24 / 89 | 118 fps (2.7 ms) | 120 fps (0.1 ms) | 1 fps (0.1 ms) | 0 of 1374 | cpu for now; the gpu is measured next launch (measured: cpu 3.09 ms; budget 8.33 ms) | – |
+| SM-S918B | twin | auto-2 | yes | 199 | 26 / 81 | 120 fps (0.9 ms) | 122 fps (0.0 ms) | 1 fps (0.1 ms) | 1392 of 1392 | cpu (measured: cpu 3.09 ms, gpu 8.12 ms; budget 8.33 ms) | – |
+| SM-S918B | twin | auto-3 | yes | 175 | 26 / 91 | 118 fps (2.8 ms) | 120 fps (0.0 ms) | 2 fps (0.1 ms) | 0 of 1378 | cpu (calibrated earlier: cpu 3.09 ms, gpu 8.12 ms) | – |
+| SM-S918B | vavlt | cpu | yes | 198 | 21 / 146 | 108 fps (0.2 ms) | 69 fps (0.1 ms) | 0 fps (0.1 ms) | 0 of 1087 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/vavlt.png (1080x2316, 195154 bytes) |
+| SM-S918B | vavlt | gpu | yes | 202 | 23 / 104 | 122 fps (0.2 ms) | 120 fps (0.0 ms) | 0 fps (0.1 ms) | 1396 of 1396 | – | – |
+| SM-S918B | vavlt | gpu-full | yes | 192 | 24 / 108 | 123 fps (0.2 ms) | 120 fps (0.0 ms) | 0 fps (0.1 ms) | 1398 of 1398 | – | – |
+| SM-S918B | vavlt | auto-1 | yes | 197 | 22 / 134 | 109 fps (0.2 ms) | 103 fps (0.1 ms) | 0 fps (0.1 ms) | 0 of 1223 | cpu for now; the gpu is measured next launch (measured: cpu 0.22 ms; budget 8.33 ms) | – |
+| SM-S918B | vavlt | auto-2 | yes | 196 | 22 / 106 | 122 fps (0.2 ms) | 120 fps (0.0 ms) | 0 fps (0.1 ms) | 1397 of 1397 | cpu (measured: cpu 0.21 ms, gpu 1.32 ms; budget 8.33 ms) | – |
+| SM-S918B | vavlt | auto-3 | yes | 195 | 26 / 158 | 108 fps (0.2 ms) | 102 fps (0.1 ms) | 0 fps (0.2 ms) | 0 of 1219 | cpu (calibrated earlier: cpu 0.21 ms, gpu 1.32 ms) | – |
+| SM-S918B | u | cpu | yes | 193 | 24 / 176 | 36 fps (25.8 ms) | 20 fps (48.2 ms) | 21 fps (47.1 ms) | 0 of 567 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/u.png (1080x2316, 668961 bytes) |
+| SM-S918B | u | gpu | yes | 218 | 28 / 128 | 115 fps (0.1 ms) | 120 fps (0.1 ms) | 121 fps (0.1 ms) | 2546 of 2546 | – | – |
+| SM-S918B | u | gpu-full | yes | 204 | 30 / 123 | 117 fps (0.1 ms) | 119 fps (0.1 ms) | 120 fps (0.1 ms) | 2550 of 2550 | – | – |
+| SM-S918B | u | auto-1 | yes | 182 | 26 / 165 | 39 fps (18.7 ms) | 20 fps (47.7 ms) | 22 fps (47.2 ms) | 0 of 588 | cpu for now; the gpu is measured next launch (measured: cpu 0.04 ms; budget 8.33 ms) | – |
+| SM-S918B | u | auto-2 | yes | 195 | 27 / 129 | 117 fps (0.1 ms) | 123 fps (0.1 ms) | 121 fps (0.1 ms) | 2573 of 2573 | cpu (measured: cpu 0.04 ms, gpu 0.05 ms; budget 8.33 ms) | – |
+| SM-S918B | u | auto-3 | yes | 210 | 26 / 179 | 39 fps (18.8 ms) | 20 fps (47.9 ms) | 22 fps (47.1 ms) | 0 of 586 | cpu (calibrated earlier: cpu 0.04 ms, gpu 0.05 ms) | – |
+| SM-S918B | travelnn | cpu | yes | 149 | 23 / 141 | 118 fps (2.7 ms) | 117 fps (0.1 ms) | 4 fps (0.1 ms) | 0 of 1389 | – | saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/travelnn.png (1080x2316, 168110 bytes) |
+| SM-S918B | travelnn | gpu | yes | 179 | 25 / 100 | 120 fps (2.7 ms) | 119 fps (0.0 ms) | 5 fps (0.1 ms) | 1423 of 1423 | – | – |
+| SM-S918B | travelnn | gpu-full | yes | 167 | 26 / 107 | 120 fps (2.7 ms) | 119 fps (0.0 ms) | 6 fps (0.1 ms) | 1432 of 1432 | – | – |
+| SM-S918B | travelnn | auto-1 | yes | 164 | 25 / 137 | 118 fps (3.2 ms) | 118 fps (0.1 ms) | 6 fps (0.2 ms) | 0 of 1412 | cpu for now; the gpu is measured next launch (measured: cpu 5.33 ms; budget 8.33 ms) | – |
+| SM-S918B | travelnn | auto-2 | yes | 176 | 26 / 104 | 120 fps (2.5 ms) | 119 fps (0.0 ms) | 4 fps (0.1 ms) | 1411 of 1411 | cpu (measured: cpu 5.33 ms, gpu 8.24 ms; budget 8.33 ms) | – |
+| SM-S918B | travelnn | auto-3 | yes | 175 | 24 / 133 | 117 fps (3.2 ms) | 118 fps (0.1 ms) | 2 fps (0.2 ms) | 0 of 1370 | cpu (calibrated earlier: cpu 5.33 ms, gpu 8.24 ms) | – |
