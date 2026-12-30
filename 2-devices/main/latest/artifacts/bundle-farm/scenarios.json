@@ -1,0 +1,4706 @@
+[
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "snapsearch",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 1361.2,
+  "pss_start_kb": 35445,
+  "pss_end_kb": 192525,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/snapsearch.png (720x1600, 188345 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 534 ms | app setup 0.4 | event loop started 0.0 | resumed 87.4 | window created 0.1 | present ready 1.8 | accessibility and show 0.0 | tree built 199.2 | window ready 9.0 | until first draw 1.1 | app before-frame hooks 22.3 | first build and layout 261.7 | first raster and present 227.5 = 1344.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 173,
+    "seconds": 7.22,
+    "fps": 23.9,
+    "work_ms": 33.828,
+    "work_p95_ms": 90.126,
+    "hook_ms": 0.056,
+    "cpu_raster_ms": 24.201,
+    "gpu_frames": 0,
+    "jank": 151
+   },
+   "sheet": {
+    "frames": 237,
+    "seconds": 4.0,
+    "fps": 59.3,
+    "work_ms": 6.204,
+    "work_p95_ms": 22.615,
+    "hook_ms": 0.034,
+    "cpu_raster_ms": 0.043,
+    "gpu_frames": 0,
+    "jank": 69
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.4,
+    "fps": 0.2,
+    "work_ms": 6.178,
+    "work_p95_ms": 6.178,
+    "hook_ms": 17.203,
+    "cpu_raster_ms": 0.044,
+    "gpu_frames": 0,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "snapsearch",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 2596.5,
+  "pss_start_kb": 36425,
+  "pss_end_kb": 167468,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 408 ms | app setup 0.3 | event loop started 0.0 | resumed 48.1 | window created 0.6 | vulkan prewarmed 66.7 | present ready 27.0 | accessibility and show 0.0 | tree built 92.4 | window ready 2.1 | until first draw 0.1 | app before-frame hooks 23.2 | first build and layout 46.3 | first raster and present 1834.8 = 2549.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 243,
+    "seconds": 7.26,
+    "fps": 33.5,
+    "work_ms": 15.846,
+    "work_p95_ms": 62.437,
+    "hook_ms": 0.136,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 243,
+    "jank": 129
+   },
+   "sheet": {
+    "frames": 244,
+    "seconds": 4.0,
+    "fps": 61.0,
+    "work_ms": 6.412,
+    "work_p95_ms": 17.844,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 244,
+    "jank": 116
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.02,
+    "fps": 0.2,
+    "work_ms": 7.126,
+    "work_p95_ms": 7.126,
+    "hook_ms": 14.609,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "snapsearch",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 876.5,
+  "pss_start_kb": 37266,
+  "pss_end_kb": 159119,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 323 ms | app setup 0.3 | event loop started 0.0 | resumed 58.8 | window created 0.5 | vulkan prewarmed 30.8 | present ready 44.9 | accessibility and show 0.0 | tree built 93.9 | window ready 2.0 | until first draw 0.1 | app before-frame hooks 20.7 | first build and layout 46.1 | first raster and present 213.0 = 834.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 328,
+    "seconds": 7.27,
+    "fps": 45.1,
+    "work_ms": 16.188,
+    "work_p95_ms": 53.991,
+    "hook_ms": 0.157,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 328,
+    "jank": 214
+   },
+   "sheet": {
+    "frames": 232,
+    "seconds": 3.99,
+    "fps": 58.1,
+    "work_ms": 6.973,
+    "work_p95_ms": 18.295,
+    "hook_ms": 0.035,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 232,
+    "jank": 124
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.03,
+    "fps": 0.2,
+    "work_ms": 7.988,
+    "work_p95_ms": 7.988,
+    "hook_ms": 14.243,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "snapsearch",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 694.8,
+  "pss_start_kb": 35039,
+  "pss_end_kb": 192919,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 36.39 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 300 ms | app setup 0.3 | event loop started 0.0 | resumed 50.0 | window created 0.5 | vulkan prewarmed 27.2 | present ready 15.1 | accessibility and show 0.0 | tree built 104.6 | window ready 2.1 | until first draw 0.1 | app before-frame hooks 20.8 | first build and layout 37.0 | first raster and present 131.0 = 689.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 208,
+    "seconds": 7.34,
+    "fps": 28.4,
+    "work_ms": 28.93,
+    "work_p95_ms": 82.083,
+    "hook_ms": 0.052,
+    "cpu_raster_ms": 21.426,
+    "gpu_frames": 0,
+    "jank": 186
+   },
+   "sheet": {
+    "frames": 329,
+    "seconds": 3.97,
+    "fps": 82.9,
+    "work_ms": 4.943,
+    "work_p95_ms": 7.535,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.036,
+    "gpu_frames": 0,
+    "jank": 2
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.02,
+    "fps": 0.2,
+    "work_ms": 4.412,
+    "work_p95_ms": 4.412,
+    "hook_ms": 15.052,
+    "cpu_raster_ms": 0.086,
+    "gpu_frames": 0,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "snapsearch",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 806.8,
+  "pss_start_kb": 36377,
+  "pss_end_kb": 158695,
+  "choice": "gpu (measured: cpu 36.39 ms, gpu 17.54 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 304 ms | app setup 0.3 | event loop started 0.0 | resumed 51.9 | window created 0.6 | vulkan prewarmed 39.4 | present ready 60.4 | accessibility and show 0.0 | tree built 94.0 | window ready 1.8 | until first draw 0.3 | app before-frame hooks 18.8 | first build and layout 37.2 | first raster and present 150.8 = 759.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 312,
+    "seconds": 7.27,
+    "fps": 42.9,
+    "work_ms": 17.246,
+    "work_p95_ms": 52.294,
+    "hook_ms": 0.169,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 312,
+    "jank": 213
+   },
+   "sheet": {
+    "frames": 234,
+    "seconds": 3.99,
+    "fps": 58.7,
+    "work_ms": 5.854,
+    "work_p95_ms": 9.383,
+    "hook_ms": 0.04,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 234,
+    "jank": 119
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.02,
+    "fps": 0.2,
+    "work_ms": 4.879,
+    "work_p95_ms": 4.879,
+    "hook_ms": 16.55,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "snapsearch",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 748.0,
+  "pss_start_kb": 36288,
+  "pss_end_kb": 158564,
+  "choice": "gpu (calibrated earlier: cpu 36.39 ms, gpu 17.54 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 296 ms | app setup 0.2 | event loop started 0.0 | resumed 58.6 | window created 0.5 | vulkan prewarmed 22.4 | present ready 31.1 | accessibility and show 0.0 | tree built 84.8 | window ready 1.7 | until first draw 0.1 | app before-frame hooks 18.4 | first build and layout 36.9 | first raster and present 150.7 = 701.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 311,
+    "seconds": 7.32,
+    "fps": 42.5,
+    "work_ms": 17.41,
+    "work_p95_ms": 61.599,
+    "hook_ms": 0.175,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 311,
+    "jank": 218
+   },
+   "sheet": {
+    "frames": 228,
+    "seconds": 3.98,
+    "fps": 57.2,
+    "work_ms": 5.199,
+    "work_p95_ms": 8.897,
+    "hook_ms": 0.036,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 228,
+    "jank": 116
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.03,
+    "fps": 0.2,
+    "work_ms": 5.133,
+    "work_p95_ms": 5.133,
+    "hook_ms": 16.859,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "upxcale",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 679.2,
+  "pss_start_kb": 22311,
+  "pss_end_kb": 172469,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/upxcale.png (720x1600, 414410 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 269 ms | app setup 0.4 | event loop started 0.0 | resumed 58.4 | window created 0.1 | present ready 1.1 | accessibility and show 0.0 | tree built 189.5 | window ready 1.9 | until first draw 0.1 | app before-frame hooks 16.5 | first build and layout 19.0 | first raster and present 118.3 = 674.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 318,
+    "seconds": 7.27,
+    "fps": 43.7,
+    "work_ms": 24.412,
+    "work_p95_ms": 33.535,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 20.252,
+    "gpu_frames": 0,
+    "jank": 202
+   },
+   "sheet": {
+    "frames": 75,
+    "seconds": 3.99,
+    "fps": 18.8,
+    "work_ms": 0.387,
+    "work_p95_ms": 484.112,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.052,
+    "gpu_frames": 0,
+    "jank": 46
+   },
+   "idle": {
+    "frames": 50,
+    "seconds": 10.69,
+    "fps": 4.7,
+    "work_ms": 0.43,
+    "work_p95_ms": 0.631,
+    "hook_ms": 0.012,
+    "cpu_raster_ms": 0.06,
+    "gpu_frames": 0,
+    "jank": 49
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "upxcale",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 875.3,
+  "pss_start_kb": 25436,
+  "pss_end_kb": 65942,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 306 ms | app setup 0.4 | event loop started 0.0 | resumed 48.3 | window created 0.7 | vulkan prewarmed 25.0 | present ready 33.5 | accessibility and show 0.0 | tree built 103.0 | window ready 1.8 | until first draw 0.1 | app before-frame hooks 17.2 | first build and layout 18.2 | first raster and present 298.0 = 852.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 611,
+    "seconds": 7.29,
+    "fps": 83.9,
+    "work_ms": 10.559,
+    "work_p95_ms": 13.487,
+    "hook_ms": 0.038,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 611,
+    "jank": 11
+   },
+   "sheet": {
+    "frames": 208,
+    "seconds": 4.01,
+    "fps": 51.9,
+    "work_ms": 0.298,
+    "work_p95_ms": 53.141,
+    "hook_ms": 0.012,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 208,
+    "jank": 11
+   },
+   "idle": {
+    "frames": 44,
+    "seconds": 10.02,
+    "fps": 4.4,
+    "work_ms": 0.221,
+    "work_p95_ms": 0.407,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 44,
+    "jank": 43
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "upxcale",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 660.5,
+  "pss_start_kb": 25607,
+  "pss_end_kb": 56654,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 305 ms | app setup 0.3 | event loop started 0.0 | resumed 51.5 | window created 0.6 | vulkan prewarmed 22.0 | present ready 35.0 | accessibility and show 0.0 | tree built 100.6 | window ready 1.6 | until first draw 0.1 | app before-frame hooks 17.0 | first build and layout 17.3 | first raster and present 85.8 = 637.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 629,
+    "seconds": 7.29,
+    "fps": 86.3,
+    "work_ms": 10.198,
+    "work_p95_ms": 13.357,
+    "hook_ms": 0.037,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 629,
+    "jank": 7
+   },
+   "sheet": {
+    "frames": 205,
+    "seconds": 4.0,
+    "fps": 51.2,
+    "work_ms": 0.3,
+    "work_p95_ms": 50.703,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 205,
+    "jank": 11
+   },
+   "idle": {
+    "frames": 49,
+    "seconds": 10.02,
+    "fps": 4.9,
+    "work_ms": 0.226,
+    "work_p95_ms": 0.306,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 49,
+    "jank": 48
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "upxcale",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 664.0,
+  "pss_start_kb": 24565,
+  "pss_end_kb": 174370,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 8.26 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 306 ms | app setup 0.3 | event loop started 0.0 | resumed 53.0 | window created 0.5 | vulkan prewarmed 36.8 | present ready 11.7 | accessibility and show 0.0 | tree built 94.6 | window ready 1.8 | until first draw 0.1 | app before-frame hooks 16.9 | first build and layout 18.2 | first raster and present 118.6 = 658.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 319,
+    "seconds": 7.32,
+    "fps": 43.6,
+    "work_ms": 24.279,
+    "work_p95_ms": 34.469,
+    "hook_ms": 0.032,
+    "cpu_raster_ms": 20.463,
+    "gpu_frames": 0,
+    "jank": 204
+   },
+   "sheet": {
+    "frames": 74,
+    "seconds": 3.99,
+    "fps": 18.5,
+    "work_ms": 0.371,
+    "work_p95_ms": 477.001,
+    "hook_ms": 0.01,
+    "cpu_raster_ms": 0.045,
+    "gpu_frames": 0,
+    "jank": 41
+   },
+   "idle": {
+    "frames": 50,
+    "seconds": 10.03,
+    "fps": 5.0,
+    "work_ms": 0.348,
+    "work_p95_ms": 0.532,
+    "hook_ms": 0.01,
+    "cpu_raster_ms": 0.042,
+    "gpu_frames": 0,
+    "jank": 49
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "upxcale",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 660.7,
+  "pss_start_kb": 25408,
+  "pss_end_kb": 72591,
+  "choice": "gpu (measured: cpu 8.26 ms, gpu 10.73 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 272 ms | app setup 0.2 | event loop started 0.0 | resumed 50.0 | window created 0.5 | vulkan prewarmed 55.0 | present ready 38.0 | accessibility and show 0.0 | tree built 101.2 | window ready 2.0 | until first draw 0.2 | app before-frame hooks 16.5 | first build and layout 18.9 | first raster and present 85.2 = 640.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 626,
+    "seconds": 7.25,
+    "fps": 86.3,
+    "work_ms": 10.121,
+    "work_p95_ms": 13.522,
+    "hook_ms": 0.038,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 626,
+    "jank": 12
+   },
+   "sheet": {
+    "frames": 199,
+    "seconds": 4.01,
+    "fps": 49.6,
+    "work_ms": 0.266,
+    "work_p95_ms": 51.722,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 199,
+    "jank": 11
+   },
+   "idle": {
+    "frames": 49,
+    "seconds": 10.01,
+    "fps": 4.9,
+    "work_ms": 0.245,
+    "work_p95_ms": 0.311,
+    "hook_ms": 0.012,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 49,
+    "jank": 48
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "upxcale",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 671.3,
+  "pss_start_kb": 25573,
+  "pss_end_kb": 73644,
+  "choice": "gpu (calibrated earlier: cpu 8.26 ms, gpu 10.73 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 277 ms | app setup 0.2 | event loop started 0.0 | resumed 49.0 | window created 0.6 | vulkan prewarmed 28.1 | present ready 34.8 | accessibility and show 0.0 | tree built 125.2 | window ready 1.9 | until first draw 0.1 | app before-frame hooks 17.7 | first build and layout 18.3 | first raster and present 97.2 = 650.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 516,
+    "seconds": 7.27,
+    "fps": 71.0,
+    "work_ms": 11.258,
+    "work_p95_ms": 17.592,
+    "hook_ms": 0.036,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 516,
+    "jank": 119
+   },
+   "sheet": {
+    "frames": 155,
+    "seconds": 3.99,
+    "fps": 38.8,
+    "work_ms": 0.288,
+    "work_p95_ms": 54.36,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 155,
+    "jank": 55
+   },
+   "idle": {
+    "frames": 49,
+    "seconds": 10.02,
+    "fps": 4.9,
+    "work_ms": 0.227,
+    "work_p95_ms": 0.419,
+    "hook_ms": 0.013,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 49,
+    "jank": 48
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "soma",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 736.2,
+  "pss_start_kb": 38058,
+  "pss_end_kb": 121280,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/soma.png (720x1600, 325024 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 315 ms | app setup 0.4 | event loop started 0.0 | resumed 48.9 | window created 0.1 | present ready 1.4 | accessibility and show 0.0 | tree built 200.3 | window ready 1.8 | until first draw 0.1 | app before-frame hooks 18.5 | first build and layout 41.4 | first raster and present 103.5 = 731.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 350,
+    "seconds": 7.25,
+    "fps": 48.3,
+    "work_ms": 0.26,
+    "work_p95_ms": 77.185,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.012,
+    "gpu_frames": 0,
+    "jank": 71
+   },
+   "sheet": {
+    "frames": 29,
+    "seconds": 4.03,
+    "fps": 7.2,
+    "work_ms": 128.953,
+    "work_p95_ms": 177.138,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 104.298,
+    "gpu_frames": 0,
+    "jank": 28
+   },
+   "idle": {
+    "frames": 49,
+    "seconds": 10.45,
+    "fps": 4.7,
+    "work_ms": 0.471,
+    "work_p95_ms": 99.425,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.021,
+    "gpu_frames": 0,
+    "jank": 48
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "soma",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 746.0,
+  "pss_start_kb": 41102,
+  "pss_end_kb": 95202,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 297 ms | app setup 0.3 | event loop started 0.0 | resumed 45.8 | window created 0.5 | vulkan prewarmed 22.1 | present ready 35.8 | accessibility and show 0.0 | tree built 155.8 | window ready 2.0 | until first draw 0.1 | app before-frame hooks 18.3 | first build and layout 42.2 | first raster and present 99.0 = 718.8 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 368,
+    "seconds": 7.25,
+    "fps": 50.8,
+    "work_ms": 0.226,
+    "work_p95_ms": 61.569,
+    "hook_ms": 0.038,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 368,
+    "jank": 75
+   },
+   "sheet": {
+    "frames": 141,
+    "seconds": 3.99,
+    "fps": 35.4,
+    "work_ms": 0.617,
+    "work_p95_ms": 65.441,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 141,
+    "jank": 90
+   },
+   "idle": {
+    "frames": 46,
+    "seconds": 10.02,
+    "fps": 4.6,
+    "work_ms": 0.285,
+    "work_p95_ms": 0.46,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 46,
+    "jank": 44
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "soma",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 765.7,
+  "pss_start_kb": 41229,
+  "pss_end_kb": 96873,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 293 ms | app setup 0.2 | event loop started 0.0 | resumed 52.4 | window created 1.3 | vulkan prewarmed 26.9 | present ready 54.9 | accessibility and show 0.0 | tree built 158.6 | window ready 1.8 | until first draw 0.1 | app before-frame hooks 18.4 | first build and layout 43.3 | first raster and present 87.7 = 738.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 368,
+    "seconds": 7.22,
+    "fps": 51.0,
+    "work_ms": 0.206,
+    "work_p95_ms": 58.628,
+    "hook_ms": 0.036,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 368,
+    "jank": 75
+   },
+   "sheet": {
+    "frames": 142,
+    "seconds": 3.98,
+    "fps": 35.7,
+    "work_ms": 0.62,
+    "work_p95_ms": 61.945,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 142,
+    "jank": 92
+   },
+   "idle": {
+    "frames": 48,
+    "seconds": 10.02,
+    "fps": 4.8,
+    "work_ms": 0.361,
+    "work_p95_ms": 0.406,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 48,
+    "jank": 47
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "soma",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 728.9,
+  "pss_start_kb": 39922,
+  "pss_end_kb": 121182,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 0.18 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 287 ms | app setup 0.2 | event loop started 0.0 | resumed 50.7 | window created 0.6 | vulkan prewarmed 29.2 | present ready 17.9 | accessibility and show 0.0 | tree built 154.9 | window ready 2.1 | until first draw 0.2 | app before-frame hooks 22.6 | first build and layout 50.3 | first raster and present 107.5 = 722.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 338,
+    "seconds": 7.24,
+    "fps": 46.7,
+    "work_ms": 0.323,
+    "work_p95_ms": 80.898,
+    "hook_ms": 0.037,
+    "cpu_raster_ms": 0.016,
+    "gpu_frames": 0,
+    "jank": 62
+   },
+   "sheet": {
+    "frames": 30,
+    "seconds": 4.09,
+    "fps": 7.3,
+    "work_ms": 126.978,
+    "work_p95_ms": 176.927,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 104.105,
+    "gpu_frames": 0,
+    "jank": 29
+   },
+   "idle": {
+    "frames": 50,
+    "seconds": 9.94,
+    "fps": 5.0,
+    "work_ms": 0.444,
+    "work_p95_ms": 106.125,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.017,
+    "gpu_frames": 0,
+    "jank": 48
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "soma",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 738.6,
+  "pss_start_kb": 41392,
+  "pss_end_kb": 103148,
+  "choice": "gpu (measured: cpu 0.18 ms, gpu 0.14 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 284 ms | app setup 0.2 | event loop started 0.0 | resumed 48.0 | window created 0.4 | vulkan prewarmed 31.2 | present ready 45.5 | accessibility and show 0.0 | tree built 145.8 | window ready 2.0 | until first draw 0.1 | app before-frame hooks 21.0 | first build and layout 43.0 | first raster and present 89.8 = 711.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 370,
+    "seconds": 7.23,
+    "fps": 51.2,
+    "work_ms": 0.215,
+    "work_p95_ms": 59.816,
+    "hook_ms": 0.038,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 370,
+    "jank": 77
+   },
+   "sheet": {
+    "frames": 138,
+    "seconds": 4.0,
+    "fps": 34.5,
+    "work_ms": 0.659,
+    "work_p95_ms": 64.856,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 138,
+    "jank": 89
+   },
+   "idle": {
+    "frames": 45,
+    "seconds": 10.02,
+    "fps": 4.5,
+    "work_ms": 0.271,
+    "work_p95_ms": 0.521,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 45,
+    "jank": 44
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "soma",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 751.4,
+  "pss_start_kb": 41243,
+  "pss_end_kb": 98619,
+  "choice": "gpu (calibrated earlier: cpu 0.18 ms, gpu 0.14 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 266 ms | app setup 0.3 | event loop started 0.0 | resumed 51.2 | window created 0.5 | vulkan prewarmed 23.7 | present ready 30.1 | accessibility and show 0.0 | tree built 193.1 | window ready 1.7 | until first draw 0.3 | app before-frame hooks 18.4 | first build and layout 41.4 | first raster and present 97.5 = 724.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 365,
+    "seconds": 7.21,
+    "fps": 50.7,
+    "work_ms": 0.257,
+    "work_p95_ms": 55.633,
+    "hook_ms": 0.039,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 365,
+    "jank": 88
+   },
+   "sheet": {
+    "frames": 141,
+    "seconds": 3.99,
+    "fps": 35.3,
+    "work_ms": 0.718,
+    "work_p95_ms": 64.116,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 141,
+    "jank": 93
+   },
+   "idle": {
+    "frames": 47,
+    "seconds": 10.02,
+    "fps": 4.7,
+    "work_ms": 0.238,
+    "work_p95_ms": 0.394,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 47,
+    "jank": 46
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "three",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 1222.3,
+  "pss_start_kb": 54976,
+  "pss_end_kb": 88870,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/three.png (720x1600, 473886 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 309 ms | app setup 0.2 | event loop started 0.0 | resumed 48.8 | window created 0.1 | present ready 1.1 | accessibility and show 0.0 | tree built 402.8 | window ready 305.9 | until first draw 0.2 | app before-frame hooks 62.8 | first build and layout 17.0 | first raster and present 68.2 = 1216.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 124,
+    "seconds": 6.72,
+    "fps": 18.5,
+    "work_ms": 21.888,
+    "work_p95_ms": 30.183,
+    "hook_ms": 26.177,
+    "cpu_raster_ms": 19.554,
+    "gpu_frames": 0,
+    "jank": 123
+   },
+   "sheet": {
+    "frames": 77,
+    "seconds": 3.99,
+    "fps": 19.3,
+    "work_ms": 24.61,
+    "work_p95_ms": 34.159,
+    "hook_ms": 24.339,
+    "cpu_raster_ms": 21.887,
+    "gpu_frames": 0,
+    "jank": 76
+   },
+   "idle": {
+    "frames": 198,
+    "seconds": 10.86,
+    "fps": 18.2,
+    "work_ms": 24.461,
+    "work_p95_ms": 29.397,
+    "hook_ms": 24.396,
+    "cpu_raster_ms": 21.791,
+    "gpu_frames": 0,
+    "jank": 197
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "three",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 904.1,
+  "pss_start_kb": 55001,
+  "pss_end_kb": 64616,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 289 ms | app setup 0.2 | event loop started 0.0 | resumed 48.5 | window created 0.5 | vulkan prewarmed 22.1 | present ready 25.4 | accessibility and show 0.0 | tree built 327.8 | window ready 3.1 | until first draw 0.2 | app before-frame hooks 60.9 | first build and layout 16.4 | first raster and present 86.9 = 880.7 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 161,
+    "seconds": 7.04,
+    "fps": 22.9,
+    "work_ms": 3.887,
+    "work_p95_ms": 43.8,
+    "hook_ms": 28.265,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 161,
+    "jank": 160
+   },
+   "sheet": {
+    "frames": 119,
+    "seconds": 3.99,
+    "fps": 29.8,
+    "work_ms": 3.77,
+    "work_p95_ms": 5.334,
+    "hook_ms": 28.492,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 119,
+    "jank": 118
+   },
+   "idle": {
+    "frames": 305,
+    "seconds": 10.02,
+    "fps": 30.4,
+    "work_ms": 3.811,
+    "work_p95_ms": 5.127,
+    "hook_ms": 27.736,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 305,
+    "jank": 304
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "three",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 922.7,
+  "pss_start_kb": 55051,
+  "pss_end_kb": 68861,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 307 ms | app setup 0.3 | event loop started 0.0 | resumed 50.5 | window created 0.6 | vulkan prewarmed 19.8 | present ready 35.8 | accessibility and show 0.0 | tree built 326.3 | window ready 3.5 | until first draw 0.2 | app before-frame hooks 44.9 | first build and layout 16.9 | first raster and present 85.4 = 890.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 161,
+    "seconds": 7.07,
+    "fps": 22.8,
+    "work_ms": 4.089,
+    "work_p95_ms": 42.245,
+    "hook_ms": 30.092,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 161,
+    "jank": 160
+   },
+   "sheet": {
+    "frames": 121,
+    "seconds": 3.98,
+    "fps": 30.4,
+    "work_ms": 3.745,
+    "work_p95_ms": 5.443,
+    "hook_ms": 28.249,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 121,
+    "jank": 120
+   },
+   "idle": {
+    "frames": 302,
+    "seconds": 10.01,
+    "fps": 30.2,
+    "work_ms": 3.814,
+    "work_p95_ms": 5.342,
+    "hook_ms": 28.383,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 302,
+    "jank": 301
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "three",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 859.1,
+  "pss_start_kb": 54451,
+  "pss_end_kb": 82132,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 15.48 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 308 ms | app setup 0.4 | event loop started 0.0 | resumed 46.1 | window created 0.6 | vulkan prewarmed 21.5 | present ready 3.5 | accessibility and show 0.0 | tree built 340.8 | window ready 2.8 | until first draw 0.1 | app before-frame hooks 44.9 | first build and layout 17.5 | first raster and present 67.6 = 854.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 137,
+    "seconds": 7.06,
+    "fps": 19.4,
+    "work_ms": 20.627,
+    "work_p95_ms": 29.883,
+    "hook_ms": 25.03,
+    "cpu_raster_ms": 18.229,
+    "gpu_frames": 0,
+    "jank": 136
+   },
+   "sheet": {
+    "frames": 77,
+    "seconds": 4.02,
+    "fps": 19.2,
+    "work_ms": 25.327,
+    "work_p95_ms": 32.853,
+    "hook_ms": 24.95,
+    "cpu_raster_ms": 22.616,
+    "gpu_frames": 0,
+    "jank": 76
+   },
+   "idle": {
+    "frames": 198,
+    "seconds": 10.04,
+    "fps": 19.7,
+    "work_ms": 24.481,
+    "work_p95_ms": 29.381,
+    "hook_ms": 24.234,
+    "cpu_raster_ms": 21.891,
+    "gpu_frames": 0,
+    "jank": 197
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "three",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 940.5,
+  "pss_start_kb": 55115,
+  "pss_end_kb": 64565,
+  "choice": "gpu (measured: cpu 15.48 ms, gpu 3.10 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 310 ms | app setup 0.4 | event loop started 0.0 | resumed 47.2 | window created 0.5 | vulkan prewarmed 20.2 | present ready 62.0 | accessibility and show 0.0 | tree built 328.6 | window ready 3.1 | until first draw 0.2 | app before-frame hooks 43.3 | first build and layout 17.3 | first raster and present 88.2 = 921.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 185,
+    "seconds": 7.03,
+    "fps": 26.3,
+    "work_ms": 3.457,
+    "work_p95_ms": 5.524,
+    "hook_ms": 28.732,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 185,
+    "jank": 175
+   },
+   "sheet": {
+    "frames": 124,
+    "seconds": 4.01,
+    "fps": 30.9,
+    "work_ms": 3.632,
+    "work_p95_ms": 5.03,
+    "hook_ms": 27.65,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 124,
+    "jank": 123
+   },
+   "idle": {
+    "frames": 303,
+    "seconds": 10.01,
+    "fps": 30.3,
+    "work_ms": 3.743,
+    "work_p95_ms": 5.169,
+    "hook_ms": 28.37,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 303,
+    "jank": 302
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "three",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 977.0,
+  "pss_start_kb": 55410,
+  "pss_end_kb": 64172,
+  "choice": "gpu (calibrated earlier: cpu 15.48 ms, gpu 3.10 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 339 ms | app setup 0.4 | event loop started 0.0 | resumed 44.0 | window created 0.5 | vulkan prewarmed 22.9 | present ready 66.7 | accessibility and show 0.0 | tree built 330.4 | window ready 2.9 | until first draw 0.2 | app before-frame hooks 58.6 | first build and layout 16.0 | first raster and present 78.6 = 959.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 191,
+    "seconds": 7.0,
+    "fps": 27.3,
+    "work_ms": 3.369,
+    "work_p95_ms": 4.788,
+    "hook_ms": 27.553,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 191,
+    "jank": 183
+   },
+   "sheet": {
+    "frames": 125,
+    "seconds": 3.99,
+    "fps": 31.3,
+    "work_ms": 3.537,
+    "work_p95_ms": 4.859,
+    "hook_ms": 27.218,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 125,
+    "jank": 124
+   },
+   "idle": {
+    "frames": 305,
+    "seconds": 10.04,
+    "fps": 30.4,
+    "work_ms": 3.735,
+    "work_p95_ms": 4.924,
+    "hook_ms": 28.226,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 305,
+    "jank": 304
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "twin",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 565.7,
+  "pss_start_kb": 18586,
+  "pss_end_kb": 53998,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/twin.png (720x1600, 53353 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 285 ms | app setup 0.2 | event loop started 0.0 | resumed 56.5 | window created 0.2 | present ready 1.5 | accessibility and show 0.0 | tree built 77.1 | window ready 2.6 | until first draw 0.1 | app before-frame hooks 17.2 | first build and layout 40.7 | first raster and present 78.5 = 560.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 637,
+    "seconds": 7.36,
+    "fps": 86.6,
+    "work_ms": 5.261,
+    "work_p95_ms": 9.953,
+    "hook_ms": 0.029,
+    "cpu_raster_ms": 2.569,
+    "gpu_frames": 0,
+    "jank": 11
+   },
+   "sheet": {
+    "frames": 359,
+    "seconds": 4.0,
+    "fps": 89.6,
+    "work_ms": 0.342,
+    "work_p95_ms": 6.325,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.014,
+    "gpu_frames": 0,
+    "jank": 0
+   },
+   "idle": {
+    "frames": 46,
+    "seconds": 10.19,
+    "fps": 4.5,
+    "work_ms": 0.32,
+    "work_p95_ms": 0.442,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.015,
+    "gpu_frames": 0,
+    "jank": 45
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "twin",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 593.3,
+  "pss_start_kb": 21940,
+  "pss_end_kb": 43552,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path renders at 0.75x resolution (default for tier medium); text crisp on; startup: before run 288 ms | app setup 0.4 | event loop started 0.0 | resumed 52.1 | window created 0.6 | vulkan prewarmed 25.7 | present ready 36.4 | accessibility and show 0.0 | tree built 28.4 | window ready 3.6 | until first draw 0.2 | app before-frame hooks 19.0 | first build and layout 35.4 | first raster and present 84.2 = 573.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 594,
+    "seconds": 7.36,
+    "fps": 80.7,
+    "work_ms": 4.923,
+    "work_p95_ms": 8.917,
+    "hook_ms": 0.034,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 594,
+    "jank": 15
+   },
+   "sheet": {
+    "frames": 362,
+    "seconds": 3.99,
+    "fps": 90.8,
+    "work_ms": 0.285,
+    "work_p95_ms": 6.623,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 362,
+    "jank": 1
+   },
+   "idle": {
+    "frames": 47,
+    "seconds": 10.02,
+    "fps": 4.7,
+    "work_ms": 0.206,
+    "work_p95_ms": 0.337,
+    "hook_ms": 0.003,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 47,
+    "jank": 46
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "twin",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 637.2,
+  "pss_start_kb": 21959,
+  "pss_end_kb": 44423,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 296 ms | app setup 0.3 | event loop started 0.0 | resumed 52.7 | window created 0.6 | vulkan prewarmed 31.3 | present ready 49.3 | accessibility and show 0.0 | tree built 43.3 | window ready 5.3 | until first draw 1.0 | app before-frame hooks 20.8 | first build and layout 12.0 | first raster and present 100.4 = 612.8 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 586,
+    "seconds": 7.32,
+    "fps": 80.0,
+    "work_ms": 4.844,
+    "work_p95_ms": 8.805,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 586,
+    "jank": 15
+   },
+   "sheet": {
+    "frames": 356,
+    "seconds": 3.99,
+    "fps": 89.3,
+    "work_ms": 0.285,
+    "work_p95_ms": 0.411,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 356,
+    "jank": 1
+   },
+   "idle": {
+    "frames": 46,
+    "seconds": 10.02,
+    "fps": 4.6,
+    "work_ms": 0.338,
+    "work_p95_ms": 0.412,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 46,
+    "jank": 45
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "twin",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 530.9,
+  "pss_start_kb": 20751,
+  "pss_end_kb": 51828,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 7.66 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 274 ms | app setup 0.2 | event loop started 0.0 | resumed 59.2 | window created 0.6 | vulkan prewarmed 32.4 | present ready 8.7 | accessibility and show 0.0 | tree built 33.6 | window ready 6.4 | until first draw 0.3 | app before-frame hooks 21.9 | first build and layout 12.8 | first raster and present 75.2 = 525.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 635,
+    "seconds": 7.35,
+    "fps": 86.4,
+    "work_ms": 5.265,
+    "work_p95_ms": 9.105,
+    "hook_ms": 0.03,
+    "cpu_raster_ms": 2.501,
+    "gpu_frames": 0,
+    "jank": 14
+   },
+   "sheet": {
+    "frames": 359,
+    "seconds": 4.01,
+    "fps": 89.6,
+    "work_ms": 0.351,
+    "work_p95_ms": 6.083,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.016,
+    "gpu_frames": 0,
+    "jank": 0
+   },
+   "idle": {
+    "frames": 48,
+    "seconds": 10.02,
+    "fps": 4.8,
+    "work_ms": 0.375,
+    "work_p95_ms": 0.498,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.018,
+    "gpu_frames": 0,
+    "jank": 47
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "twin",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 629.6,
+  "pss_start_kb": 22044,
+  "pss_end_kb": 44509,
+  "choice": "gpu (measured: cpu 7.66 ms, gpu 10.75 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 289 ms | app setup 0.2 | event loop started 0.0 | resumed 61.5 | window created 0.5 | vulkan prewarmed 26.0 | present ready 43.5 | accessibility and show 0.0 | tree built 18.2 | window ready 9.1 | until first draw 2.8 | app before-frame hooks 22.7 | first build and layout 36.7 | first raster and present 94.0 = 604.8 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 589,
+    "seconds": 7.34,
+    "fps": 80.2,
+    "work_ms": 4.9,
+    "work_p95_ms": 8.557,
+    "hook_ms": 0.032,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 589,
+    "jank": 13
+   },
+   "sheet": {
+    "frames": 365,
+    "seconds": 3.99,
+    "fps": 91.4,
+    "work_ms": 0.24,
+    "work_p95_ms": 7.153,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 365,
+    "jank": 0
+   },
+   "idle": {
+    "frames": 52,
+    "seconds": 10.02,
+    "fps": 5.2,
+    "work_ms": 0.209,
+    "work_p95_ms": 0.267,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 52,
+    "jank": 51
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "twin",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 672.5,
+  "pss_start_kb": 21899,
+  "pss_end_kb": 43082,
+  "choice": "gpu (calibrated earlier: cpu 7.66 ms, gpu 10.76 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 330 ms | app setup 0.2 | event loop started 0.1 | resumed 56.7 | window created 0.5 | vulkan prewarmed 26.1 | present ready 33.9 | accessibility and show 0.0 | tree built 41.3 | window ready 2.9 | until first draw 0.4 | app before-frame hooks 21.2 | first build and layout 34.9 | first raster and present 96.4 = 645.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 588,
+    "seconds": 7.33,
+    "fps": 80.2,
+    "work_ms": 4.976,
+    "work_p95_ms": 8.453,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 588,
+    "jank": 18
+   },
+   "sheet": {
+    "frames": 364,
+    "seconds": 4.0,
+    "fps": 91.1,
+    "work_ms": 0.284,
+    "work_p95_ms": 6.972,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 364,
+    "jank": 0
+   },
+   "idle": {
+    "frames": 48,
+    "seconds": 10.02,
+    "fps": 4.8,
+    "work_ms": 0.274,
+    "work_p95_ms": 0.347,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 48,
+    "jank": 47
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "vavlt",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 569.5,
+  "pss_start_kb": 16817,
+  "pss_end_kb": 110828,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/vavlt.png (720x1600, 107391 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 279 ms | app setup 0.3 | event loop started 0.0 | resumed 50.0 | window created 0.1 | present ready 2.0 | accessibility and show 0.0 | tree built 19.6 | window ready 12.6 | until first draw 1.3 | app before-frame hooks 38.4 | first build and layout 23.4 | first raster and present 137.7 = 564.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 630,
+    "seconds": 7.4,
+    "fps": 85.1,
+    "work_ms": 0.69,
+    "work_p95_ms": 1.438,
+    "hook_ms": 0.04,
+    "cpu_raster_ms": 0.011,
+    "gpu_frames": 0,
+    "jank": 3
+   },
+   "sheet": {
+    "frames": 252,
+    "seconds": 4.0,
+    "fps": 63.0,
+    "work_ms": 0.406,
+    "work_p95_ms": 0.699,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.017,
+    "gpu_frames": 0,
+    "jank": 8
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.3,
+    "fps": 0.2,
+    "work_ms": 0.478,
+    "work_p95_ms": 0.478,
+    "hook_ms": 19.477,
+    "cpu_raster_ms": 0.018,
+    "gpu_frames": 0,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "vavlt",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 581.5,
+  "pss_start_kb": 19895,
+  "pss_end_kb": 46759,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 273 ms | app setup 0.2 | event loop started 0.0 | resumed 49.6 | window created 1.0 | vulkan prewarmed 21.7 | present ready 58.3 | accessibility and show 0.0 | tree built 7.4 | window ready 3.0 | until first draw 0.3 | app before-frame hooks 20.9 | first build and layout 10.2 | first raster and present 114.1 = 559.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 623,
+    "seconds": 7.36,
+    "fps": 84.6,
+    "work_ms": 0.674,
+    "work_p95_ms": 1.306,
+    "hook_ms": 0.048,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 623,
+    "jank": 5
+   },
+   "sheet": {
+    "frames": 272,
+    "seconds": 4.0,
+    "fps": 68.1,
+    "work_ms": 0.321,
+    "work_p95_ms": 0.871,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 272,
+    "jank": 12
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.02,
+    "fps": 0.2,
+    "work_ms": 0.229,
+    "work_p95_ms": 0.229,
+    "hook_ms": 15.382,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "vavlt",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 636.2,
+  "pss_start_kb": 20051,
+  "pss_end_kb": 44202,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 283 ms | app setup 0.3 | event loop started 0.0 | resumed 46.5 | window created 0.5 | vulkan prewarmed 25.5 | present ready 42.6 | accessibility and show 0.0 | tree built 15.3 | window ready 31.5 | until first draw 0.2 | app before-frame hooks 27.3 | first build and layout 30.2 | first raster and present 105.3 = 608.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 625,
+    "seconds": 7.33,
+    "fps": 85.3,
+    "work_ms": 0.725,
+    "work_p95_ms": 1.314,
+    "hook_ms": 0.05,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 625,
+    "jank": 4
+   },
+   "sheet": {
+    "frames": 270,
+    "seconds": 4.01,
+    "fps": 67.3,
+    "work_ms": 0.276,
+    "work_p95_ms": 0.655,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 270,
+    "jank": 10
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.01,
+    "fps": 0.2,
+    "work_ms": 0.395,
+    "work_p95_ms": 0.395,
+    "hook_ms": 15.878,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "vavlt",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 603.1,
+  "pss_start_kb": 18874,
+  "pss_end_kb": 111755,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 0.48 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 271 ms | app setup 0.3 | event loop started 0.1 | resumed 48.4 | window created 0.5 | vulkan prewarmed 38.5 | present ready 5.3 | accessibility and show 0.0 | tree built 36.3 | window ready 5.7 | until first draw 0.5 | app before-frame hooks 27.9 | first build and layout 31.3 | first raster and present 132.8 = 598.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 625,
+    "seconds": 7.35,
+    "fps": 85.0,
+    "work_ms": 0.681,
+    "work_p95_ms": 1.201,
+    "hook_ms": 0.04,
+    "cpu_raster_ms": 0.011,
+    "gpu_frames": 0,
+    "jank": 3
+   },
+   "sheet": {
+    "frames": 255,
+    "seconds": 4.01,
+    "fps": 63.7,
+    "work_ms": 0.371,
+    "work_p95_ms": 0.633,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.015,
+    "gpu_frames": 0,
+    "jank": 8
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.02,
+    "fps": 0.2,
+    "work_ms": 0.335,
+    "work_p95_ms": 0.335,
+    "hook_ms": 13.595,
+    "cpu_raster_ms": 0.015,
+    "gpu_frames": 0,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "vavlt",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 566.4,
+  "pss_start_kb": 19947,
+  "pss_end_kb": 46549,
+  "choice": "gpu (measured: cpu 0.48 ms, gpu 0.46 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 281 ms | app setup 0.3 | event loop started 0.0 | resumed 45.9 | window created 0.5 | vulkan prewarmed 30.8 | present ready 26.3 | accessibility and show 0.0 | tree built 13.2 | window ready 3.6 | until first draw 0.2 | app before-frame hooks 20.8 | first build and layout 9.6 | first raster and present 110.3 = 542.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 624,
+    "seconds": 7.38,
+    "fps": 84.6,
+    "work_ms": 0.658,
+    "work_p95_ms": 1.129,
+    "hook_ms": 0.039,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 624,
+    "jank": 5
+   },
+   "sheet": {
+    "frames": 273,
+    "seconds": 4.0,
+    "fps": 68.2,
+    "work_ms": 0.286,
+    "work_p95_ms": 1.071,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 273,
+    "jank": 12
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.01,
+    "fps": 0.2,
+    "work_ms": 0.223,
+    "work_p95_ms": 0.223,
+    "hook_ms": 13.924,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "vavlt",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 617.3,
+  "pss_start_kb": 20014,
+  "pss_end_kb": 46783,
+  "choice": "gpu (calibrated earlier: cpu 0.48 ms, gpu 0.46 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 278 ms | app setup 0.2 | event loop started 0.0 | resumed 68.6 | window created 0.7 | vulkan prewarmed 30.1 | present ready 47.8 | accessibility and show 0.0 | tree built 11.9 | window ready 11.7 | until first draw 1.7 | app before-frame hooks 20.1 | first build and layout 15.2 | first raster and present 103.6 = 589.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 620,
+    "seconds": 7.32,
+    "fps": 84.7,
+    "work_ms": 0.72,
+    "work_p95_ms": 1.348,
+    "hook_ms": 0.048,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 620,
+    "jank": 5
+   },
+   "sheet": {
+    "frames": 271,
+    "seconds": 4.0,
+    "fps": 67.8,
+    "work_ms": 0.32,
+    "work_p95_ms": 0.713,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 271,
+    "jank": 11
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.02,
+    "fps": 0.2,
+    "work_ms": 0.284,
+    "work_p95_ms": 0.284,
+    "hook_ms": 13.889,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "u",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 681.2,
+  "pss_start_kb": 20757,
+  "pss_end_kb": 117575,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/u.png (720x1600, 403781 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 307 ms | app setup 0.2 | event loop started 0.0 | resumed 64.5 | window created 0.1 | present ready 1.4 | accessibility and show 0.0 | tree built 128.4 | window ready 5.0 | until first draw 0.1 | app before-frame hooks 16.8 | first build and layout 33.5 | first raster and present 120.0 = 676.7 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 92,
+    "seconds": 7.37,
+    "fps": 12.5,
+    "work_ms": 25.898,
+    "work_p95_ms": 234.321,
+    "hook_ms": 0.015,
+    "cpu_raster_ms": 22.916,
+    "gpu_frames": 0,
+    "jank": 67
+   },
+   "sheet": {
+    "frames": 13,
+    "seconds": 3.97,
+    "fps": 3.3,
+    "work_ms": 308.226,
+    "work_p95_ms": 379.299,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 298.413,
+    "gpu_frames": 0,
+    "jank": 12
+   },
+   "idle": {
+    "frames": 39,
+    "seconds": 11.01,
+    "fps": 3.5,
+    "work_ms": 267.171,
+    "work_p95_ms": 272.852,
+    "hook_ms": 0.003,
+    "cpu_raster_ms": 261.225,
+    "gpu_frames": 0,
+    "jank": 38
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "u",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 597.7,
+  "pss_start_kb": 23869,
+  "pss_end_kb": 58596,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 278 ms | app setup 0.2 | event loop started 0.0 | resumed 47.9 | window created 0.6 | vulkan prewarmed 41.9 | present ready 36.3 | accessibility and show 0.0 | tree built 36.6 | window ready 1.9 | until first draw 0.1 | app before-frame hooks 16.9 | first build and layout 33.8 | first raster and present 80.0 = 573.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 275,
+    "seconds": 7.33,
+    "fps": 37.5,
+    "work_ms": 18.764,
+    "work_p95_ms": 70.916,
+    "hook_ms": 0.018,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 275,
+    "jank": 150
+   },
+   "sheet": {
+    "frames": 96,
+    "seconds": 4.0,
+    "fps": 24.0,
+    "work_ms": 39.019,
+    "work_p95_ms": 54.88,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 96,
+    "jank": 95
+   },
+   "idle": {
+    "frames": 261,
+    "seconds": 10.03,
+    "fps": 26.0,
+    "work_ms": 37.902,
+    "work_p95_ms": 39.082,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 261,
+    "jank": 260
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "u",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 605.7,
+  "pss_start_kb": 23914,
+  "pss_end_kb": 56916,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 280 ms | app setup 0.2 | event loop started 0.0 | resumed 46.7 | window created 0.6 | vulkan prewarmed 42.8 | present ready 39.2 | accessibility and show 0.0 | tree built 40.4 | window ready 1.9 | until first draw 0.1 | app before-frame hooks 17.1 | first build and layout 31.1 | first raster and present 84.3 = 584.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 263,
+    "seconds": 7.33,
+    "fps": 35.9,
+    "work_ms": 26.545,
+    "work_p95_ms": 62.208,
+    "hook_ms": 0.018,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 263,
+    "jank": 147
+   },
+   "sheet": {
+    "frames": 95,
+    "seconds": 4.03,
+    "fps": 23.6,
+    "work_ms": 38.602,
+    "work_p95_ms": 59.985,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 95,
+    "jank": 94
+   },
+   "idle": {
+    "frames": 261,
+    "seconds": 9.99,
+    "fps": 26.1,
+    "work_ms": 37.874,
+    "work_p95_ms": 39.088,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 261,
+    "jank": 260
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "u",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 619.2,
+  "pss_start_kb": 22933,
+  "pss_end_kb": 110704,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 26.05 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 290 ms | app setup 0.3 | event loop started 0.0 | resumed 46.6 | window created 1.3 | vulkan prewarmed 28.4 | present ready 4.7 | accessibility and show 0.0 | tree built 68.7 | window ready 1.9 | until first draw 0.1 | app before-frame hooks 17.0 | first build and layout 34.4 | first raster and present 120.7 = 614.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 91,
+    "seconds": 7.61,
+    "fps": 12.0,
+    "work_ms": 25.932,
+    "work_p95_ms": 259.765,
+    "hook_ms": 0.014,
+    "cpu_raster_ms": 23.079,
+    "gpu_frames": 0,
+    "jank": 67
+   },
+   "sheet": {
+    "frames": 12,
+    "seconds": 3.89,
+    "fps": 3.1,
+    "work_ms": 318.673,
+    "work_p95_ms": 391.606,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 311.348,
+    "gpu_frames": 0,
+    "jank": 11
+   },
+   "idle": {
+    "frames": 38,
+    "seconds": 9.98,
+    "fps": 3.8,
+    "work_ms": 267.529,
+    "work_p95_ms": 273.3,
+    "hook_ms": 0.003,
+    "cpu_raster_ms": 261.368,
+    "gpu_frames": 0,
+    "jank": 37
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "u",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 623.5,
+  "pss_start_kb": 23915,
+  "pss_end_kb": 58831,
+  "choice": "gpu (measured: cpu 26.05 ms, gpu 6.46 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 279 ms | app setup 0.2 | event loop started 0.0 | resumed 65.0 | window created 0.7 | vulkan prewarmed 34.9 | present ready 37.1 | accessibility and show 0.0 | tree built 51.9 | window ready 2.4 | until first draw 0.1 | app before-frame hooks 17.4 | first build and layout 35.0 | first raster and present 78.9 = 602.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 283,
+    "seconds": 7.31,
+    "fps": 38.7,
+    "work_ms": 16.784,
+    "work_p95_ms": 64.414,
+    "hook_ms": 0.018,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 283,
+    "jank": 143
+   },
+   "sheet": {
+    "frames": 95,
+    "seconds": 4.0,
+    "fps": 23.7,
+    "work_ms": 39.046,
+    "work_p95_ms": 58.954,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 95,
+    "jank": 94
+   },
+   "idle": {
+    "frames": 264,
+    "seconds": 10.03,
+    "fps": 26.3,
+    "work_ms": 37.827,
+    "work_p95_ms": 38.914,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 264,
+    "jank": 261
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "u",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 650.9,
+  "pss_start_kb": 23925,
+  "pss_end_kb": 58664,
+  "choice": "gpu (calibrated earlier: cpu 26.05 ms, gpu 6.46 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 309 ms | app setup 0.2 | event loop started 0.0 | resumed 50.4 | window created 0.7 | vulkan prewarmed 23.5 | present ready 51.5 | accessibility and show 0.0 | tree built 52.9 | window ready 1.8 | until first draw 0.1 | app before-frame hooks 18.3 | first build and layout 32.1 | first raster and present 89.0 = 629.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 277,
+    "seconds": 7.34,
+    "fps": 37.7,
+    "work_ms": 17.709,
+    "work_p95_ms": 64.563,
+    "hook_ms": 0.018,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 277,
+    "jank": 146
+   },
+   "sheet": {
+    "frames": 94,
+    "seconds": 4.0,
+    "fps": 23.5,
+    "work_ms": 38.671,
+    "work_p95_ms": 59.803,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 94,
+    "jank": 93
+   },
+   "idle": {
+    "frames": 261,
+    "seconds": 10.0,
+    "fps": 26.1,
+    "work_ms": 37.861,
+    "work_p95_ms": 39.134,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 261,
+    "jank": 260
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "travelnn",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 579.9,
+  "pss_start_kb": 18641,
+  "pss_end_kb": 77043,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/travelnn.png (720x1600, 109039 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 278 ms | app setup 0.2 | event loop started 0.0 | resumed 53.2 | window created 0.1 | present ready 1.3 | accessibility and show 0.0 | tree built 90.6 | window ready 1.9 | until first draw 0.2 | app before-frame hooks 18.4 | first build and layout 36.4 | first raster and present 95.0 = 574.7 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 634,
+    "seconds": 7.35,
+    "fps": 86.2,
+    "work_ms": 5.73,
+    "work_p95_ms": 11.702,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 2.742,
+    "gpu_frames": 0,
+    "jank": 7
+   },
+   "sheet": {
+    "frames": 337,
+    "seconds": 4.0,
+    "fps": 84.3,
+    "work_ms": 0.588,
+    "work_p95_ms": 3.452,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.046,
+    "gpu_frames": 0,
+    "jank": 8
+   },
+   "idle": {
+    "frames": 48,
+    "seconds": 10.26,
+    "fps": 4.7,
+    "work_ms": 0.539,
+    "work_p95_ms": 0.876,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.049,
+    "gpu_frames": 0,
+    "jank": 47
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "travelnn",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 624.1,
+  "pss_start_kb": 21943,
+  "pss_end_kb": 70872,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 283 ms | app setup 0.3 | event loop started 0.0 | resumed 52.2 | window created 0.5 | vulkan prewarmed 59.0 | present ready 41.3 | accessibility and show 0.0 | tree built 17.4 | window ready 4.4 | until first draw 0.3 | app before-frame hooks 19.9 | first build and layout 13.3 | first raster and present 111.1 = 602.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 578,
+    "seconds": 7.33,
+    "fps": 78.9,
+    "work_ms": 7.602,
+    "work_p95_ms": 11.651,
+    "hook_ms": 0.03,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 578,
+    "jank": 16
+   },
+   "sheet": {
+    "frames": 351,
+    "seconds": 4.0,
+    "fps": 87.8,
+    "work_ms": 0.367,
+    "work_p95_ms": 0.647,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 351,
+    "jank": 3
+   },
+   "idle": {
+    "frames": 44,
+    "seconds": 10.02,
+    "fps": 4.4,
+    "work_ms": 0.294,
+    "work_p95_ms": 0.427,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 44,
+    "jank": 43
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "travelnn",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 613.0,
+  "pss_start_kb": 21884,
+  "pss_end_kb": 74072,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 294 ms | app setup 0.3 | event loop started 0.0 | resumed 46.7 | window created 0.5 | vulkan prewarmed 19.3 | present ready 48.4 | accessibility and show 0.0 | tree built 24.7 | window ready 2.6 | until first draw 0.5 | app before-frame hooks 20.2 | first build and layout 18.4 | first raster and present 115.9 = 591.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 580,
+    "seconds": 7.36,
+    "fps": 78.8,
+    "work_ms": 7.775,
+    "work_p95_ms": 12.007,
+    "hook_ms": 0.031,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 580,
+    "jank": 16
+   },
+   "sheet": {
+    "frames": 351,
+    "seconds": 4.0,
+    "fps": 87.8,
+    "work_ms": 0.333,
+    "work_p95_ms": 0.47,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 351,
+    "jank": 2
+   },
+   "idle": {
+    "frames": 47,
+    "seconds": 10.02,
+    "fps": 4.7,
+    "work_ms": 0.312,
+    "work_p95_ms": 0.561,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 47,
+    "jank": 46
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "travelnn",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 601.0,
+  "pss_start_kb": 20905,
+  "pss_end_kb": 81360,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 10.07 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 302 ms | app setup 0.2 | event loop started 0.0 | resumed 74.4 | window created 0.7 | vulkan prewarmed 21.2 | present ready 8.3 | accessibility and show 0.0 | tree built 22.8 | window ready 5.0 | until first draw 0.3 | app before-frame hooks 46.5 | first build and layout 13.9 | first raster and present 99.6 = 595.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 627,
+    "seconds": 7.34,
+    "fps": 85.4,
+    "work_ms": 5.843,
+    "work_p95_ms": 12.251,
+    "hook_ms": 0.029,
+    "cpu_raster_ms": 2.823,
+    "gpu_frames": 0,
+    "jank": 11
+   },
+   "sheet": {
+    "frames": 336,
+    "seconds": 4.0,
+    "fps": 84.0,
+    "work_ms": 0.559,
+    "work_p95_ms": 1.039,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.045,
+    "gpu_frames": 0,
+    "jank": 4
+   },
+   "idle": {
+    "frames": 45,
+    "seconds": 10.02,
+    "fps": 4.5,
+    "work_ms": 0.555,
+    "work_p95_ms": 0.715,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.054,
+    "gpu_frames": 0,
+    "jank": 44
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "travelnn",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 656.9,
+  "pss_start_kb": 22025,
+  "pss_end_kb": 70557,
+  "choice": "gpu (measured: cpu 10.07 ms, gpu 10.54 ms; budget 11.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 298 ms | app setup 0.3 | event loop started 0.0 | resumed 47.2 | window created 0.5 | vulkan prewarmed 22.6 | present ready 29.2 | accessibility and show 0.0 | tree built 58.9 | window ready 10.5 | until first draw 0.2 | app before-frame hooks 24.7 | first build and layout 34.1 | first raster and present 108.8 = 634.7 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 579,
+    "seconds": 7.33,
+    "fps": 79.0,
+    "work_ms": 7.759,
+    "work_p95_ms": 11.842,
+    "hook_ms": 0.03,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 579,
+    "jank": 16
+   },
+   "sheet": {
+    "frames": 350,
+    "seconds": 3.99,
+    "fps": 87.8,
+    "work_ms": 0.359,
+    "work_p95_ms": 0.623,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 350,
+    "jank": 3
+   },
+   "idle": {
+    "frames": 46,
+    "seconds": 10.02,
+    "fps": 4.6,
+    "work_ms": 0.309,
+    "work_p95_ms": 0.439,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 46,
+    "jank": 45
+   }
+  }
+ },
+ {
+  "model": "SM-A047F",
+  "soc": "Exynos 850",
+  "android": "14",
+  "app": "travelnn",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 562.8,
+  "pss_start_kb": 22038,
+  "pss_end_kb": 71470,
+  "choice": "gpu (calibrated earlier: cpu 10.07 ms, gpu 10.53 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 271 ms | app setup 0.3 | event loop started 0.0 | resumed 46.7 | window created 0.5 | vulkan prewarmed 22.7 | present ready 24.2 | accessibility and show 0.0 | tree built 34.2 | window ready 2.3 | until first draw 0.3 | app before-frame hooks 17.3 | first build and layout 11.0 | first raster and present 106.7 = 536.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 582,
+    "seconds": 7.37,
+    "fps": 79.0,
+    "work_ms": 7.885,
+    "work_p95_ms": 11.806,
+    "hook_ms": 0.03,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 582,
+    "jank": 17
+   },
+   "sheet": {
+    "frames": 351,
+    "seconds": 4.0,
+    "fps": 87.8,
+    "work_ms": 0.39,
+    "work_p95_ms": 0.644,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 351,
+    "jank": 2
+   },
+   "idle": {
+    "frames": 48,
+    "seconds": 10.02,
+    "fps": 4.8,
+    "work_ms": 0.365,
+    "work_p95_ms": 0.444,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 48,
+    "jank": 47
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "snapsearch",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 645.5,
+  "pss_start_kb": 67709,
+  "pss_end_kb": 424257,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/snapsearch.png (1080x2340, 287306 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 242 ms | app setup 1.5 | event loop started 0.0 | resumed 39.7 | window created 0.0 | present ready 2.5 | accessibility and show 0.0 | tree built 115.1 | window ready 1.0 | until first draw 0.1 | app before-frame hooks 9.9 | first build and layout 32.0 | first raster and present 198.2 = 642.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 313,
+    "seconds": 7.39,
+    "fps": 42.4,
+    "work_ms": 17.51,
+    "work_p95_ms": 48.241,
+    "hook_ms": 0.032,
+    "cpu_raster_ms": 13.087,
+    "gpu_frames": 0,
+    "jank": 290
+   },
+   "sheet": {
+    "frames": 268,
+    "seconds": 3.97,
+    "fps": 67.5,
+    "work_ms": 1.228,
+    "work_p95_ms": 1.589,
+    "hook_ms": 0.02,
+    "cpu_raster_ms": 0.008,
+    "gpu_frames": 0,
+    "jank": 190
+   },
+   "idle": {
+    "frames": 12,
+    "seconds": 10.24,
+    "fps": 1.2,
+    "work_ms": 3.174,
+    "work_p95_ms": 8.742,
+    "hook_ms": 0.044,
+    "cpu_raster_ms": 0.025,
+    "gpu_frames": 0,
+    "jank": 11
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "snapsearch",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 671.1,
+  "pss_start_kb": 61462,
+  "pss_end_kb": 319988,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 141 ms | app setup 0.1 | event loop started 0.0 | resumed 24.4 | window created 0.4 | vulkan prewarmed 23.5 | present ready 26.8 | accessibility and show 0.0 | tree built 24.5 | window ready 1.6 | until first draw 0.1 | app before-frame hooks 12.5 | first build and layout 18.0 | first raster and present 356.3 = 629.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 515,
+    "seconds": 7.4,
+    "fps": 69.6,
+    "work_ms": 8.643,
+    "work_p95_ms": 22.605,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 515,
+    "jank": 222
+   },
+   "sheet": {
+    "frames": 239,
+    "seconds": 4.02,
+    "fps": 59.5,
+    "work_ms": 1.275,
+    "work_p95_ms": 15.123,
+    "hook_ms": 0.021,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 239,
+    "jank": 237
+   },
+   "idle": {
+    "frames": 9,
+    "seconds": 10.02,
+    "fps": 0.9,
+    "work_ms": 2.97,
+    "work_p95_ms": 8.425,
+    "hook_ms": 0.036,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 9,
+    "jank": 8
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "snapsearch",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 464.2,
+  "pss_start_kb": 97511,
+  "pss_end_kb": 308920,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 164 ms | app setup 0.1 | event loop started 0.0 | resumed 29.3 | window created 0.3 | vulkan prewarmed 13.2 | present ready 11.8 | accessibility and show 0.0 | tree built 24.7 | window ready 19.5 | until first draw 0.1 | app before-frame hooks 47.1 | first build and layout 20.6 | first raster and present 92.9 = 424.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 390,
+    "seconds": 7.38,
+    "fps": 52.8,
+    "work_ms": 17.432,
+    "work_p95_ms": 25.589,
+    "hook_ms": 0.032,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 390,
+    "jank": 352
+   },
+   "sheet": {
+    "frames": 238,
+    "seconds": 4.01,
+    "fps": 59.4,
+    "work_ms": 1.404,
+    "work_p95_ms": 17.358,
+    "hook_ms": 0.02,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 238,
+    "jank": 236
+   },
+   "idle": {
+    "frames": 8,
+    "seconds": 10.01,
+    "fps": 0.8,
+    "work_ms": 4.449,
+    "work_p95_ms": 11.8,
+    "hook_ms": 0.062,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 8,
+    "jank": 7
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "snapsearch",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 355.4,
+  "pss_start_kb": 77975,
+  "pss_end_kb": 425707,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 20.02 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 152 ms | app setup 0.1 | event loop started 0.0 | resumed 24.7 | window created 0.2 | vulkan prewarmed 14.0 | present ready 5.7 | accessibility and show 0.0 | tree built 44.0 | window ready 1.3 | until first draw 0.1 | app before-frame hooks 15.2 | first build and layout 18.3 | first raster and present 77.6 = 352.8 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 382,
+    "seconds": 7.41,
+    "fps": 51.5,
+    "work_ms": 15.919,
+    "work_p95_ms": 42.831,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 11.731,
+    "gpu_frames": 0,
+    "jank": 359
+   },
+   "sheet": {
+    "frames": 227,
+    "seconds": 4.01,
+    "fps": 56.6,
+    "work_ms": 1.463,
+    "work_p95_ms": 5.083,
+    "hook_ms": 0.02,
+    "cpu_raster_ms": 0.01,
+    "gpu_frames": 0,
+    "jank": 207
+   },
+   "idle": {
+    "frames": 15,
+    "seconds": 10.03,
+    "fps": 1.5,
+    "work_ms": 7.415,
+    "work_p95_ms": 14.123,
+    "hook_ms": 0.062,
+    "cpu_raster_ms": 0.043,
+    "gpu_frames": 0,
+    "jank": 14
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "snapsearch",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 382.6,
+  "pss_start_kb": 57806,
+  "pss_end_kb": 313019,
+  "choice": "gpu (measured: cpu 20.02 ms, gpu 8.97 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 139 ms | app setup 0.2 | event loop started 0.0 | resumed 27.2 | window created 0.3 | vulkan prewarmed 12.2 | present ready 14.9 | accessibility and show 0.0 | tree built 26.7 | window ready 2.6 | until first draw 0.1 | app before-frame hooks 13.1 | first build and layout 16.1 | first raster and present 90.3 = 342.8 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 606,
+    "seconds": 7.42,
+    "fps": 81.6,
+    "work_ms": 8.814,
+    "work_p95_ms": 17.958,
+    "hook_ms": 0.033,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 606,
+    "jank": 182
+   },
+   "sheet": {
+    "frames": 269,
+    "seconds": 4.0,
+    "fps": 67.2,
+    "work_ms": 1.472,
+    "work_p95_ms": 10.858,
+    "hook_ms": 0.021,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 269,
+    "jank": 209
+   },
+   "idle": {
+    "frames": 11,
+    "seconds": 10.03,
+    "fps": 1.1,
+    "work_ms": 3.672,
+    "work_p95_ms": 11.401,
+    "hook_ms": 0.045,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 11,
+    "jank": 10
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "snapsearch",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 464.6,
+  "pss_start_kb": 62951,
+  "pss_end_kb": 311937,
+  "choice": "gpu (calibrated earlier: cpu 20.02 ms, gpu 8.97 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 203 ms | app setup 0.2 | event loop started 0.0 | resumed 26.1 | window created 0.4 | vulkan prewarmed 15.4 | present ready 23.5 | accessibility and show 0.0 | tree built 32.6 | window ready 1.3 | until first draw 0.1 | app before-frame hooks 11.6 | first build and layout 17.3 | first raster and present 93.9 = 425.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 594,
+    "seconds": 7.4,
+    "fps": 80.2,
+    "work_ms": 8.991,
+    "work_p95_ms": 17.773,
+    "hook_ms": 0.032,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 594,
+    "jank": 182
+   },
+   "sheet": {
+    "frames": 267,
+    "seconds": 4.0,
+    "fps": 66.8,
+    "work_ms": 1.531,
+    "work_p95_ms": 5.304,
+    "hook_ms": 0.021,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 267,
+    "jank": 206
+   },
+   "idle": {
+    "frames": 13,
+    "seconds": 10.04,
+    "fps": 1.3,
+    "work_ms": 4.715,
+    "work_p95_ms": 11.511,
+    "hook_ms": 0.056,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 13,
+    "jank": 12
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "upxcale",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 324.0,
+  "pss_start_kb": 32224,
+  "pss_end_kb": 200360,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/upxcale.png (1080x2340, 558688 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 143 ms | app setup 0.1 | event loop started 0.0 | resumed 24.7 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 64.8 | window ready 1.5 | until first draw 0.1 | app before-frame hooks 7.9 | first build and layout 8.9 | first raster and present 70.2 = 322.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 560,
+    "seconds": 7.43,
+    "fps": 75.4,
+    "work_ms": 11.498,
+    "work_p95_ms": 16.452,
+    "hook_ms": 0.016,
+    "cpu_raster_ms": 9.368,
+    "gpu_frames": 0,
+    "jank": 339
+   },
+   "sheet": {
+    "frames": 190,
+    "seconds": 4.01,
+    "fps": 47.4,
+    "work_ms": 0.426,
+    "work_p95_ms": 28.316,
+    "hook_ms": 0.012,
+    "cpu_raster_ms": 0.052,
+    "gpu_frames": 0,
+    "jank": 117
+   },
+   "idle": {
+    "frames": 10,
+    "seconds": 10.35,
+    "fps": 1.0,
+    "work_ms": 0.405,
+    "work_p95_ms": 0.943,
+    "hook_ms": 0.016,
+    "cpu_raster_ms": 0.038,
+    "gpu_frames": 0,
+    "jank": 9
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "upxcale",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 304.4,
+  "pss_start_kb": 34159,
+  "pss_end_kb": 71731,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 147 ms | app setup 0.1 | event loop started 0.0 | resumed 25.3 | window created 0.2 | vulkan prewarmed 10.5 | present ready 17.8 | accessibility and show 0.0 | tree built 38.4 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 7.6 | first build and layout 8.9 | first raster and present 35.1 = 291.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 880,
+    "seconds": 7.42,
+    "fps": 118.6,
+    "work_ms": 6.991,
+    "work_p95_ms": 9.799,
+    "hook_ms": 0.029,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 880,
+    "jank": 14
+   },
+   "sheet": {
+    "frames": 380,
+    "seconds": 4.01,
+    "fps": 94.7,
+    "work_ms": 0.238,
+    "work_p95_ms": 25.979,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 380,
+    "jank": 28
+   },
+   "idle": {
+    "frames": 15,
+    "seconds": 10.01,
+    "fps": 1.5,
+    "work_ms": 0.254,
+    "work_p95_ms": 0.332,
+    "hook_ms": 0.018,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 15,
+    "jank": 14
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "upxcale",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 307.0,
+  "pss_start_kb": 34324,
+  "pss_end_kb": 81355,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 149 ms | app setup 0.1 | event loop started 0.0 | resumed 26.0 | window created 0.3 | vulkan prewarmed 10.5 | present ready 15.3 | accessibility and show 0.0 | tree built 39.4 | window ready 3.5 | until first draw 0.1 | app before-frame hooks 7.1 | first build and layout 8.3 | first raster and present 33.3 = 292.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 886,
+    "seconds": 7.41,
+    "fps": 119.5,
+    "work_ms": 6.501,
+    "work_p95_ms": 10.074,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 886,
+    "jank": 17
+   },
+   "sheet": {
+    "frames": 363,
+    "seconds": 4.01,
+    "fps": 90.4,
+    "work_ms": 0.213,
+    "work_p95_ms": 0.664,
+    "hook_ms": 0.01,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 363,
+    "jank": 12
+   },
+   "idle": {
+    "frames": 11,
+    "seconds": 10.01,
+    "fps": 1.1,
+    "work_ms": 0.295,
+    "work_p95_ms": 0.642,
+    "hook_ms": 0.019,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 11,
+    "jank": 10
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "upxcale",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 319.6,
+  "pss_start_kb": 33699,
+  "pss_end_kb": 194677,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 7.53 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 135 ms | app setup 0.2 | event loop started 0.0 | resumed 28.7 | window created 0.3 | vulkan prewarmed 19.3 | present ready 7.0 | accessibility and show 0.0 | tree built 40.0 | window ready 1.3 | until first draw 0.1 | app before-frame hooks 10.1 | first build and layout 8.1 | first raster and present 67.7 = 317.7 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 560,
+    "seconds": 7.42,
+    "fps": 75.5,
+    "work_ms": 11.755,
+    "work_p95_ms": 16.69,
+    "hook_ms": 0.017,
+    "cpu_raster_ms": 9.299,
+    "gpu_frames": 0,
+    "jank": 341
+   },
+   "sheet": {
+    "frames": 193,
+    "seconds": 4.01,
+    "fps": 48.2,
+    "work_ms": 0.388,
+    "work_p95_ms": 28.324,
+    "hook_ms": 0.012,
+    "cpu_raster_ms": 0.051,
+    "gpu_frames": 0,
+    "jank": 118
+   },
+   "idle": {
+    "frames": 15,
+    "seconds": 10.02,
+    "fps": 1.5,
+    "work_ms": 0.385,
+    "work_p95_ms": 0.969,
+    "hook_ms": 0.023,
+    "cpu_raster_ms": 0.044,
+    "gpu_frames": 0,
+    "jank": 14
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "upxcale",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 317.8,
+  "pss_start_kb": 34377,
+  "pss_end_kb": 73085,
+  "choice": "gpu (measured: cpu 7.53 ms, gpu 7.98 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 155 ms | app setup 0.1 | event loop started 0.0 | resumed 24.7 | window created 0.3 | vulkan prewarmed 11.0 | present ready 15.5 | accessibility and show 0.0 | tree built 46.7 | window ready 1.1 | until first draw 0.1 | app before-frame hooks 6.9 | first build and layout 7.8 | first raster and present 32.3 = 301.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 885,
+    "seconds": 7.41,
+    "fps": 119.5,
+    "work_ms": 6.998,
+    "work_p95_ms": 10.335,
+    "hook_ms": 0.029,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 885,
+    "jank": 19
+   },
+   "sheet": {
+    "frames": 379,
+    "seconds": 4.01,
+    "fps": 94.4,
+    "work_ms": 0.252,
+    "work_p95_ms": 24.191,
+    "hook_ms": 0.011,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 379,
+    "jank": 27
+   },
+   "idle": {
+    "frames": 10,
+    "seconds": 10.02,
+    "fps": 1.0,
+    "work_ms": 0.563,
+    "work_p95_ms": 0.626,
+    "hook_ms": 0.034,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 10,
+    "jank": 9
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "upxcale",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 307.1,
+  "pss_start_kb": 34256,
+  "pss_end_kb": 72576,
+  "choice": "gpu (calibrated earlier: cpu 7.53 ms, gpu 7.97 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 132 ms | app setup 0.1 | event loop started 0.0 | resumed 22.5 | window created 0.2 | vulkan prewarmed 10.2 | present ready 32.7 | accessibility and show 0.0 | tree built 42.6 | window ready 1.0 | until first draw 0.1 | app before-frame hooks 7.1 | first build and layout 8.1 | first raster and present 33.7 = 290.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 881,
+    "seconds": 7.4,
+    "fps": 119.1,
+    "work_ms": 6.31,
+    "work_p95_ms": 9.45,
+    "hook_ms": 0.027,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 881,
+    "jank": 12
+   },
+   "sheet": {
+    "frames": 377,
+    "seconds": 4.02,
+    "fps": 93.8,
+    "work_ms": 0.236,
+    "work_p95_ms": 27.019,
+    "hook_ms": 0.01,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 377,
+    "jank": 28
+   },
+   "idle": {
+    "frames": 8,
+    "seconds": 10.01,
+    "fps": 0.8,
+    "work_ms": 0.446,
+    "work_p95_ms": 0.611,
+    "hook_ms": 0.035,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 8,
+    "jank": 7
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "soma",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 331.2,
+  "pss_start_kb": 48341,
+  "pss_end_kb": 147522,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/soma.png (1080x2340, 567053 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 130 ms | app setup 0.1 | event loop started 0.0 | resumed 26.4 | window created 0.0 | present ready 0.7 | accessibility and show 0.0 | tree built 60.4 | window ready 1.3 | until first draw 0.1 | app before-frame hooks 16.4 | first build and layout 21.5 | first raster and present 71.0 = 328.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 576,
+    "seconds": 7.4,
+    "fps": 77.8,
+    "work_ms": 0.155,
+    "work_p95_ms": 26.18,
+    "hook_ms": 0.024,
+    "cpu_raster_ms": 0.009,
+    "gpu_frames": 0,
+    "jank": 200
+   },
+   "sheet": {
+    "frames": 214,
+    "seconds": 4.03,
+    "fps": 53.1,
+    "work_ms": 0.431,
+    "work_p95_ms": 56.386,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.019,
+    "gpu_frames": 0,
+    "jank": 105
+   },
+   "idle": {
+    "frames": 11,
+    "seconds": 10.32,
+    "fps": 1.1,
+    "work_ms": 0.19,
+    "work_p95_ms": 0.578,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.009,
+    "gpu_frames": 0,
+    "jank": 10
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "soma",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 328.8,
+  "pss_start_kb": 50185,
+  "pss_end_kb": 133272,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 140 ms | app setup 0.1 | event loop started 0.0 | resumed 25.9 | window created 0.3 | vulkan prewarmed 11.0 | present ready 18.4 | accessibility and show 0.0 | tree built 40.9 | window ready 1.1 | until first draw 0.1 | app before-frame hooks 9.7 | first build and layout 18.3 | first raster and present 36.8 = 302.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 636,
+    "seconds": 7.41,
+    "fps": 85.8,
+    "work_ms": 0.159,
+    "work_p95_ms": 14.622,
+    "hook_ms": 0.027,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 636,
+    "jank": 205
+   },
+   "sheet": {
+    "frames": 272,
+    "seconds": 4.02,
+    "fps": 67.7,
+    "work_ms": 0.642,
+    "work_p95_ms": 20.156,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 272,
+    "jank": 184
+   },
+   "idle": {
+    "frames": 13,
+    "seconds": 10.01,
+    "fps": 1.3,
+    "work_ms": 0.523,
+    "work_p95_ms": 0.96,
+    "hook_ms": 0.017,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 13,
+    "jank": 12
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "soma",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 331.8,
+  "pss_start_kb": 50490,
+  "pss_end_kb": 140094,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 140 ms | app setup 0.1 | event loop started 0.0 | resumed 25.3 | window created 0.3 | vulkan prewarmed 11.3 | present ready 31.8 | accessibility and show 0.0 | tree built 37.2 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 8.0 | first build and layout 15.3 | first raster and present 37.2 = 308.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 638,
+    "seconds": 7.4,
+    "fps": 86.2,
+    "work_ms": 0.17,
+    "work_p95_ms": 13.819,
+    "hook_ms": 0.029,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 638,
+    "jank": 208
+   },
+   "sheet": {
+    "frames": 274,
+    "seconds": 4.01,
+    "fps": 68.3,
+    "work_ms": 0.601,
+    "work_p95_ms": 19.674,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 274,
+    "jank": 183
+   },
+   "idle": {
+    "frames": 14,
+    "seconds": 10.01,
+    "fps": 1.4,
+    "work_ms": 0.328,
+    "work_p95_ms": 0.717,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 14,
+    "jank": 13
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "soma",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 321.7,
+  "pss_start_kb": 49650,
+  "pss_end_kb": 280909,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 0.12 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 141 ms | app setup 0.1 | event loop started 0.0 | resumed 25.1 | window created 0.3 | vulkan prewarmed 11.2 | present ready 12.9 | accessibility and show 0.0 | tree built 42.6 | window ready 1.1 | until first draw 0.1 | app before-frame hooks 7.3 | first build and layout 16.9 | first raster and present 60.9 = 319.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 575,
+    "seconds": 7.45,
+    "fps": 77.2,
+    "work_ms": 0.149,
+    "work_p95_ms": 25.62,
+    "hook_ms": 0.023,
+    "cpu_raster_ms": 0.009,
+    "gpu_frames": 0,
+    "jank": 208
+   },
+   "sheet": {
+    "frames": 206,
+    "seconds": 4.0,
+    "fps": 51.6,
+    "work_ms": 0.372,
+    "work_p95_ms": 58.661,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.017,
+    "gpu_frames": 0,
+    "jank": 100
+   },
+   "idle": {
+    "frames": 12,
+    "seconds": 10.01,
+    "fps": 1.2,
+    "work_ms": 0.446,
+    "work_p95_ms": 0.574,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.019,
+    "gpu_frames": 0,
+    "jank": 11
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "soma",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 331.8,
+  "pss_start_kb": 50407,
+  "pss_end_kb": 127424,
+  "choice": "gpu (measured: cpu 0.12 ms, gpu 0.11 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 132 ms | app setup 0.1 | event loop started 0.0 | resumed 26.1 | window created 0.2 | vulkan prewarmed 10.7 | present ready 13.1 | accessibility and show 0.0 | tree built 53.4 | window ready 1.6 | until first draw 0.1 | app before-frame hooks 9.5 | first build and layout 18.4 | first raster and present 34.4 = 300.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 634,
+    "seconds": 7.4,
+    "fps": 85.7,
+    "work_ms": 0.164,
+    "work_p95_ms": 15.495,
+    "hook_ms": 0.029,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 634,
+    "jank": 208
+   },
+   "sheet": {
+    "frames": 271,
+    "seconds": 4.01,
+    "fps": 67.6,
+    "work_ms": 0.603,
+    "work_p95_ms": 19.719,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 271,
+    "jank": 187
+   },
+   "idle": {
+    "frames": 10,
+    "seconds": 10.02,
+    "fps": 1.0,
+    "work_ms": 0.369,
+    "work_p95_ms": 0.445,
+    "hook_ms": 0.01,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 10,
+    "jank": 9
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "soma",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 377.7,
+  "pss_start_kb": 50337,
+  "pss_end_kb": 207873,
+  "choice": "gpu (calibrated earlier: cpu 0.12 ms, gpu 0.11 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 163 ms | app setup 0.1 | event loop started 0.0 | resumed 28.8 | window created 0.3 | vulkan prewarmed 13.9 | present ready 12.7 | accessibility and show 0.0 | tree built 59.6 | window ready 1.7 | until first draw 0.1 | app before-frame hooks 13.7 | first build and layout 21.0 | first raster and present 37.5 = 352.8 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 634,
+    "seconds": 7.39,
+    "fps": 85.8,
+    "work_ms": 0.17,
+    "work_p95_ms": 14.345,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 634,
+    "jank": 206
+   },
+   "sheet": {
+    "frames": 274,
+    "seconds": 4.02,
+    "fps": 68.2,
+    "work_ms": 0.553,
+    "work_p95_ms": 19.495,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 274,
+    "jank": 185
+   },
+   "idle": {
+    "frames": 14,
+    "seconds": 10.02,
+    "fps": 1.4,
+    "work_ms": 0.428,
+    "work_p95_ms": 0.47,
+    "hook_ms": 0.01,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 14,
+    "jank": 13
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "three",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 496.4,
+  "pss_start_kb": 70113,
+  "pss_end_kb": 132328,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/three.png (1080x2340, 842692 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 150 ms | app setup 0.1 | event loop started 0.0 | resumed 24.8 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 151.8 | window ready 93.2 | until first draw 0.1 | app before-frame hooks 19.5 | first build and layout 7.8 | first raster and present 46.1 = 494.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 330,
+    "seconds": 7.22,
+    "fps": 45.7,
+    "work_ms": 11.63,
+    "work_p95_ms": 17.075,
+    "hook_ms": 7.865,
+    "cpu_raster_ms": 9.856,
+    "gpu_frames": 0,
+    "jank": 329
+   },
+   "sheet": {
+    "frames": 207,
+    "seconds": 4.0,
+    "fps": 51.8,
+    "work_ms": 11.779,
+    "work_p95_ms": 15.903,
+    "hook_ms": 6.183,
+    "cpu_raster_ms": 10.011,
+    "gpu_frames": 0,
+    "jank": 206
+   },
+   "idle": {
+    "frames": 530,
+    "seconds": 10.48,
+    "fps": 50.5,
+    "work_ms": 11.65,
+    "work_p95_ms": 13.371,
+    "hook_ms": 6.21,
+    "cpu_raster_ms": 9.895,
+    "gpu_frames": 0,
+    "jank": 529
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "three",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 390.7,
+  "pss_start_kb": 67512,
+  "pss_end_kb": 75318,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 145 ms | app setup 0.1 | event loop started 0.0 | resumed 25.5 | window created 0.3 | vulkan prewarmed 10.3 | present ready 15.5 | accessibility and show 0.0 | tree built 113.8 | window ready 1.4 | until first draw 0.1 | app before-frame hooks 19.6 | first build and layout 7.0 | first raster and present 29.7 = 368.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 569,
+    "seconds": 7.33,
+    "fps": 77.6,
+    "work_ms": 1.202,
+    "work_p95_ms": 1.665,
+    "hook_ms": 8.537,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 569,
+    "jank": 304
+   },
+   "sheet": {
+    "frames": 243,
+    "seconds": 3.99,
+    "fps": 60.9,
+    "work_ms": 1.176,
+    "work_p95_ms": 1.766,
+    "hook_ms": 8.235,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 243,
+    "jank": 235
+   },
+   "idle": {
+    "frames": 1177,
+    "seconds": 10.01,
+    "fps": 117.6,
+    "work_ms": 1.06,
+    "work_p95_ms": 1.649,
+    "hook_ms": 7.052,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 1177,
+    "jank": 2
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "three",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 391.9,
+  "pss_start_kb": 67350,
+  "pss_end_kb": 77659,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 148 ms | app setup 0.1 | event loop started 0.0 | resumed 27.3 | window created 0.4 | vulkan prewarmed 11.2 | present ready 13.3 | accessibility and show 0.0 | tree built 112.5 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 18.7 | first build and layout 6.9 | first raster and present 28.1 = 368.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 573,
+    "seconds": 7.34,
+    "fps": 78.0,
+    "work_ms": 1.198,
+    "work_p95_ms": 1.675,
+    "hook_ms": 8.446,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 573,
+    "jank": 314
+   },
+   "sheet": {
+    "frames": 226,
+    "seconds": 3.99,
+    "fps": 56.7,
+    "work_ms": 1.487,
+    "work_p95_ms": 10.712,
+    "hook_ms": 8.32,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 226,
+    "jank": 223
+   },
+   "idle": {
+    "frames": 754,
+    "seconds": 10.01,
+    "fps": 75.3,
+    "work_ms": 1.465,
+    "work_p95_ms": 2.962,
+    "hook_ms": 8.123,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 754,
+    "jank": 394
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "three",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 377.9,
+  "pss_start_kb": 66382,
+  "pss_end_kb": 117420,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 9.10 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 138 ms | app setup 0.1 | event loop started 0.0 | resumed 24.2 | window created 0.2 | vulkan prewarmed 11.6 | present ready 2.4 | accessibility and show 0.0 | tree built 121.5 | window ready 2.0 | until first draw 0.1 | app before-frame hooks 20.3 | first build and layout 7.6 | first raster and present 47.9 = 375.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 348,
+    "seconds": 7.33,
+    "fps": 47.5,
+    "work_ms": 11.431,
+    "work_p95_ms": 16.64,
+    "hook_ms": 7.825,
+    "cpu_raster_ms": 9.655,
+    "gpu_frames": 0,
+    "jank": 345
+   },
+   "sheet": {
+    "frames": 211,
+    "seconds": 4.0,
+    "fps": 52.8,
+    "work_ms": 11.763,
+    "work_p95_ms": 15.507,
+    "hook_ms": 6.097,
+    "cpu_raster_ms": 10.004,
+    "gpu_frames": 0,
+    "jank": 210
+   },
+   "idle": {
+    "frames": 531,
+    "seconds": 10.02,
+    "fps": 53.0,
+    "work_ms": 11.653,
+    "work_p95_ms": 13.327,
+    "hook_ms": 6.192,
+    "cpu_raster_ms": 9.889,
+    "gpu_frames": 0,
+    "jank": 530
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "three",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 397.7,
+  "pss_start_kb": 67402,
+  "pss_end_kb": 75496,
+  "choice": "gpu (measured: cpu 9.10 ms, gpu 1.24 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 147 ms | app setup 0.1 | event loop started 0.0 | resumed 24.1 | window created 0.3 | vulkan prewarmed 10.8 | present ready 12.3 | accessibility and show 0.0 | tree built 123.5 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 19.2 | first build and layout 7.1 | first raster and present 28.7 = 374.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 571,
+    "seconds": 7.33,
+    "fps": 77.9,
+    "work_ms": 1.206,
+    "work_p95_ms": 1.692,
+    "hook_ms": 8.536,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 571,
+    "jank": 302
+   },
+   "sheet": {
+    "frames": 243,
+    "seconds": 3.99,
+    "fps": 60.9,
+    "work_ms": 1.18,
+    "work_p95_ms": 1.858,
+    "hook_ms": 8.288,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 243,
+    "jank": 235
+   },
+   "idle": {
+    "frames": 1187,
+    "seconds": 10.01,
+    "fps": 118.6,
+    "work_ms": 1.087,
+    "work_p95_ms": 1.614,
+    "hook_ms": 6.997,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 1187,
+    "jank": 2
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "three",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 393.7,
+  "pss_start_kb": 67546,
+  "pss_end_kb": 74970,
+  "choice": "gpu (calibrated earlier: cpu 9.10 ms, gpu 1.24 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 143 ms | app setup 0.1 | event loop started 0.0 | resumed 24.5 | window created 0.3 | vulkan prewarmed 10.9 | present ready 18.2 | accessibility and show 0.0 | tree built 118.6 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 19.5 | first build and layout 7.3 | first raster and present 28.5 = 372.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 574,
+    "seconds": 7.32,
+    "fps": 78.4,
+    "work_ms": 1.206,
+    "work_p95_ms": 1.628,
+    "hook_ms": 8.483,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 574,
+    "jank": 306
+   },
+   "sheet": {
+    "frames": 247,
+    "seconds": 4.0,
+    "fps": 61.8,
+    "work_ms": 1.21,
+    "work_p95_ms": 1.783,
+    "hook_ms": 8.197,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 247,
+    "jank": 231
+   },
+   "idle": {
+    "frames": 1171,
+    "seconds": 10.0,
+    "fps": 117.1,
+    "work_ms": 1.094,
+    "work_p95_ms": 1.523,
+    "hook_ms": 7.067,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 1171,
+    "jank": 3
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "twin",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 287.8,
+  "pss_start_kb": 28834,
+  "pss_end_kb": 100313,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/twin.png (1080x2340, 79037 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 138 ms | app setup 0.2 | event loop started 0.0 | resumed 27.3 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 25.2 | window ready 4.1 | until first draw 0.1 | app before-frame hooks 11.9 | first build and layout 25.2 | first raster and present 53.0 = 285.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 872,
+    "seconds": 7.44,
+    "fps": 117.1,
+    "work_ms": 3.515,
+    "work_p95_ms": 6.862,
+    "hook_ms": 0.017,
+    "cpu_raster_ms": 1.514,
+    "gpu_frames": 0,
+    "jank": 5
+   },
+   "sheet": {
+    "frames": 472,
+    "seconds": 4.02,
+    "fps": 117.5,
+    "work_ms": 0.264,
+    "work_p95_ms": 5.043,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.012,
+    "gpu_frames": 0,
+    "jank": 0
+   },
+   "idle": {
+    "frames": 13,
+    "seconds": 10.1,
+    "fps": 1.3,
+    "work_ms": 0.65,
+    "work_p95_ms": 0.972,
+    "hook_ms": 0.013,
+    "cpu_raster_ms": 0.027,
+    "gpu_frames": 0,
+    "jank": 12
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "twin",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 319.0,
+  "pss_start_kb": 31048,
+  "pss_end_kb": 68671,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 142 ms | app setup 0.2 | event loop started 0.0 | resumed 24.2 | window created 0.3 | vulkan prewarmed 11.8 | present ready 19.7 | accessibility and show 0.0 | tree built 13.0 | window ready 10.4 | until first draw 0.1 | app before-frame hooks 7.9 | first build and layout 18.1 | first raster and present 42.2 = 290.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 885,
+    "seconds": 7.43,
+    "fps": 119.1,
+    "work_ms": 3.077,
+    "work_p95_ms": 4.906,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 885,
+    "jank": 1
+   },
+   "sheet": {
+    "frames": 460,
+    "seconds": 4.01,
+    "fps": 114.7,
+    "work_ms": 0.197,
+    "work_p95_ms": 3.37,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 460,
+    "jank": 6
+   },
+   "idle": {
+    "frames": 11,
+    "seconds": 10.02,
+    "fps": 1.1,
+    "work_ms": 0.283,
+    "work_p95_ms": 0.388,
+    "hook_ms": 0.007,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 11,
+    "jank": 10
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "twin",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 309.6,
+  "pss_start_kb": 30987,
+  "pss_end_kb": 68577,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 137 ms | app setup 0.2 | event loop started 0.0 | resumed 27.6 | window created 0.3 | vulkan prewarmed 10.3 | present ready 11.0 | accessibility and show 0.0 | tree built 14.9 | window ready 2.5 | until first draw 0.1 | app before-frame hooks 8.5 | first build and layout 21.6 | first raster and present 49.6 = 284.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 885,
+    "seconds": 7.44,
+    "fps": 119.0,
+    "work_ms": 3.608,
+    "work_p95_ms": 4.964,
+    "hook_ms": 0.026,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 885,
+    "jank": 1
+   },
+   "sheet": {
+    "frames": 461,
+    "seconds": 4.01,
+    "fps": 115.0,
+    "work_ms": 0.188,
+    "work_p95_ms": 3.651,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 461,
+    "jank": 7
+   },
+   "idle": {
+    "frames": 8,
+    "seconds": 10.02,
+    "fps": 0.8,
+    "work_ms": 0.355,
+    "work_p95_ms": 0.391,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 8,
+    "jank": 7
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "twin",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 292.8,
+  "pss_start_kb": 30536,
+  "pss_end_kb": 90777,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 5.73 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 147 ms | app setup 0.1 | event loop started 0.0 | resumed 25.1 | window created 0.2 | vulkan prewarmed 10.9 | present ready 2.3 | accessibility and show 0.0 | tree built 21.8 | window ready 1.5 | until first draw 0.0 | app before-frame hooks 10.0 | first build and layout 22.1 | first raster and present 49.9 = 291.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 873,
+    "seconds": 7.45,
+    "fps": 117.3,
+    "work_ms": 3.524,
+    "work_p95_ms": 6.844,
+    "hook_ms": 0.017,
+    "cpu_raster_ms": 1.51,
+    "gpu_frames": 0,
+    "jank": 6
+   },
+   "sheet": {
+    "frames": 472,
+    "seconds": 4.01,
+    "fps": 117.6,
+    "work_ms": 0.252,
+    "work_p95_ms": 4.419,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.012,
+    "gpu_frames": 0,
+    "jank": 0
+   },
+   "idle": {
+    "frames": 7,
+    "seconds": 10.01,
+    "fps": 0.7,
+    "work_ms": 0.431,
+    "work_p95_ms": 0.665,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.019,
+    "gpu_frames": 0,
+    "jank": 6
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "twin",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 374.1,
+  "pss_start_kb": 30917,
+  "pss_end_kb": 68578,
+  "choice": "gpu (measured: cpu 5.73 ms, gpu 7.88 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 148 ms | app setup 0.2 | event loop started 0.0 | resumed 39.6 | window created 0.4 | vulkan prewarmed 12.2 | present ready 14.2 | accessibility and show 0.0 | tree built 8.3 | window ready 10.6 | until first draw 0.1 | app before-frame hooks 16.5 | first build and layout 51.0 | first raster and present 43.0 = 344.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 880,
+    "seconds": 7.42,
+    "fps": 118.6,
+    "work_ms": 2.248,
+    "work_p95_ms": 3.761,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 880,
+    "jank": 1
+   },
+   "sheet": {
+    "frames": 464,
+    "seconds": 4.01,
+    "fps": 115.8,
+    "work_ms": 0.207,
+    "work_p95_ms": 3.64,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 464,
+    "jank": 6
+   },
+   "idle": {
+    "frames": 13,
+    "seconds": 10.02,
+    "fps": 1.3,
+    "work_ms": 0.329,
+    "work_p95_ms": 0.492,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 13,
+    "jank": 12
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "twin",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 324.0,
+  "pss_start_kb": 30878,
+  "pss_end_kb": 68481,
+  "choice": "gpu (calibrated earlier: cpu 5.73 ms, gpu 7.88 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 149 ms | app setup 0.2 | event loop started 0.0 | resumed 26.6 | window created 0.3 | vulkan prewarmed 11.0 | present ready 14.0 | accessibility and show 0.0 | tree built 13.7 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 22.3 | first build and layout 9.8 | first raster and present 50.8 = 298.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 885,
+    "seconds": 7.43,
+    "fps": 119.1,
+    "work_ms": 2.419,
+    "work_p95_ms": 3.888,
+    "hook_ms": 0.028,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 885,
+    "jank": 3
+   },
+   "sheet": {
+    "frames": 462,
+    "seconds": 4.01,
+    "fps": 115.2,
+    "work_ms": 0.206,
+    "work_p95_ms": 3.514,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 462,
+    "jank": 4
+   },
+   "idle": {
+    "frames": 11,
+    "seconds": 10.01,
+    "fps": 1.1,
+    "work_ms": 0.298,
+    "work_p95_ms": 0.363,
+    "hook_ms": 0.007,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 11,
+    "jank": 10
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "vavlt",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 306.5,
+  "pss_start_kb": 26139,
+  "pss_end_kb": 142957,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/vavlt.png (1080x2340, 163477 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 145 ms | app setup 0.1 | event loop started 0.0 | resumed 26.1 | window created 0.0 | present ready 0.7 | accessibility and show 0.0 | tree built 5.1 | window ready 1.5 | until first draw 0.1 | app before-frame hooks 14.8 | first build and layout 4.8 | first raster and present 106.5 = 304.7 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 797,
+    "seconds": 7.48,
+    "fps": 106.6,
+    "work_ms": 0.445,
+    "work_p95_ms": 1.573,
+    "hook_ms": 0.035,
+    "cpu_raster_ms": 0.008,
+    "gpu_frames": 0,
+    "jank": 23
+   },
+   "sheet": {
+    "frames": 379,
+    "seconds": 4.01,
+    "fps": 94.4,
+    "work_ms": 0.347,
+    "work_p95_ms": 1.18,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.014,
+    "gpu_frames": 0,
+    "jank": 16
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.14,
+    "fps": 0.2,
+    "work_ms": 0.348,
+    "work_p95_ms": 0.348,
+    "hook_ms": 28.805,
+    "cpu_raster_ms": 0.013,
+    "gpu_frames": 0,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "vavlt",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 314.2,
+  "pss_start_kb": 28461,
+  "pss_end_kb": 71984,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 141 ms | app setup 0.1 | event loop started 0.0 | resumed 25.5 | window created 0.4 | vulkan prewarmed 11.8 | present ready 17.9 | accessibility and show 0.0 | tree built 8.3 | window ready 4.9 | until first draw 0.1 | app before-frame hooks 17.4 | first build and layout 3.1 | first raster and present 58.7 = 289.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 857,
+    "seconds": 7.44,
+    "fps": 115.2,
+    "work_ms": 0.907,
+    "work_p95_ms": 4.745,
+    "hook_ms": 0.05,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 857,
+    "jank": 4
+   },
+   "sheet": {
+    "frames": 431,
+    "seconds": 4.01,
+    "fps": 107.5,
+    "work_ms": 0.235,
+    "work_p95_ms": 9.937,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 431,
+    "jank": 7
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.01,
+    "fps": 0.2,
+    "work_ms": 0.639,
+    "work_p95_ms": 0.639,
+    "hook_ms": 26.435,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "vavlt",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 341.3,
+  "pss_start_kb": 28452,
+  "pss_end_kb": 57363,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 159 ms | app setup 0.2 | event loop started 0.0 | resumed 27.4 | window created 0.3 | vulkan prewarmed 13.8 | present ready 17.8 | accessibility and show 0.0 | tree built 3.5 | window ready 11.6 | until first draw 0.1 | app before-frame hooks 11.1 | first build and layout 14.8 | first raster and present 57.3 = 316.6 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 838,
+    "seconds": 7.44,
+    "fps": 112.7,
+    "work_ms": 0.895,
+    "work_p95_ms": 1.823,
+    "hook_ms": 0.051,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 838,
+    "jank": 12
+   },
+   "sheet": {
+    "frames": 381,
+    "seconds": 4.01,
+    "fps": 95.1,
+    "work_ms": 0.247,
+    "work_p95_ms": 14.123,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 381,
+    "jank": 71
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 9.99,
+    "fps": 0.2,
+    "work_ms": 0.223,
+    "work_p95_ms": 0.223,
+    "hook_ms": 15.221,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "vavlt",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 302.6,
+  "pss_start_kb": 27886,
+  "pss_end_kb": 171533,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 0.29 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 130 ms | app setup 0.2 | event loop started 0.0 | resumed 28.0 | window created 0.4 | vulkan prewarmed 12.2 | present ready 4.1 | accessibility and show 0.0 | tree built 4.6 | window ready 3.0 | until first draw 0.1 | app before-frame hooks 18.5 | first build and layout 3.2 | first raster and present 96.5 = 301.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 785,
+    "seconds": 7.45,
+    "fps": 105.4,
+    "work_ms": 0.474,
+    "work_p95_ms": 1.646,
+    "hook_ms": 0.038,
+    "cpu_raster_ms": 0.009,
+    "gpu_frames": 0,
+    "jank": 23
+   },
+   "sheet": {
+    "frames": 380,
+    "seconds": 4.02,
+    "fps": 94.5,
+    "work_ms": 0.305,
+    "work_p95_ms": 0.94,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.013,
+    "gpu_frames": 0,
+    "jank": 16
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 9.99,
+    "fps": 0.2,
+    "work_ms": 0.219,
+    "work_p95_ms": 0.219,
+    "hook_ms": 31.252,
+    "cpu_raster_ms": 0.009,
+    "gpu_frames": 0,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "vavlt",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 318.7,
+  "pss_start_kb": 28348,
+  "pss_end_kb": 72084,
+  "choice": "gpu (measured: cpu 0.29 ms, gpu 0.49 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 150 ms | app setup 0.2 | event loop started 0.0 | resumed 27.9 | window created 0.8 | vulkan prewarmed 11.8 | present ready 14.1 | accessibility and show 0.0 | tree built 3.2 | window ready 6.0 | until first draw 0.1 | app before-frame hooks 21.8 | first build and layout 4.2 | first raster and present 58.1 = 298.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 857,
+    "seconds": 7.43,
+    "fps": 115.3,
+    "work_ms": 0.89,
+    "work_p95_ms": 2.215,
+    "hook_ms": 0.048,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 857,
+    "jank": 3
+   },
+   "sheet": {
+    "frames": 436,
+    "seconds": 4.0,
+    "fps": 109.0,
+    "work_ms": 0.262,
+    "work_p95_ms": 10.244,
+    "hook_ms": 0.009,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 436,
+    "jank": 10
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.01,
+    "fps": 0.2,
+    "work_ms": 0.137,
+    "work_p95_ms": 0.137,
+    "hook_ms": 9.928,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "vavlt",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 298.7,
+  "pss_start_kb": 28346,
+  "pss_end_kb": 71973,
+  "choice": "gpu (calibrated earlier: cpu 0.29 ms, gpu 0.49 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 131 ms | app setup 0.1 | event loop started 0.0 | resumed 26.8 | window created 0.3 | vulkan prewarmed 10.5 | present ready 12.8 | accessibility and show 0.0 | tree built 3.8 | window ready 5.7 | until first draw 0.1 | app before-frame hooks 19.1 | first build and layout 3.3 | first raster and present 61.9 = 275.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 858,
+    "seconds": 7.45,
+    "fps": 115.2,
+    "work_ms": 0.89,
+    "work_p95_ms": 5.38,
+    "hook_ms": 0.049,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 858,
+    "jank": 7
+   },
+   "sheet": {
+    "frames": 431,
+    "seconds": 4.0,
+    "fps": 107.7,
+    "work_ms": 0.24,
+    "work_p95_ms": 10.12,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 431,
+    "jank": 9
+   },
+   "idle": {
+    "frames": 2,
+    "seconds": 10.01,
+    "fps": 0.2,
+    "work_ms": 0.307,
+    "work_p95_ms": 0.307,
+    "hook_ms": 25.456,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 2,
+    "jank": 1
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "u",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 330.1,
+  "pss_start_kb": 30604,
+  "pss_end_kb": 293485,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/u.png (1080x2340, 767087 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 152 ms | app setup 0.1 | event loop started 0.0 | resumed 27.8 | window created 0.0 | present ready 0.8 | accessibility and show 0.0 | tree built 55.4 | window ready 2.5 | until first draw 0.1 | app before-frame hooks 10.1 | first build and layout 14.8 | first raster and present 64.6 = 328.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 207,
+    "seconds": 7.46,
+    "fps": 27.7,
+    "work_ms": 15.512,
+    "work_p95_ms": 101.89,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 14.015,
+    "gpu_frames": 0,
+    "jank": 113
+   },
+   "sheet": {
+    "frames": 38,
+    "seconds": 3.98,
+    "fps": 9.5,
+    "work_ms": 100.4,
+    "work_p95_ms": 129.813,
+    "hook_ms": 0.002,
+    "cpu_raster_ms": 97.607,
+    "gpu_frames": 0,
+    "jank": 37
+   },
+   "idle": {
+    "frames": 110,
+    "seconds": 10.53,
+    "fps": 10.4,
+    "work_ms": 93.271,
+    "work_p95_ms": 97.163,
+    "hook_ms": 0.002,
+    "cpu_raster_ms": 90.969,
+    "gpu_frames": 0,
+    "jank": 109
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "u",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 303.3,
+  "pss_start_kb": 32639,
+  "pss_end_kb": 71500,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 131 ms | app setup 0.1 | event loop started 0.0 | resumed 25.0 | window created 0.3 | vulkan prewarmed 12.3 | present ready 16.0 | accessibility and show 0.0 | tree built 20.0 | window ready 1.5 | until first draw 0.1 | app before-frame hooks 10.3 | first build and layout 16.4 | first raster and present 51.5 = 285.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 649,
+    "seconds": 7.44,
+    "fps": 87.3,
+    "work_ms": 0.19,
+    "work_p95_ms": 15.413,
+    "hook_ms": 0.017,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 649,
+    "jank": 217
+   },
+   "sheet": {
+    "frames": 279,
+    "seconds": 4.0,
+    "fps": 69.7,
+    "work_ms": 0.34,
+    "work_p95_ms": 14.177,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 279,
+    "jank": 192
+   },
+   "idle": {
+    "frames": 717,
+    "seconds": 10.0,
+    "fps": 71.7,
+    "work_ms": 0.274,
+    "work_p95_ms": 12.883,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 717,
+    "jank": 463
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "u",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 316.1,
+  "pss_start_kb": 32535,
+  "pss_end_kb": 71492,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 143 ms | app setup 0.2 | event loop started 0.0 | resumed 26.4 | window created 0.3 | vulkan prewarmed 12.0 | present ready 13.4 | accessibility and show 0.0 | tree built 29.4 | window ready 2.3 | until first draw 0.1 | app before-frame hooks 11.4 | first build and layout 14.0 | first raster and present 47.1 = 299.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 576,
+    "seconds": 7.42,
+    "fps": 77.6,
+    "work_ms": 0.235,
+    "work_p95_ms": 23.468,
+    "hook_ms": 0.015,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 576,
+    "jank": 212
+   },
+   "sheet": {
+    "frames": 237,
+    "seconds": 4.0,
+    "fps": 59.2,
+    "work_ms": 7.054,
+    "work_p95_ms": 18.542,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 237,
+    "jank": 227
+   },
+   "idle": {
+    "frames": 750,
+    "seconds": 10.01,
+    "fps": 74.9,
+    "work_ms": 0.281,
+    "work_p95_ms": 13.947,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 750,
+    "jank": 432
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "u",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 309.5,
+  "pss_start_kb": 32107,
+  "pss_end_kb": 258234,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 0.07 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 146 ms | app setup 0.1 | event loop started 0.0 | resumed 24.1 | window created 0.3 | vulkan prewarmed 10.6 | present ready 2.3 | accessibility and show 0.0 | tree built 27.0 | window ready 4.6 | until first draw 0.0 | app before-frame hooks 8.1 | first build and layout 18.8 | first raster and present 65.6 = 307.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 202,
+    "seconds": 7.48,
+    "fps": 27.0,
+    "work_ms": 17.158,
+    "work_p95_ms": 100.77,
+    "hook_ms": 0.008,
+    "cpu_raster_ms": 15.395,
+    "gpu_frames": 0,
+    "jank": 115
+   },
+   "sheet": {
+    "frames": 38,
+    "seconds": 4.04,
+    "fps": 9.4,
+    "work_ms": 101.753,
+    "work_p95_ms": 130.152,
+    "hook_ms": 0.002,
+    "cpu_raster_ms": 97.673,
+    "gpu_frames": 0,
+    "jank": 37
+   },
+   "idle": {
+    "frames": 109,
+    "seconds": 9.93,
+    "fps": 11.0,
+    "work_ms": 92.972,
+    "work_p95_ms": 96.813,
+    "hook_ms": 0.002,
+    "cpu_raster_ms": 90.593,
+    "gpu_frames": 0,
+    "jank": 108
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "u",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 313.1,
+  "pss_start_kb": 32559,
+  "pss_end_kb": 71430,
+  "choice": "gpu (measured: cpu 0.07 ms, gpu 0.17 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 142 ms | app setup 0.2 | event loop started 0.0 | resumed 26.0 | window created 0.5 | vulkan prewarmed 14.0 | present ready 11.8 | accessibility and show 0.0 | tree built 27.5 | window ready 1.3 | until first draw 0.1 | app before-frame hooks 10.1 | first build and layout 15.4 | first raster and present 47.5 = 296.0 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 634,
+    "seconds": 7.43,
+    "fps": 85.3,
+    "work_ms": 0.221,
+    "work_p95_ms": 17.585,
+    "hook_ms": 0.019,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 634,
+    "jank": 218
+   },
+   "sheet": {
+    "frames": 267,
+    "seconds": 4.0,
+    "fps": 66.8,
+    "work_ms": 1.531,
+    "work_p95_ms": 14.137,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 267,
+    "jank": 206
+   },
+   "idle": {
+    "frames": 735,
+    "seconds": 10.02,
+    "fps": 73.4,
+    "work_ms": 0.255,
+    "work_p95_ms": 12.898,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 735,
+    "jank": 443
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "u",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 334.7,
+  "pss_start_kb": 32607,
+  "pss_end_kb": 71528,
+  "choice": "gpu (calibrated earlier: cpu 0.07 ms, gpu 0.17 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 157 ms | app setup 0.2 | event loop started 0.0 | resumed 27.0 | window created 0.2 | vulkan prewarmed 14.6 | present ready 22.7 | accessibility and show 0.0 | tree built 21.0 | window ready 1.1 | until first draw 0.1 | app before-frame hooks 8.1 | first build and layout 15.3 | first raster and present 48.8 = 316.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 646,
+    "seconds": 7.43,
+    "fps": 87.0,
+    "work_ms": 0.206,
+    "work_p95_ms": 16.278,
+    "hook_ms": 0.017,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 646,
+    "jank": 212
+   },
+   "sheet": {
+    "frames": 271,
+    "seconds": 3.99,
+    "fps": 67.9,
+    "work_ms": 0.495,
+    "work_p95_ms": 14.3,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 271,
+    "jank": 201
+   },
+   "idle": {
+    "frames": 729,
+    "seconds": 10.02,
+    "fps": 72.8,
+    "work_ms": 0.251,
+    "work_p95_ms": 12.774,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 729,
+    "jank": 457
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "travelnn",
+  "path": "cpu",
+  "finished": true,
+  "cold_start_ms": 296.1,
+  "pss_start_kb": 28432,
+  "pss_end_kb": 136729,
+  "choice": null,
+  "shot": "saved /storage/emulated/0/Android/data/dev.vieww.bundle/files/farm/travelnn.png (1080x2340, 168345 bytes)",
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 135 ms | app setup 0.1 | event loop started 0.0 | resumed 25.9 | window created 0.0 | present ready 0.6 | accessibility and show 0.0 | tree built 13.1 | window ready 2.5 | until first draw 1.8 | app before-frame hooks 19.0 | first build and layout 30.1 | first raster and present 66.2 = 294.2 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 869,
+    "seconds": 7.45,
+    "fps": 116.6,
+    "work_ms": 3.799,
+    "work_p95_ms": 7.442,
+    "hook_ms": 0.016,
+    "cpu_raster_ms": 1.693,
+    "gpu_frames": 0,
+    "jank": 9
+   },
+   "sheet": {
+    "frames": 461,
+    "seconds": 4.01,
+    "fps": 115.1,
+    "work_ms": 0.479,
+    "work_p95_ms": 2.226,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.037,
+    "gpu_frames": 0,
+    "jank": 5
+   },
+   "idle": {
+    "frames": 20,
+    "seconds": 10.15,
+    "fps": 2.0,
+    "work_ms": 0.601,
+    "work_p95_ms": 1.253,
+    "hook_ms": 0.007,
+    "cpu_raster_ms": 0.033,
+    "gpu_frames": 0,
+    "jank": 18
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "travelnn",
+  "path": "gpu",
+  "finished": true,
+  "cold_start_ms": 283.8,
+  "pss_start_kb": 30673,
+  "pss_end_kb": 70601,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 133 ms | app setup 0.1 | event loop started 0.0 | resumed 25.5 | window created 0.3 | vulkan prewarmed 11.5 | present ready 19.0 | accessibility and show 0.0 | tree built 6.8 | window ready 3.5 | until first draw 0.1 | app before-frame hooks 16.0 | first build and layout 5.9 | first raster and present 37.1 = 258.5 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 885,
+    "seconds": 7.44,
+    "fps": 119.0,
+    "work_ms": 4.189,
+    "work_p95_ms": 7.625,
+    "hook_ms": 0.024,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 885,
+    "jank": 3
+   },
+   "sheet": {
+    "frames": 465,
+    "seconds": 4.01,
+    "fps": 115.9,
+    "work_ms": 0.295,
+    "work_p95_ms": 0.723,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 465,
+    "jank": 5
+   },
+   "idle": {
+    "frames": 18,
+    "seconds": 10.01,
+    "fps": 1.8,
+    "work_ms": 0.351,
+    "work_p95_ms": 0.854,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 18,
+    "jank": 16
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "travelnn",
+  "path": "gpu-full",
+  "finished": true,
+  "cold_start_ms": 292.1,
+  "pss_start_kb": 30546,
+  "pss_end_kb": 69754,
+  "choice": null,
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 141 ms | app setup 0.2 | event loop started 0.0 | resumed 25.3 | window created 0.2 | vulkan prewarmed 13.4 | present ready 19.7 | accessibility and show 0.0 | tree built 5.4 | window ready 1.2 | until first draw 0.1 | app before-frame hooks 17.1 | first build and layout 4.8 | first raster and present 37.0 = 265.1 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 885,
+    "seconds": 7.43,
+    "fps": 119.1,
+    "work_ms": 4.139,
+    "work_p95_ms": 7.155,
+    "hook_ms": 0.024,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 885,
+    "jank": 2
+   },
+   "sheet": {
+    "frames": 469,
+    "seconds": 4.02,
+    "fps": 116.7,
+    "work_ms": 0.297,
+    "work_p95_ms": 0.656,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 469,
+    "jank": 3
+   },
+   "idle": {
+    "frames": 18,
+    "seconds": 10.01,
+    "fps": 1.8,
+    "work_ms": 0.448,
+    "work_p95_ms": 0.518,
+    "hook_ms": 0.007,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 18,
+    "jank": 13
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "travelnn",
+  "path": "auto-1",
+  "finished": true,
+  "cold_start_ms": 289.1,
+  "pss_start_kb": 30378,
+  "pss_end_kb": 136786,
+  "choice": "cpu for now; the gpu is measured next launch (measured: cpu 4.08 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 141 ms | app setup 0.1 | event loop started 0.0 | resumed 25.4 | window created 0.3 | vulkan prewarmed 12.3 | present ready 3.7 | accessibility and show 0.0 | tree built 7.3 | window ready 4.9 | until first draw 0.1 | app before-frame hooks 16.1 | first build and layout 4.0 | first raster and present 72.6 = 287.3 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 868,
+    "seconds": 7.44,
+    "fps": 116.6,
+    "work_ms": 3.88,
+    "work_p95_ms": 7.565,
+    "hook_ms": 0.016,
+    "cpu_raster_ms": 1.702,
+    "gpu_frames": 0,
+    "jank": 7
+   },
+   "sheet": {
+    "frames": 460,
+    "seconds": 4.03,
+    "fps": 114.2,
+    "work_ms": 0.547,
+    "work_p95_ms": 1.194,
+    "hook_ms": 0.005,
+    "cpu_raster_ms": 0.038,
+    "gpu_frames": 0,
+    "jank": 4
+   },
+   "idle": {
+    "frames": 13,
+    "seconds": 9.99,
+    "fps": 1.3,
+    "work_ms": 0.646,
+    "work_p95_ms": 1.317,
+    "hook_ms": 0.007,
+    "cpu_raster_ms": 0.037,
+    "gpu_frames": 0,
+    "jank": 11
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "travelnn",
+  "path": "auto-2",
+  "finished": true,
+  "cold_start_ms": 275.0,
+  "pss_start_kb": 30547,
+  "pss_end_kb": 70670,
+  "choice": "gpu (measured: cpu 4.08 ms, gpu 7.87 ms; budget 8.33 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 131 ms | app setup 0.1 | event loop started 0.0 | resumed 27.5 | window created 0.5 | vulkan prewarmed 11.6 | present ready 13.6 | accessibility and show 0.0 | tree built 7.9 | window ready 1.3 | until first draw 0.1 | app before-frame hooks 14.1 | first build and layout 4.5 | first raster and present 38.4 = 250.4 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 888,
+    "seconds": 7.44,
+    "fps": 119.4,
+    "work_ms": 3.407,
+    "work_p95_ms": 6.58,
+    "hook_ms": 0.024,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 888,
+    "jank": 4
+   },
+   "sheet": {
+    "frames": 470,
+    "seconds": 4.01,
+    "fps": 117.1,
+    "work_ms": 0.309,
+    "work_p95_ms": 0.789,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 470,
+    "jank": 3
+   },
+   "idle": {
+    "frames": 15,
+    "seconds": 10.0,
+    "fps": 1.5,
+    "work_ms": 0.384,
+    "work_p95_ms": 0.837,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 15,
+    "jank": 13
+   }
+  }
+ },
+ {
+  "model": "SM-A356E",
+  "soc": "s5e8835",
+  "android": "16",
+  "app": "travelnn",
+  "path": "auto-3",
+  "finished": true,
+  "cold_start_ms": 308.2,
+  "pss_start_kb": 30668,
+  "pss_end_kb": 71297,
+  "choice": "gpu (calibrated earlier: cpu 4.08 ms, gpu 7.87 ms)",
+  "shot": null,
+  "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 154 ms | app setup 0.1 | event loop started 0.0 | resumed 25.3 | window created 0.3 | vulkan prewarmed 12.7 | present ready 18.3 | accessibility and show 0.0 | tree built 10.4 | window ready 3.2 | until first draw 0.2 | app before-frame hooks 19.2 | first build and layout 3.0 | first raster and present 35.7 = 282.9 ms from process start",
+  "phases": {
+   "scroll": {
+    "frames": 887,
+    "seconds": 7.43,
+    "fps": 119.4,
+    "work_ms": 3.373,
+    "work_p95_ms": 6.781,
+    "hook_ms": 0.022,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 887,
+    "jank": 3
+   },
+   "sheet": {
+    "frames": 469,
+    "seconds": 4.01,
+    "fps": 117.0,
+    "work_ms": 0.282,
+    "work_p95_ms": 0.549,
+    "hook_ms": 0.004,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 469,
+    "jank": 4
+   },
+   "idle": {
+    "frames": 19,
+    "seconds": 10.01,
+    "fps": 1.9,
+    "work_ms": 0.358,
+    "work_p95_ms": 0.585,
+    "hook_ms": 0.006,
+    "cpu_raster_ms": 0.0,
+    "gpu_frames": 19,
+    "jank": 17
+   }
+  }
+ }
+]
