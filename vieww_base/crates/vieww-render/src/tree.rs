@@ -819,6 +819,28 @@ impl RenderTree {
         Rect::from_origin_size(self.global_offset(id), self.size(id))
     }
 
+    /// Where `local`, a rectangle in `id`'s own coordinates, is on the screen:
+    /// through every offset **and every transform** above it.
+    ///
+    /// [`global_bounds`](Self::global_bounds) adds offsets alone, which is the
+    /// same thing until something above scales or turns what it holds: a whole
+    /// screen designed at one size and fitted to another is one of those. A
+    /// turned rectangle answers with the box around it.
+    #[must_use]
+    pub fn on_screen(&self, id: RenderId, local: Rect) -> Rect {
+        let mut rect = local.translate(self.node(id).offset);
+        let mut above = self.node(id).parent;
+        while let Some(at) = above {
+            let node = self.node(at);
+            if let Some(transform) = node.object.as_deref().and_then(RenderObject::transform) {
+                rect = transform.apply_rect(rect);
+            }
+            rect = rect.translate(node.offset);
+            above = node.parent;
+        }
+        rect
+    }
+
     pub(crate) fn set_offset(&mut self, id: RenderId, offset: Offset) {
         if self.node(id).offset == offset {
             // A parent places every child on every layout, usually where it

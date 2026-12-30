@@ -406,7 +406,7 @@ impl FocusManager {
             .is_some_and(|object| object.accepts_text())
     }
 
-    /// Where the focused object's caret is, in global coordinates.
+    /// Where the focused object's caret is on the screen.
     ///
     /// Global rather than local because the only consumer is a platform placing
     /// a candidate window on the screen, and the render object has no idea where
@@ -415,7 +415,7 @@ impl FocusManager {
     pub fn ime_cursor_area(&self, tree: &RenderTree) -> Option<Rect> {
         let id = self.focused?;
         let local = tree.object(id)?.ime_cursor_area()?;
-        Some(local.translate(tree.global_offset(id)))
+        Some(tree.on_screen(id, local))
     }
 
     fn bubble(

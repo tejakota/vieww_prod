@@ -2341,13 +2341,13 @@ impl FrameDriver {
             (self.surface.bottom - keyboard).max(self.metrics.safe_area.top + 1.0),
         );
         let wanted = |tree: &RenderTree| {
-            let field = tree.global_bounds(id).inflate(TYPING_MARGIN);
+            let field = tree
+                .on_screen(id, Rect::from_origin_size(Offset::ZERO, tree.size(id)))
+                .inflate(TYPING_MARGIN);
             if field.height() <= screen.height() * 0.6 {
                 field
             } else {
-                caret
-                    .translate(tree.global_offset(id))
-                    .inflate(TYPING_MARGIN)
+                tree.on_screen(id, caret).inflate(TYPING_MARGIN)
             }
         };
         let tree = self.owner.tree();
@@ -2358,8 +2358,9 @@ impl FrameDriver {
         let mut seen_through = None;
         let mut above = tree.parent(id);
         while let Some(at) = above {
-            let bounds = tree.global_bounds(at);
-            if let Some(clip) = tree.object(at).and_then(|o| o.layer_clip(bounds)) {
+            let own = Rect::from_origin_size(Offset::ZERO, tree.size(at));
+            if let Some(clip) = tree.object(at).and_then(|o| o.layer_clip(own)) {
+                let clip = tree.on_screen(at, clip);
                 seen_through = seen_through.or(Some(at));
                 window.top = window.top.max(clip.top);
                 window.bottom = window.bottom.min(clip.bottom);
@@ -2373,6 +2374,17 @@ impl FrameDriver {
             (want.top - window.top).min(0.0)
         };
         if down != 0.0 {
+            // The finger's movement is in the scroller's own points.
+            let (own, shown) = (
+                tree.size(id).height,
+                tree.on_screen(id, Rect::from_origin_size(Offset::ZERO, tree.size(id)))
+                    .height(),
+            );
+            let down = if shown > 0.0 {
+                down * own / shown
+            } else {
+                down
+            };
             let event = ScrollEvent::new(
                 Offset::new(
                     (want.left + want.right) * 0.5,

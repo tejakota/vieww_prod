@@ -221,3 +221,43 @@ fn a_field_in_a_scroller_is_scrolled_to() {
     let away = driver.renders().global_bounds(id);
     assert!(away.top > shown.top + 200.0, "{away:?}");
 }
+
+/// A screen designed at one size and fitted to another: where the field is
+/// drawn, not where it was designed, is what has to clear the keyboard.
+#[test]
+fn a_field_on_a_fitted_screen_is_measured_where_it_is_drawn() {
+    for design in [Size::new(800.0, 1600.0), Size::new(500.0, 1000.0)] {
+        let mut driver = FrameDriver::new(SCREEN);
+        driver.set_root(
+            Fitted::new().child(
+                SizedBox::from_size(design).child(
+                    Stack::new().push(
+                        Positioned::new()
+                            .left(10.0)
+                            .top(design.height * 0.85)
+                            .child(SizedBox::from_size(Size::new(150.0, 40.0)).child(field())),
+                    ),
+                ),
+            ),
+        );
+        driver.draw_frame();
+        let id = the_field(&driver);
+        driver.set_focus(Some(id));
+        driver.draw_frame();
+        let before = driver.ime_cursor_area().expect("a caret");
+        assert!(
+            before.top > SCREEN.height * 0.84 && before.bottom < SCREEN.height,
+            "{before:?}"
+        );
+        keyboard(&mut driver, KEYBOARD);
+        let shown = driver.ime_cursor_area().expect("a caret");
+        let top_of_keyboard = SCREEN.height - KEYBOARD;
+        assert!(
+            shown.bottom <= top_of_keyboard && shown.top > top_of_keyboard - 120.0,
+            "{design:?}: {shown:?}"
+        );
+        // And a finger there finds it.
+        let at = Offset::new(shown.left, (shown.top + shown.bottom) / 2.0);
+        assert!(driver.hit_test(at).bubble().any(|entry| entry.id == id));
+    }
+}
