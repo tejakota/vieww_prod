@@ -1,7 +1,7 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/smooth-and-readable`  sha: `91a7e3f6e1f6e9b7bac94c54e08311f2837138b7`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52779317282
+- branch: `claude/smooth-and-readable`  sha: `543859263657e7f752df96423bce55f1551f0ba3`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52782349225
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -9,8 +9,8 @@
 | phase-1 / bundle · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| results / publish | running |  |
 | phase-2 | skipped |  |
+| results / publish | running |  |
 | phase-3 | skipped |  |
 
 ## Steps
@@ -59,14 +59,14 @@
 
 ### phase-1 / matrix.title — skipped
 
+### phase-2 — skipped
+
 ### results / publish — running
 - PASS: Set up job
 - running: Collect the run
 - running: Run actions/checkout@v4
 - running: Per-app scorecard
 - running: Write to the ci-results branch
-
-### phase-2 — skipped
 
 ### phase-3 — skipped
 
