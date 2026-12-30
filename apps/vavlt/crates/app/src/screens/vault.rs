@@ -149,9 +149,12 @@ pub fn vault(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControll
         }
     }
 
-    body.push(note(
+    body.push(promise(
         theme,
+        state,
+        0,
         ui::icons::shield(),
+        "Sees only what you hand it",
         "vavlt declares no media permission and no network permission, on any platform. It \
          cannot see a photo you did not hand it, and it cannot send one anywhere.",
     ));
@@ -177,9 +180,12 @@ pub fn vault(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControll
                 .into(),
         );
     } else {
-        body.push(note(
+        body.push(promise(
             theme,
+            state,
+            1,
             ui::icons::info(),
+            "Never deletes an original",
             "vavlt makes smaller copies and checks each one by undoing it. It never deletes an \
              original: you do that, in your gallery, once you trust it.",
         ));
@@ -187,6 +193,82 @@ pub fn vault(theme: &VavltTheme, state: &Rc<VavltState>, scroll: &ScrollControll
     body.push(ui::gap(110.0));
 
     ui::bleed_body(theme, scroll, body)
+}
+
+/// A promise: a glyph in a tinted disc and the promise in five words —
+/// and, at a tap, the paragraph that backs it.
+///
+/// The two promises used to stand on the landing screen as two paragraphs,
+/// eleven lines between them on a phone, under the fold and behind the tab
+/// bar: more words than the space had room for, so most of them were never
+/// on screen. A phone's screen holds the claim; the proof is one tap away,
+/// in place. (A warning is not a promise: [`note`] stays open, always.)
+pub fn promise(
+    theme: &VavltTheme,
+    state: &Rc<VavltState>,
+    index: u8,
+    icon: IconData,
+    title: &str,
+    text: &str,
+) -> WidgetNode {
+    let bit = 1u8 << index;
+    let open = state.promises_open.get() & bit != 0;
+    let flip = state.clone();
+    let colors = theme.colors;
+    let head = Flex::row()
+        .cross_axis_alignment(CrossAxisAlignment::Center)
+        .spacing(12.0)
+        .children(children![
+            Container::new()
+                .size(34.0, 34.0)
+                .radius(f32::MAX)
+                .color(colors.accent_tint)
+                .alignment(Alignment::CENTER)
+                .child(Icon::new(icon).size(17.0).color(colors.accent_txt)),
+            Flexible::expanded(1).child(
+                Text::new(title.to_owned()).style(
+                    TextStyle::new(15.0)
+                        .weight(FontWeight::Medium)
+                        .color(colors.fg),
+                ),
+            ),
+            Icon::new(if open {
+                vieww::widget::icons::chevron_up()
+            } else {
+                vieww::widget::icons::chevron_down()
+            })
+            .size(20.0)
+            .color(colors.dim),
+        ]);
+    let mut column = Flex::column()
+        .cross_axis_alignment(CrossAxisAlignment::Stretch)
+        .spacing(10.0)
+        .push(head);
+    if open {
+        column = column.push(
+            Padding::new(EdgeInsets::only(46.0, 0.0, 0.0, 0.0))
+                .child(ui::caption(theme, text.to_string())),
+        );
+    }
+    let card: WidgetNode = Container::new()
+        .color(colors.card)
+        .radius(12.0)
+        .padding(EdgeInsets::all(14.0))
+        .child(column)
+        .into();
+    Padding::new(EdgeInsets::only(
+        theme.metrics.gutter,
+        12.0,
+        theme.metrics.gutter,
+        0.0,
+    ))
+    .child(
+        Pressable::new(move |_press| card.clone()).on_tap(move || {
+            let now = flip.promises_open.peek();
+            flip.promises_open.set(now ^ bit);
+        }),
+    )
+    .into()
 }
 
 /// An assurance: a glyph in a tinted disc, and the paragraph beside it.

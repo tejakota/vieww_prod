@@ -463,6 +463,11 @@ fn header(
     let headline = match results {
         Some(matches) if matches.is_empty() => "No matches".to_string(),
         Some(matches) => format!("{} match{}", matches.len(), if matches.len() == 1 { "" } else { "es" }),
+        // A generated set is counted as what it is: "48 photos" over an
+        // eyebrow saying none were found is two lines that disagree.
+        None if matches!(origin, Origin::Samples) => {
+            format!("{} samples", state.photos.peek().len())
+        }
         None => format!("{} photos", state.photos.peek().len()),
     };
 
@@ -498,7 +503,9 @@ fn header(
                 // Samples because nothing has been allowed yet is a
                 // different fact from samples because nothing was found.
                 Origin::Samples if access != Access::Ready => "SAMPLE PICTURES".to_string(),
-                Origin::Samples => "SAMPLE SET · NO PHOTOS FOUND".to_string(),
+                // One line beside the view toggle, on a phone: the headline
+                // under it already says these are samples.
+                Origin::Samples => "NO PHOTOS FOUND".to_string(),
             }
         };
         stacked.insert(
@@ -773,7 +780,9 @@ fn space_skeleton(theme: &Rc<ThemeData>) -> WidgetNode {
 fn space_caption(theme: &Rc<ThemeData>) -> WidgetNode {
     Padding::new(EdgeInsets::symmetric(theme.metrics.gap * 2.5, 0.0))
         .child(
-            Text::new("SPACE · placed by embedding similarity — near is alike; matches ring in viridis")
+            // What to do with the map, in the words of someone looking at
+            // it — not the name of the method or of the colour ramp.
+            Text::new("Alike photos sit together. Tap a dot to open it; matches are ringed.")
                 .color(theme.colors.on_surface_variant)
                 .size(theme.text.label.size),
         )
@@ -1225,9 +1234,9 @@ fn suggestions(state: &AppState, theme: &Rc<ThemeData>) -> WidgetNode {
 fn encoder_note(state: &AppState, theme: &Rc<ThemeData>) -> WidgetNode {
     let embedder = &state.embedder;
     let note = if embedder.is_semantic() {
-        format!("Matching on meaning · {}", embedder.name())
+        "Matches what is in the photo".to_owned()
     } else {
-        format!("Matching on colour and composition · {}", embedder.name())
+        "Matches colour and composition, not subjects".to_owned()
     };
     Text::new(note)
         .color(theme.colors.on_surface_variant)

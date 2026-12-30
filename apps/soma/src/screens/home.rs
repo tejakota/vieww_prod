@@ -242,7 +242,10 @@ impl Widget for BodyView {
         BODY_VIEW_BUILDS.with(|n| n.set(n.get() + 1));
         let pose = self.state.pose.get();
         let profile = ctx.inherit_or(vieww::foundation::QualityProfile::HIGH);
-        viewport(&self.state, &pose, *profile, self.vw, self.vh)
+        // The callout keeps clear of what floats at the top, and that sits
+        // below the status bar.
+        let over = ctx.inherit_or(vieww::ViewMetrics::default()).safe_area.top;
+        viewport(&self.state, &pose, *profile, (self.vw, self.vh), over)
     }
 }
 
@@ -254,8 +257,8 @@ fn viewport(
     state: &Rc<AppState>,
     pose: &anatomy::Pose,
     profile: vieww::foundation::QualityProfile,
-    vw: f32,
-    vh: f32,
+    (vw, vh): (f32, f32),
+    over: f32,
 ) -> WidgetNode {
     let frame = body_frame(state, pose, profile, vw, vh);
     let figure = {
@@ -356,7 +359,7 @@ fn viewport(
                             .width(vw)
                             .height(vh * 0.20),
                     ),
-                organ_callout(state, pose, vw, vh),
+                organ_callout(state, pose, (vw, vh), over),
             ]))
         .into()
 }
@@ -774,7 +777,12 @@ fn recenter_glyph() -> WidgetNode {
 /// A label pinned to the targeted organ's projected screen position. It
 /// names the organ, the answer it is pinned for and the words that matched
 /// — the citation of *this* query, not a generic source line.
-fn organ_callout(state: &Rc<AppState>, pose: &anatomy::Pose, vw: f32, vh: f32) -> WidgetNode {
+fn organ_callout(
+    state: &Rc<AppState>,
+    pose: &anatomy::Pose,
+    (vw, vh): (f32, f32),
+    over: f32,
+) -> WidgetNode {
     let Some(organ_index) = state.selected.get() else {
         return nothing();
     };
@@ -844,6 +852,8 @@ fn organ_callout(state: &Rc<AppState>, pose: &anatomy::Pose, vw: f32, vh: f32) -
                     crate::INK.with_alpha(a(220)),
                     0.1,
                 ))
+                .max_lines(2)
+                .overflow(vieww::text::TextOverflow::Ellipsis)
                 .into(),
         );
     }
@@ -856,6 +866,8 @@ fn organ_callout(state: &Rc<AppState>, pose: &anatomy::Pose, vw: f32, vh: f32) -
                     crate::MUTED.with_alpha(a(230)),
                     0.2,
                 ))
+                .max_lines(1)
+                .overflow(vieww::text::TextOverflow::Ellipsis)
                 .into(),
         );
     }
@@ -883,9 +895,9 @@ fn organ_callout(state: &Rc<AppState>, pose: &anatomy::Pose, vw: f32, vh: f32) -
         );
 
     // The callout sits on the organ's side away from the card: below it
-    // when the card rides high, above it when the card rests low. The
-    // leader line always points at the organ.
-    let width = (vw * 0.62).min(260.0);
+    // when the card rides high, above it when the card rests low — and
+    // never on the title or the camera's buttons. The leader line always
+    // points at the organ.
     let leader: WidgetNode = Padding::new(EdgeInsets::only(23.0, 0.0, 0.0, 0.0))
         .child(
             Container::new()
@@ -894,22 +906,80 @@ fn organ_callout(state: &Rc<AppState>, pose: &anatomy::Pose, vw: f32, vh: f32) -
                 .height(24.0),
         )
         .into();
-    let below = pose.pill > 0.5;
-    let (top, column) = if below {
-        ((fy + 6.0).min(vh - 96.0), children![leader, chip])
+    let place = callout_place((fx, fy), (vw, vh), over, pose.pill > 0.5);
+    let column = if place.below {
+        children![leader, chip]
     } else {
-        ((fy - 98.0).max(70.0), children![chip, leader])
+        children![chip, leader]
     };
     Positioned::new()
-        .left((fx - 24.0).clamp(8.0, (vw - width - 8.0).max(8.0)))
-        .top(top)
-        .width(width)
+        .left(place.left)
+        .top(place.top)
+        .width(place.width)
         .child(
             Flex::column()
                 .cross_axis_alignment(CrossAxisAlignment::Start)
                 .children(column),
         )
         .into()
+}
+
+/// How tall the callout is taken to be, leader included: a name, two lines
+/// of why and a source, in their chip.
+const CALLOUT_HEIGHT: f32 = 98.0;
+/// Where the title and the corpus line end, below the status bar.
+const TITLE_END: f32 = 70.0;
+/// How far down the camera's buttons run from their top, all five of them.
+const CONTROLS_RUN: f32 = 5.0 * (HIT + 2.0);
+
+/// Where the organ's callout goes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct CalloutPlace {
+    left: f32,
+    top: f32,
+    width: f32,
+    /// Under the organ, its leader pointing up; else over it.
+    below: bool,
+}
+
+/// Place the callout for an organ seen at `(fx, fy)` on a `(vw, vh)` screen
+/// whose status bar is `over` tall, with the card riding `high` or resting
+/// low.
+///
+/// It goes on the organ's side away from the card — and it gives way to what
+/// was there first. An organ near the top of the screen (the head, on every
+/// phone) used to put its callout on the title, with the zoom buttons on top
+/// of both and the callout's own words running out under them.
+fn callout_place((fx, fy): (f32, f32), (vw, vh): (f32, f32), over: f32, high: bool) -> CalloutPlace {
+    // The camera's buttons: a column on the right from the top while the
+    // card rests low, on the left from the bottom once it rides high.
+    let column = HIT + 18.0;
+    // Over the organ when the card is low — unless that is where the title
+    // is, and then under it.
+    let over_organ = fy - CALLOUT_HEIGHT;
+    let below = high || over_organ < over + TITLE_END;
+    let top = if below {
+        (fy + 6.0).min(vh - CALLOUT_HEIGHT).max(over + TITLE_END)
+    } else {
+        over_organ
+    };
+    let beside_controls = if high {
+        top + CALLOUT_HEIGHT > vh - CONTROLS_RUN - 12.0
+    } else {
+        top < over + 12.0 + CONTROLS_RUN
+    };
+    let (min_left, max_right) = match (beside_controls, high) {
+        (true, true) => (column, vw - 8.0),
+        (true, false) => (8.0, vw - column),
+        (false, _) => (8.0, vw - 8.0),
+    };
+    let width = (vw * 0.62).min(260.0).min(max_right - min_left);
+    CalloutPlace {
+        left: (fx - 24.0).clamp(min_left, (max_right - width).max(min_left)),
+        top,
+        width,
+        below,
+    }
 }
 
 /// The first `n` characters of `s`, with an ellipsis when cut.
@@ -1744,6 +1814,48 @@ fn source_line(topic: &db::Topic) -> WidgetNode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the callout must stay off: the title block and the buttons.
+    fn clear(place: CalloutPlace, (vw, vh): (f32, f32), over: f32, high: bool) {
+        let (left, right) = (place.left, place.left + place.width);
+        let (top, bottom) = (place.top, place.top + CALLOUT_HEIGHT);
+        assert!(left >= 8.0 && right <= vw - 8.0, "off the screen: {place:?}");
+        assert!(top >= over + TITLE_END, "on the title: {place:?}");
+        if high {
+            let on_controls = left < 10.0 + HIT && bottom > vh - CONTROLS_RUN - 12.0;
+            assert!(!on_controls, "on the buttons: {place:?}");
+        } else {
+            let on_controls = right > vw - HIT - 10.0 && top < over + 12.0 + CONTROLS_RUN;
+            assert!(!on_controls, "on the buttons: {place:?}");
+        }
+    }
+
+    #[test]
+    fn the_callout_is_never_on_the_title_or_the_buttons() {
+        for (vw, vh, over) in [(384.0, 823.0, 28.0), (360.0, 780.0, 24.0), (412.0, 915.0, 48.0), (320.0, 568.0, 20.0)] {
+            for high in [false, true] {
+                let mut fy = 0.0;
+                while fy <= vh {
+                    let mut fx = 0.0;
+                    while fx <= vw {
+                        clear(callout_place((fx, fy), (vw, vh), over, high), (vw, vh), over, high);
+                        fx += 16.0;
+                    }
+                    fy += 16.0;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_callout_for_the_head_goes_under_it() {
+        // The head, on an S23 Ultra: 150 down a screen whose title ends at 98.
+        let place = callout_place((190.0, 150.0), (384.0, 823.0), 28.0, false);
+        assert!(place.below, "{place:?}");
+        // The chest has room above it and keeps its callout there.
+        let place = callout_place((190.0, 330.0), (384.0, 823.0), 28.0, false);
+        assert!(!place.below, "{place:?}");
+    }
 
     #[test]
     fn the_passage_is_the_paragraph_that_answers() {

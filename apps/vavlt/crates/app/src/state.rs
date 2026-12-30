@@ -129,6 +129,9 @@ pub struct VavltState {
     pub screen: Signal<Screen>,
     pub tab: Signal<Tab>,
     pub dark: Signal<bool>,
+    /// Which of the landing screen's promises are open, one bit each. Closed,
+    /// a promise is its title; a tap opens the paragraph behind it.
+    pub promises_open: Signal<u8>,
 
     // --- the selection ----------------------------------------------------
     pub photos: Signal<Vec<Photo>>,
@@ -217,6 +220,7 @@ impl VavltState {
             screen: runtime.signal(Screen::Root),
             tab: runtime.signal(Tab::Vavlt),
             dark: runtime.signal(true),
+            promises_open: runtime.signal(0),
 
             photos: runtime.signal(Vec::new()),
             picking: runtime.signal(false),
