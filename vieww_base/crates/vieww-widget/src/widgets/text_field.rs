@@ -133,7 +133,7 @@ impl TextField {
             cursor_width: 2.0,
             selection_color: None,
             show_cursor: true,
-            cursor_when_focused: false,
+            cursor_when_focused: true,
             on_changed: None,
             on_selection: None,
             on_add_caret: None,
@@ -203,9 +203,9 @@ impl TextField {
 
     /// Whether to draw the caret at all.
     ///
-    /// Both the blink's off phase and an unfocused field are this being `false`.
-    /// The field does not blink on its own: a blink is an animation, and driving
-    /// one needs a controller the application holds.
+    /// The field shows it only while it has the keyboard, and it blinks on its
+    /// own where the platform asks for that
+    /// (`FrameDriver::set_caret_blink`); `false` here hides it altogether.
     #[must_use]
     pub const fn show_cursor(mut self, show: bool) -> Self {
         self.show_cursor = show;
@@ -214,12 +214,20 @@ impl TextField {
 
     /// Draw the caret only while this field has the keyboard.
     ///
-    /// For a form: with several fields on screen, each drawing its own caret,
-    /// nothing says which one is being typed into. Off by default, because a
-    /// lone search box has always shown its caret from the start.
+    /// The default since 2026-12-30: a caret in a box nobody has touched says
+    /// that typing will go there, and it will not. Kept for the callers that
+    /// name it.
     #[must_use]
     pub const fn cursor_when_focused(mut self) -> Self {
         self.cursor_when_focused = true;
+        self
+    }
+
+    /// Draw the caret whether or not this field has the keyboard: for one the
+    /// application feeds itself, a terminal or a preview.
+    #[must_use]
+    pub const fn cursor_always(mut self) -> Self {
+        self.cursor_when_focused = false;
         self
     }
 

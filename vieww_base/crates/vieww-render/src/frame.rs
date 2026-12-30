@@ -9,6 +9,8 @@
 //! This lives in the render crate rather than the paint crate because it has to
 //! name all three trees, and the paint layer sits below them.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use vieww_animation::{Lerp, Tickers, Tween};
@@ -332,6 +334,14 @@ pub struct FrameDriver {
     /// [`drive`](Self::drive) asks for the frame that rebuilds the reader, and
     /// this is the bound that stops it asking for ever if the write never
     /// settles — the memory two reverted attempts did not have.
+    /// The caret's blink, once a window has asked for one.
+    caret_blink: Option<Rc<RefCell<CaretBlink>>>,
+    /// The focused field and where its caret was, at the last paint.
+    caret_seen: Option<(Option<RenderId>, Option<Rect>)>,
+    /// See [`keep_typing_in_view`](Self::keep_typing_in_view).
+    typing_at: Option<TypingAt>,
+    /// How far the picture is lifted for what is being typed to show.
+    lift: f32,
     layout_pending_streak: u32,
 }
 
@@ -450,6 +460,10 @@ impl FrameDriver {
             root: None,
             around: None,
             layout_pending_streak: 0,
+            caret_blink: None,
+            caret_seen: None,
+            typing_at: None,
+            lift: 0.0,
         }
     }
 
@@ -2156,6 +2170,239 @@ impl FrameDriver {
     }
 }
 
+/// What the text being typed into depended on when it was last brought into
+/// view: which field, the keyboard, the caret in it, the field's height.
+type TypingAt = (RenderId, [u32; 4]);
+
+/// How much of the world shows around a field that was moved to be seen.
+const TYPING_MARGIN: f32 = 12.0;
+
+/// The caret's blink: half a second shown, half a second not, starting shown
+/// whenever the caret moves.
+#[derive(Debug)]
+struct CaretBlink {
+    since: Option<Duration>,
+    now: Duration,
+    active: bool,
+}
+
+impl CaretBlink {
+    const HALF: Duration = Duration::from_millis(500);
+
+    fn halves(&self) -> u128 {
+        self.since.map_or(0, |since| {
+            self.now.saturating_sub(since).as_millis() / Self::HALF.as_millis()
+        })
+    }
+
+    fn lit(&self) -> bool {
+        !self.active || self.halves() % 2 == 0
+    }
+}
+
+impl vieww_animation::Ticker for CaretBlink {
+    fn tick(&mut self, now: Duration) -> bool {
+        let before = self.lit();
+        self.now = now;
+        self.since.get_or_insert(now);
+        self.lit() != before
+    }
+
+    fn is_animating(&self) -> bool {
+        self.active
+    }
+
+    fn next_deadline(&self, now: Duration) -> Option<Duration> {
+        let since = self.since.unwrap_or(now);
+        let half = u32::try_from(self.halves()).unwrap_or(0) + 1;
+        Some(since + Self::HALF * half)
+    }
+}
+
+impl FrameDriver {
+    /// Blink the focused field's caret, once a second.
+    ///
+    /// A window asks for this; a driver on its own keeps the caret steady, so
+    /// a picture of a focused field is the same picture whenever it is taken.
+    pub fn set_caret_blink(&mut self, blink: bool) {
+        if blink == self.caret_blink.is_some() {
+            return;
+        }
+        self.caret_blink = blink.then(|| {
+            let blink = Rc::new(RefCell::new(CaretBlink {
+                since: None,
+                now: Duration::ZERO,
+                active: false,
+            }));
+            self.animations.add(&blink);
+            blink
+        });
+        if !blink {
+            self.owner.tree_mut().set_caret_lit(true);
+        }
+    }
+
+    /// Start the blink again when the caret moved, stop it when there is none,
+    /// and tell the tree which half it is in.
+    fn blink_caret(&mut self) {
+        let Some(blink) = self.caret_blink.clone() else {
+            return;
+        };
+        let caret = self
+            .accepts_text()
+            .then(|| (self.focused(), self.ime_cursor_area()));
+        let mut blink = blink.borrow_mut();
+        if caret != self.caret_seen {
+            self.caret_seen = caret;
+            blink.active = caret.is_some();
+            blink.since = Some(blink.now);
+        }
+        self.owner.tree_mut().set_caret_lit(blink.lit());
+    }
+
+    /// Rebuild and lay out until what layout itself discovered has settled.
+    fn settle_layout(&mut self) {
+        for _ in 0..Self::MAX_LAYOUT_PENDING_FRAMES {
+            // **Both channels, or the loop half works.** A signal written from
+            // layout marks its readers as it is written, so `pending_count`
+            // already sees it. An `ElementState` flag — which is how
+            // `LayoutBuilder` reports — is inert until something polls it.
+            // Asking `pending_count` without polling first would settle
+            // viewports and leave layout-builders trailing by a frame, which is
+            // the bug this loop exists to remove, still present in half the
+            // cases and therefore much harder to see.
+            self.elements.poll_states();
+            if self.elements.pending_count() == 0 {
+                break;
+            }
+
+            self.elements.rebuild_pending();
+            self.owner.sync(&self.elements);
+            // For the reason the build phase gives: the sync can have removed
+            // whatever held the keyboard.
+            self.focus.prune(self.owner.tree());
+            self.apply_autofocus();
+            self.size = self.owner.tree_mut().layout_root(self.constraints);
+        }
+    }
+
+    /// **What is being typed into is never under the keyboard.**
+    ///
+    /// When the keyboard is up and the focused field, or where the caret is in
+    /// one too tall to show whole, is under it or scrolled out of sight:
+    ///
+    /// 1. what scrolls around the field is scrolled to it, as if by a finger;
+    /// 2. if that is not enough — nothing scrolls, or it does not know about
+    ///    the keyboard — the whole picture is lifted until it shows.
+    ///
+    /// An application that makes room for the keyboard itself
+    /// ([`ViewMetrics::view_insets`]) already has the field in view, and
+    /// neither happens. Decided when the field, the keyboard, the caret or
+    /// the field's height changes, and not every frame: someone who scrolls
+    /// away from what they were typing is let.
+    fn keep_typing_in_view(&mut self) {
+        let keyboard = self.metrics.view_insets.bottom;
+        let typing = (keyboard > 0.0 && self.accepts_text())
+            .then(|| self.focused())
+            .flatten();
+        let Some(id) = typing else {
+            self.typing_at = None;
+            self.lift = 0.0;
+            self.owner.tree_mut().lift_root(0.0);
+            return;
+        };
+        let caret = self
+            .owner
+            .tree()
+            .object(id)
+            .and_then(|object| object.ime_cursor_area())
+            .unwrap_or_default();
+        let at = (
+            id,
+            [
+                keyboard,
+                caret.top,
+                caret.left,
+                self.owner.tree().size(id).height,
+            ]
+            .map(f32::to_bits),
+        );
+        if self.typing_at == Some(at) {
+            self.owner.tree_mut().lift_root(self.lift);
+            return;
+        }
+        self.typing_at = Some(at);
+        // Where everything is without the lift, which is worked out afresh.
+        self.owner.tree_mut().lift_root(0.0);
+        let screen = Rect::new(
+            0.0,
+            self.metrics.safe_area.top,
+            self.surface.right,
+            (self.surface.bottom - keyboard).max(self.metrics.safe_area.top + 1.0),
+        );
+        let wanted = |tree: &RenderTree| {
+            let field = tree.global_bounds(id).inflate(TYPING_MARGIN);
+            if field.height() <= screen.height() * 0.6 {
+                field
+            } else {
+                caret
+                    .translate(tree.global_offset(id))
+                    .inflate(TYPING_MARGIN)
+            }
+        };
+        let tree = self.owner.tree();
+        let mut window = screen;
+        // The nearest thing the field is seen through: what scrolls it is
+        // around that, and anything nearer that takes a wheel is something
+        // else (a picture that zooms).
+        let mut seen_through = None;
+        let mut above = tree.parent(id);
+        while let Some(at) = above {
+            let bounds = tree.global_bounds(at);
+            if let Some(clip) = tree.object(at).and_then(|o| o.layer_clip(bounds)) {
+                seen_through = seen_through.or(Some(at));
+                window.top = window.top.max(clip.top);
+                window.bottom = window.bottom.min(clip.bottom);
+            }
+            above = tree.parent(at);
+        }
+        let want = wanted(tree);
+        let down = if want.bottom > window.bottom {
+            (want.bottom - window.bottom).min((want.top - window.top).max(0.0))
+        } else {
+            (want.top - window.top).min(0.0)
+        };
+        if down != 0.0 {
+            let event = ScrollEvent::new(
+                Offset::new(
+                    (want.left + want.right) * 0.5,
+                    (want.top + want.bottom) * 0.5,
+                ),
+                Offset::new(0.0, -down),
+                Duration::ZERO,
+            );
+            let mut above = seen_through;
+            while let Some(at) = above {
+                if tree.object(at).is_some_and(|o| o.handle_scroll(&event)) {
+                    self.settle_layout();
+                    break;
+                }
+                above = self.owner.tree().parent(at);
+            }
+        }
+        // The settle can have rebuilt the field away.
+        self.lift = if self.owner.tree().object(id).is_some() {
+            let want = wanted(self.owner.tree());
+            (want.bottom - screen.bottom)
+                .min(want.top - screen.top)
+                .clamp(0.0, keyboard)
+        } else {
+            0.0
+        };
+        self.owner.tree_mut().lift_root(self.lift);
+    }
+}
+
 impl FrameSink for FrameDriver {
     fn animate(&mut self, frame: &FrameInfo) {
         self.invalidation = InvalidationKind::None;
@@ -2244,28 +2491,8 @@ impl FrameSink for FrameDriver {
         // [`MAX_LAYOUT_PENDING_FRAMES`](Self::MAX_LAYOUT_PENDING_FRAMES). The
         // streak counter in [`drive`](Self::drive) stays as the backstop for a
         // tree that does not converge even here.
-        for _ in 0..Self::MAX_LAYOUT_PENDING_FRAMES {
-            // **Both channels, or the loop half works.** A signal written from
-            // layout marks its readers as it is written, so `pending_count`
-            // already sees it. An `ElementState` flag — which is how
-            // `LayoutBuilder` reports — is inert until something polls it.
-            // Asking `pending_count` without polling first would settle
-            // viewports and leave layout-builders trailing by a frame, which is
-            // the bug this loop exists to remove, still present in half the
-            // cases and therefore much harder to see.
-            self.elements.poll_states();
-            if self.elements.pending_count() == 0 {
-                break;
-            }
-
-            self.elements.rebuild_pending();
-            self.owner.sync(&self.elements);
-            // For the reason the build phase gives: the sync can have removed
-            // whatever held the keyboard.
-            self.focus.prune(self.owner.tree());
-            self.apply_autofocus();
-            self.size = self.owner.tree_mut().layout_root(self.constraints);
-        }
+        self.settle_layout();
+        self.keep_typing_in_view();
         if self.owner.tree().layout_runs() > before {
             self.invalidation.upgrade(InvalidationKind::Layout);
         }
@@ -2283,6 +2510,7 @@ impl FrameSink for FrameDriver {
         // Read out before the closure, which moves both borrows: the ratio the
         // leaves snap to is the surface's, and `self.metrics` is where the
         // platform published it.
+        self.blink_caret();
         let dpr = self.metrics.device_pixel_ratio;
         let ring = if self.keyboard_driven {
             self.focus.focused()

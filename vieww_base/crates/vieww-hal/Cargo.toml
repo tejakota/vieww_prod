@@ -140,6 +140,10 @@ workspace = true
 name = "adapter"
 required-features = ["vulkan"]
 
+[[example]]
+name = "layers_stress"
+required-features = ["vulkan"]
+
 # FW-09's browser certification driver: the same scenes through the CPU
 # rasterizer and the WebGPU backend in one wasm, driven per-poll by
 # `web-test/webgpu_parity.py` with `web/vieww-gpu-web.js` as the

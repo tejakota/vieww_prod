@@ -91,6 +91,41 @@ fn ms(d: Duration) -> f64 {
     d.as_secs_f64() * 1e3
 }
 
+/// What the GPU is asked to do in one frame: each target it opens and how
+/// many screens' worth of pixels each layer and draw covers.
+fn print_plan(app: &str, phase: &str, plan: &vieww_gpu::scene::ScenePlan, _ratio: f64) {
+    use vieww_gpu::scene::Step;
+    let area = |v: &[vieww_gpu::scene::Vertex], tri: &[u32]| -> f64 {
+        tri.chunks_exact(3)
+            .map(|t| {
+                let [a, b, c] = [0, 1, 2].map(|k| v[t[k] as usize].position);
+                f64::from(((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs()) / 2.0
+            })
+            .sum()
+    };
+    println!("{app:<11}{phase:<7}PLAN {} steps, {} runs, {} triangles, {} deep", plan.steps.len(), plan.runs.len(), plan.triangle_count(), plan.target_depth);
+    let mut depth = 0usize;
+    for step in &plan.steps {
+        match step {
+            Step::Draw { first_run, run_count } => {
+                let runs = &plan.runs[*first_run..first_run + run_count];
+                let covered: f64 = runs.iter().map(|r| area(&plan.vertices, &plan.indices[r.first_index as usize..(r.first_index + r.index_count) as usize])).sum();
+                println!("    {:depth$}draw {} runs, {covered:.0} px", "", runs.len());
+            }
+            Step::PopLayer { .. } => {
+                depth = depth.saturating_sub(2);
+                println!("    {:depth$}{step:?}", "");
+            }
+            other => {
+                println!("    {:depth$}{other:?}", "");
+                if matches!(other, Step::PushLayer { .. }) {
+                    depth += 2;
+                }
+            }
+        }
+    }
+}
+
 fn main() {
     let (pixels, ratio) = screen();
     // As a run on a phone has it: crisp text.
@@ -122,7 +157,10 @@ fn main() {
         let opening = Instant::now();
         bundle.show(&mut driver, index, false);
         // After the root is mounted: before it there is nothing to tell.
-        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: ratio, ..ViewMetrics::default() });
+        // With a status bar and a three-button navigation bar over it, as an
+        // Android phone has: a bar of the app's own must clear both.
+        let safe_area = EdgeInsets::only(0.0, 28.0, 0.0, 48.0);
+        driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: ratio, safe_area, ..ViewMetrics::default() });
         let opened = ms(opening.elapsed());
 
         let for_sheet = bundle.clone();
@@ -138,6 +176,7 @@ fn main() {
         renderer.profile_kinds(kinds_on);
         let mut kinds: Vec<[f64; 7]> = Vec::new();
         let check = std::env::var_os("PHONE_CHECK").is_some();
+        let plan_at: Option<usize> = std::env::var("PHONE_PLAN").ok().and_then(|n| n.parse().ok());
         let mut fresh = NativeRenderer::new();
         let (mut checked, mut wrong, mut worst) = (0usize, 0usize, 0usize);
         let mut planner = vieww_gpu::scene::Planner::new();
@@ -268,10 +307,16 @@ fn main() {
                 phase.total.push(ms(frame_started.elapsed()));
                 if damaged {
                     let planning = Instant::now();
-                    let plan = planner.plan(driver.scene(), logical.width, logical.height);
+                    // In device pixels, as the window path plans: masks are made
+                    // at that size, and they are most of what planning costs.
+                    let plan = planner.plan(&driver.scene().scaled(ratio), pixels.0 as f32, pixels.1 as f32);
                     phase.gpu_plan.push(ms(planning.elapsed()));
                     if plan.is_complete() {
                         phase.gpu_whole += 1;
+                    }
+                    // `PHONE_PLAN=N`: the GPU's program for frame N of each phase.
+                    if plan_at.is_some_and(|n| n == phase.gpu_plan.len()) {
+                        print_plan(app.id, names[target], &plan, f64::from(ratio));
                     }
                     for (kind, n) in &plan.unsupported {
                         *phase.gpu_missing.entry(format!("{kind:?}")).or_default() += n;

@@ -60,7 +60,7 @@ use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
 use vieww_foundation::{
-    BlendMode, Color, GradientGeometry, Offset, Path, PathVerb, Rect, Transform,
+    BlendMode, Color, FastMap, GradientGeometry, Offset, Path, PathVerb, Rect, Transform,
 };
 use vieww_paint::native::{ColorGlyphParts, GlyphAlpha, GlyphCoverage, GpuSeam, SeamShape};
 use vieww_paint::{Clip, Command, Paint, Scene};
@@ -639,6 +639,7 @@ pub struct Planner {
     glyphs: GlyphCoverage,
     seam: GpuSeam,
     tessellation: TessellationCache,
+    motion: Motion,
 }
 
 impl Planner {
@@ -692,6 +693,7 @@ impl Planner {
     pub fn plan(&mut self, scene: &Scene, width: f32, height: f32) -> ScenePlan {
         self.atlas.begin_frame();
         self.masks.begin_frame();
+        self.motion.begin_frame();
         self.ramps.begin_frame();
         self.images.begin_frame();
         plan_with(scene, width, height, Some(self))
@@ -1501,6 +1503,81 @@ impl ShadowPiece {
     }
 }
 
+fn shape_hash(shape: SeamShape<'_>, state: &mut impl Hasher) {
+    match shape {
+        SeamShape::Rect(r) => {
+            (0u8, [r.left, r.top, r.right, r.bottom].map(f32::to_bits)).hash(state);
+        }
+        SeamShape::Fill(path) => {
+            1u8.hash(state);
+            hash_path(path, state);
+        }
+        SeamShape::Stroke(path, stroke) => {
+            2u8.hash(state);
+            hash_path(path, state);
+            // `Debug` of the stroke prints every field, floats in their
+            // shortest round-trip form — a complete key.
+            format!("{stroke:?}").hash(state);
+        }
+    }
+}
+
+/// Where each masked shape was in the last frame, to tell one that drifts
+/// from one that stands still. See [`Planner::shape_mask`].
+#[derive(Debug, Default)]
+struct Motion {
+    /// By shape and linear transform, and which of the frame's shapes of that
+    /// kind it is: a row of the same icon is several, each in its own place.
+    last: FastMap<(u64, u32), Place>,
+    now: FastMap<(u64, u32), Place>,
+    seen: FastMap<u64, u32>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Place {
+    at: [f32; 2],
+    /// How many frames it has been exactly there, for one that drifted;
+    /// [`Motion::REST`] for one that has not.
+    still: u8,
+}
+
+impl Motion {
+    /// Frames without moving after which a shape has stopped. More than one:
+    /// an animation stepped at half the display's rate holds every other
+    /// frame, and one at the top of its rise barely moves for a few.
+    const REST: u8 = 12;
+
+    fn begin_frame(&mut self) {
+        std::mem::swap(&mut self.last, &mut self.now);
+        self.now.clear();
+        self.seen.clear();
+    }
+
+    /// Whether the shape is moving by parts of a pixel, and has not since
+    /// stopped. Asked once for every draw of it.
+    fn drifting(&mut self, shape: u64, at: [f32; 2]) -> bool {
+        let nth = self.seen.entry(shape).or_insert(0);
+        let key = (shape, *nth);
+        *nth += 1;
+        let still = match self.last.get(&key) {
+            None => Self::REST,
+            Some(was) => {
+                let part = |i: usize| {
+                    let by = at[i] - was.at[i];
+                    (by - by.round()).abs() > 1.0 / 1024.0
+                };
+                if part(0) || part(1) {
+                    0
+                } else {
+                    was.still.saturating_add(1).min(Self::REST)
+                }
+            }
+        };
+        self.now.insert(key, Place { at, still });
+        still < Self::REST
+    }
+}
+
 fn hash_path(path: &Path, state: &mut impl Hasher) {
     for verb in path.verbs() {
         match *verb {
@@ -1615,6 +1692,36 @@ impl Planner {
         } else {
             None
         };
+        // **A shape that drifts is drawn to the nearest quarter pixel.** One
+        // that floats, pulls or springs is at a new fraction of a pixel every
+        // frame, and by its exact phase that is a new mask every frame: a
+        // letter bobbing by ten pixels re-rasterised its fifty strokes thirty
+        // times a second, 83 ms a frame on a Galaxy A04s. Quarters are what
+        // the shadows are kept by, at most an eighth of a pixel from where the
+        // shape is and only while it moves: one that stands still, or moves by
+        // whole pixels, keeps its exact phase and its exact pixels.
+        let mut transform = transform;
+        let mut shift = shift;
+        let linear_key = {
+            let mut h = std::hash::DefaultHasher::new();
+            shape_hash(shape, &mut h);
+            [transform.a, transform.b, transform.c, transform.d]
+                .map(f32::to_bits)
+                .hash(&mut h);
+            h.finish()
+        };
+        if shift.is_some()
+            && self
+                .motion
+                .drifting(linear_key, [transform.tx, transform.ty])
+        {
+            let quarter = |v: f32| (v * 4.0).round() / 4.0;
+            transform.tx = quarter(transform.tx);
+            transform.ty = quarter(transform.ty);
+            #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
+            let whole = (transform.tx.floor() as i32, transform.ty.floor() as i32);
+            shift = Some(whole);
+        }
         let contained = shift.is_some() && {
             let linear =
                 (transform.a.abs() + transform.c.abs()).max(transform.b.abs() + transform.d.abs());
@@ -1636,36 +1743,12 @@ impl Planner {
         let key = {
             let mut h = std::hash::DefaultHasher::new();
             "shape".hash(&mut h);
-            match shape {
-                SeamShape::Rect(r) => {
-                    (0u8, [r.left, r.top, r.right, r.bottom].map(f32::to_bits)).hash(&mut h)
-                }
-                SeamShape::Fill(path) => {
-                    1u8.hash(&mut h);
-                    hash_path(path, &mut h);
-                }
-                SeamShape::Stroke(path, stroke) => {
-                    2u8.hash(&mut h);
-                    hash_path(path, &mut h);
-                    // `Debug` of the stroke prints every field, floats in
-                    // their shortest round-trip form — a complete key.
-                    format!("{stroke:?}").hash(&mut h);
-                }
-            }
+            linear_key.hash(&mut h);
             match shift {
                 Some((ix, iy)) => {
                     #[expect(clippy::cast_precision_loss, reason = "bounded integer shift")]
                     let phase = [transform.tx - ix as f32, transform.ty - iy as f32];
-                    [
-                        transform.a,
-                        transform.b,
-                        transform.c,
-                        transform.d,
-                        phase[0],
-                        phase[1],
-                    ]
-                    .map(f32::to_bits)
-                    .hash(&mut h);
+                    phase.map(f32::to_bits).hash(&mut h);
                     if contained {
                         "contained".hash(&mut h);
                     } else {
@@ -1679,16 +1762,7 @@ impl Planner {
                     }
                 }
                 None => {
-                    [
-                        transform.a,
-                        transform.b,
-                        transform.c,
-                        transform.d,
-                        transform.tx,
-                        transform.ty,
-                    ]
-                    .map(f32::to_bits)
-                    .hash(&mut h);
+                    [transform.tx, transform.ty].map(f32::to_bits).hash(&mut h);
                     region.hash(&mut h);
                 }
             }
@@ -2236,6 +2310,25 @@ fn plan_primitive(
                     }
                 }
             }
+            // **A circle is a rounded rect that is all corner.** Drawn as any
+            // other path it is a mask made on the CPU, and a new one every
+            // time it moves by part of a pixel or changes size: the eye, the
+            // sparks and the aura of one animated mark were twenty masks a
+            // frame.
+            if let Some((device, radius)) = device_circle(path, *transform, paint.gradient) {
+                emit_shape_painted(
+                    out,
+                    planner,
+                    device,
+                    radius,
+                    *paint,
+                    path.bounds(),
+                    *transform,
+                    scissor,
+                    mask,
+                );
+                return;
+            }
             if let Some(p) = planner.as_deref_mut() {
                 let shape = SeamShape::Fill(path);
                 let bounds = path.bounds();
@@ -2568,6 +2661,47 @@ fn as_rounded_rect(path: &Path) -> Option<(Rect, f32)> {
     };
     let radius = (start.dx - bounds.left).max(0.0);
     same_geometry(path, &Path::rounded_rect(bounds, radius)).then_some((bounds, radius))
+}
+
+/// The device-space square and radius of a circle — a path built by
+/// [`Path::arc`](vieww_foundation::Path::arc) as a whole turn — under a
+/// transform that leaves it one. By reconstruction, as [`as_rounded_rect`] is.
+///
+/// Turned as well as moved and scaled when its paint is one colour; a
+/// gradient's square turns with the transform and the quad's would not.
+fn device_circle(
+    path: &Path,
+    transform: Transform,
+    gradient: Option<vieww_foundation::Gradient>,
+) -> Option<(Rect, f32)> {
+    // A pen, four quarter arcs and a close: said first, because every path
+    // that is not one asks too.
+    let [PathVerb::MoveTo(start), PathVerb::CubicTo(..), PathVerb::CubicTo(..), PathVerb::CubicTo(..), PathVerb::CubicTo(..), PathVerb::Close] =
+        path.verbs()
+    else {
+        return None;
+    };
+    let scale = (transform.a * transform.a + transform.b * transform.b).sqrt();
+    let similar = {
+        let near = |a: f32, b: f32| (a - b).abs() <= scale * 1e-4;
+        (near(transform.a, transform.d) && near(transform.b, -transform.c))
+            || (near(transform.a, -transform.d) && near(transform.b, transform.c))
+    };
+    if !similar || scale <= 1e-9 || (gradient.is_some() && !is_axis_aligned_uniform(transform)) {
+        return None;
+    }
+    let bounds = path.bounds();
+    let center = Offset::new(
+        (bounds.left + bounds.right) * 0.5,
+        (bounds.top + bounds.bottom) * 0.5,
+    );
+    let radius = start.dx - center.dx;
+    if radius <= 0.0 || !same_geometry(path, &Path::arc(center, radius, 0.0, std::f32::consts::TAU))
+    {
+        return None;
+    }
+    let (at, r) = (transform.apply(center), radius * scale);
+    Some((Rect::new(at.dx - r, at.dy - r, at.dx + r, at.dy + r), r))
 }
 
 /// Recognise a path built by
@@ -4538,6 +4672,97 @@ mod tests {
                 .fold(f32::INFINITY, f32::min)
         };
         assert!((top(&moved) - top(&first) - 40.0).abs() < 1e-3);
+    }
+
+    /// A stroke that floats by parts of a pixel is a handful of masks however
+    /// long it floats, at most an eighth of a pixel from where it is; one
+    /// that stops is drawn exactly where it stopped.
+    #[test]
+    fn a_shape_that_drifts_settles_into_a_few_masks_and_is_exact_at_rest() {
+        let at = |dy: f32| {
+            let mut line = Path::new();
+            line.move_to(Offset::new(10.3, 10.0));
+            line.line_to(Offset::new(40.0, 25.0));
+            line.line_to(Offset::new(80.0, 12.0));
+            let mut scene = Scene::default();
+            // Two of them, each still or moving on its own.
+            for (dx, dy) in [(0.0, dy), (100.3, 0.37)] {
+                scene.push_command(Command::StrokePath {
+                    path: line.clone(),
+                    stroke: Stroke::new(2.5),
+                    paint: Paint::solid(opaque()),
+                    transform: Transform::translate(Offset::new(dx, dy)),
+                    clip: Clip::NONE,
+                });
+            }
+            scene
+        };
+        let mut planner = Planner::new();
+        for i in 0..200 {
+            planner.plan(&at(20.0 + 5.0 * (i as f32 * 0.07).sin()), 200.0, 200.0);
+        }
+        // Four phases, the first frame's exact one, and the one that stands.
+        let masks = planner.mask_atlas().len();
+        assert!(masks <= 6, "{masks} masks");
+        let rest = at(21.13);
+        for _ in 0..Motion::REST {
+            planner.plan(&rest, 200.0, 200.0);
+        }
+        let settled = planner.plan(&rest, 200.0, 200.0);
+        let mut fresh = Planner::new();
+        let exact = fresh.plan(&rest, 200.0, 200.0);
+        let base = Color::rgb(0, 0, 0);
+        assert_eq!(
+            replay(&planner, &settled, 200, 200, base),
+            replay(&fresh, &exact, 200, 200, base)
+        );
+    }
+
+    /// A circle is computed by the shader, wherever and however large, and
+    /// agrees with the CPU renderer; an ellipse and a part turn are not one.
+    #[test]
+    fn circles_need_no_mask_and_match_the_cpu() {
+        use std::f32::consts::TAU;
+        let scene_of = |path: Path, transform: Transform| {
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillPath {
+                path,
+                paint: Paint::solid(opaque()),
+                transform,
+                clip: Clip::NONE,
+            });
+            scene
+        };
+        let circle = || Path::arc(Offset::new(31.4, 28.7), 17.3, 0.0, TAU);
+        let card = Path::rounded_rect(Rect::new(14.1, 11.4, 48.7, 46.0), 17.3);
+        let (corner, _) = against_the_oracle(&scene_of(card, Transform::IDENTITY), 96, 96);
+        let turned = Transform::rotate_around(Offset::new(40.0, 40.0), 0.7);
+        for transform in [
+            Transform::IDENTITY,
+            Transform::scale_around(Offset::new(30.0, 30.0), 1.4, 1.4),
+            turned,
+        ] {
+            let scene = scene_of(circle(), transform);
+            let (worst, planner) = against_the_oracle(&scene, 96, 96);
+            assert!(planner.mask_atlas().is_empty(), "no mask: {transform:?}");
+            // The contract a rounded corner of the same radius already has.
+            assert!(
+                worst <= corner + 16,
+                "{worst} of 255 off, a corner is {corner}: {transform:?}"
+            );
+        }
+        let squashed = Transform::scale_around(Offset::new(30.0, 30.0), 1.0, 0.5);
+        for (path, transform) in [
+            (circle(), squashed),
+            (
+                Path::arc(Offset::new(30.0, 30.0), 15.0, 0.0, 4.0),
+                Transform::IDENTITY,
+            ),
+        ] {
+            let mut planner = Planner::new();
+            planner.plan(&scene_of(path, transform), 96.0, 96.0);
+            assert_eq!(planner.mask_atlas().len(), 1);
+        }
     }
 
     /// A fill moved by whole pixels reuses its mesh: the tessellation key

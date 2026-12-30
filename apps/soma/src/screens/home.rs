@@ -199,7 +199,7 @@ impl Widget for BodyScreen {
                         vh,
                     },
                     top_bar(&state, vw, over),
-                    camera_controls(&state, pill, vw, vh),
+                    camera_controls(&state, pill, vw, (vh - under).max(160.0), over),
                     floating_card(&state, (panel, pill), vw, (vh - under).max(160.0), over),
                 ])
                 .into()
@@ -653,7 +653,13 @@ fn group(n: usize) -> String {
 
 /// The camera's round buttons, top-right: zoom in and out, turn left and
 /// right a quarter, and — once the person has moved the camera — recenter.
-fn camera_controls(state: &Rc<AppState>, pill: f32, vw: f32, vh: f32) -> WidgetNode {
+fn camera_controls(
+    state: &Rc<AppState>,
+    pill: f32,
+    vw: f32,
+    vh: f32,
+    over: f32,
+) -> WidgetNode {
     let moved = state.rig.borrow().camera_is_user();
     let button =
         |child: WidgetNode, label: &'static str, act: Rc<dyn Fn(&AppState)>| -> WidgetNode {
@@ -725,7 +731,8 @@ fn camera_controls(state: &Rc<AppState>, pill: f32, vw: f32, vh: f32) -> WidgetN
     // so the card never covers them.
     let column_h = column.len() as f32 * (HIT + 2.0);
     let high = pill > 0.5;
-    let top = if high { vh - column_h - 12.0 } else { 12.0 };
+    // Clear of the status bar, and of the system's buttons below.
+    let top = if high { vh - column_h - 12.0 } else { over + 12.0 };
     // Bottom-left once the card rides high: the organ's callout sits
     // below the organ, near the middle, and must not land on them.
     let left = if high { 10.0 } else { vw - HIT - 10.0 };

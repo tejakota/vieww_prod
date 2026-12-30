@@ -3131,6 +3131,7 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
         // `open_windows` — minted from the same runtime — mark the right
         // elements pending.
         let mut driver = FrameDriver::with_runtime(logical, self.runtime.clone());
+        driver.set_caret_blink(true);
         // The tier's quality profile, published before the application's tree
         // is built so a widget reads it on its very first build (FW-01).
         driver.set_quality(crate::device_tier::default_quality_profile());

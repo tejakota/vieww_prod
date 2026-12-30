@@ -41,6 +41,17 @@ use vieww_foundation::FastMap;
 /// frequent.
 const KEEP_FRAMES: u64 = 4;
 
+/// How many recent frames' masks a compaction keeps of those that have been
+/// used before: about two seconds' worth.
+///
+/// A mask drawn in several frames is one that comes back, though not in every
+/// frame: a floating letter visits its four sub-pixel phases in turn, and
+/// stays on one for longer than [`KEEP_FRAMES`] at the top of its rise. Beside
+/// a shape that turns, which is a new mask every frame and fills the atlas
+/// with ones never drawn again, a compaction came every sixteen frames and
+/// threw the letter's away with them: 2 ms of planning, then 13.
+const KEEP_REUSED_FRAMES: u64 = 120;
+
 /// Where a mask was placed, and the device pixel its first texel covers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MaskSlot {
@@ -90,6 +101,23 @@ struct Entry {
     device_x: i32,
     device_y: i32,
     last_used: u64,
+    /// Drawn in more than one frame.
+    reused: bool,
+}
+
+impl Entry {
+    /// Marked drawn in `frame`.
+    fn touch(&mut self, frame: u64) {
+        self.reused |= self.last_used != frame;
+        self.last_used = frame;
+    }
+
+    /// Whether a compaction after `previous` keeps it, `reused` ones for
+    /// that many frames.
+    const fn live(&self, previous: u64, reused: u64) -> bool {
+        let keep = if self.reused { reused } else { KEEP_FRAMES };
+        self.last_used + keep > previous
+    }
 }
 
 /// A row of masks of about one height.
@@ -269,27 +297,34 @@ impl MaskAtlas {
         if frontier * 4 <= self.side * 3 {
             return;
         }
-        let live: u64 = self
-            .entries
-            .values()
-            .filter(|e| e.last_used + KEEP_FRAMES > previous)
-            .map(|e| u64::from(e.width) * u64::from(e.height))
-            .sum();
         // At the largest size there is no growing out of it: the next mask
         // that does not fit is a frame the GPU cannot draw at all, which
         // costs far more than an upload. There, a quarter dead is enough.
-        let mostly_live = if self.side >= Self::MAX_SIDE {
-            live * 4 > self.used_texels * 3
-        } else {
-            live * 2 > self.used_texels
+        let mostly_live = |reused: u64| {
+            let live: u64 = self
+                .entries
+                .values()
+                .filter(|e| e.live(previous, reused))
+                .map(|e| u64::from(e.width) * u64::from(e.height))
+                .sum();
+            if self.side >= Self::MAX_SIDE {
+                live * 4 > self.used_texels * 3
+            } else {
+                live * 2 > self.used_texels
+            }
         };
-        if mostly_live {
+        // Those that come back are kept for longer, unless they are what
+        // fills the atlas: a long list leaves many behind it.
+        let Some(reused) = [KEEP_REUSED_FRAMES, KEEP_FRAMES]
+            .into_iter()
+            .find(|&reused| !mostly_live(reused))
+        else {
             return;
-        }
+        };
         let mut keep: Vec<(MaskKey, Entry, Vec<u8>)> = self
             .entries
             .iter()
-            .filter(|(_, e)| e.last_used + KEEP_FRAMES > previous)
+            .filter(|(_, e)| e.live(previous, reused))
             .map(|(k, e)| (*k, *e, self.copy_out(e)))
             .collect();
         if keep.len() == self.entries.len() {
@@ -310,6 +345,7 @@ impl MaskAtlas {
                         device_x: entry.device_x,
                         device_y: entry.device_y,
                         last_used: entry.last_used,
+                        reused: entry.reused,
                         ..placed
                     },
                 );
@@ -324,7 +360,7 @@ impl MaskAtlas {
     pub fn get(&mut self, key: MaskKey) -> Option<MaskSlot> {
         let frame = self.frame;
         let entry = self.entries.get_mut(&key)?;
-        entry.last_used = frame;
+        entry.touch(frame);
         Some(slot(entry))
     }
 
@@ -339,7 +375,7 @@ impl MaskAtlas {
     ) -> Option<MaskSlot> {
         let frame = self.frame;
         if let Some(entry) = self.entries.get_mut(&key) {
-            entry.last_used = frame;
+            entry.touch(frame);
             return Some(slot(entry));
         }
         let (device_x, device_y, width, height, alpha) = build()?;
@@ -360,6 +396,7 @@ impl MaskAtlas {
             device_x,
             device_y,
             last_used: frame,
+            reused: false,
             ..placed
         };
         self.entries.insert(key, entry);
@@ -419,6 +456,7 @@ impl MaskAtlas {
                     device_x: entry.device_x,
                     device_y: entry.device_y,
                     last_used: entry.last_used,
+                    reused: entry.reused,
                     ..placed
                 },
             );
@@ -441,6 +479,7 @@ impl MaskAtlas {
             device_x: 0,
             device_y: 0,
             last_used: 0,
+            reused: false,
         }
     }
 
@@ -489,6 +528,7 @@ impl MaskAtlas {
             device_x: 0,
             device_y: 0,
             last_used: 0,
+            reused: false,
         })
     }
 
@@ -661,6 +701,25 @@ mod tests {
         atlas.begin_frame();
         assert_eq!(atlas.len(), 1, "only the mask used recently survives");
         let again = atlas.get_or_insert(MaskKey(3), || None).unwrap();
+        assert_eq!(texel(&atlas, again, 0, 0), 5);
+    }
+
+    /// A mask that comes back is kept while ones drawn once fill the atlas
+    /// around it, though many frames pass between its uses.
+    #[test]
+    fn a_mask_that_comes_back_outlives_a_churn_of_ones_that_do_not() {
+        let mut atlas = MaskAtlas::new();
+        for frame in 0..2 {
+            atlas.begin_frame();
+            insert(&mut atlas, 1, 30, 30, 5).unwrap();
+            assert_eq!(atlas.len(), 1, "{frame}");
+        }
+        for id in 100..200u64 {
+            atlas.begin_frame();
+            insert(&mut atlas, id, 90, 90, 7).unwrap();
+        }
+        assert!(atlas.len() < 20, "the churn went: {}", atlas.len());
+        let again = atlas.get_or_insert(MaskKey(1), || None).expect("kept");
         assert_eq!(texel(&atlas, again, 0, 0), 5);
     }
 

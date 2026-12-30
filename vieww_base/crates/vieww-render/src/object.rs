@@ -169,6 +169,12 @@ pub trait RenderObject: Any + Debug + 'static {
         let _ = focused;
     }
 
+    /// Which half of its blink the caret is in, for the object that has the
+    /// keyboard. A default no-op.
+    fn set_caret_lit(&self, lit: bool) {
+        let _ = lit;
+    }
+
     /// Whether this object's subtree keeps its own recording.
     ///
     /// A boundary gets a [`Layer`](vieww_paint::Layer): repaints inside it stop

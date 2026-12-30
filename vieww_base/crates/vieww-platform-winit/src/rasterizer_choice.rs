@@ -224,8 +224,18 @@ pub(crate) fn leans_gpu(
 }
 
 /// [`after_gpu`], for a device that may lean to the GPU ([`leans_gpu`]): a
-/// GPU that draws the frames and is [`CLEARLY_FASTER`] wins even against a
-/// CPU path that settled.
+/// GPU that draws the frames and **fits the budget** wins, however the CPU's
+/// time compares; one that misses it wins when [`CLEARLY_FASTER`].
+///
+/// The two times are not the same kind of number. The CPU's is work. The
+/// GPU's ends when its frame is on its way to the screen, so it holds the
+/// wait for the display too, and one that keeps every refresh reads just
+/// under the budget whatever it drew. On a Galaxy A04s (90 Hz, budget
+/// 11.1 ms; Firebase run 52593086927, 2026-12-30) comparing them kept the CPU
+/// for the slower screen: `upxcale` at 10.28 ms against 10.95 scrolled at 45
+/// frames a second where the GPU showed 84, and `vavlt`, 0.53 against 0.51,
+/// at 64 where it showed 86. Of eight applications none scrolled more than
+/// four frames a second slower on the GPU, and most used less memory there.
 pub(crate) fn after_gpu_leaning(
     cpu: Duration,
     cpu_settled: bool,
@@ -234,7 +244,8 @@ pub(crate) fn after_gpu_leaning(
     budget: Duration,
     lean: bool,
 ) -> Rasterizer {
-    if lean && gpu_share >= 0.9 && gpu.as_secs_f64() < cpu.as_secs_f64() * CLEARLY_FASTER {
+    let holds = gpu <= budget || gpu.as_secs_f64() < cpu.as_secs_f64() * CLEARLY_FASTER;
+    if lean && gpu_share >= 0.9 && holds {
         return Rasterizer::Gpu;
     }
     after_gpu(cpu, cpu_settled, gpu, gpu_share, budget)
@@ -669,15 +680,37 @@ mod tests {
             after_gpu(ms(5.0), settled, ms(3.5), 1.0, ms(HZ60)),
             Rasterizer::Cpu
         );
-        // ...and a GPU that is not clearly faster, or draws too few frames, loses.
+        // ...and a GPU that draws too few frames, or misses the budget without
+        // being clearly faster, loses: the LG Stylo 5.
         assert_eq!(
-            after_gpu_leaning(ms(5.0), settled, ms(4.8), 1.0, ms(HZ60), lean),
+            after_gpu_leaning(ms(36.2), false, ms(40.1), 1.0, ms(HZ60), lean),
             Rasterizer::Cpu
         );
         assert_eq!(
             after_gpu_leaning(ms(5.0), settled, ms(3.5), 0.5, ms(HZ60), lean),
             Rasterizer::Cpu
         );
+    }
+
+    /// A Galaxy A04s at 90 Hz, eight applications (Firebase run 52593086927):
+    /// a GPU reading just under the budget is one that keeps every refresh.
+    #[test]
+    fn a_medium_handheld_takes_a_gpu_that_holds_the_refresh() {
+        const HZ90: f64 = 11.111;
+        for (app, cpu, gpu) in [
+            ("snapsearch", 36.96, 25.61),
+            ("upxcale", 10.28, 10.95),
+            ("vavlt", 0.53, 0.51),
+            ("twin", 4.96, 10.77),
+            ("travelnn", 8.19, 10.94),
+        ] {
+            let settled = after_cpu(ms(cpu), 0.0, ms(HZ90));
+            assert_eq!(
+                after_gpu_leaning(ms(cpu), settled, ms(gpu), 1.0, ms(HZ90), true),
+                Rasterizer::Gpu,
+                "{app}"
+            );
+        }
     }
 
     /// Device Farm run 39538891917: the Galaxy S26 Ultra's CPU median was
