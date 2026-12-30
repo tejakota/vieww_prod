@@ -748,6 +748,49 @@ fn arbitrary_paths_and_strokes_are_antialiased_like_the_cpu_everywhere() {
     );
 }
 
+/// A shape that floats is one mask, slid: half way between two pixels it is
+/// half of each, to the level.
+#[test]
+#[ignore = "needs a Vulkan loader + ICD (lavapipe or a real GPU); run with `cargo test --features vulkan -- --ignored`"]
+fn a_floating_shape_slides_between_pixels() {
+    let Some((_lock, _device, mut renderer)) = try_renderer() else {
+        return;
+    };
+    let at = |dy: f32| {
+        let mut path = Path::new();
+        path.move_to(Offset::new(20.0, 20.0));
+        path.cubic_to(
+            Offset::new(40.0, 60.0),
+            Offset::new(70.0, 10.0),
+            Offset::new(95.0, 50.0),
+        );
+        let mut scene = Scene::default();
+        scene.push_command(Command::StrokePath {
+            path,
+            stroke: Stroke::new(6.0),
+            paint: Paint::solid(Color::rgba(0, 0, 0, 255)),
+            transform: Transform::translate(Offset::new(0.0, dy)),
+            clip: Clip::NONE,
+        });
+        scene
+    };
+    let base = Color::rgba(255, 255, 255, 255);
+    let mut planner = vieww_gpu::Planner::new();
+    planner.plan(&at(3.2), WIDTH as f32, HEIGHT as f32);
+    let plan = planner.plan(&at(5.5), WIDTH as f32, HEIGHT as f32);
+    let gpu = renderer
+        .render_planned(&planner, &plan, WIDTH, HEIGHT, base)
+        .expect("render should succeed");
+    let (above, below) = (on_cpu(&at(5.0), base), on_cpu(&at(6.0), base));
+    for (i, got) in gpu.iter().enumerate() {
+        let want = (u16::from(above[i]) + u16::from(below[i])) / 2;
+        assert!(
+            u16::from(*got).abs_diff(want) <= 2,
+            "byte {i}: {got}, not {want}"
+        );
+    }
+}
+
 /// A circle is the shader's own, as a rounded corner is. Its inside is the
 /// CPU's to the level; its edge is the exact distance's, and the CPU's four
 /// subsamples a row come within a quarter of it, furthest where the edge runs
