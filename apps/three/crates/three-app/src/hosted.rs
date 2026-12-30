@@ -39,6 +39,47 @@ impl Hosted for Open {
     fn back(&mut self) -> bool {
         self.ui.back()
     }
+
+    fn visit(&mut self, step: usize) -> Option<&'static str> {
+        use crate::state::{Screen, Tab};
+        let ui = &self.ui;
+        let first = ui.social(|s| s.feed(ui.me, None, 1).first().map(|p| p.post.id));
+        Some(match step {
+            0 => {
+                ui.go_tab(Tab::Explore);
+                "explore"
+            }
+            1 => {
+                ui.go_tab(Tab::Activity);
+                "activity"
+            }
+            2 => {
+                ui.go_tab(Tab::Profile);
+                "profile"
+            }
+            3 => {
+                ui.go_tab(Tab::Home);
+                "home"
+            }
+            4 => {
+                if let Some(post) = first {
+                    ui.push(Screen::Comments(post));
+                }
+                "comments"
+            }
+            6 => {
+                if let Some(post) = first {
+                    ui.open_viewer(post);
+                }
+                "viewer"
+            }
+            5 | 7 => {
+                ui.back();
+                "back"
+            }
+            _ => return None,
+        })
+    }
 }
 
 impl Drop for Open {

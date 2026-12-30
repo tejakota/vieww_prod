@@ -63,6 +63,24 @@ pub mod hosted {
                 clear(&self.0);
             }
         }
+
+        fn visit(&mut self, step: usize) -> Option<&'static str> {
+            Some(match step {
+                0 => {
+                    search_for(&self.0, "migraine");
+                    "results"
+                }
+                1 => {
+                    super::select_topic(&self.0, super::lead_topic(&self.0.db, "brain").unwrap_or(0));
+                    "topic"
+                }
+                2 | 3 => {
+                    system_back(&self.0);
+                    "back"
+                }
+                _ => return None,
+            })
+        }
     }
 
     impl Drop for Open {

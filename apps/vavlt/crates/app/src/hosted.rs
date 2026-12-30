@@ -32,6 +32,33 @@ impl Hosted for Open {
             self.state.back();
         }
     }
+
+    fn visit(&mut self, step: usize) -> Option<&'static str> {
+        use crate::model::Tab;
+        Some(match step {
+            0 => {
+                self.state.set_tab(Tab::Activity);
+                "activity"
+            }
+            1 => {
+                self.state.set_tab(Tab::Settings);
+                "settings"
+            }
+            2 => {
+                self.state.set_tab(Tab::Vavlt);
+                "vavlt"
+            }
+            3 => {
+                self.state.go(Screen::Plan);
+                "plan"
+            }
+            4 => {
+                self.state.back();
+                "back"
+            }
+            _ => return None,
+        })
+    }
 }
 
 /// Open the app on `driver`. No splash: the person has just come from a

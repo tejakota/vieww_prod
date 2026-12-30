@@ -115,18 +115,22 @@ impl Entry {
     /// Whether a compaction after `previous` keeps it, `reused` ones for
     /// that many frames.
     const fn live(&self, previous: u64, reused: u64) -> bool {
-        let keep = if self.reused { reused } else { KEEP_FRAMES };
+        let keep = if self.reused || reused < KEEP_FRAMES {
+            reused
+        } else {
+            KEEP_FRAMES
+        };
         self.last_used + keep > previous
     }
 }
 
-/// A row of masks of about one height.
+/// A rectangle of the texture nothing has been put in.
 #[derive(Debug, Clone, Copy)]
-struct Shelf {
+struct Free {
+    x: u32,
     y: u32,
+    width: u32,
     height: u32,
-    /// Where the next one goes.
-    pen_x: u32,
 }
 
 /// See the module doc.
@@ -134,9 +138,17 @@ pub struct MaskAtlas {
     side: u32,
     texels: Vec<u8>,
     entries: FastMap<MaskKey, Entry>,
-    shelves: Vec<Shelf>,
-    /// The first row no shelf has claimed.
-    frontier: u32,
+    /// What is left to pack into: see [`Self::place`].
+    free: Vec<Free>,
+    /// Texels handed out since the last compaction, padding included.
+    claimed: u64,
+    /// A mask did not fit, or the next frame's will not, and the texture can
+    /// grow no further: the next frame compacts if that frees anything,
+    /// however little has been packed.
+    tight: bool,
+    /// What this frame has taken so far: texels, and the widest and tallest
+    /// mask. What the next frame is likely to ask for.
+    taking: (u64, u32, u32),
     used_texels: u64,
     frame: u64,
     version: u64,
@@ -193,8 +205,15 @@ impl MaskAtlas {
             side: Self::INITIAL_SIDE,
             texels: vec![0; (Self::INITIAL_SIDE * Self::INITIAL_SIDE) as usize],
             entries: FastMap::default(),
-            shelves: Vec::new(),
-            frontier: 0,
+            free: vec![Free {
+                x: 0,
+                y: 0,
+                width: Self::INITIAL_SIDE,
+                height: Self::INITIAL_SIDE,
+            }],
+            claimed: 0,
+            tight: false,
+            taking: (0, 0, 0),
             used_texels: 0,
             frame: 1,
             version: 0,
@@ -273,28 +292,50 @@ impl MaskAtlas {
         self.dirty_full = false;
         // **Compact when packing has advanced far *and* most of it is dead.**
         //
-        // Shelf packing never reuses a dead mask's space, so what runs a
-        // churning atlas out of room is the packing frontier, not the texels
-        // still in use. This used to test only `used_texels * 2 > capacity`,
-        // and an animated shape — a new mask every frame — never got there:
-        // the frontier hit the bottom first, the atlas *grew* (keeping every
-        // dead mask), and kept growing to `MAX_SIDE` with a few dozen masks in
-        // it, each grow a full-texture upload. `examples/anim_paths` measured
-        // 4096^2 for three moving shapes.
+        // Packing never reuses a dead mask's space, so what runs a churning
+        // atlas out of room is what has been handed out, not the texels still
+        // in use. This used to test only `used_texels * 2 > capacity`, and an
+        // animated shape — a new mask every frame — never got there: the
+        // packing ran out first, the atlas *grew* (keeping every dead mask),
+        // and kept growing to `MAX_SIDE` with a few dozen masks in it, each
+        // grow a full-texture upload. `examples/anim_paths` measured 4096^2
+        // for three moving shapes.
         //
-        // The frontier alone is not enough either: right after a compaction
-        // the live set can keep it past half on its own, and compacting every
-        // frame is a full upload every frame. So the second condition is that
-        // at least half of what has been packed belongs to masks the previous
-        // frame did not use — a compaction then always frees at least half.
+        // That alone is not enough either: right after a compaction the live
+        // set can keep it past half on its own, and compacting every frame is
+        // a full upload every frame. So the second condition is that at least
+        // half of what has been packed belongs to masks the previous frame
+        // did not use — a compaction then always frees at least half.
         //
-        // Three quarters rather than half for the frontier: a compaction is a
+        // Three quarters handed out rather than half: a compaction is a
         // whole-texture upload (`changes_since` reports `Full`), and waiting
         // longer halves how often one happens. `anim_paths`, 120 frames: one
         // rotating panel went from 39 full uploads to 20 and 1.62 MB a frame
         // to 1.02 MB on average; three moving shapes 30 -> 21, 2.50 -> 1.91 MB.
-        let frontier = self.frontier;
-        if frontier * 4 <= self.side * 3 {
+        //
+        // Or a mask did not fit last frame ([`Self::tight`]): what is left is
+        // in pieces too small for what is being asked for.
+        //
+        // Or there is not room for two more frames like the last one. A page
+        // of moving shapes takes a megapixel a frame, and found the atlas
+        // full in the middle of a frame, where nothing can be moved: that
+        // frame was the CPU's. Asked here, a frame early, it is a compaction.
+        let capacity = u64::from(self.side) * u64::from(self.side);
+        let (took, widest, tallest) = std::mem::take(&mut self.taking);
+        let room = capacity - self.claimed.min(capacity);
+        // In one piece: a rectangle its widest and tallest would both fit,
+        // with room for all of it twice.
+        let fits = widest == 0
+            || self.free.iter().any(|f| {
+                f.width > widest
+                    && f.height > tallest
+                    && u64::from(f.width) * u64::from(f.height) >= took * 2
+            });
+        if self.side >= Self::MAX_SIDE && (room < took * 2 || !fits) {
+            self.tight = true;
+        }
+        let pressed = self.claimed * 4 > capacity * 3;
+        if !pressed && !self.tight {
             return;
         }
         // At the largest size there is no growing out of it: the next mask
@@ -315,27 +356,57 @@ impl MaskAtlas {
         };
         // Those that come back are kept for longer, unless they are what
         // fills the atlas: a long list leaves many behind it.
-        let Some(reused) = [KEEP_REUSED_FRAMES, KEEP_FRAMES]
-            .into_iter()
-            .find(|&reused| !mostly_live(reused))
-        else {
+        // Out of room for what is being asked for, there is no waiting: the
+        // ones that come back are kept if they leave half the texture free,
+        // and otherwise go with the rest. SnapSearch closing a photo kept
+        // five megatexels of them, three quarters of what was packed and so
+        // "mostly live", and every shadow of the next fifteen frames was
+        // refused: fifteen frames drawn by the CPU.
+        let reused = if self.tight {
+            let kept = |frames: u64| -> u64 {
+                self.entries
+                    .values()
+                    .filter(|e| e.live(previous, frames))
+                    .map(|e| u64::from(e.width) * u64::from(e.height))
+                    .sum()
+            };
+            // The longest memory that, with two more frames like the last,
+            // fills no more than half the texture; and when a few frames'
+            // masks are more than that (a screen-sized clip that changes
+            // shape every frame is two and a half megatexels a frame), only
+            // the last frame's.
+            [KEEP_REUSED_FRAMES, KEEP_FRAMES]
+                .into_iter()
+                .find(|&frames| (kept(frames) + took * 2) * 2 <= capacity)
+                .unwrap_or(1)
+        } else if !mostly_live(KEEP_REUSED_FRAMES) {
+            KEEP_REUSED_FRAMES
+        } else if !mostly_live(KEEP_FRAMES) {
+            KEEP_FRAMES
+        } else {
             return;
         };
+        let live = self
+            .entries
+            .values()
+            .filter(|e| e.live(previous, reused))
+            .count();
+        if live == self.entries.len() {
+            // Everything is live: compaction would free nothing. Asked again
+            // when something next does not fit.
+            self.tight = false;
+            return;
+        }
         let mut keep: Vec<(MaskKey, Entry, Vec<u8>)> = self
             .entries
             .iter()
             .filter(|(_, e)| e.live(previous, reused))
             .map(|(k, e)| (*k, *e, self.copy_out(e)))
             .collect();
-        if keep.len() == self.entries.len() {
-            // Everything is live: compaction would free nothing.
-            return;
-        }
         self.reset(self.side);
         self.dirty_full = true;
-        // Tallest first, so a shelf holds masks of one height: in the order
-        // they came, one tall mask makes a shelf the short ones beside it
-        // waste. The key only breaks ties, to keep the packing repeatable.
+        // Tallest first, so masks of one height lie side by side. The key
+        // only breaks ties, to keep the packing repeatable.
         keep.sort_by_key(|(key, e, _)| (std::cmp::Reverse((e.height, e.width)), key.0));
         for (key, entry, bytes) in keep {
             if let Some(placed) = self.place(entry.width, entry.height, &bytes) {
@@ -351,7 +422,59 @@ impl MaskAtlas {
                 );
             }
         }
+        // Putting them back is not this frame's asking.
+        self.taking = (0, 0, 0);
         self.version = crate::generation::next();
+    }
+
+    /// Whether a mask was refused for want of room since the last compaction.
+    #[must_use]
+    pub const fn refused(&self) -> bool {
+        self.tight
+    }
+
+    /// Throw out every mask this frame has not drawn, in the middle of the
+    /// frame. `false` when there are none, and nothing was done.
+    ///
+    /// **Every slot handed out this frame is void after this**: whoever calls
+    /// plans the frame again from its start. That is the one way out of a
+    /// frame that asks for more than is left. A compaction a frame early
+    /// ([`Self::begin_frame`]) can only guess at what the next frame wants,
+    /// and a new screen wants everything at once: SnapSearch's wall coming
+    /// back from a search asked for forty tiles' shadows in one frame of a
+    /// texture three quarters full of the last screen's.
+    pub fn make_room(&mut self) -> bool {
+        let frame = self.frame;
+        let stale = self.entries.values().any(|e| e.last_used != frame);
+        if !stale {
+            return false;
+        }
+        let mut keep: Vec<(MaskKey, Entry, Vec<u8>)> = self
+            .entries
+            .iter()
+            .filter(|(_, e)| e.last_used == frame)
+            .map(|(k, e)| (*k, *e, self.copy_out(e)))
+            .collect();
+        self.reset(self.side);
+        self.dirty_full = true;
+        keep.sort_by_key(|(key, e, _)| (std::cmp::Reverse((e.height, e.width)), key.0));
+        for (key, entry, bytes) in keep {
+            if let Some(placed) = self.place(entry.width, entry.height, &bytes) {
+                self.entries.insert(
+                    key,
+                    Entry {
+                        device_x: entry.device_x,
+                        device_y: entry.device_y,
+                        last_used: entry.last_used,
+                        reused: entry.reused,
+                        ..placed
+                    },
+                );
+            }
+        }
+        self.taking = (0, 0, 0);
+        self.version = crate::generation::next();
+        true
     }
 
     /// The mask for `key` if it is resident, marked used this frame —
@@ -388,6 +511,7 @@ impl MaskAtlas {
                 break placed;
             }
             if self.side >= Self::MAX_SIDE {
+                self.tight = true;
                 return None;
             }
             self.grow();
@@ -414,11 +538,22 @@ impl MaskAtlas {
     }
 
     fn reset(&mut self, side: u32) {
-        self.side = side;
-        self.texels = vec![0; (side * side) as usize];
+        if self.side == side {
+            self.texels.fill(0);
+        } else {
+            self.side = side;
+            self.texels = vec![0; (side * side) as usize];
+        }
         self.entries.clear();
-        self.shelves.clear();
-        self.frontier = 0;
+        self.free.clear();
+        self.free.push(Free {
+            x: 0,
+            y: 0,
+            width: side,
+            height: side,
+        });
+        self.claimed = 0;
+        self.tight = false;
         self.used_texels = 0;
     }
 
@@ -428,8 +563,36 @@ impl MaskAtlas {
             .iter()
             .map(|(k, e)| (*k, *e, self.copy_out(e)))
             .collect();
-        let side = (self.side * 2).min(Self::MAX_SIDE);
+        let (was, side) = (self.side, (self.side * 2).min(Self::MAX_SIDE));
+        let (free, claimed) = (std::mem::take(&mut self.free), self.claimed);
         self.reset(side);
+        // What was free still is, and so is everything beside and below the
+        // old texture. With nothing in it, it is one piece again: a first
+        // mask the size of a screen grows the texture four times on its way
+        // in, and the pieces of those left no room for a second.
+        self.free = if old.is_empty() { Vec::new() } else { free };
+        if old.is_empty() {
+            self.free.push(Free {
+                x: 0,
+                y: 0,
+                width: side,
+                height: side,
+            });
+        } else {
+            self.free.push(Free {
+                x: was,
+                y: 0,
+                width: side - was,
+                height: side,
+            });
+            self.free.push(Free {
+                x: 0,
+                y: was,
+                width: was,
+                height: side - was,
+            });
+        }
+        self.claimed = claimed;
         // **The mask atlas' grow stays a full rewrite, unlike the other three
         // atlases' `grew`.** Two reasons, both specific to how this atlas
         // works: the grow re-blits every live entry (below), so the frame's
@@ -444,8 +607,7 @@ impl MaskAtlas {
         self.dirty_full = true;
         // Slots handed out earlier this frame are already baked into vertices
         // as texel offsets, so a grow must not move them: every old entry is
-        // copied to *its own* texel position in the larger texture, and new
-        // packing continues below the lowest of them.
+        // copied to *its own* texel position in the larger texture.
         let mut old = old;
         old.sort_by_key(|(_, e, _)| (e.y, e.x));
         for (key, entry, bytes) in old {
@@ -464,12 +626,10 @@ impl MaskAtlas {
         self.version = crate::generation::next();
     }
 
-    /// Put a patch at an exact position (used by `grow` to keep slots stable)
-    /// and continue packing after the furthest shelf.
+    /// Put a patch back at its own position (used by `grow` to keep slots
+    /// stable). Its room is already taken out of [`Self::free`].
     fn place_at(&mut self, x: u32, y: u32, width: u32, height: u32, alpha: &[u8]) -> Entry {
         self.blit(x, y, width, height, alpha);
-        // Continue new allocations on a fresh shelf below everything placed.
-        self.frontier = self.frontier.max(y + height + Self::PAD);
         self.used_texels += u64::from(width) * u64::from(height);
         Entry {
             x,
@@ -483,46 +643,94 @@ impl MaskAtlas {
         }
     }
 
+    /// Room for `width` x `height` and its padding, taken out of what is
+    /// free.
+    ///
+    /// # Why not rows
+    ///
+    /// This packed in rows across the whole texture, each as tall as its
+    /// first mask and open to masks at least half as tall. The masks of a
+    /// phone's screen are not of a few heights. A sheet's rounded clip is cut
+    /// into its corners and two edge strips ([`crate::scene`]'s `clip_cells`):
+    /// 43 by 590, 43 by 814, 80 by 1808. Each strip opened a row its own
+    /// height and 4096 wide and sat alone in it. upxcale's photo picker on a
+    /// Galaxy S23 Ultra (1080 by 2316) was refused room for a strip with
+    /// 3691 of 4096 rows claimed and **an eighth of the texels used**; the
+    /// frame went to the CPU, every frame of the sheet's slide (62 frames a
+    /// second where the CPU alone drew 87; Firebase, 2026-12-30).
+    ///
+    /// So: the free rectangle it fits most snugly (least left over on its
+    /// tighter side), cut in two — the guillotine packer, best short side
+    /// fit. A strip takes a strip's width off one
+    /// edge and the next one goes under it. Nothing is ever merged back; a
+    /// compaction starts again from one rectangle.
     fn place(&mut self, width: u32, height: u32, alpha: &[u8]) -> Option<Entry> {
-        if width + Self::PAD > self.side || height + Self::PAD > self.side {
-            return None;
-        }
-        // **The shelf that wastes least, not the last one.** One open shelf
-        // meant an 800-tall edge mask beside an 8-tall one made a shelf 800
-        // tall for both: the studio's panes sliding filled 4096² with a
-        // sixth of it used. A shelf takes a mask at least half its height, so
-        // no shelf is more than half air.
-        let best = self
-            .shelves
-            .iter_mut()
-            .filter(|shelf| {
-                shelf.height >= height
-                    && shelf.height <= height * 2
-                    && shelf.pen_x + width + Self::PAD <= self.side
+        let (w, h) = (width + Self::PAD, height + Self::PAD);
+        let (index, at) = self
+            .free
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| f.width >= w && f.height >= h)
+            .min_by_key(|(_, f)| {
+                let (over_w, over_h) = (f.width - w, f.height - h);
+                (over_w.min(over_h), u64::from(f.width) * u64::from(f.height))
             })
-            .min_by_key(|shelf| shelf.height);
-        let (x, y) = if let Some(shelf) = best {
-            let at = (shelf.pen_x, shelf.y);
-            shelf.pen_x += width + Self::PAD;
-            at
+            .map(|(index, f)| (index, *f))?;
+        self.free.swap_remove(index);
+        let (over_w, over_h) = (at.width - w, at.height - h);
+        // The corner goes to whichever leftover is larger without it: the
+        // piece under the mask, or the piece beside it. Of thirty pairings of
+        // "which rectangle" and "which cut" tried on these sizes, this one
+        // packed most before it failed (74% of 4096 squared arriving in turn,
+        // 90% of small squarish masks; cutting along the shorter leftover,
+        // the usual rule, 52%).
+        let under = u64::from(w) * u64::from(over_h);
+        let beside = u64::from(over_w) * u64::from(h);
+        let (right, below) = if under >= beside {
+            (
+                Free {
+                    x: at.x + w,
+                    y: at.y,
+                    width: over_w,
+                    height: h,
+                },
+                Free {
+                    x: at.x,
+                    y: at.y + h,
+                    width: at.width,
+                    height: over_h,
+                },
+            )
         } else {
-            let y = self.frontier;
-            if y + height + Self::PAD > self.side {
-                return None;
-            }
-            self.frontier = y + height + Self::PAD;
-            self.shelves.push(Shelf {
-                y,
-                height,
-                pen_x: width + Self::PAD,
-            });
-            (0, y)
+            (
+                Free {
+                    x: at.x + w,
+                    y: at.y,
+                    width: over_w,
+                    height: at.height,
+                },
+                Free {
+                    x: at.x,
+                    y: at.y + h,
+                    width: w,
+                    height: over_h,
+                },
+            )
         };
-        self.blit(x, y, width, height, alpha);
+        for piece in [right, below] {
+            if piece.width > Self::PAD && piece.height > Self::PAD {
+                self.free.push(piece);
+            }
+        }
+        self.claimed += u64::from(w) * u64::from(h);
+        self.taking.0 += u64::from(w) * u64::from(h);
+        self.taking.1 = self.taking.1.max(width);
+        self.taking.2 = self.taking.2.max(height);
+        self.blit(at.x, at.y, width, height, alpha);
         self.used_texels += u64::from(width) * u64::from(height);
         Some(Entry {
-            x,
-            y,
+            x: at.x,
+            y: at.y,
             width,
             height,
             device_x: 0,
@@ -721,6 +929,121 @@ mod tests {
         assert!(atlas.len() < 20, "the churn went: {}", atlas.len());
         let again = atlas.get_or_insert(MaskKey(1), || None).expect("kept");
         assert_eq!(texel(&atlas, again, 0, 0), 5);
+    }
+
+    /// A phone's screen of sheets and cards: the edge strips of rounded
+    /// clips, tall and narrow, with corners and shadows among them. Rows as
+    /// tall as each strip ran a 4096 texture out with an eighth of it used.
+    #[test]
+    fn tall_strips_and_small_corners_fill_the_texture_not_a_row_each() {
+        let mut atlas = MaskAtlas::new();
+        let sizes = [
+            (43, 590),
+            (43, 43),
+            (421, 43),
+            (43, 814),
+            (80, 1808),
+            (43, 216),
+            (478, 1347),
+            (43, 421),
+            (56, 54),
+            (820, 79),
+        ];
+        let mut texels = 0u64;
+        let value = |id: u64| (id % 250 + 1) as u8;
+        for id in 0..120u64 {
+            let (w, h) = sizes[(id % 10) as usize];
+            let placed = insert(&mut atlas, id, w, h, value(id));
+            assert!(
+                placed.is_some(),
+                "mask {id} of {w}x{h} with {texels} texels in"
+            );
+            texels += u64::from(w * h);
+        }
+        let capacity = u64::from(atlas.side()) * u64::from(atlas.side());
+        assert!(
+            texels * 10 > capacity * 6,
+            "{texels} of {capacity}: the test must fill most of it"
+        );
+        // No two overlap: every one still reads its own bytes, corner to corner.
+        for id in 0..120u64 {
+            let slot = atlas.get_or_insert(MaskKey(id), || None).unwrap();
+            assert_eq!(texel(&atlas, slot, 0, 0), value(id));
+            assert_eq!(
+                texel(&atlas, slot, slot.width - 1, slot.height - 1),
+                value(id)
+            );
+        }
+    }
+
+    /// Out of room with most of the texture held by masks that came back a
+    /// while ago: they go, and what is asked for next fits.
+    #[test]
+    fn masks_that_came_back_do_not_hold_a_full_atlas() {
+        let mut atlas = MaskAtlas::new();
+        // Thirty large masks, each drawn in two frames: "ones that come back".
+        for frame in 0..2 {
+            atlas.begin_frame();
+            for id in 0..30u64 {
+                insert(&mut atlas, id, 600, 500, 3).unwrap_or_else(|| panic!("{frame} {id}"));
+            }
+        }
+        // Then a new one every frame, as a card that changes size asks.
+        let mut refused = 0;
+        for id in 1000..1100u64 {
+            atlas.begin_frame();
+            refused += u32::from(insert(&mut atlas, id, 620, 250, 7).is_none());
+        }
+        assert!(refused <= 1, "{refused} frames went without their mask");
+    }
+
+    /// A clip the size of the screen that changes shape every frame: three
+    /// fit, and the fourth frame is not refused for the last three's sake.
+    #[test]
+    fn a_screenful_of_mask_a_frame_is_never_refused() {
+        let mut atlas = MaskAtlas::new();
+        for id in 0..40u64 {
+            atlas.begin_frame();
+            assert!(
+                insert(&mut atlas, id, 1080, 2316, 5).is_some(),
+                "frame {id}"
+            );
+            // And the small ones a screen always has.
+            assert!(insert(&mut atlas, 1_000_000, 43, 43, 9).is_some());
+        }
+    }
+
+    /// A frame that asks for more than is left gets it once the masks no
+    /// frame is using are out of the way.
+    #[test]
+    fn a_frame_refused_for_room_has_it_after_making_room() {
+        let mut atlas = MaskAtlas::new();
+        atlas.begin_frame();
+        for id in 0..40u64 {
+            insert(&mut atlas, id, 600, 400, 3).unwrap();
+        }
+        // The next frame: a new screen's worth, all at once.
+        atlas.begin_frame();
+        let screen = |atlas: &mut MaskAtlas| {
+            (100..140u64)
+                .filter(|&id| insert(atlas, id, 590, 410, 7).is_none())
+                .count()
+        };
+        assert!(screen(&mut atlas) > 0, "the test must run out");
+        assert!(atlas.refused());
+        assert!(atlas.make_room());
+        assert_eq!(
+            screen(&mut atlas),
+            0,
+            "all of it fits once the last screen's are gone"
+        );
+        assert!(!atlas.refused());
+        for id in 100..140u64 {
+            let slot = atlas.get_or_insert(MaskKey(id), || None).unwrap();
+            assert_eq!(texel(&atlas, slot, 589, 409), 7);
+        }
+        // With nothing but this frame's in it, there is no room to make.
+        assert!(!atlas.make_room());
     }
 
     /// A scrolling list alternates between pairs of shadow phases: a mask

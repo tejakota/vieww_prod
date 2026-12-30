@@ -724,7 +724,26 @@ impl Planner {
         self.images.begin_frame();
         let frame = self.motion.frame;
         self.cells.retain(|_, c| c.last_used + CELLS_KEPT >= frame);
-        plan_with(scene, width, height, Some(self))
+        let plan = plan_with(scene, width, height, Some(&mut *self));
+        // **A frame refused room for a mask or a letter is planned again with
+        // room made.**
+        // What it could not draw it would hand, whole, to the CPU, and what
+        // filled the atlas is mostly the frames before it: a mask is kept a
+        // few frames in case it comes back, which is no use to a frame that
+        // cannot be drawn. Planning twice is a few milliseconds, once; the
+        // other is the frame at a tenth of the speed.
+        let has = |what: Unsupported| plan.unsupported.contains_key(&what);
+        let masks = (has(Unsupported::Shadow) || has(Unsupported::ShapedClip))
+            && self.masks.refused()
+            && self.masks.make_room();
+        let glyphs = has(Unsupported::Glyphs) && self.atlas.refused() && self.atlas.make_room();
+        if masks || glyphs {
+            self.motion.again();
+            self.pieces.clear();
+            self.cells.clear();
+            return plan_with(scene, width, height, Some(self));
+        }
+        plan
     }
 }
 
@@ -1628,6 +1647,12 @@ impl Motion {
         self.seen.clear();
     }
 
+    /// The frame is being planned again from its start.
+    fn again(&mut self) {
+        self.now.clear();
+        self.seen.clear();
+    }
+
     /// Whether the shape is moving by parts of a pixel, and has not since
     /// stopped. Asked once for every draw of it.
     fn drifting(&mut self, shape: u64, at: [f32; 2]) -> bool {
@@ -1768,6 +1793,13 @@ struct ShapeKey {
     shift: (i32, i32),
     /// The part of a pixel a drifting shape's one mask is read off by.
     slide: Option<[f32; 2]>,
+    /// The device pixels its coverage is made over: the region it is drawn
+    /// in, or all of it when it is kept whole though part is out of sight.
+    limit: PixelRect,
+    /// Kept whole: not cut by the region.
+    whole: bool,
+    /// All the device pixels it can touch, in sight or not.
+    reach: PixelRect,
 }
 
 impl ShapeKey {
@@ -1881,19 +1913,42 @@ impl Planner {
         // for every shape on screen and re-rasterised it on the CPU (85% of
         // the planner's time, ~13 ms a frame on the Redmi). Keyed by phase,
         // the same mask comes back one whole-pixel shift later, and is placed
-        // there by moving the slot. A shaped clip folds its own coverage in,
-        // so it keeps the exact key.
-        let shift = if !clipped {
-            let (ix, iy) = (transform.tx.floor(), transform.ty.floor());
-            let fits = ix.abs() < 1.0e6 && iy.abs() < 1.0e6;
-            fits.then(|| {
-                #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
-                let (ix, iy) = (ix as i32, iy as i32);
-                (ix, iy)
-            })
-        } else {
-            None
+        // there by moving the slot.
+        //
+        // **Keyed by the phase to a 1024th of a pixel, not by its bits.** A
+        // page that rises into place on whole pixels is at 145.625, then
+        // 144.625, and the two differ in their last bit, as any two sums of
+        // the same fractions do. Keyed by the bits, every shape on the page
+        // was made again on every frame of every page change (travelnn's
+        // Leaves tab: 852 masks in its three quarters of a second, 5 to 12 ms
+        // a frame of them on a desktop core). A mask is made where its shape
+        // first is and drawn for one within a 2048th of a pixel of there,
+        // which is an eighth of one step of an eight-bit edge.
+        //
+        // **A shaped clip folds its own coverage in**, so what the mask holds
+        // depends on where the shape is in the clip. But not on where the two
+        // are on the screen: a card sliding in with its page carries its clip
+        // along. Such a mask is kept from the corner of the region it is cut
+        // to (the clip's own cell), and is the same mask wherever that is.
+        let free = !clipped;
+        let fits = transform.tx.abs() < 1.0e6 && transform.ty.abs() < 1.0e6;
+        #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
+        let parts = |v: f32| (f64::from(v) * 1024.0).round() as i64;
+        let whole_of = |t: Transform| {
+            #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
+            let whole = (
+                parts(t.tx).div_euclid(1024) as i32,
+                parts(t.ty).div_euclid(1024) as i32,
+            );
+            whole
         };
+        let shift = fits.then(|| {
+            if clipped {
+                (region.x0, region.y0)
+            } else {
+                whole_of(transform)
+            }
+        });
         let linear_key = {
             let mut h = std::hash::DefaultHasher::new();
             shape_hash(shape, &mut h);
@@ -1902,7 +1957,7 @@ impl Planner {
                 .hash(&mut h);
             h.finish()
         };
-        let contained = shift.is_some() && {
+        let contained = free && shift.is_some() && {
             let device = reach_of_shape(shape, transform);
             let r = region.to_rect();
             device.left >= r.left
@@ -1926,11 +1981,27 @@ impl Planner {
         // Nor does one too big to be one mask: it is cut into cells along its
         // edge ([`Self::shape_in_cells`]), and between two of those is
         // neither's texel. It goes by quarters of a pixel as well.
-        let slides = contained && area_of(spans) <= MAX_SHAPE_MASK_PIXELS;
+        // **One mostly in sight is kept whole.** A page sliding in is cut by
+        // the screen's edge at a new place every frame, and by its cut every
+        // shape that reaches the edge was a new mask every frame: travelnn's
+        // map coming in from the side made a megapixel and a half of them a
+        // frame, filled the atlas with masks drawn once and had a frame drawn
+        // by the CPU when it ran out. Whole, it is one mask the scissor cuts,
+        // and the same one for the row half under the bottom of a list as it
+        // scrolls up. Not one that is mostly out of sight: a coastline that
+        // leaves the screen is not rasterised to where it ends.
+        let reach = PixelRect::round_out(reach_of_shape(shape, transform));
+        let whole = contained
+            || (free
+                && shift.is_some()
+                && area_of(reach) <= area_of(spans) * 4
+                && area_of(reach) <= MAX_SHAPE_MASK_PIXELS);
+        let slides = whole && area_of(reach) <= MAX_SHAPE_MASK_PIXELS;
         let mut transform = transform;
         let mut shift = shift;
         let mut slide = None;
-        if shift.is_some()
+        if free
+            && shift.is_some()
             && self
                 .motion
                 .drifting(linear_key, [transform.tx, transform.ty])
@@ -1945,9 +2016,7 @@ impl Planner {
             let (tx, ty) = (to(transform.tx), to(transform.ty));
             slide = slides.then_some([transform.tx - tx, transform.ty - ty]);
             (transform.tx, transform.ty) = (tx, ty);
-            #[expect(clippy::cast_possible_truncation, reason = "bounded above")]
-            let whole = (tx.floor() as i32, ty.floor() as i32);
-            shift = Some(whole);
+            shift = Some(whole_of(transform));
         }
         let key = {
             let mut h = std::hash::DefaultHasher::new();
@@ -1955,10 +2024,15 @@ impl Planner {
             linear_key.hash(&mut h);
             match shift {
                 Some((ix, iy)) => {
-                    #[expect(clippy::cast_precision_loss, reason = "bounded integer shift")]
-                    let phase = [transform.tx - ix as f32, transform.ty - iy as f32];
-                    phase.map(f32::to_bits).hash(&mut h);
-                    if contained {
+                    let phase = [
+                        parts(transform.tx) - i64::from(ix) * 1024,
+                        parts(transform.ty) - i64::from(iy) * 1024,
+                    ];
+                    phase.hash(&mut h);
+                    if clipped {
+                        (region.width(), region.height()).hash(&mut h);
+                        ClipCoverageKey(clip, region).hash(&mut h);
+                    } else if whole {
                         "contained".hash(&mut h);
                     } else {
                         PixelRect {
@@ -1973,19 +2047,27 @@ impl Planner {
                 None => {
                     [transform.tx, transform.ty].map(f32::to_bits).hash(&mut h);
                     region.hash(&mut h);
+                    if clipped {
+                        ClipMaskKey(clip, region).hash(&mut h);
+                    }
                 }
-            }
-            if clipped {
-                ClipMaskKey(clip, region).hash(&mut h);
             }
             slide.is_some().hash(&mut h);
             MaskKey(h.finish())
+        };
+        let limit = if whole && !contained {
+            PixelRect::round_out(reach_of_shape(shape, transform))
+        } else {
+            region
         };
         ShapeKey {
             key,
             transform,
             shift: shift.unwrap_or((0, 0)),
             slide,
+            limit,
+            whole,
+            reach,
         }
     }
 
@@ -2034,7 +2116,8 @@ impl Planner {
         }
         let at = self.shape_key(shape, transform, region, spans, clip, clip_mask.is_some());
         // Whole when it slides: between two pieces is neither's texel.
-        if at.slide.is_none() && in_cells(shape, spans) {
+        let extent = if at.whole { at.reach } else { spans };
+        if at.slide.is_none() && in_cells(shape, extent) {
             return self.shape_in_cells(&at, shape, region, clip_mask);
         }
         if let Some(slot) = self.masks.get(at.key) {
@@ -2052,7 +2135,7 @@ impl Planner {
         }
         let mut patch = self
             .seam
-            .shape_coverage(shape, at.transform, region.to_rect())?;
+            .shape_coverage(shape, at.transform, at.limit.to_rect())?;
         if u64::from(patch.width) * u64::from(patch.height) > MAX_SHAPE_MASK_PIXELS {
             return None;
         }
@@ -2141,7 +2224,9 @@ impl Planner {
                 });
             }
         }
-        let cut = self.seam.shape_cells(shape, at.transform, region.to_rect());
+        let cut = self
+            .seam
+            .shape_cells(shape, at.transform, at.limit.to_rect());
         let texels: u64 = cut
             .partial
             .iter()
@@ -4731,6 +4816,126 @@ mod tests {
         for (a, b) in first.vertices.iter().zip(&moved.vertices) {
             assert!((b.position[1] - a.position[1] - 40.0).abs() < 1e-3);
         }
+    }
+
+    /// An icon: small, not a rounded rectangle, so it is a mask.
+    fn icon(at: Offset) -> Path {
+        let mut icon = Path::new();
+        icon.move_to(Offset::new(at.dx, at.dy + 40.0));
+        icon.line_to(Offset::new(at.dx + 22.5, at.dy));
+        icon.line_to(Offset::new(at.dx + 47.0, at.dy + 31.0));
+        icon.line_to(Offset::new(at.dx + 30.0, at.dy + 52.0));
+        icon.close();
+        icon
+    }
+
+    /// A page rising into place on whole pixels is at 145.625, 144.625...,
+    /// and no two of those sums have the same last bit.
+    #[test]
+    fn a_page_moving_by_whole_pixels_makes_its_icons_once() {
+        let at = |y: f32| {
+            let mut scene = Scene::default();
+            for column in 0..6_u8 {
+                scene.push_command(Command::FillPath {
+                    path: icon(Offset::new(20.0 + f32::from(column) * 60.0, 10.0)),
+                    paint: Paint::solid(opaque()),
+                    transform: Transform::translate(Offset::new(0.0, y)),
+                    clip: Clip::NONE,
+                });
+            }
+            scene
+        };
+        let mut planner = Planner::new();
+        let _ = planner.plan(&at(145.625), 400.0, 900.0);
+        let version = planner.mask_atlas().version();
+        // As a spring leaves them: a few millionths either side.
+        for y in [144.625_01_f32, 142.624_99, 139.625, 131.625_02, 90.624_98] {
+            let plan = planner.plan(&at(y), 400.0, 900.0);
+            assert!(plan.is_complete());
+            assert_eq!(planner.mask_atlas().version(), version, "at {y}");
+        }
+        // Another phase is another picture.
+        let _ = planner.plan(&at(90.375), 400.0, 900.0);
+        assert_ne!(planner.mask_atlas().version(), version);
+    }
+
+    /// A card sliding in with its page carries its rounded clip along: what
+    /// the clip cuts of an icon is the same wherever the two are.
+    #[test]
+    fn a_shape_under_a_round_clip_moves_with_it_on_one_mask() {
+        // The card at `dx`, and the icon `within` it from where it starts.
+        let placed = |dx: f32, within: f32| {
+            let card = Rect::new(40.0 + dx, 60.0, 240.0 + dx, 260.0);
+            let mut clip = Clip::NONE;
+            clip.add_path(Path::rounded_rect(card, 40.0));
+            let mut scene = Scene::default();
+            // Over the card's corner, so the clip's edge runs through it.
+            scene.push_command(Command::FillPath {
+                path: icon(Offset::new(36.0, 56.0)),
+                paint: Paint::solid(opaque()),
+                transform: Transform::translate(Offset::new(dx + within, 0.0)),
+                clip,
+            });
+            scene
+        };
+        let at = |dx: f32| placed(dx, 0.0);
+        let (worst, _) = against_the_oracle(&at(0.0), 700, 300);
+        assert!(worst <= 2, "off by {worst}/255");
+        let mut planner = Planner::new();
+        let first = planner.plan(&at(0.0), 700.0, 300.0);
+        let version = planner.mask_atlas().version();
+        assert!(
+            planner.mask_atlas().len() >= 2,
+            "the clip's corner and the icon in it"
+        );
+        for dx in [37.0, 112.0, 301.0] {
+            let moved = planner.plan(&at(dx), 700.0, 300.0);
+            assert_eq!(planner.mask_atlas().version(), version, "at {dx}");
+            assert_eq!(first.vertices.len(), moved.vertices.len());
+            for (a, b) in first.vertices.iter().zip(&moved.vertices) {
+                assert!((b.position[0] - a.position[0] - dx).abs() < 1e-3);
+            }
+        }
+        // The icon somewhere else in the same clip is another mask.
+        let slid = placed(0.0, 3.0);
+        let _ = planner.plan(&slid, 700.0, 300.0);
+        assert_ne!(planner.mask_atlas().version(), version);
+    }
+
+    /// A page coming in from the side is cut by the screen's edge at a new
+    /// place every frame. What is mostly in sight is one mask all the way.
+    #[test]
+    fn a_shape_the_screens_edge_cuts_slides_in_on_one_mask() {
+        let at = |x: f32| {
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillPath {
+                path: icon(Offset::new(0.0, 100.0)),
+                paint: Paint::solid(opaque()),
+                transform: Transform::translate(Offset::new(x, 0.0)),
+                clip: Clip::NONE,
+            });
+            scene
+        };
+        // A third of it over the right-hand edge: the CPU's picture.
+        let (worst, _) = against_the_oracle(&at(368.0), 400, 300);
+        assert!(worst <= 2, "off by {worst}/255");
+        let mut planner = Planner::new();
+        let _ = planner.plan(&at(368.0), 400.0, 300.0);
+        let version = planner.mask_atlas().version();
+        for x in [361.0, 349.0, 320.0, 200.0, 12.0, -9.0] {
+            let plan = planner.plan(&at(x), 400.0, 300.0);
+            assert!(plan.is_complete());
+            assert_eq!(planner.mask_atlas().version(), version, "at {x}");
+        }
+        // Barely in sight, it is cut to what shows: not all of a shape that
+        // is nearly all somewhere else.
+        let mut edge = Planner::new();
+        let _ = edge.plan(&at(396.0), 400.0, 300.0);
+        let sliver = edge.mask_atlas().used_texels();
+        assert!(
+            sliver > 0 && sliver < 20 * 60,
+            "{sliver} texels for a sliver"
+        );
     }
 
     #[test]

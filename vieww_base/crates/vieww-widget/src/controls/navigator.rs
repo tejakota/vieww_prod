@@ -48,6 +48,10 @@ pub type RouteBuilder = Rc<dyn Fn(&BuildContext) -> WidgetNode>;
 /// because a toolkit that feels slow is one people turn the animations off in.
 pub const ROUTE_DURATION: Duration = Duration::from_millis(220);
 
+/// The furthest one frame moves a route's transition on: two frames of a
+/// 60 Hz display, as `vieww_animation`'s springs allow themselves.
+const ROUTE_LONGEST_STEP: Duration = Duration::from_millis(34);
+
 /// How a screen arrives and leaves.
 ///
 /// The fraction each variant is given runs `0.0` (off, or absent) to `1.0`
@@ -130,16 +134,44 @@ impl RouteTransition {
     /// keep the same promise; nothing enforces it.
     #[must_use]
     pub fn wrap(&self, screen: WidgetNode, t: f32, surface: Size) -> WidgetNode {
+        self.wrap_on_pixels(screen, t, surface, 0.0)
+    }
+
+    /// [`wrap`](Self::wrap), with a slide placed on whole pixels of a screen
+    /// of `ratio` device pixels a logical one (zero for wherever it falls).
+    ///
+    /// A screen in flight at a fraction of a pixel is a screen on which
+    /// nothing is where it was a frame ago: every icon, rounded corner and
+    /// letter is made again for it, on the processor and for the GPU alike.
+    /// U's decision room coming in from the side made 623 masks in its
+    /// quarter of a second; on whole pixels it is last frame's picture
+    /// somewhere else, and the step is one no eye can see. A scroll has
+    /// always moved this way (`Scrollable`), and so do `vieww-ui-kit`'s panes.
+    #[must_use]
+    pub fn wrap_on_pixels(
+        &self,
+        screen: WidgetNode,
+        t: f32,
+        surface: Size,
+        ratio: f32,
+    ) -> WidgetNode {
+        let on_pixel = |length: f32| {
+            if ratio > 0.0 && ratio.is_finite() {
+                (length * ratio).round() / ratio
+            } else {
+                length
+            }
+        };
         match self {
             Self::None => screen,
             Self::Fade => Opacity::new(t).child(screen).into(),
             Self::SlideFromEnd => {
-                Transformed::translate(Offset::new(surface.width * (1.0 - t), 0.0))
+                Transformed::translate(Offset::new(on_pixel(surface.width * (1.0 - t)), 0.0))
                     .child(screen)
                     .into()
             }
             Self::SlideFromBottom => {
-                Transformed::translate(Offset::new(0.0, surface.height * (1.0 - t)))
+                Transformed::translate(Offset::new(0.0, on_pixel(surface.height * (1.0 - t))))
                     .child(screen)
                     .into()
             }
@@ -488,6 +520,9 @@ impl Navigator {
             .push(route.build(ctx))
             .into();
         let target = if arriving { 1.0 } else { 0.0 };
+        let ratio = ctx
+            .inherit_or(vieww_foundation::ViewMetrics::default())
+            .device_pixel_ratio;
 
         // Keyed by name, so pushing a screen leaves the ones below reconciled
         // against themselves rather than shifted by one — the difference between
@@ -510,7 +545,16 @@ impl Navigator {
                         // somewhere.
                         .from(0.0)
                         .duration(ROUTE_DURATION)
-                        .build(move |t| transition.wrap(screen.clone(), t, surface)),
+                        // A new screen's first frame is its dearest: every
+                        // letter and icon on it is made for the first time.
+                        // Timed by the wall, the frame after it was a fifth of
+                        // the way across (40 ms of 220 on a mid-range phone)
+                        // and the screen was seen to jump in. The slide goes
+                        // on from where it was, as a spring's does.
+                        .forgive_stalls(ROUTE_LONGEST_STEP)
+                        .build(move |t| {
+                            transition.wrap_on_pixels(screen.clone(), t, surface, ratio)
+                        }),
                 ),
             )
             .into()

@@ -21,4 +21,12 @@ pub trait Hosted {
     fn sheet(&mut self, open: bool) {
         let _ = open;
     }
+
+    /// The `step`th move of a walk through the application's screens and
+    /// back, for timing what a page change costs: make it, and say what it
+    /// was. `None` past the last one.
+    fn visit(&mut self, step: usize) -> Option<&'static str> {
+        let _ = step;
+        None
+    }
 }

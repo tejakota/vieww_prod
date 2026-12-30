@@ -1179,6 +1179,24 @@ pub mod hosted {
                 state.nav.pop();
             }
         }
+
+        fn visit(&mut self, step: usize) -> Option<&'static str> {
+            let state = take(&self.0);
+            let shared = self.0.clone();
+            let (name, route) = match step {
+                0 => ("decision", super::workspace_route(shared)),
+                2 => ("history", super::history_route(shared, false)),
+                4 => ("settings", super::settings_route(shared)),
+                6 => ("ask", ask_route(shared)),
+                1 | 3 | 5 | 7 => {
+                    state.nav.pop();
+                    return Some("back");
+                }
+                _ => return None,
+            };
+            state.nav.push(route);
+            Some(name)
+        }
     }
 
     impl Drop for Open {

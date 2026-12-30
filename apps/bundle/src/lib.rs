@@ -201,6 +201,11 @@ impl Bundle {
         }
     }
 
+    /// The `step`th page change of the open app ([`Hosted::visit`]).
+    pub fn visit(&self, step: usize) -> Option<&'static str> {
+        self.open.borrow_mut().as_mut().and_then(|(_, app)| app.visit(step))
+    }
+
     /// Take down whatever is on screen, entirely: its tree, its state, its
     /// animations, and the fonts and theme it brought.
     fn clear(&self, driver: &mut FrameDriver) {
@@ -577,6 +582,49 @@ mod tests {
         }
         // Four seconds, twice a second.
         assert!(turns.values().all(|n| (7..=9).contains(n)), "{turns:?}");
+    }
+
+    /// Every page change of every app, at a phone's pixel count, is drawn
+    /// by the GPU in every frame of it. A frame the planner cannot express is
+    /// the CPU's, all of it: on a Galaxy S23 Ultra upxcale's picker came up
+    /// at 62 frames a second for that (2026-12-30), and SnapSearch closed a
+    /// photo through fifteen such frames.
+    #[test]
+    fn no_page_change_is_left_to_the_cpu() {
+        let (width, height, ratio) = (1080.0_f32, 2316.0_f32, 2.8125_f32);
+        let mut walked = 0;
+        for (index, app) in APPS.iter().enumerate() {
+            let mut phone = Phone::sized(&format!("pages-{}", app.id), width / ratio, height / ratio);
+            phone.bundle.go(index);
+            phone.frames(2);
+            // As the window tells it on a phone: its pixels, and the bars.
+            let size = Size::new(width / ratio, height / ratio);
+            let safe_area = EdgeInsets::only(0.0, 28.0, 0.0, 48.0);
+            phone.driver.set_view_metrics(ViewMetrics { size, device_pixel_ratio: ratio, safe_area, ..ViewMetrics::default() });
+            phone.frames(120);
+            let mut planner = vieww_gpu::scene::Planner::new();
+            for step in 0.. {
+                let Some(name) = phone.bundle.visit(step) else { break };
+                walked += 1;
+                for frame in 0..60 {
+                    // A 120 Hz panel's frames.
+                    phone.now += Duration::from_millis(8);
+                    phone.bundle.frame(&mut phone.driver);
+                    phone.driver.draw_frame_at(phone.now);
+                    if phone.driver.damage().is_clean() {
+                        continue;
+                    }
+                    let plan = planner.plan(&phone.driver.scene().scaled(ratio), width, height);
+                    assert!(
+                        plan.is_complete(),
+                        "{} to {name} (step {step}), frame {frame}: the GPU could not draw {:?}",
+                        app.id,
+                        plan.unsupported
+                    );
+                }
+            }
+        }
+        assert!(walked >= 40, "every app has pages to walk: {walked}");
     }
 
     #[test]

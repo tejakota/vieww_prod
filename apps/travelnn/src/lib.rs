@@ -1795,6 +1795,32 @@ pub mod hosted {
                 app.go(if open { Screen::Map } else { Screen::Home });
             }
         }
+
+        fn visit(&mut self, step: usize) -> Option<&'static str> {
+            const WALK: [(&str, Option<Screen>); 11] = [
+                ("leaves", Some(Screen::Leaves)),
+                ("plan", Some(Screen::Plan)),
+                ("map", Some(Screen::Map)),
+                ("crew", Some(Screen::Crew)),
+                ("home", Some(Screen::Home)),
+                ("offline", Some(Screen::Offline)),
+                ("back", None),
+                ("import", Some(Screen::Import)),
+                ("back", None),
+                ("history", Some(Screen::History)),
+                ("back", None),
+            ];
+            let (name, to) = *WALK.get(step)?;
+            if let Some((app, _)) = self.0.borrow().as_ref() {
+                match to {
+                    Some(screen) => app.go(screen),
+                    None => {
+                        app.back();
+                    }
+                }
+            }
+            Some(name)
+        }
     }
 
     impl Drop for Open {

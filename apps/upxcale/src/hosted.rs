@@ -31,6 +31,20 @@ impl Hosted for Open {
             self.state.nav.pop();
         }
     }
+
+    fn visit(&mut self, step: usize) -> Option<&'static str> {
+        match step {
+            0 => {
+                self.sheet(true);
+                Some("picker")
+            }
+            1 => {
+                self.sheet(false);
+                Some("back")
+            }
+            _ => None,
+        }
+    }
 }
 
 impl Drop for Open {

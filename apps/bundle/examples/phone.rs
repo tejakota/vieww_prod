@@ -126,6 +126,67 @@ fn print_plan(app: &str, phase: &str, plan: &vieww_gpu::scene::ScenePlan, _ratio
     }
 }
 
+/// Every page change of one app, frame by frame. `work` is what this thread
+/// does on a phone drawing with the GPU: the app's hook, the build, the plan.
+/// The first frame is the one a finger waits for.
+fn pages(id: &str, bundle: &bundle::Bundle, driver: &mut FrameDriver, asked: &Asked, pixels: (u32, u32), ratio: f32, out: Option<&std::path::Path>) {
+    let mut planner = vieww_gpu::scene::Planner::new();
+    let mut renderer = NativeRenderer::new();
+    let start = Instant::now();
+    let mut play = |driver: &mut FrameDriver, seconds: f32| {
+        let (mut frames, mut missing) = (Vec::new(), std::collections::BTreeMap::<String, usize>::new());
+        let (mut whole, mut drawn) = (0usize, 0usize);
+        let began = Instant::now();
+        while began.elapsed().as_secs_f32() < seconds {
+            let woken = asked.0.swap(false, Ordering::AcqRel);
+            if !(woken || driver.needs_frame() || frames.is_empty()) {
+                std::thread::sleep(Duration::from_millis(1));
+                continue;
+            }
+            let t = Instant::now();
+            bundle.frame(driver);
+            let hook = ms(t.elapsed());
+            let t1 = Instant::now();
+            driver.draw_frame_at(start.elapsed());
+            let build = ms(t1.elapsed());
+            let mut plan_ms = 0.0;
+            if !driver.damage().is_clean() {
+                let t2 = Instant::now();
+                let plan = planner.plan(&driver.scene().scaled(ratio), pixels.0 as f32, pixels.1 as f32);
+                plan_ms = ms(t2.elapsed());
+                drawn += 1;
+                whole += usize::from(plan.is_complete());
+                for (kind, n) in &plan.unsupported {
+                    *missing.entry(format!("{kind:?}")).or_default() += n;
+                }
+            }
+            frames.push((hook, build, plan_ms));
+            let spent = t.elapsed();
+            let slots = (spent.as_nanos() / BUDGET.as_nanos()) as u32 + 1;
+            std::thread::sleep(BUDGET * slots - spent);
+        }
+        (frames, whole, drawn, missing)
+    };
+    play(driver, 2.5);
+    let cell = |(h, b, p): (f64, f64, f64)| format!("{:>6.1} ({h:>5.1} {b:>5.1} {p:>5.1})", h + b + p);
+    for step in 0.. {
+        let Some(name) = bundle.visit(step) else { break };
+        let (frames, whole, drawn, missing) = play(driver, 0.9);
+        let sum = |f: &(f64, f64, f64)| f.0 + f.1 + f.2;
+        let worst = frames.iter().copied().max_by(|a, b| sum(a).total_cmp(&sum(b))).unwrap_or_default();
+        let late = frames.iter().filter(|f| sum(f) > ms(BUDGET)).count();
+        let totals: Vec<f64> = frames.iter().map(sum).collect();
+        println!(
+            "{id:<11}{step:>2} {name:<10} first {}  worst {}  p50 {:>5.1}  late {late:>3} of {:<4} gpu whole {whole} of {drawn} {missing:?}",
+            cell(frames[0]), cell(worst), at(&totals, 0.5), frames.len()
+        );
+        if let Some(out) = out {
+            let (png, _) = renderer.render_to_png(&driver.scene().scaled(ratio), pixels.0, pixels.1, bundle::home::GROUND).expect("a picture");
+            std::fs::write(out.join(format!("{id}-{step:02}-{name}.png")), png).expect("write");
+        }
+    }
+}
+
 fn main() {
     let (pixels, ratio) = screen();
     // As a run on a phone has it: crisp text.
@@ -162,6 +223,13 @@ fn main() {
         let safe_area = EdgeInsets::only(0.0, 28.0, 0.0, 48.0);
         driver.set_view_metrics(ViewMetrics { size: logical, device_pixel_ratio: ratio, safe_area, ..ViewMetrics::default() });
         let opened = ms(opening.elapsed());
+
+        // `PHONE_PAGES=1`: walk the app's screens instead, and time each move.
+        if std::env::var_os("PHONE_PAGES").is_some() {
+            pages(app.id, &bundle, &mut driver, &asked, pixels, ratio, out.as_deref());
+            let _ = std::fs::remove_dir_all(dir);
+            continue;
+        }
 
         let for_sheet = bundle.clone();
         let mut run = FarmRun::new(app_schedule(), |_| {}).with_sheet(move |open| for_sheet.sheet(open));

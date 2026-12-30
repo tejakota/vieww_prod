@@ -799,13 +799,37 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
 pub mod hosted {
     use vieww_platform_winit::hosted::{Host, Hosted};
 
-    use super::{start, theme, Slot};
+    use super::{start, theme, Screen, Slot};
 
     struct Open(Slot);
 
     impl Hosted for Open {
         fn back(&mut self) -> bool {
             self.0.borrow().as_ref().is_some_and(|state| state.back())
+        }
+
+        fn visit(&mut self, step: usize) -> Option<&'static str> {
+            const WALK: [(&str, Option<Screen>); 9] = [
+                ("world", Some(Screen::World)),
+                ("chat", Some(Screen::Chat)),
+                ("mind", Some(Screen::Mind)),
+                ("teach", Some(Screen::Teach)),
+                ("home", Some(Screen::Home)),
+                ("friends", Some(Screen::Friends)),
+                ("back", None),
+                ("key", Some(Screen::Key)),
+                ("back", None),
+            ];
+            let (name, to) = *WALK.get(step)?;
+            if let Some(state) = self.0.borrow().as_ref() {
+                match to {
+                    Some(screen) => state.go(screen),
+                    None => {
+                        state.back();
+                    }
+                }
+            }
+            Some(name)
         }
     }
 

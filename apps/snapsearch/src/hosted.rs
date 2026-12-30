@@ -34,6 +34,37 @@ impl Hosted for Open {
             }
         }
     }
+
+    fn visit(&mut self, step: usize) -> Option<&'static str> {
+        use crate::state::LibraryView;
+        let slot = self.slot.borrow();
+        let state = slot.as_ref()?;
+        Some(match step {
+            0 => {
+                if let Some(photo) = state.photos.peek().first().cloned() {
+                    state.open_detail(photo);
+                }
+                "photo"
+            }
+            2 => {
+                state.set_view(LibraryView::Space);
+                "space"
+            }
+            3 => {
+                state.set_view(LibraryView::Grid);
+                "grid"
+            }
+            4 => {
+                state.open_sheet();
+                "search"
+            }
+            1 | 5 => {
+                state.back();
+                "back"
+            }
+            _ => return None,
+        })
+    }
 }
 
 impl Drop for Open {

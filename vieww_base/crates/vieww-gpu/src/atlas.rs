@@ -312,6 +312,33 @@ impl Atlas {
             return;
         }
         let previous = self.frame.wrapping_sub(1);
+        self.compact(previous);
+    }
+
+    /// Whether a glyph has been refused for want of room and nothing has
+    /// been thrown out since.
+    #[must_use]
+    pub const fn refused(&self) -> bool {
+        self.full
+    }
+
+    /// Throw out every glyph this frame has not drawn, in the middle of the
+    /// frame. `false` when there are none to throw out, and nothing was done.
+    ///
+    /// **Every slot handed out this frame is void after this**: whoever calls
+    /// plans the frame again from its start. Waiting for the next frame, as
+    /// [`begin_frame`](Self::begin_frame) does, leaves this one with its
+    /// letters missing, and a frame with a letter missing is the CPU's: a
+    /// page of text that grows as it arrives is a new size of every letter
+    /// every frame, and ran the atlas out in a third of a second.
+    pub fn make_room(&mut self) -> bool {
+        self.compact(self.frame)
+    }
+
+    /// Keep the glyphs used in frame `live`, drop the rest. `false` when
+    /// that is all of them.
+    fn compact(&mut self, live: u32) -> bool {
+        let previous = live;
 
         // Copy out the live set — used in the frame just ended — before the
         // reset destroys the texels. Sorted by position, which is the order
@@ -339,7 +366,7 @@ impl Atlas {
             // Everything is live. The working set genuinely exceeds the atlas:
             // compaction would free nothing, so the atlas stays full and the
             // honest `insert` failure stands.
-            return;
+            return false;
         }
         keep.sort_unstable_by_key(|(_, p, _)| (p.y, p.x));
 
@@ -377,6 +404,7 @@ impl Atlas {
             );
         }
         self.full = false;
+        true
     }
 
     /// Pack `alpha` — `width * height` coverage bytes, row-major — under
