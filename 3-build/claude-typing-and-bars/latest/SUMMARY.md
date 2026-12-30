@@ -1,7 +1,7 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/typing-and-bars`  sha: `3797b7a86a09a2168bda91e95b0351fb7410f67b`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52691798807
+- branch: `claude/typing-and-bars`  sha: `4cea1424895fbe032edac19ecd2afb8ab2ee7262`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52696951941
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -9,8 +9,8 @@
 | phase-1 / bundle · android | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
-| results / publish | running |  |
 | phase-2 | skipped |  |
+| results / publish | running |  |
 | phase-3 | skipped |  |
 
 ## Steps
@@ -59,14 +59,10 @@
 
 ### phase-1 / matrix.title — skipped
 
-### results / publish — running
-- PASS: Set up job
-- running: Collect the run
-- running: Run actions/checkout@v4
-- running: Per-app scorecard
-- running: Write to the ci-results branch
-
 ### phase-2 — skipped
+
+### results / publish — running
+- running: Set up job
 
 ### phase-3 — skipped
 
