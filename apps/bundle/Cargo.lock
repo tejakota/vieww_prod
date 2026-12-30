@@ -3768,8 +3768,10 @@ dependencies = [
 name = "travelnn"
 version = "0.1.0"
 dependencies = [
+ "android_logger",
  "futures",
  "js-sys",
+ "log",
  "serde",
  "serde_json",
  "travelnn-crypto",
