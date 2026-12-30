@@ -105,6 +105,34 @@ fn the_caret_blinks_once_a_second_and_starts_shown() {
     assert_eq!(carets(&driver), 0);
 }
 
+/// The application's own animations are its to clear; the caret is not one.
+/// And a caret that turns twice a second brings two frames a second.
+#[test]
+fn clearing_the_animations_leaves_the_caret_blinking() {
+    use vieww::prelude::FrameScheduler;
+    use vieww::render::{next_action, LoopAction};
+    let ms = Duration::from_millis;
+    let mut driver = at(100.0);
+    driver.set_caret_blink(true);
+    driver.set_focus(Some(the_field(&driver)));
+    driver.tickers().clear();
+    let mut scheduler = FrameScheduler::new(60.0);
+    scheduler.request_frame();
+    let (mut frames, mut seen) = (0, Vec::new());
+    for now in (0..4_000).step_by(10).map(ms) {
+        if next_action(&mut scheduler, Some(&driver), true, now) == LoopAction::Draw {
+            driver.drive(&mut scheduler, now, || Duration::ZERO);
+            frames += 1;
+            seen.push(carets(&driver));
+        }
+    }
+    assert!(
+        (8..=11).contains(&frames),
+        "{frames} frames in four seconds"
+    );
+    assert!(seen.contains(&0) && seen.contains(&1), "{seen:?}");
+}
+
 #[test]
 fn a_field_under_the_keyboard_is_lifted_above_it_and_put_back() {
     let mut driver = at(700.0);
