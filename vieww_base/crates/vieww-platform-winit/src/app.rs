@@ -1303,6 +1303,10 @@ struct Gpu {
     /// presented frame, once the budget is known.
     hint: Option<PerfHint>,
     hint_tried: bool,
+    /// When it was opened, and whether it has since lived long enough
+    /// ([`crate::rasterizer_choice::LIVED`]).
+    opened: Instant,
+    lived: bool,
     /// Whether the GPU pipeline cache save has been queued after this
     /// surface's first GPU frame.
     pipelines_saved: bool,
@@ -1787,7 +1791,7 @@ impl WindowState {
         // `notify_frame` runs there: a keyboard that came up has to be in the
         // metrics the frame about to be built reads, not the one after it.
         // Most frames answer `false` here and cost nothing.
-        if self.inset_watch.due() {
+        if self.inset_watch.due_at(Instant::now()) {
             self.refresh_insets(shared);
         }
         // The OS's reduce-motion, contrast and text-size settings: asked on a
@@ -2038,6 +2042,10 @@ impl WindowState {
                     gpu.run_chore(chore);
                 }
                 self.log.note_stages(gpu.renderer.last_stages());
+                if !gpu.lived && gpu.opened.elapsed() >= crate::rasterizer_choice::LIVED {
+                    gpu.lived = true;
+                    crate::rasterizer_choice::put_away();
+                }
                 // **The rate this window can hold** (`crate::cadence`), judged
                 // on the frame's own work: the wait for a buffer is the pacing
                 // itself, and counting it would pin a lowered rate down.
@@ -2166,7 +2174,7 @@ impl WindowState {
             && self.driver.accepts_text()
         {
             crate::soft_keyboard::show();
-            self.inset_watch.disturbed();
+            self.inset_watch.toggled(true, Instant::now());
         }
         // **A tap is how focus moves on a phone**, and this was missing for as
         // long as the IME has existed. `sync_ime` used to be called only after
@@ -2379,7 +2387,8 @@ impl WindowState {
             // The keyboard is about to animate in or out, and the height it
             // has *at this instant* is the old one. Watch it across the
             // animation rather than sampling once and believing it.
-            self.inset_watch.disturbed();
+            self.inset_watch.toggled(wanted, Instant::now());
+            self.scheduler.request_frame();
         }
 
         if wanted {
@@ -2530,6 +2539,7 @@ impl WindowState {
     fn drop_surface(&mut self) {
         self.scheduler.cancel_frame();
         self.gpu = None;
+        crate::rasterizer_choice::put_away();
     }
 }
 
@@ -3238,6 +3248,8 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             measuring,
             hint: None,
             hint_tried: false,
+            opened: Instant::now(),
+            lived: false,
             pipelines_saved: false,
             chores: crate::frame_budget::FrameBudgetGuard::default(),
         });
@@ -3301,6 +3313,8 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
                 measuring,
                 hint: None,
                 hint_tried: false,
+                opened: Instant::now(),
+                lived: false,
                 pipelines_saved: false,
                 chores: crate::frame_budget::FrameBudgetGuard::default(),
             });
@@ -4198,6 +4212,18 @@ impl<F: FnOnce(&mut FrameDriver)> ApplicationHandler<UserEvent> for Runner<F> {
             let key = window.key;
 
             let now = self.shared.now();
+            // A keyboard on its way is looked for by the clock, a look at a
+            // time: a frame that finds nothing new shows nothing, and so
+            // paces nothing.
+            if can_draw {
+                if let Some(wait) = window.inset_watch.next_look(Instant::now()) {
+                    if wait.is_zero() {
+                        window.scheduler.request_frame();
+                    }
+                    let at = now + wait.max(crate::insets::LOOK);
+                    wake_at = Some(wake_at.map_or(at, |held: Duration| held.min(at)));
+                }
+            }
             let mut action =
                 next_action(&mut window.scheduler, Some(&window.driver), can_draw, now);
             // A CPU-presented window that drew less than a refresh interval ago

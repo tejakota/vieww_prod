@@ -57,7 +57,8 @@
 //! nothing else is measured. If it is not, the next launch measures the CPU
 //! path and `after_gpu` decides between them as ever. A driver that takes
 //! the process down before it has drawn `WARM_UP` frames is given up on
-//! after `MAX_TRIES` launches, as before. iPhones and desktops keep the
+//! after `MAX_TRIES` launches, as before, and after one if it took the
+//! application down on the screen (`deaths_allowed`). iPhones and desktops keep the
 //! order above: the numbers for them do not say the same.
 //!
 //! Until 2026-10-23 a settled CPU was the answer and the GPU was never
@@ -165,6 +166,39 @@ pub(crate) enum Launch {
 /// one is allowed because closing a window before that leaves the same trace,
 /// and is not the driver's fault.
 const MAX_TRIES: u32 = 3;
+
+/// Launches in a row that may draw with the GPU and end within [`LIVED`],
+/// without the system having put the application away first, before it goes back to the CPU: one
+/// while the GPU is being tried, two once it is the answer.
+///
+/// On a phone an application is always put in the background before it is
+/// closed. One that never was died on the screen, and the first thing to
+/// suspect is the driver: a Redmi Note 7's took a process down on its second
+/// launch, and by [`MAX_TRIES`] alone would have on its third and fourth.
+const fn deaths_allowed(launch: Launch) -> u32 {
+    match launch {
+        Launch::TryGpu { .. } | Launch::MeasureGpu { .. } => 1,
+        _ => 2,
+    }
+}
+
+/// The mark this launch left that it is drawing with the GPU.
+static RUNNING: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// How long a launch draws with the GPU before its ending is not the
+/// driver's doing. What this is for is an application that dies as it opens,
+/// every time it is opened; those took under five seconds.
+pub(crate) const LIVED: Duration = Duration::from_secs(10);
+
+/// The application was put away, not killed, or has [`LIVED`]: what it drew
+/// with is not to blame for its ending.
+pub(crate) fn put_away() {
+    if let Ok(mut running) = RUNNING.lock() {
+        if let Some(mark) = running.take() {
+            let _ = std::fs::remove_file(mark);
+        }
+    }
+}
 
 impl Launch {
     /// This launch, having set out to use the GPU `tries` times without an
@@ -353,18 +387,54 @@ impl Calibration {
             .ok()
             .and_then(|text| parse(&text, &self.key))
             .map_or(self.first, |record| {
-                if record.launch.tries() >= MAX_TRIES {
+                let launch = record.launch;
+                let died = launch.rasterizer() == Rasterizer::Gpu
+                    && self.deaths() >= deaths_allowed(launch);
+                if died || launch.tries() >= MAX_TRIES {
                     Launch::Use(Rasterizer::Cpu)
                 } else {
-                    record.launch
+                    launch
                 }
             })
+    }
+
+    fn mark(&self) -> PathBuf {
+        self.file.with_extension("running")
+    }
+
+    /// How many launches in a row drew with the GPU and were never put away.
+    fn deaths(&self) -> u32 {
+        std::fs::read_to_string(self.mark())
+            .ok()
+            .and_then(|text| {
+                let (key, deaths) = text.split_once('\n')?;
+                (key == self.key).then(|| deaths.trim().parse().ok())?
+            })
+            .unwrap_or(0)
+    }
+
+    /// Leave the mark of a launch that draws with the GPU, for [`put_away`]
+    /// to take back. A phone's only: a desktop application is killed from a
+    /// terminal every day.
+    fn leave_mark(&self) {
+        let mark = self.mark();
+        let text = format!("{}\n{}", self.key, self.deaths() + 1);
+        if std::fs::write(&mark, text).is_ok() {
+            if let Ok(mut running) = RUNNING.lock() {
+                *running = Some(mark);
+            }
+        }
     }
 
     /// Write down that this launch is about to try the GPU, before it does.
     /// See [`MAX_TRIES`].
     pub(crate) fn attempt(&self, launch: Launch) {
         self.note_tries(launch, launch.tries() + 1);
+        if launch.rasterizer() == Rasterizer::Gpu
+            && crate::device_tier::device_class() == vieww_foundation::DeviceClass::Handheld
+        {
+            self.leave_mark();
+        }
     }
 
     /// Keep `launch` for next time, `tries` attempts in.
@@ -1077,6 +1147,54 @@ mod tests {
         for _ in 0..MAX_TRIES * 2 {
             assert_eq!(play(&calibration, 30, 2.0), Launch::TryGpu { tries: 0 });
         }
+    }
+
+    /// A process that dies on the screen while the GPU is tried goes back to
+    /// the CPU at once; one that is put away first is not counted.
+    #[test]
+    fn a_death_on_the_screen_while_trying_the_gpu_is_the_last_try() {
+        let dir = std::env::temp_dir().join(format!("vieww-raster-mark-{}", std::process::id()));
+        let calibration = Calibration::new(dir.join("rasterizer-test.txt"), 1080, 2340);
+        let trying = Launch::MeasureGpu {
+            cpu: ms(30.0),
+            cpu_settled: false,
+            tries: 0,
+        };
+        calibration.store(Record {
+            launch: trying,
+            cpu: Some(ms(30.0)),
+            gpu: None,
+        });
+        calibration.leave_mark();
+        put_away();
+        assert_eq!(calibration.launch().rasterizer(), Rasterizer::Gpu);
+        calibration.leave_mark();
+        // ... and the process dies here.
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        // An Android phone's first launch tries the GPU before the CPU was
+        // ever measured, and is held to the same: one.
+        put_away();
+        calibration.store(Record {
+            launch: Launch::TryGpu { tries: 1 },
+            cpu: None,
+            gpu: None,
+        });
+        assert_eq!(calibration.launch(), Launch::TryGpu { tries: 1 });
+        calibration.leave_mark();
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        // Once it is the answer, one death may be anything's; two are not.
+        put_away();
+        calibration.store(Record {
+            launch: Launch::Use(Rasterizer::Gpu),
+            cpu: None,
+            gpu: None,
+        });
+        calibration.leave_mark();
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Gpu));
+        calibration.leave_mark();
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        put_away();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

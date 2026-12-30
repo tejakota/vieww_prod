@@ -82,7 +82,8 @@ pub struct TextField {
     style: TextStyle,
     align: TextAlign,
     direction: Option<TextDirection>,
-    cursor_color: Color,
+    /// `None` is the text's own colour.
+    cursor_color: Option<Color>,
     cursor_width: f32,
     selection_color: Option<Color>,
     show_cursor: bool,
@@ -129,7 +130,7 @@ impl TextField {
             style: TextStyle::default(),
             align: TextAlign::default(),
             direction: None,
-            cursor_color: Color::BLACK,
+            cursor_color: None,
             cursor_width: 2.0,
             selection_color: None,
             show_cursor: true,
@@ -193,10 +194,12 @@ impl TextField {
         self
     }
 
-    /// The caret's colour and thickness in logical pixels.
+    /// The caret's colour and thickness in logical pixels. Without this it is
+    /// the text's own colour, which is one that shows on whatever the text is
+    /// written on.
     #[must_use]
     pub const fn cursor(mut self, color: Color, width: f32) -> Self {
-        self.cursor_color = color;
+        self.cursor_color = Some(color);
         self.cursor_width = width;
         self
     }
@@ -557,7 +560,10 @@ impl TextField {
 
     #[must_use]
     pub const fn cursor_color(&self) -> Color {
-        self.cursor_color
+        match self.cursor_color {
+            Some(color) => color,
+            None => self.style.color,
+        }
     }
 
     #[must_use]

@@ -428,7 +428,7 @@ impl VulkanDevice {
     }
 
     /// Whether this is one of Qualcomm's Adreno 5xx, whose last drivers need
-    /// a workaround (`scene::SceneRenderer::split_passes`). The generation is
+    /// a workaround (`scene::SceneRenderer::short_draws`). The generation is
     /// the top byte of the device id: `0x0501_0200` is a 512.
     pub(crate) fn is_adreno_5xx(&self) -> bool {
         let props = unsafe {

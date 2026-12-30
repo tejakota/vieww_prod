@@ -1,11 +1,11 @@
 //! Screens full of layers, drawn off screen on this machine's Vulkan driver:
-//! `layers_stress [FRAMES] [SEED]`.
+//! `layers_stress [FRAMES] [SEED] [WEIGHT] [KIND]`, WEIGHT times as many
+//! shapes; KIND 1 without layers, 2 redrawing only parts of the frame, 3 both.
 //!
-//! A layer closes the pass its parent was drawing in and opens it again, so a
-//! frame with a dozen of them rebinds its pipelines a dozen times in places a
-//! plain screen never does. The Adreno 512's 2020 driver (Redmi Note 7)
-//! overran its own command buffer there. Pushed to a phone and run from its
-//! shell, this says in seconds whether a driver takes such frames:
+//! The Adreno 512's 2020 driver (Redmi Note 7) overran its own command
+//! memory on frames with much in them, and a layer's passes are what most
+//! often puts it there. Pushed to a phone and run from its shell, this says
+//! in seconds whether a driver takes such frames:
 //!
 //! ```text
 //! cargo ndk -t arm64-v8a build --release -p vieww-hal --features vulkan --example layers_stress
@@ -89,6 +89,10 @@ fn main() {
         .skip(1)
         .filter_map(|a| a.parse::<u64>().ok());
     let (frames, seed) = (args.next().unwrap_or(150), args.next().unwrap_or(7));
+    #[expect(clippy::cast_possible_truncation, reason = "a small count")]
+    let weight = args.next().unwrap_or(1) as u32;
+    let kind = args.next().unwrap_or(0);
+    let (plain, partial) = (kind & 1 != 0, kind & 2 != 0);
     let device = VulkanDevice::new().expect("a Vulkan device");
     let mut renderer = SceneRenderer::new(&device).expect("the renderer");
     let mut planner = vieww_gpu::Planner::new();
@@ -96,9 +100,10 @@ fn main() {
     let screen = Rect::new(0.0, 0.0, W as f32, H as f32);
     for frame in 0..frames {
         let mut scene = Scene::default();
-        let n = 5 + dice.below(40);
+        let n = (5 + dice.below(40)) * weight;
         shapes(&mut scene, &mut dice, screen, n);
-        for _ in 0..dice.below(16) {
+        let layers = if plain { 0 } else { dice.below(16) };
+        for _ in 0..layers {
             let top = dice.unit() * 1800.0;
             let bounds = Rect::new(40.0, top, 1000.0, top + 60.0 + dice.unit() * 480.0);
             scene.push_command(Command::PushLayer {
@@ -126,8 +131,27 @@ fn main() {
                 plan.runs.len()
             );
         }
+        let damage: Vec<vieww_gpu::PixelRect> = (0..1 + dice.below(6))
+            .map(|i| {
+                let top = i as i32 * 380 + dice.below(100) as i32;
+                let left = dice.below(300) as i32;
+                vieww_gpu::PixelRect {
+                    x0: left,
+                    y0: top,
+                    x1: left + 200 + dice.below(500) as i32,
+                    y1: top + 20 + dice.below(240) as i32,
+                }
+            })
+            .collect();
         renderer
-            .render_planned(&planner, &plan, W, H, Color::rgb(10, 12, 20))
+            .render_planned_damaged(
+                &planner,
+                &plan,
+                W,
+                H,
+                Color::rgb(10, 12, 20),
+                (partial && frame > 0).then_some(damage.as_slice()),
+            )
             .expect("a frame");
     }
     println!("ALL {frames} FRAMES DRAWN");
