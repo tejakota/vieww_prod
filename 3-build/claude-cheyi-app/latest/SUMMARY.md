@@ -1,7 +1,7 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/cheyi-app`  sha: `235c0e714ea5df8dfe43fa61068b2382a35158e8`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52957364850
+- branch: `claude/cheyi-app`  sha: `b8c7b560b1c0faaaae06f6d5e3819efda6ea3fe4`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52957924547
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -10,8 +10,8 @@
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
-| phase-2 | skipped |  |
 | phase-3 | skipped |  |
+| phase-2 | skipped |  |
 
 ## Steps
 
@@ -62,8 +62,8 @@
 ### results / publish — running
 - running: Set up job
 
-### phase-2 — skipped
-
 ### phase-3 — skipped
+
+### phase-2 — skipped
 
 - artifacts: cheyi-android-apk 
