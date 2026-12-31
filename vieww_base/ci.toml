@@ -606,7 +606,7 @@ id = "farm-ipa"
 title = "Build the iOS .ipa"
 file = "ci/jobs/device-farm-farm-ipa.toml"
 stage = "devices"
-when = "farm.ios"
+when = "farm.ipa"
 if = "inputs.platform != 'android'"
 runs_on = "macos-15"
 timeout = 90
@@ -643,6 +643,27 @@ with = { aws-region = "${{ env.AWS_REGION }}" }
 [[job.upload]]
 name = "device-farm-ios-results"
 path = "${{ runner.temp }}/device-farm-ios"
+if-no-files-found = "warn"
+[[job.download]]
+name = "vieww-devicefarm-ipa"
+path = "dist"
+
+[[job]]
+id = "firebase-iphone"
+title = "Device suite on one Firebase Test Lab iPhone (free)"
+file = "ci/jobs/firebase-iphone.toml"
+stage = "devices"
+phase = 2
+needs = ["farm-ipa"]
+when = "farm.firebase_ios"
+runs_on = "ubuntu-24.04"
+timeout = 40
+main_only = true
+secrets = ["FIREBASE_PROJECT", "FIREBASE_SA_KEY"]
+checkout = { persist-credentials = false, fetch-depth = 1 }
+[[job.upload]]
+name = "firebase-iphone"
+path = "${{ runner.temp }}/firebase-iphone"
 if-no-files-found = "warn"
 [[job.download]]
 name = "vieww-devicefarm-ipa"

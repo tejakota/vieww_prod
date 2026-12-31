@@ -39,6 +39,9 @@ COMPARE = "Valdi vs Vieww (Android)"
 COMPARE_WIDE = "Valdi vs Vieww · wide (phones + machines)"
 COMPARE_FIREBASE = "Vieww on Firebase Test Lab (free)"
 COMPARE_QUICK = "Valdi vs Vieww · quick (Vieww only, ~$2)"
+# The vieww demo's device suite on one iPhone, Firebase Test Lab's free plan:
+# one of the day's five physical runs.
+FIREBASE_IPHONE = "Vieww on Firebase Test Lab · one iPhone (free)"
 # CI-01: each mobile app's own scenario on Firebase Test Lab's free plan. Five
 # physical runs a day do not cover five apps on three phones, so one app a
 # day, in turn, unless the choice names one.
@@ -470,8 +473,11 @@ def form_flags(workflow, form, vars_):
     flags["farm.wide_usb"] = farm == COMPARE_WIDE and b("usb_phone")
     flags["farm.android"] = farm in ("Android", "both")
     flags["farm.ios"] = farm in ("iPhone", "both")
+    flags["farm.firebase_ios"] = farm == FIREBASE_IPHONE
+    # The signed .ipa: Device Farm's iPhones and Firebase's one both take it.
+    flags["farm.ipa"] = flags["farm.ios"] or flags["farm.firebase_ios"]
     flags["farm.any"] = flags["farm.android"] or flags["farm.ios"]
-    flags["farm.platform"] = {"Android": "android", "iPhone": "ios", "both": "both"}.get(farm, "android")
+    flags["farm.platform"] = {"Android": "android", "iPhone": "ios", "both": "both", FIREBASE_IPHONE: "ios"}.get(farm, "android")
     tiers = [t for t in ("low", "mid", "high") if b(f"farm_{t}")]
     flags["farm.tiers"] = ",".join(tiers) or "low,mid,high"
     suite = SUITES.get(form.get("suite", "everything"), None)

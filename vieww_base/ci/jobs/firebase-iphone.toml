@@ -1,0 +1,129 @@
+# Device suite on one Firebase Test Lab iPhone · free
+# The vieww demo (examples/ios.rs) on one iPhone as a Game Loop test: Test Lab
+# opens the app through the `firebase-game-loop` URL scheme, the demo runs its
+# device suite at launch and writes the report to Documents/GameLoopResults/,
+# and Test Lab brings that directory back when the loop ends. The demo does
+# not signal the end, so the loop runs to Test Lab's five minutes.
+#
+# One run of the free plan's five physical runs a day, never more: one phone,
+# one scenario, no retry. It uses no run unless the .ipa carries a real
+# signature (Test Lab refuses an ad-hoc one) and the project cannot be billed.
+# The phone is the repository variable FIREBASE_IPHONE ("iphone14pro:16.6"),
+# or the middle iPhone of Test Lab's catalog at its newest iOS.
+
+name = "Device suite on one Firebase Test Lab iPhone"
+
+[defaults]
+shell = "bash"
+working-directory = "vieww_base"
+
+[env]
+FIREBASE_PROJECT = "${{ secrets.FIREBASE_PROJECT }}"
+FIREBASE_SA_KEY = "${{ secrets.FIREBASE_SA_KEY }}"
+FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
+FIREBASE_IPHONE = "${{ vars.FIREBASE_IPHONE }}"
+OUT = "${{ runner.temp }}/firebase-iphone"
+
+[[step]]
+name = "Check the secrets and the signature are there"
+run = '''
+mkdir -p "$OUT"
+[ -n "$FIREBASE_PROJECT" ] || { echo "::error::secret FIREBASE_PROJECT is not set (see examples/market-watch/firebase/README.md)"; exit 1; }
+[ -n "$FIREBASE_SA_KEY" ] || { echo "::error::secret FIREBASE_SA_KEY is not set (see examples/market-watch/firebase/README.md)"; exit 1; }
+[ -f ../dist/vieww.ipa ] || { echo "::error::no vieww.ipa (its build failed); no phone was used"; exit 1; }
+ls -l ../dist
+# A provisioning profile inside the app is what a real signature leaves and an
+# ad-hoc one does not; Test Lab refuses the second before a phone is picked.
+if ! unzip -l ../dist/vieww.ipa | grep -q 'Payload/[^/]*\.app/embedded\.mobileprovision'; then
+  echo "::error::vieww.ipa has no provisioning profile: the IOS_CERT_P12, IOS_CERT_PASSWORD, IOS_IDENTITY and IOS_PROFILE secrets are missing, and Firebase Test Lab refuses an ad-hoc signature. No phone was used."
+  exit 1
+fi
+'''
+
+[[step]]
+name = "gcloud"
+run = '''
+if ! command -v gcloud >/dev/null; then
+  curl -sSL https://dl.google.com/dl/cloudsdk/channels/rapid/google-cloud-sdk.tar.gz | tar -xz -C "$RUNNER_TEMP"
+  echo "$RUNNER_TEMP/google-cloud-sdk/bin" >> "$GITHUB_PATH"
+  export PATH="$RUNNER_TEMP/google-cloud-sdk/bin:$PATH"
+fi
+printf '%s' "$FIREBASE_SA_KEY" > "$RUNNER_TEMP/sa.json"
+gcloud --quiet auth activate-service-account --key-file "$RUNNER_TEMP/sa.json"
+gcloud --quiet config set project "$FIREBASE_PROJECT"
+rm -f "$RUNNER_TEMP/sa.json"
+'''
+
+[[step]]
+name = "Refuse a project that can be billed"
+run = '''
+# As the Android Firebase jobs do: a Spark project cannot be billed, a Blaze
+# one can, and only FIREBASE_ALLOW_BLAZE=yes lets that through.
+billing="$(gcloud billing projects describe "$FIREBASE_PROJECT" --format='value(billingEnabled)' 2>/dev/null || echo unknown)"
+echo "billing enabled: $billing" | tee -a "$GITHUB_STEP_SUMMARY"
+case "$billing" in
+  True|true)
+    if [ "$FIREBASE_ALLOW_BLAZE" != yes ]; then
+      echo "::error::Firebase project $FIREBASE_PROJECT has billing enabled (Blaze). Refusing to run: set the repository variable FIREBASE_ALLOW_BLAZE=yes to allow it."
+      exit 1
+    fi ;;
+  unknown)
+    echo "::warning::Could not read the project's billing state (the service account may lack billing.resourceAssociations.list). A Spark project cannot be billed; make sure this one is on Spark." ;;
+esac
+'''
+
+[[step]]
+name = "One run, one iPhone"
+run = '''
+gcloud firebase test ios models list --format=json > "$OUT/models.json"
+device="$(python3 ci/mobile/pick_iphone.py "$OUT/models.json" --only "$FIREBASE_IPHONE" 2> >(tee "$OUT/catalog.txt" >&2))"
+[ -n "$device" ] || { echo "::error::no iPhone in the Test Lab catalog; no run was used"; exit 1; }
+model="${device%%:*}"; version="${device#*:}"
+echo "phone: $model, iOS $version" | tee -a "$GITHUB_STEP_SUMMARY"
+dir="vieww-ios-${GITHUB_SHA:0:10}-${GITHUB_RUN_ID}"
+# --num-flaky-test-attempts 0: Test Lab must not repeat a failed test, which
+# would be a second run. --timeout is past the loop's own five minutes.
+set +e
+gcloud firebase test ios run --type game-loop --app ../dist/vieww.ipa --scenario-numbers 1 \
+  --device "model=$model,version=$version,locale=en,orientation=portrait" \
+  --num-flaky-test-attempts 0 --timeout 10m --results-dir "$dir" 2>&1 | tee "$OUT/run.log"
+status=${PIPESTATUS[0]}
+set -e
+echo "gcloud exited $status" | tee -a "$OUT/run.log"
+bucket="$(grep -oE 'storage/browser/[^/ ]+' "$OUT/run.log" | head -1 | cut -d/ -f3)"
+[ -n "$bucket" ] || { echo "::error::could not find the results bucket in gcloud's output; see run.log"; exit 1; }
+mkdir -p "$OUT/results"
+gsutil -m -q cp -r "gs://$bucket/$dir/*" "$OUT/results/" || gcloud storage cp -r "gs://$bucket/$dir/*" "$OUT/results/"
+# Videos and Xcode result bundles are large and say nothing the report lacks.
+find "$OUT/results" -type f \( -name '*.mp4' -o -name '*.zip' \) -size +20M -delete
+find "$OUT/results" -type f | sed "s|$OUT/results/||" | sort > "$OUT/files.txt"
+report="$(find "$OUT/results" -name 'vieww-suite.txt' -print -quit)"
+{
+  echo "### vieww device suite · $model, iOS $version · Firebase Test Lab (free), one run"
+  echo
+  echo "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} · ${GITHUB_SHA:0:10}"
+  echo
+  if [ -n "$report" ]; then
+    cp "$report" "$OUT/vieww-suite.txt"
+    echo '```'
+    cat "$report"
+    echo '```'
+  else
+    echo "The app brought no report back (Documents/GameLoopResults/vieww-suite.txt). Files Test Lab returned:"
+    echo
+    echo '```'
+    cat "$OUT/files.txt"
+    echo '```'
+  fi
+} > "$OUT/SUMMARY.md"
+cat "$OUT/SUMMARY.md" >> "$GITHUB_STEP_SUMMARY"
+[ -n "$report" ] || { echo "::error::no suite report came back from the iPhone"; exit 1; }
+'''
+
+[[step]]
+name = "mark: upload firebase-iphone"
+if = "always()"
+working-directory = "."
+run = '''
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
+'''

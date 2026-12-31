@@ -213,6 +213,28 @@ class Planner(unittest.TestCase):
         for aws in ("compare-farm", "compare-report"):
             self.assertNotIn(aws, out)
 
+    def test_firebase_iphone(self):
+        # One iPhone on Firebase's free plan: the signed .ipa and the one run,
+        # and none of Device Farm's jobs.
+        form = {"linux": False, "windows": False, "mac": False, "suite": "off",
+                "usb_phone": False, "farm": "Vieww on Firebase Test Lab · one iPhone (free)"}
+        rc, out = plan("devices", form)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("farm-ipa", out)
+        self.assertIn("firebase-iphone", out)
+        for other in ("farm-iphones", "farm-apk", "farm-report", "compare-firebase"):
+            self.assertNotIn(other, out)
+        # A branch runs nothing: both jobs are the farm's.
+        rc, out = plan("devices", form, ref="refs/heads/topic")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("firebase-iphone: runs from main only", out)
+        # Device Farm's iPhones still build the same .ipa and no Firebase run.
+        rc, out = plan("devices", dict(form, farm="iPhone"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("farm-ipa", out)
+        self.assertIn("farm-iphones", out)
+        self.assertNotIn("firebase-iphone", out)
+
     def test_compare_from_a_branch(self):
         # A branch builds Flutter's APK, which needs no secret, and no phone runs.
         rc, out = plan("devices", {"linux": False, "windows": False, "mac": False, "suite": "off",
