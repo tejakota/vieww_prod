@@ -37,7 +37,7 @@ public final class Bridge {
                 case "leave": activity.runOnUiThread(new Runnable() {
                     @Override public void run() { activity.moveTaskToBack(true); }
                 }); return "ok";
-                case "voice": return Voice.canHear(activity) ? "yes" : "no";
+                case "voice": return Voice.canHear(activity, with.equals("usual"));
                 case "listen": return listen(activity);
                 case "heard": return Voice.heard();
                 case "hush": Voice.finish(activity); return "ok";
@@ -69,7 +69,7 @@ public final class Bridge {
     }
 
     private static String listen(Activity activity) {
-        if (!Voice.canHear(activity)) return "no";
+        if (!Voice.ready()) return "no";
         if (!allowed(activity, Manifest.permission.RECORD_AUDIO)) {
             request(activity, Manifest.permission.RECORD_AUDIO);
             return "asked";

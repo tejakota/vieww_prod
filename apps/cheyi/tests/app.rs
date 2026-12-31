@@ -43,7 +43,7 @@ impl Rig {
             cheyi::brain::hear(&mut vault, t, clock);
         }
         let tap = Arc::new(Tap::default());
-        let world = World { vault, phone: Rc::new(phone.clone()), wire: tap.clone(), clock: Rc::new(move || clock) };
+        let world = World { vault, phone: Rc::new(phone.clone()), wire: tap.clone(), clock: Rc::new(move || clock), live: false };
         let app = build(driver.elements().runtime(), motion, world);
         // These are about what is said and where things go, not the skin.
         app.studio.borrow().at_most(96);
@@ -176,13 +176,13 @@ fn an_errand_in_the_middle_of_it_is_still_done() {
 fn a_row_pulled_right_is_done_and_left_is_tomorrow() {
     let mut rig = Rig::new(&["gym at 7", "buy milk", "pay rent"]);
     rig.settle();
-    rig.drag(Offset::new(90.0, 658.0), Offset::new(330.0, 662.0));
+    rig.drag(Offset::new(90.0, 598.0), Offset::new(330.0, 602.0));
     rig.settle();
     assert_eq!(rig.app.today().len(), 2, "done");
     assert!(rig.app.vault(|v| v.done_on(Now::at(2026, 12, 31, 0, 0).day)) == 1);
     rig.app.back();
     rig.settle();
-    rig.drag(Offset::new(330.0, 790.0), Offset::new(90.0, 786.0));
+    rig.drag(Offset::new(330.0, 730.0), Offset::new(90.0, 726.0));
     rig.settle();
     assert_eq!(rig.app.today().len(), 1, "tomorrow");
 }
@@ -434,4 +434,26 @@ fn a_hand_typed_from_the_keyboard_is_given_back() {
         rig.settle();
     }
     assert!(rig.app.vault(|v| v.records().is_empty()), "and none of them is something to do");
+}
+
+#[test]
+fn a_voice_goes_to_an_outside_service_only_when_they_say_it_may() {
+    let mut rig = Rig::with(SURFACE, Motion::Still, Pretend::outside(), &[]);
+    assert!(!rig.app.voice.get() && rig.app.outside.get(), "it could, and has not been told it may");
+    rig.app.usual_ears(true);
+    rig.phone.will_hear("call Amma at five");
+    rig.app.touched();
+    rig.settle();
+    assert_eq!(rig.app.today()[0].1.what, "Call Amma");
+    rig.app.usual_ears(false);
+    assert!(!rig.app.voice.get());
+}
+
+#[test]
+fn when_it_cannot_hear_it_says_why() {
+    let mut rig = Rig::new(&[]);
+    rig.phone.ears.borrow_mut().push_back("fail:language|0|".into());
+    rig.app.touched();
+    rig.settle();
+    assert_eq!(rig.title(), "I need my English.");
 }

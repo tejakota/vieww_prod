@@ -77,7 +77,6 @@ struct Model {
     hung: [Mat4; BONES],
     /// From the model's space to one with fingers up and the palm forward.
     face: Mat4,
-    marks: Marks,
 }
 
 /// What is painted on the skin, one byte each: relief, blush, henna, and
@@ -87,22 +86,33 @@ struct Marks {
     texel: Vec<[u8; 4]>,
 }
 
+/// Each hand twice: as fine as it gets, for a still one, and with a quarter
+/// of the triangles, for one that is moving. What is painted on it is shared.
 static MODELS: [OnceLock<Model>; 2] = [OnceLock::new(), OnceLock::new()];
+static LIGHT: [OnceLock<Model>; 2] = [OnceLock::new(), OnceLock::new()];
+static MARKS: [OnceLock<Marks>; 2] = [OnceLock::new(), OnceLock::new()];
 
 fn model(build: Build) -> &'static Model {
-    MODELS[build as usize].get_or_init(|| load(build))
+    MODELS[build as usize].get_or_init(|| load(build, true))
+}
+
+fn light(build: Build) -> &'static Model {
+    LIGHT[build as usize].get_or_init(|| {
+        let _ = model(build);
+        load(build, false)
+    })
 }
 
 /// Whether the hand has been read and painted: a fraction of a second's work,
 /// for a thread that is not the screen's.
 #[must_use]
 pub fn is_ready(build: Build) -> bool {
-    MODELS[build as usize].get().is_some()
+    LIGHT[build as usize].get().is_some()
 }
 
 /// Do that work.
 pub fn prepare(build: Build) {
-    let _ = model(build);
+    let _ = light(build);
 }
 
 const fn v(a: [f32; 3]) -> Vec3 {
@@ -117,7 +127,7 @@ fn smooth(from: f32, to: f32, x: f32) -> f32 {
 /// How far `y` runs along the arm past the model's own wrist.
 const ARM: f32 = 0.055;
 
-fn load(build: Build) -> Model {
+fn load(build: Build, fine: bool) -> Model {
     let gltf = vieww_mesh::gltf::parse_glb(include_bytes!("../assets/hand/hand.glb")).expect("the hand is part of the app");
     let part = &gltf.meshes[0].primitives[0];
     let bind = &gltf.skins[0];
@@ -140,7 +150,9 @@ fn load(build: Build) -> Model {
             p[1] += ARM;
         }
     }
-    refine(&mut mesh, &mut joints, &mut weights, |_| true);
+    if fine {
+        refine(&mut mesh, &mut joints, &mut weights, |_| true);
+    }
     // The ends of the fingers are the roundest and the most looked at.
     let ends: Vec<Vec3> = [4, 9, 14, 19, 24].iter().map(|k| rest[*k].get_translation()).collect();
     refine(&mut mesh, &mut joints, &mut weights, |p| ends.iter().any(|e| (*e - p).length() < 0.0125));
@@ -158,7 +170,9 @@ fn load(build: Build) -> Model {
     let turn = Mat4::from_cols_array(&[right.x, up.x, forward.x, 0.0, right.y, up.y, forward.y, 0.0, right.z, up.z, forward.z, 0.0, 0.0, 0.0, 0.0, 1.0]);
     let face = turn * Mat4::translation(middle * -1.0);
 
-    let marks = paint(&mesh, &rest, &face, build, &nails);
+    if fine {
+        let _ = MARKS[build as usize].set(paint(&mesh, &rest, &face, build, &nails));
+    }
     let mut stuff = vec![0; mesh.positions.len()];
     for nail in &nails {
         nail.add_to(&mut mesh, &rest[nail.bone]);
@@ -179,7 +193,7 @@ fn load(build: Build) -> Model {
     joints.resize(mesh.positions.len(), [0; 4]);
     weights.resize(mesh.positions.len(), [1.0, 0.0, 0.0, 0.0]);
     let skin = SkinnedMesh::skinned(mesh, joints, weights, (0..BONES).map(vieww_3d::scene::NodeId).collect(), inverse).with_skinning(Skinning::DualQuaternion);
-    Model { skin, flesh, stuff, hung, face, marks }
+    Model { skin, flesh, stuff, hung, face }
 }
 
 /// Cut every triangle in four, rounding the new points out to the curve the
@@ -706,6 +720,42 @@ const EYE: f32 = 0.62;
 /// Half of what is seen, at the hand.
 const HALF: f32 = 0.122;
 
+/// The other hand: this one's mirror, or, to shake it, this one turned round.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Other {
+    /// How far it has come: 0 out of sight, 1 there.
+    pub there: f32,
+    /// How far this one is from the middle, in metres, and towards the eye.
+    pub apart: f32,
+    pub near: f32,
+    /// How both are turned, as one thing, in degrees.
+    pub yaw: f32,
+    pub pitch: f32,
+    pub turned: bool,
+}
+
+impl Other {
+    /// Where a point of this hand is once it has made room for the other, and
+    /// where the same point of the other is.
+    fn place(&self, p: Vec3) -> [Vec3; 2] {
+        let t = self.there;
+        let turn = |p: Vec3| self.turn(p);
+        let here = Vec3::new(p.x - self.apart * t, p.y, p.z + self.near * t);
+        let there = Vec3::new(self.apart - p.x + (1.0 - t) * 0.26, p.y, if self.turned { -p.z - self.near } else { p.z + self.near });
+        [turn(here), turn(there)]
+    }
+
+    fn normals(&self, n: Vec3) -> [Vec3; 2] {
+        [self.turn(n), self.turn(Vec3::new(-n.x, n.y, if self.turned { -n.z } else { n.z }))]
+    }
+
+    fn turn(&self, p: Vec3) -> Vec3 {
+        let (a, b) = ((self.yaw * self.there).to_radians(), (self.pitch * self.there).to_radians());
+        let p = Vec3::new(p.x * a.cos() + p.z * a.sin(), p.y, p.z * a.cos() - p.x * a.sin());
+        Vec3::new(p.x, p.y * b.cos() - p.z * b.sin(), p.y * b.sin() + p.z * b.cos())
+    }
+}
+
 fn project(p: Vec3, zoom: f32) -> (f32, f32) {
     // Its size is a matter of the picture: bones do not stretch.
     let near = zoom * EYE / (EYE - p.z);
@@ -758,21 +808,23 @@ struct Shade {
     depth: Vec<f32>,
     x: Vec3,
     y: Vec3,
+    /// Half of how much of the world it covers, in metres.
+    reach: f32,
+    /// How many places a shadow's edge is felt for.
+    taps: usize,
 }
 
 impl Shade {
-    const REACH: f32 = 0.15;
-
     #[allow(clippy::cast_precision_loss)]
     fn to(&self, p: Vec3) -> (f32, f32, f32) {
         let s = self.side as f32;
-        ((p.dot(self.x) / Self::REACH * 0.5 + 0.5) * s, (p.dot(self.y) / Self::REACH * 0.5 + 0.5) * s, p.dot(KEY))
+        ((p.dot(self.x) / self.reach * 0.5 + 0.5) * s, (p.dot(self.y) / self.reach * 0.5 + 0.5) * s, p.dot(KEY))
     }
 
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
-    fn cast(side: usize, mesh: &Mesh) -> Self {
+    fn cast(side: usize, reach: f32, taps: usize, mesh: &Mesh) -> Self {
         let x = Vec3::new(0.0, 1.0, 0.0).cross(KEY).normalize();
-        let mut shade = Self { side, depth: vec![f32::MIN; side * side], x, y: KEY.cross(x) };
+        let mut shade = Self { side, depth: vec![f32::MIN; side * side], x, y: KEY.cross(x), reach, taps };
         let seen: Vec<_> = mesh.positions.iter().map(|p| shade.to(v(*p))).collect();
         for t in mesh.indices.chunks(3) {
             let (a, b, c) = (seen[t[0] as usize], seen[t[1] as usize], seen[t[2] as usize]);
@@ -802,11 +854,17 @@ impl Shade {
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
     fn lit(&self, p: Vec3, n: Vec3) -> f32 {
         const TAPS: [(f32, f32); 8] = [(-0.94, -0.4), (0.95, -0.77), (-0.09, -0.93), (0.35, 0.29), (-0.92, 0.46), (-0.38, 0.28), (0.44, -0.97), (0.54, 0.95)];
-        // Off the surface, or it would shade itself.
-        let (x, y, d) = self.to(p + n * 0.0024);
+        // Turned well away from the light, there is none to keep out.
+        if n.dot(KEY) < -0.45 {
+            return 0.0;
+        }
+        // Off the surface, or it would shade itself: the further, the coarser
+        // the map is.
+        let texel = 2.0 * self.reach / self.side as f32;
+        let (x, y, d) = self.to(p + n * (0.0013 + texel * 1.9));
         let wide = self.side as f32 / 90.0;
         let mut sum = 0.0;
-        for (dx, dy) in TAPS {
+        for (dx, dy) in &TAPS[..self.taps] {
             // Compared at four texels and blended, not at one: the edge is a
             // slope and not a staircase.
             let (sx, sy) = ((x + dx * wide - 0.5).max(0.0), (y + dy * wide - 0.5).max(0.0));
@@ -814,26 +872,36 @@ impl Shade {
             let (fx, fy) = (sx - i as f32, sy - j as f32);
             let clear = |i: usize, j: usize| {
                 let hit = if i < self.side && j < self.side { self.depth[j * self.side + i] } else { f32::MIN };
-                1.0 - smooth(0.0004, 0.0024, hit - d)
+                1.0 - smooth(texel * 0.6, 0.0014 + texel * 1.8, hit - d)
             };
             let (a, b, c, e) = (clear(i, j), clear(i + 1, j), clear(i, j + 1), clear(i + 1, j + 1));
             sum += (a + (b - a) * fx) * (1.0 - fy) + (c + (e - c) * fx) * fy;
         }
-        sum / 8.0
+        sum / self.taps as f32
     }
 }
 
-/// A picture of the hand, `side` pixels square, straight alpha.
+/// The hand in `pose`, as straight-alpha pixels in a square.
+#[must_use]
+pub fn render(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> Vec<u8> {
+    draw(pose, None, 0.0, side, mirror, skin, false)
+}
+
+/// The same, moved `across` of the picture, with an `other` if there is one;
+/// `quick` for one of many a second.
 #[must_use]
 #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::too_many_lines)]
-pub fn render(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> Vec<u8> {
-    let m = model(skin.build);
+pub fn draw(pose: &[f32; N], other: Option<&Other>, across: f32, side: usize, mirror: bool, skin: &Skin, quick: bool) -> Vec<u8> {
+    let m = if quick { light(skin.build) } else { model(skin.build) };
+    let marks = MARKS[skin.build as usize].get().expect("painted with the model");
     let at = bend(m, pose);
     let mats: Vec<Mat4> = at.iter().zip(&m.skin.inverse_bind).map(|(a, i)| *a * *i).collect();
-    let mesh = deform(&m.skin, &mats, &[]);
+    let mut mesh = deform(&m.skin, &mats, &[]);
+    let one = mesh.positions.len();
 
-    // Bones as capsules: the palm's four as well as the fingers'.
-    let bones: Vec<Occluder> = (1..BONES)
+    // Bones as capsules: the palm's four as well as the fingers'. The other
+    // hand's are numbered on from this one's.
+    let mut bones: Vec<Occluder> = (1..BONES)
         .filter(|k| !matches!(k, 4 | 9 | 14 | 19 | 24))
         .map(|k| Occluder {
             a: at[k].get_translation(),
@@ -848,19 +916,42 @@ pub fn render(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> Vec<u8
             bone: k,
         })
         .collect();
+    if let Some(other) = other {
+        for i in 0..one {
+            let (p, n) = (other.place(v(mesh.positions[i])), other.normals(v(mesh.normals[i])));
+            (mesh.positions[i], mesh.normals[i]) = (p[0].to_array(), n[0].to_array());
+            mesh.positions.push(p[1].to_array());
+            mesh.normals.push(n[1].to_array());
+        }
+        let first = u32::try_from(one).unwrap_or(0);
+        for t in 0..mesh.indices.len() / 3 {
+            let [a, b, c] = [mesh.indices[t * 3] + first, mesh.indices[t * 3 + 1] + first, mesh.indices[t * 3 + 2] + first];
+            // A mirror turns a triangle inside out; turning round does not.
+            mesh.indices.extend(if other.turned { [a, b, c] } else { [a, c, b] });
+        }
+        for k in 0..bones.len() {
+            let (a, b, r, bone) = (other.place(bones[k].a), other.place(bones[k].b), bones[k].r, bones[k].bone);
+            (bones[k].a, bones[k].b) = (a[0], b[0]);
+            bones.push(Occluder { a: a[1], b: b[1], r, bone: bone + BONES });
+        }
+    }
     let finger_of = |k: usize| if k == 0 { usize::MAX } else { k / 5 };
     let s = side as f32;
     let work = |i: usize| -> Vertex {
         let (p, n) = (v(mesh.positions[i]), v(mesh.normals[i]));
         let (x, y) = project(p, pose[SCALE]);
+        let x = x + across;
         let mut open = 1.0;
+        let (theirs, i) = (i >= one, i % one);
         if i < m.flesh {
             let own = m.skin.joints[i][0] as usize;
             for o in &bones {
+                let bone = o.bone % BONES;
+                let mine = (o.bone >= BONES) == theirs;
                 // Its own finger bends in on itself only a joint away; the
                 // palm's bones are inside the palm.
-                let same = finger_of(o.bone) == finger_of(own);
-                if (same && o.bone.abs_diff(own) <= 1) || (matches!(o.bone, 1 | 5 | 10 | 15 | 20) && matches!(own, 0 | 1 | 5 | 10 | 15 | 20)) {
+                let same = finger_of(bone) == finger_of(own);
+                if mine && ((same && bone.abs_diff(own) <= 1) || (matches!(bone, 1 | 5 | 10 | 15 | 20) && matches!(own, 0 | 1 | 5 | 10 | 15 | 20))) {
                     continue;
                 }
                 let ab = o.b - o.a;
@@ -876,10 +967,11 @@ pub fn render(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> Vec<u8
         Vertex { x: if mirror { (1.0 - x) * s } else { x * s }, y: y * s, w: 1.0 / (EYE - p.z), at: p, n, uv: m.skin.base.uvs[i], open, arm }
     };
     let mut seen = vec![Vertex::default(); mesh.positions.len()];
-    let threads = threads();
+    // A moving hand shares the phone with everything else that is moving.
+    let threads = if quick { threads().div_ceil(2) } else { threads() };
     let some = seen.len().div_ceil(threads);
     let shade = std::thread::scope(|scope| {
-        let shade = scope.spawn(|| Shade::cast((side * 3 / 4).clamp(224, 1024), &mesh));
+        let shade = scope.spawn(|| Shade::cast(if quick { (side / 2).clamp(160, 256) } else { (side * 3 / 4).clamp(224, 1024) }, if other.is_some() { 0.21 } else { 0.15 }, if quick { 4 } else { 8 }, &mesh));
         for (i, part) in seen.chunks_mut(some).enumerate() {
             let work = &work;
             scope.spawn(move || {
@@ -888,7 +980,7 @@ pub fn render(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> Vec<u8
                 }
             });
         }
-        shade.join().unwrap_or_else(|_| Shade { side: 1, depth: vec![f32::MIN], x: Vec3::ZERO, y: Vec3::ZERO })
+        shade.join().unwrap_or_else(|_| Shade { side: 1, depth: vec![f32::MIN], x: Vec3::ZERO, y: Vec3::ZERO, reach: 0.15, taps: 1 })
     });
 
     // Triangles facing the eye, and the rows each is on.
@@ -914,7 +1006,7 @@ pub fn render(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> Vec<u8
                 loop {
                     let next = bands.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pop();
                     let Some((i, rows)) = next else { break };
-                    fill(m, skin, &mesh, &seen, &faces, &shade, side, i * band, rows, &mut depth);
+                    fill(m, marks, skin, &mesh, &seen, &faces, &shade, side, i * band, rows, &mut depth);
                 }
             });
         }
@@ -928,7 +1020,7 @@ type Nearest = (f32, u32, f32, f32);
 /// One band of rows: first what is nearest at each pixel, then its colour,
 /// so nothing is coloured twice.
 #[allow(clippy::too_many_arguments, clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn fill(m: &Model, skin: &Skin, mesh: &Mesh, seen: &[Vertex], faces: &[(usize, f32, f32, f32)], shade: &Shade, side: usize, top: usize, rows: &mut [u8], depth: &mut [Nearest]) {
+fn fill(m: &Model, marks: &Marks, skin: &Skin, mesh: &Mesh, seen: &[Vertex], faces: &[(usize, f32, f32, f32)], shade: &Shade, side: usize, top: usize, rows: &mut [u8], depth: &mut [Nearest]) {
     let high = rows.len() / (side * 4);
     let depth = &mut depth[..high * side];
     depth.fill((0.0, u32::MAX, 0.0, 0.0));
@@ -977,12 +1069,12 @@ fn fill(m: &Model, skin: &Skin, mesh: &Mesh, seen: &[Vertex], faces: &[(usize, f
         let open = mix(a.open, b.open, c.open);
         let look = (Vec3::new(0.0, 0.0, EYE) - p).normalize();
         let lit = shade.lit(p, n);
-        let what = m.stuff[first];
+        let what = m.stuff[first % m.stuff.len()];
         let color = if what == 4 {
             nail_at(skin, n, look, lit, open, mix(a.uv[0], b.uv[0], c.uv[0]), mix(a.uv[1], b.uv[1], c.uv[1]))
         } else if what == 0 {
             let uv = [mix(a.uv[0], b.uv[0], c.uv[0]), mix(a.uv[1], b.uv[1], c.uv[1])];
-            skin_at(&m.marks, skin, n, look, lit, open, uv, (a, b, c))
+            skin_at(marks, skin, n, look, lit, open, uv, (a, b, c))
         } else {
             metal(what, n, look, lit)
         };
@@ -1019,6 +1111,16 @@ fn shine(n: Vec3, light: Vec3, look: Vec3, rough: f32, f0: f32) -> f32 {
     let d = a2 / (std::f32::consts::PI * (nh * nh * (a2 - 1.0) + 1.0).powi(2));
     let f = f0 + (1.0 - f0) * (1.0 - vh).powi(5);
     d * f * nl / (4.0 * (vh * vh).max(0.12))
+}
+
+/// `x` in `0..=1` to each of the powers the skin's light needs, looked up:
+/// worked out, they were most of what a pixel cost.
+fn powers(x: f32) -> [f32; 5] {
+    static TABLE: OnceLock<Vec<[f32; 5]>> = OnceLock::new();
+    #[allow(clippy::cast_precision_loss)]
+    let table = TABLE.get_or_init(|| (0..=512).map(|i| [0.62, 1.12, 0.72, 1.25, 1.4].map(|p| (i as f32 / 512.0).powf(p))).collect());
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    table[(x.clamp(0.0, 1.0) * 512.0 + 0.5) as usize]
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1069,13 +1171,14 @@ fn skin_at(marks: &Marks, skin: &Skin, n: Vec3, look: Vec3, lit: f32, open: f32,
     let (nl, nl_soft) = (bumped.dot(KEY), soft.dot(KEY));
     let wrap = |x: f32, by: f32| ((x + by) / (1.0 + by)).max(0.0);
     let through = [wrap(n.dot(KEY) * 0.5 + nl_soft * 0.5, 0.42), wrap(nl_soft, 0.16), wrap(nl, 0.08)];
-    let shadow = [lit.powf(0.62), lit, lit.powf(1.12)];
+    let ([red_lit, blue_lit, ..], [.., c0, c1, c2]) = (powers(lit), powers(open));
+    let shadow = [red_lit, lit, blue_lit];
     // Ears, webs and fingertips: thin places glow against the light.
     let thin = (1.0 - n.dot(look).max(0.0)).powi(3) * (n.dot(RIM) * 0.5 + 0.5).max(0.0);
     let sky = soft.y * 0.5 + 0.5;
     let near = open * open;
     // Closed-in places are lit by the skin around them, so warmly.
-    let closed = [open.powf(0.72), open.powf(1.25), open.powf(1.4)];
+    let closed = [c0, c1, c2];
     let gleam = {
         let f = 0.028;
         let rough = 0.47 + (relief - 0.5) * -0.12 - front * 0.02;
@@ -1182,12 +1285,6 @@ fn soften(out: &mut [u8], side: usize) {
     }
 }
 
-/// A picture of the hand as vieww holds one.
-#[must_use]
-pub fn image(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> vieww::foundation::Image {
-    let size = u32::try_from(side).unwrap_or(1);
-    vieww::foundation::Image::from_rgba8(render(pose, side, mirror, skin), size, size)
-}
 
 
 /// Where joint `k` is, and which way its pad faces: for fitting poses.
@@ -1196,4 +1293,15 @@ pub fn image(pose: &[f32; N], side: usize, mirror: bool, skin: &Skin) -> vieww::
 pub fn joint(pose: &[f32; N], k: usize) -> ([f32; 3], [f32; 3]) {
     let at = bend(model(Build::Woman), pose);
     (at[k].get_translation().to_array(), at[k].transform_vector(Vec3::new(0.0, -1.0, 0.0)).to_array())
+}
+
+/// Where the pads of finger `f` are, from its first joint to its tip: for
+/// fitting poses.
+#[doc(hidden)]
+#[must_use]
+pub fn pads(pose: &[f32; N], f: usize) -> [Vec3; 3] {
+    let at = bend(model(Build::Woman), pose);
+    let k = KNUCKLE[f];
+    let last = k + if f == 0 { 1 } else { 2 };
+    [at[k].transform_point(Vec3::new(0.0, -0.0085, -0.02)), at[last - 1].transform_point(Vec3::new(0.0, -0.0075, -0.012)), at[last].transform_point(Vec3::new(0.0, -0.0062, -0.014))]
 }

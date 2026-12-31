@@ -141,7 +141,9 @@ pub struct App {
     talk: RefCell<Option<comfort::Talk>>,
     pub venting: Signal<bool>,
     /// Whether this phone can turn speech into words by itself.
-    pub voice: bool,
+    pub voice: Cell<bool>,
+    /// It cannot, but has a service that can: the person has to say yes to it.
+    pub outside: Cell<bool>,
     /// Words on their way out of the hand.
     flown: Signal<Vec<String>>,
     flight: Signal<f32>,
@@ -185,6 +187,7 @@ pub struct App {
     pub sway: Signal<(f32, f32)>,
     jobs: Rc<RefCell<Vec<Job>>>,
     waiting: RefCell<Option<Rc<RefCell<Waiting>>>>,
+    live: bool,
     phone: Rc<dyn Phone>,
     wire: Arc<dyn cloud::Wire>,
     clock: Rc<dyn Fn() -> Now>,
@@ -209,6 +212,11 @@ impl App {
         if let Some((_, image)) = self.small.borrow().iter().find(|(had, _)| *had == small) {
             return Some(image.clone());
         }
+        if !self.live {
+            let image = hand::picture(Pose::of(small.0), small.3, small.2, &small.1);
+            self.small.borrow_mut().push((small, image.clone()));
+            return Some(image);
+        }
         let mut next = self.small_next.borrow_mut();
         let idle = next.is_empty();
         if !next.contains(&small) {
@@ -216,27 +224,35 @@ impl App {
         }
         drop(next);
         if idle {
-            self.jobs.borrow_mut().push(Box::new(|app: &Rc<App>| {
-                if app.small_next.borrow().first().is_some_and(|s| !flesh::is_ready(s.1.build)) {
-                    return false;
+            let mut drawing: Option<Task<Vec<(Small, vieww::foundation::Image)>, ()>> = None;
+            self.jobs.borrow_mut().push(Box::new(move |app: &Rc<App>| {
+                if let Some(task) = &mut drawing {
+                    task.poll();
+                    if task.is_pending() {
+                        return false;
+                    }
+                    let mut kept = app.small.borrow_mut();
+                    // As many as two hands in every tone and gesture take.
+                    if kept.len() > 120 {
+                        kept.clear();
+                    }
+                    kept.extend(task.value().ready().cloned().unwrap_or_default());
+                    drop(kept);
+                    drawing = None;
+                    app.small_seen.update(|n| *n += 1);
+                    if app.small_next.borrow().is_empty() {
+                        return true;
+                    }
                 }
                 let these: Vec<Small> = {
                     let mut next = app.small_next.borrow_mut();
-                    let n = next.len().min(6);
+                    let n = next.len().min(8);
                     next.drain(..n).collect()
                 };
-                let mut kept = app.small.borrow_mut();
-                // As many as two hands in every tone and gesture take.
-                if kept.len() > 120 {
-                    kept.clear();
-                }
-                for small in these {
-                    let image = hand::picture(Pose::of(small.0), small.3, small.2, &small.1);
-                    kept.push((small, image));
-                }
-                drop(kept);
-                app.small_seen.update(|n| *n += 1);
-                app.small_next.borrow().is_empty()
+                drawing = Some(Task::spawn(&Threads, Arc::new(NoWaker), move || {
+                    Ok(these.into_iter().map(|s| (s, hand::picture(Pose::of(s.0), s.3, s.2, &s.1))).collect())
+                }));
+                false
             }));
         }
         None
@@ -475,7 +491,7 @@ impl App {
                 self.ear.set(Ear::Quiet);
                 self.listen();
             }
-            Ear::Quiet if self.voice => self.listen(),
+            Ear::Quiet if self.voice.get() => self.listen(),
             // Nothing to hear with: a wave, and the place to type is below.
             Ear::Quiet => {
                 buzz(HapticPattern::Light);
@@ -601,6 +617,22 @@ impl App {
         self.rev.update(|r| *r += 1);
     }
 
+    /// Find out how this phone can hear, and tell it how it may.
+    fn ears(&self) {
+        let usual = self.vault.borrow().settings().usual_ears;
+        let can = self.phone.ask("voice", if usual { "usual" } else { "" });
+        self.voice.set(can.as_deref() == Some("yes"));
+        self.outside.set(can.as_deref() == Some("outside") || usual);
+    }
+
+    /// Whether the phone's usual speech service may be used, which may send
+    /// the sound of a voice to whoever makes it. Off until they say so.
+    pub fn usual_ears(&self, on: bool) {
+        self.change(|v, _| v.set(|s| s.usual_ears = on));
+        self.ears();
+        self.rev.update(|r| *r += 1);
+    }
+
     /// Listen until they stop, then answer.
     pub fn listen(&self) {
         match self.phone.ask("listen", "").as_deref() {
@@ -633,6 +665,13 @@ impl App {
                     app.ear.set(Ear::Quiet);
                     app.steady.borrow().hear(None);
                     app.rest();
+                    if let (true, Some(why)) = (words.is_empty(), state.strip_prefix("fail:")) {
+                        app.heard.set(String::new());
+                        if !app.venting.peek() {
+                            app.says.set(Some(deaf(why)));
+                        }
+                        return true;
+                    }
                     if words.is_empty() {
                         app.heard.set(String::new());
                         // Quiet is an answer too, when somebody is upset: what
@@ -978,6 +1017,17 @@ impl Ticker for Waiting {
     }
 }
 
+/// Why it could not hear, and what to do about it.
+fn deaf(why: &str) -> Reply {
+    match why {
+        "language" => Reply::new(Gesture::Point, "I need my English.", "Your phone has to download English for speech, once. I've asked it to. Try me again in a few minutes, on Wi-Fi."),
+        "allowed" => Reply::new(Gesture::Open, "I may not listen.", "Allow the microphone for Cheyi in your phone's settings, then touch my hand."),
+        "busy" => Reply::new(Gesture::Open, "One moment.", "Something else is using the microphone. Try again."),
+        "network" => Reply::new(Gesture::Open, "No connection.", "Your phone's speech service needs the internet, and there is none now."),
+        _ => Reply::new(Gesture::Open, "I couldn't listen.", format!("Your phone's speech service stopped (code {why}). Try again.")),
+    }
+}
+
 // ---- building ------------------------------------------------------------------
 
 /// Everything the app is given rather than finds.
@@ -986,6 +1036,9 @@ pub struct World {
     pub phone: Rc<dyn Phone>,
     pub wire: Arc<dyn cloud::Wire>,
     pub clock: Rc<dyn Fn() -> Now>,
+    /// Shown to somebody as it goes, so the hand is drawn aside and arrives
+    /// when it is ready. `false` draws it on the spot: tests and pictures.
+    pub live: bool,
 }
 
 impl std::fmt::Debug for World {
@@ -1005,7 +1058,8 @@ pub fn build(rt: &Runtime, motion: Motion, world: World) -> Rc<App> {
         vault: RefCell::new(world.vault),
         rev: rt.signal(0),
         ear: rt.signal(Ear::Quiet),
-        voice: world.phone.ask("voice", "").as_deref() == Some("yes"),
+        voice: Cell::new(false),
+        outside: Cell::new(false),
         over: rt.signal(None),
         closing: rt.signal(false),
         says: rt.signal(None),
@@ -1016,8 +1070,8 @@ pub fn build(rt: &Runtime, motion: Motion, world: World) -> Rc<App> {
         flying: Rc::new(RefCell::new(Flight { t: flight.clone(), words: flown.clone(), began: None, on: false })),
         flown,
         flight,
-        studio: hand::Studio::new(rt.signal(0), motion == Motion::Ambient),
-        preview: hand::Studio::new(rt.signal(0), motion == Motion::Ambient),
+        studio: hand::Studio::new(rt.signal(0), world.live),
+        preview: hand::Studio::new(rt.signal(0), world.live),
         hand: Hand::new(pose.clone()),
         pose,
         pull: rt.signal((String::new(), 0.0)),
@@ -1040,6 +1094,7 @@ pub fn build(rt: &Runtime, motion: Motion, world: World) -> Rc<App> {
         sway: rt.signal((0.0, 0.0)),
         jobs: Rc::default(),
         waiting: RefCell::new(None),
+        live: world.live,
         phone: world.phone,
         wire: world.wire,
         clock: world.clock,
@@ -1047,6 +1102,7 @@ pub fn build(rt: &Runtime, motion: Motion, world: World) -> Rc<App> {
     });
     *app.waiting.borrow_mut() =
         Some(Rc::new(RefCell::new(Waiting { app: Rc::downgrade(&app), jobs: app.jobs.clone(), next: Cell::new(Duration::ZERO) })));
+    app.ears();
     app.rest();
     app
 }
@@ -1141,7 +1197,7 @@ fn launch(driver: &mut vieww::FrameDriver, slot: &Slot, phone: Rc<dyn Phone>) {
         .around(driver.elements().runtime());
     driver.set_around(Some(splash));
     let motion = if driver.quality().ambient_motion { Motion::Ambient } else { Motion::Still };
-    let world = World { vault, phone, wire: Arc::new(cloud::Direct), clock: Rc::new(Now::local) };
+    let world = World { vault, phone, wire: Arc::new(cloud::Direct), clock: Rc::new(Now::local), live: true };
     let app = build(driver.elements().runtime(), motion, world);
     attach(driver, &app);
     let sensors = vieww_platform_winit::sensors::device();

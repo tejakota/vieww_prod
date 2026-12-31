@@ -127,3 +127,7 @@ opt-level = 3
 [profile.dist.package.vieww]
 opt-level = 3
 # <<< vieww app dist profile <<<
+
+# The hand is bent here, on every frame it moves.
+[profile.dist.package.vieww-3d]
+opt-level = 3

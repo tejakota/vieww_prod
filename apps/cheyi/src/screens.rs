@@ -382,7 +382,7 @@ fn home_in(app: &Rc<App>, w: f32, h: f32) -> WidgetNode {
                 let due = brain::due(t, now.day);
                 if due.is_empty() { format!("First: {}.", t.what) } else { format!("First: {}, {due}.", t.what) }
             }
-            (None, None) if app.voice => "Touch my hand and talk to me.".to_owned(),
+            (None, None) if app.voice.get() => "Touch my hand and talk to me.".to_owned(),
             (None, None) => "Tell me something to do, or how you are.".to_owned(),
         };
         // Hi and Bye are said by the hand; this is only their caption.
@@ -423,8 +423,21 @@ fn home_in(app: &Rc<App>, w: f32, h: f32) -> WidgetNode {
             grow(wide_pill("Let it go", false, move || go.say("let it go"))),
         ])));
     }
-    if !app.voice {
+    if !app.voice.get() {
         foot.push(pad(composer(app)));
+        if app.outside.get() && h >= 600.0 {
+            let to = app.clone();
+            foot.push(Center::new().child(link("Talk instead of typing", VIOLET, move || to.open(Over::Settings))).into());
+        }
+    } else if h >= 600.0 && !venting && !grave {
+        // Touching the hand does this too, and nobody has to know that.
+        let to = app.clone();
+        let label = match ear {
+            Ear::Quiet => "Talk to me",
+            Ear::Listening => "That's all",
+            Ear::Speaking => "Stop, and listen",
+        };
+        foot.push(pad(wide_pill(label, ear == Ear::Quiet, move || to.touched())));
     }
 
     if sideways {
@@ -765,6 +778,23 @@ fn settings(app: &Rc<App>, top: f32, bottom: f32) -> WidgetNode {
                 }
             })),
             note("Then the assistant gesture, or holding Home, opens me. This one uses no battery."),
+            note("How: swipe in from a bottom corner of the screen, or hold Home if your phone has buttons. On many phones holding the power button can do it too; that is in the phone's own settings, under gestures or side button. There is no “hey Cheyi”: that needs the microphone on all day."),
+            section("Talking"),
+            note(if app.voice.get() && !s.usual_ears {
+                "Touch the hand, or press Talk to me, and speak. When you stop, I answer aloud. Your voice is turned into words on this phone, and stays on it."
+            } else if app.voice.get() {
+                "Touch the hand, or press Talk to me, and speak. When you stop, I answer aloud. Your phone's usual speech service is listening: it may send your voice to the company that makes it."
+            } else {
+                "This phone has no speech recognition of its own that I can use, so you can type to me."
+            }),
+        ];
+        if app.outside.get() {
+            parts.push(switch("Use the phone's usual speech service", "Often Google's. It may send your voice to its servers, so it's off until you say so.", s.usual_ears, on(|app| {
+                let now = app.vault(|v| v.settings().usual_ears);
+                app.usual_ears(!now);
+            })));
+        }
+        parts.extend([
             section("The hand"),
             looks(app, &s),
             switch("Left hand", "Thumb on the other side.", s.left_handed, on(|app| {
@@ -781,7 +811,7 @@ fn settings(app: &Rc<App>, top: f32, bottom: f32) -> WidgetNode {
             note("Or just tell me: “Amma's birthday is 4 March”."),
             wide_pill(if busy { "Reading…" } else { "Add from my contacts" }, false, on(App::contacts)),
             section("Backup"),
-        ];
+        ]);
         // Off, and one line, until somebody wants it: whose cluster and which
         // key are for whoever sets it up, and nobody else.
         let kept = !s.qdrant_url.is_empty() && !s.qdrant_key.is_empty();

@@ -37,7 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         ears.push_back(format!("done|0|{words}"));
     };
-    let world = World { vault, phone: Rc::new(phone.clone()), wire: Arc::new(cheyi::cloud::Direct), clock: Rc::new(move || now) };
+    let world = World { vault, phone: Rc::new(phone.clone()), wire: Arc::new(cheyi::cloud::Direct), clock: Rc::new(move || now), live: false };
     let app = build(driver.elements().runtime(), Motion::Still, world);
     cheyi::flesh::prepare(cheyi::flesh::Build::Woman);
     cheyi::flesh::prepare(cheyi::flesh::Build::Man);

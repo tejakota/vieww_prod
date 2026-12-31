@@ -39,7 +39,7 @@ impl Studio {
         for t in told {
             cheyi::brain::hear(&mut vault, t, now);
         }
-        let world = World { vault, phone: Rc::new(phone.clone()), wire: Arc::new(cheyi::cloud::Direct), clock: Rc::new(move || now) };
+        let world = World { vault, phone: Rc::new(phone.clone()), wire: Arc::new(cheyi::cloud::Direct), clock: Rc::new(move || now), live: false };
         let app = build(driver.elements().runtime(), Motion::Still, world);
         attach(&mut driver, &app);
         let mut at = Duration::ZERO;
@@ -104,7 +104,7 @@ fn main() -> Result<(), Error> {
     // Every gesture, side by side.
     let all = [
         Gesture::Open, Gesture::Fist, Gesture::Like, Gesture::Dislike, Gesture::Super, Gesture::Peace, Gesture::Point, Gesture::Love,
-        Gesture::Call, Gesture::Count(3), Gesture::Count(4), Gesture::Promise, Gesture::Rock, Gesture::Luck, Gesture::Heart, Gesture::Pinched,
+        Gesture::Call, Gesture::Shake, Gesture::Count(3), Gesture::Promise, Gesture::Rock, Gesture::Luck, Gesture::Heart, Gesture::Pinched,
         Gesture::Little, Gesture::Parted, Gesture::Back, Gesture::Hold, Gesture::PointLeft, Gesture::PointRight, Gesture::PointDown, Gesture::Offer,
         Gesture::Namaste, Gesture::Clap, Gesture::HeartHands, Gesture::Hooray, Gesture::Cupped, Gesture::Hug,
     ];

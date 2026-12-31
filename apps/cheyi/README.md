@@ -6,7 +6,7 @@ home screen, and settings.
 
 ```sh
 cargo run                                   # a window; type, as a desktop has no recogniser here
-cargo test                                  # 56 tests
+cargo test                                  # 58 tests
 cargo run --example shots -- /tmp/shots     # every state as a picture
 ```
 
@@ -47,12 +47,15 @@ It waves hi when the app is opened and bye on the way out by the back gesture
 (or "bye"). Leaving by the home gesture gives an app no time to wave. Swipe the
 hand up for a high five, down for a bump, across for a wave; hold it and it
 holds you; shake the phone for rock, paper, scissors. It knows thirty hands of
-a phone's keyboard (`hand::KEYS`), six of them with both hands: press one in
+a phone's keyboard (`hand::KEYS`), seven of them with two hands, in one scene: they touch, and
+shade each other: press one in
 settings, say it, or type it.
 
-While it moves it is drawn as large as fits in about 8 ms, which it finds by
-timing itself; a moment after it stops it is drawn again at the screen's own
-sharpness, on another thread. Reading it in takes about 0.3 s, once.
+It is never drawn on the thread that shows it. While it moves, a lighter model
+is drawn at one of five sizes, whichever fits in 13 ms by its own timing; a
+moment after it stops, the fine one is drawn at the screen's sharpness. A slow
+phone sees the hand a little less often, and everything else as smoothly as
+ever. A tremor does not redraw it; turning the phone does.
 
 The shape and its joints are the WebXR input profiles' generic hand (MIT, see
 `assets/hand/LICENSE.txt`). `examples/fit.rs` found the poses where fingers
@@ -62,7 +65,7 @@ touch; `examples/speed.rs` times it.
 
 | What | Where it goes |
 |---|---|
-| Speech | Android's on-device recogniser (Android 12+) or not at all. No fallback to one that uses a server: such a phone gets a place to type. |
+| Speech | Android's on-device recogniser (Android 12+). Where a phone has none there is a place to type, and a switch, off until the person turns it on, for the phone's usual speech service, which may send the voice to its maker. |
 | Its voice | Only installed voices that need no network. |
 | Todos, people, notes, API keys | One file, AES-256-GCM (`../sealed`), under a key made on the phone. Left out of Android's backup. |
 | The backup, in a Qdrant cluster (off until set up; the app only calls it "Backup") | Every record sealed on the phone, padded, under a hashed id, with no vector. Qdrant sees how many blocks, their rounded sizes, and when. |

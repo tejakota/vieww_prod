@@ -161,6 +161,7 @@ pub fn hear(vault: &mut Vault, text: &str, now: Now) -> Reply {
         (&["peace", "peace out"][..], Gesture::Peace, "Peace."),
         (&["i love you", "love you", "i love you cheyi"][..], Gesture::Love, "Right back at you."),
         (&["count", "count to five", "count for me"][..], Gesture::CountUp, "One, two, three, four, five."),
+        (&["shake hands", "shake", "nice to meet you", "deal", "it's a deal"][..], Gesture::Shake, "Deal."),
         (&["hold my hand", "hold me", "give me your hand"][..], Gesture::Hold, "I've got you."),
         (&["clap", "clap for me", "applause", "give me a clap"][..], Gesture::Clap, "Bravo!"),
         (&["hooray", "hurray", "yay", "we did it", "i did it"][..], Gesture::Hooray, "Hooray!"),

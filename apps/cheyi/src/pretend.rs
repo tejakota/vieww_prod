@@ -21,6 +21,8 @@ pub struct Pretend {
     pub slow: Cell<u32>,
     /// Without a voice it can neither hear nor speak.
     pub mute: bool,
+    /// It can hear only with a service that is not on the phone.
+    pub outside: bool,
 }
 
 impl Pretend {
@@ -33,6 +35,12 @@ impl Pretend {
     #[must_use]
     pub fn mute() -> Rc<Self> {
         Rc::new(Self { mute: true, ..Self::default() })
+    }
+
+    /// One that has no recogniser of its own.
+    #[must_use]
+    pub fn outside() -> Rc<Self> {
+        Rc::new(Self { outside: true, ..Self::default() })
     }
 
     /// The next thing it will hear, with some of it part way.
@@ -51,6 +59,7 @@ impl Phone for Rc<Pretend> {
             return Some("no".into());
         }
         Some(match what {
+            "voice" if self.outside && with != "usual" => "outside".into(),
             "voice" => "yes".into(),
             "heard" => self.ears.borrow_mut().pop_front().unwrap_or_else(|| "done|0|".into()),
             "say" => {

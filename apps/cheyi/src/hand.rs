@@ -80,6 +80,8 @@ pub enum Gesture {
     Cupped,
     /// Come here.
     Hug,
+    /// Your right hand and mine.
+    Shake,
     /// Closing round your finger, for as long as it takes to feel it.
     Hold,
 }
@@ -114,7 +116,7 @@ pub const KEYS: [(char, Gesture, &str); 30] = [
     ('\u{1F448}', Gesture::PointLeft, "Left"),
     ('\u{1F449}', Gesture::PointRight, "Right"),
     ('\u{1FAF4}', Gesture::Offer, "Here"),
-    ('\u{1F91D}', Gesture::Hold, "Hold"),
+    ('\u{1F91D}', Gesture::Shake, "Shake"),
     ('\u{1F64F}', Gesture::Namaste, "Namaste"),
     ('\u{1F44F}', Gesture::Clap, "Clap"),
     ('\u{1FAF6}', Gesture::HeartHands, "With love"),
@@ -143,16 +145,20 @@ pub fn typed(text: &str) -> Option<(Gesture, &'static str)> {
 
 /// How a hand is bent: see [`flesh::N`].
 ///
-/// Three more than the model knows of: how much of a second hand is there, its
-/// mirror; how far each is from the middle; and how far one alone is moved
-/// across, so that a hand lying on its side is still in the middle.
+/// And what one hand's angles do not say: how much of a second hand is there,
+/// how the two meet ([`flesh::Other`]), and how far one alone is moved across,
+/// so that a hand lying on its side is still in the middle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pose([f32; ALL]);
 
-const ALL: usize = N + 3;
+const ALL: usize = N + 7;
 const PAIR: usize = N;
 const APART: usize = N + 1;
-const ACROSS: usize = N + 2;
+const NEAR: usize = N + 2;
+const TURN: usize = N + 3;
+const TIP: usize = N + 4;
+const ROUND: usize = N + 5;
+const ACROSS: usize = N + 6;
 
 /// A finger down in the fist, first to little: knuckle, the rest, sideways.
 const DOWN: [[f32; 3]; 4] = [[80.0, 98.0, 0.0], [84.0, 100.0, 0.0], [86.0, 100.0, 0.0], [86.0, 98.0, 0.0]];
@@ -167,6 +173,12 @@ const TUCK: [[f32; 5]; 5] = [
     [42.0, 35.0, -10.0, 46.0, 30.0],
     [55.0, 16.0, -2.0, 55.0, 75.0],
 ];
+/// Straight and side by side, to lie against another's.
+const FLAT: [[f32; 3]; 4] = [[0.0, 2.0, -1.0], [0.0, 2.0, 0.0], [1.0, 3.0, 2.0], [3.0, 5.0, 4.0]];
+/// The thumb along the first finger.
+const BESIDE: [f32; 5] = [30.0, -12.0, 0.0, 0.0, 0.0];
+/// From the middle of the hand to the skin of its palm, in metres.
+const PALM: f32 = 0.0152;
 const OUT: [f32; 5] = [-4.0, 0.0, 0.0, 2.0, 6.0];
 
 impl Pose {
@@ -177,16 +189,33 @@ impl Pose {
         }
         p[THUMB..THUMB + 5].copy_from_slice(&thumb);
         (p[YAW], p[PITCH], p[ROLL], p[SCALE]) = (yaw, pitch, roll, 1.0);
-        p[APART] = 0.22;
+        p[APART] = 0.05;
         Self(p)
     }
 
-    /// Both hands, each `apart` of the picture from its middle; less than
-    /// nothing and they have changed sides, little fingers together.
+    /// Both hands: each `apart` from the middle and `near` the eye, in metres,
+    /// and the two together turned by `turn` and tipped by `tip` degrees.
     #[must_use]
-    fn both(mut self, scale: f32, apart: f32) -> Self {
-        (self.0[SCALE], self.0[PAIR], self.0[APART]) = (scale, 1.0, apart);
+    const fn both(mut self, scale: f32, apart: f32, near: f32, turn: f32, tip: f32) -> Self {
+        self.0[SCALE] = scale;
+        self.0[PAIR] = 1.0;
+        self.0[APART] = apart;
+        self.0[NEAR] = near;
+        self.0[TURN] = turn;
+        self.0[TIP] = tip;
         self
+    }
+
+    /// The other is somebody else's right hand, and not one's own left.
+    #[must_use]
+    const fn somebodys(mut self) -> Self {
+        self.0[ROUND] = 1.0;
+        self
+    }
+
+    fn other(&self) -> Option<flesh::Other> {
+        let p = &self.0;
+        (p[PAIR] >= 0.01).then(|| flesh::Other { there: p[PAIR], apart: p[APART], near: p[NEAR], yaw: p[TURN], pitch: p[TIP], turned: p[ROUND] > 0.5 })
     }
 
     /// Moved `across` of the picture to the right.
@@ -226,15 +255,13 @@ impl Pose {
             Gesture::PointRight => Self::made([UP[0], DOWN[1], DOWN[2], DOWN[3]], TUCK[1], [0.0, 0.0, 90.0]),
             Gesture::PointDown => Self::made([UP[0], DOWN[1], DOWN[2], DOWN[3]], TUCK[1], [0.0, 0.0, 180.0]),
             Gesture::Offer => Self::made([[14.0, 12.0, 3.0], [14.0, 12.0, 0.0], [16.0, 13.0, -3.0], [18.0, 15.0, -7.0]], OUT, [0.0, -58.0, 0.0]),
-            Gesture::Namaste | Gesture::Clap => {
-                let flat = [[1.0, 2.0, -1.0], [0.0, 2.0, 0.0], [1.0, 3.0, 2.0], [3.0, 5.0, 4.0]];
-                let turn = if gesture == Gesture::Clap { [60.0, 0.0, 9.0] } else { [80.0, 0.0, 3.0] };
-                Self::made(flat, [36.0, -12.0, 0.0, 0.0, 0.0], turn).both(0.92, if gesture == Gesture::Clap { 0.106 } else { 0.079 })
-            }
-            Gesture::HeartHands => Self::made([[40.0, 46.0, 2.0], [42.0, 46.0, 0.0], [44.0, 46.0, 0.0], [46.0, 46.0, 0.0]], [-34.0, 6.0, 0.0, 0.0, -6.0], [38.0, 0.0, 44.0]).both(0.69, 0.197),
-            Gesture::Hooray => Self::made(UP, OUT, [-4.0, -4.0, -6.0]).both(0.67, 0.235),
-            Gesture::Cupped => Self::made([[16.0, 14.0, 1.0], [18.0, 15.0, 0.0], [20.0, 16.0, 0.0], [22.0, 18.0, 0.0]], [4.0, 4.0, 0.0, 6.0, 8.0], [0.0, -44.0, 0.0]).both(0.74, -0.125),
-            Gesture::Hug => Self::made(UP, OUT, [22.0, 0.0, -30.0]).both(0.56, 0.215),
+            Gesture::Namaste => Self::made(FLAT, BESIDE, [90.0, 0.0, 0.0]).both(0.94, PALM, 0.0, 38.0, 6.0),
+            Gesture::Clap => Self::made(FLAT, BESIDE, [84.0, 0.0, 12.0]).both(0.86, 0.034, 0.0, 34.0, 8.0),
+            Gesture::HeartHands => Self::made([[40.0, 46.0, 2.0], [42.0, 46.0, 0.0], [44.0, 46.0, 0.0], [46.0, 46.0, 0.0]], [-34.0, 6.0, 0.0, 0.0, -6.0], [38.0, 0.0, 44.0]).both(0.69, 0.07, 0.0, 0.0, 0.0),
+            Gesture::Hooray => Self::made(UP, OUT, [-4.0, -4.0, -6.0]).both(0.67, 0.086, 0.0, 0.0, 0.0),
+            Gesture::Cupped => Self::made([[16.0, 14.0, 1.0], [18.0, 15.0, 0.0], [20.0, 16.0, 0.0], [22.0, 18.0, 0.0]], [4.0, 4.0, 0.0, 6.0, 8.0], [0.0, -44.0, 0.0]).both(0.72, -0.0485, 0.0, 0.0, 0.0),
+            Gesture::Hug => Self::made(UP, OUT, [22.0, 0.0, -30.0]).both(0.56, 0.088, 0.0, 0.0, 0.0),
+            Gesture::Shake => Self::made([[2.0, 20.0, 0.0], [8.0, 30.0, 0.0], [18.0, 44.0, 0.0], [26.0, 54.0, 0.0]], [14.0, 14.0, 0.0, 14.0, 12.0], [180.0, 0.0, 104.0]).both(0.92, 0.012, 0.0185, 0.0, 0.0).somebodys(),
             Gesture::Hold => Self::made([[34.0, 40.0, 1.0], [36.0, 42.0, 0.0], [38.0, 42.0, -1.0], [38.0, 40.0, -3.0]], [8.0, 16.0, 4.0, 18.0, 16.0], [-10.0, -6.0, 2.0]),
             Gesture::Count(n) => {
                 let mut fingers = DOWN;
@@ -286,42 +313,16 @@ impl Pose {
 
 /// `pose`, `side` pixels square, now, however long it takes.
 #[must_use]
-#[allow(clippy::cast_possible_truncation)]
 pub fn picture(pose: Pose, side: usize, mirror: bool, skin: &Skin) -> Pixels {
-    let there = pose.0[PAIR];
-    let across = pose.0[ACROSS];
-    if there < 0.01 && across.abs() < 0.002 {
-        return flesh::image(pose.hand(), side, mirror, skin);
-    }
-    // The other comes in from its own side, over nothing or over the first.
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
-    let off = |by: f32| (by * side as f32 * if mirror { -1.0 } else { 1.0 }).round() as isize;
-    let apart = pose.0[APART];
-    let mut out = vec![0_u8; side * side * 4];
-    for (other, by) in [(false, off(across - apart * there)), (true, off(apart + (1.0 - there) * 0.95 * apart.signum()))] {
-        if other && there < 0.01 {
-            continue;
-        }
-        let drawn = flesh::render(pose.hand(), side, mirror != other, skin);
-        for y in 0..side {
-            for x in 0..side {
-                let Some(from) = x.checked_add_signed(-by).filter(|x| *x < side) else { continue };
-                let (i, j) = ((y * side + x) * 4, (y * side + from) * 4);
-                let a = u32::from(drawn[j + 3]);
-                if a == 0 {
-                    continue;
-                }
-                let under = u32::from(out[i + 3]) * (255 - a) / 255;
-                let all = a + under;
-                for c in 0..3 {
-                    out[i + c] = ((u32::from(drawn[j + c]) * a + u32::from(out[i + c]) * under) / all) as u8;
-                }
-                out[i + 3] = all.min(255) as u8;
-            }
-        }
-    }
+    drawn(pose, side, mirror, skin, false)
+}
+
+#[doc(hidden)]
+#[must_use]
+pub fn drawn(pose: Pose, side: usize, mirror: bool, skin: &Skin, quick: bool) -> Pixels {
     let size = u32::try_from(side).unwrap_or(1);
-    Pixels::from_rgba8(out, size, size)
+    let across = pose.0[ACROSS];
+    Pixels::from_rgba8(flesh::draw(pose.hand(), pose.other().as_ref(), across, side, mirror, skin, quick), size, size)
 }
 
 // ---- drawing it live ------------------------------------------------------------
@@ -329,125 +330,174 @@ pub fn picture(pose: Pose, side: usize, mirror: bool, skin: &Skin) -> Pixels {
 type Wanted = (Pose, usize, bool, Skin);
 
 /// Draws the hand as fast as this phone can while it moves, and as sharply
-/// as its screen can show once it stops.
+/// as its screen can show once it stops, and never on the thread that shows
+/// it: a phone that needs longer than a frame for a hand shows the hand a
+/// little less often, and everything else as smoothly as ever.
 ///
-/// A moving hand is drawn as large as fits in [`Studio::BUDGET`], found by
-/// timing itself. A still one is drawn once more, at the screen's own
-/// pixels, on another thread, and takes the quick one's place.
+/// A moving hand is drawn at one of a few sizes, the largest that fits in
+/// [`Studio::BUDGET`] by its own timing. A still one is drawn once more, at
+/// the screen's own pixels, and takes its place.
 pub struct Studio {
     /// `false` draws everything at once and sharp: tests and pictures.
     live: bool,
-    /// The side a moving hand is drawn at.
-    quick: Cell<usize>,
-    last: RefCell<Option<(Wanted, Pixels)>>,
+    most: Cell<usize>,
+    /// Which of [`Studio::SIDES`] a moving hand is drawn at.
+    size: Cell<usize>,
+    /// What there is to show, and whether it is the sharp one.
+    last: RefCell<Option<(Wanted, Pixels, bool)>>,
     wanted: RefCell<Option<Wanted>>,
-    task: RefCell<Option<(Wanted, Task<Pixels, ()>)>>,
-    /// Bumped when a sharper one is there to be looked at.
-    sharp: Signal<u64>,
+    #[allow(clippy::type_complexity)]
+    quick: RefCell<Option<(Wanted, Task<(Pixels, Duration), ()>)>>,
+    fine: RefCell<Option<(Wanted, Task<Pixels, ()>)>>,
+    /// Bumped when there is a new one to be looked at.
+    shown: Signal<u64>,
+    /// Since when it has been still, and when to look at the sharp one again.
+    still: Cell<Duration>,
     next: Cell<Duration>,
 }
 
 impl std::fmt::Debug for Studio {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Studio").field("quick", &self.quick.get()).finish_non_exhaustive()
+        f.debug_struct("Studio").field("side", &Self::SIDES[self.size.get()]).finish_non_exhaustive()
     }
 }
 
 impl Studio {
-    const BUDGET: Duration = Duration::from_micros(8_500);
-    const LEAST: usize = 200;
-    const MOST: usize = 560;
-    const SHARPEST: usize = 1100;
+    /// Under two frames at 60 a second, for one hand.
+    const BUDGET: Duration = Duration::from_millis(13);
+    /// A few sizes and not any: a picture as large as the last one takes its
+    /// place on the graphics chip.
+    const SIDES: [usize; 5] = [232, 296, 360, 424, 488];
+    const SHARPEST: usize = 760;
 
     #[must_use]
-    pub fn new(sharp: Signal<u64>, live: bool) -> Rc<RefCell<Self>> {
+    pub fn new(shown: Signal<u64>, live: bool) -> Rc<RefCell<Self>> {
         Rc::new(RefCell::new(Self {
             live,
-            quick: Cell::new(if live { 320 } else { Self::SHARPEST }),
+            most: Cell::new(if live { Self::SHARPEST } else { 1100 }),
+            size: Cell::new(1),
             last: RefCell::new(None),
             wanted: RefCell::new(None),
-            task: RefCell::new(None),
-            sharp,
+            quick: RefCell::new(None),
+            fine: RefCell::new(None),
+            shown,
+            still: Cell::new(Duration::ZERO),
             next: Cell::new(Duration::ZERO),
         }))
     }
 
     /// Never draw it larger than `side`: a test that is not about the hand.
     pub fn at_most(&self, side: usize) {
-        self.quick.set(side);
+        self.most.set(side);
     }
 
-    /// `pose` for a square of `side` real pixels. `None` for the moment it
-    /// takes to read the hand in.
+    /// `pose` for a square of `side` real pixels, or the one before it while
+    /// that is being drawn. `None` until there has been one.
     pub fn draw(&self, pose: Pose, side: usize, mirror: bool, skin: Skin) -> Option<Pixels> {
-        let _ = self.sharp.get();
-        let want = (pose, side.clamp(1, Self::SHARPEST), mirror, skin);
-        if let Some((had, image)) = &*self.last.borrow() {
-            if *had == want {
-                return Some(image.clone());
-            }
-        }
-        *self.wanted.borrow_mut() = Some(want);
+        let _ = self.shown.get();
+        let want = (pose, side.clamp(1, self.most.get()), mirror, skin);
         if !self.live {
-            let image = picture(pose, want.1.min(self.quick.get()), mirror, &skin);
-            *self.last.borrow_mut() = Some((want, image.clone()));
+            if let Some((had, image, _)) = &*self.last.borrow() {
+                if *had == want {
+                    return Some(image.clone());
+                }
+            }
+            let image = picture(pose, want.1, mirror, &skin);
+            *self.last.borrow_mut() = Some((want, image.clone(), true));
             return Some(image);
         }
-        if !flesh::is_ready(skin.build) {
-            // Whoever's hand was here stays until the new one is ready.
-            return self.last.borrow().as_ref().map(|(_, image)| image.clone());
+        let done = matches!(&*self.last.borrow(), Some((had, _, true)) if *had == want);
+        *self.wanted.borrow_mut() = (!done).then_some(want);
+        if !done {
+            self.begin(want);
         }
-        let quick = self.quick.get().min(want.1);
-        let began = Instant::now();
-        let image = picture(pose, quick, mirror, &skin);
-        let took = began.elapsed().as_secs_f32().max(1e-4);
-        // Its cost goes with its area; move part of the way, so one slow
-        // frame does not blur the next ten.
-        #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        {
-            let now = self.quick.get() as f32;
-            let fits = quick as f32 * (Self::BUDGET.as_secs_f32() / took).sqrt();
-            self.quick.set(((now + (fits - now) * 0.25) as usize).clamp(Self::LEAST, Self::MOST));
+        self.last.borrow().as_ref().map(|(_, image, _)| image.clone())
+    }
+
+    /// Start on `want`, if nothing is being drawn and it is not there yet.
+    fn begin(&self, want: Wanted) {
+        let there = matches!(&*self.last.borrow(), Some((had, ..)) if *had == want);
+        if there || self.quick.borrow().is_some() || !flesh::is_ready(want.3.build) {
+            return;
         }
-        Some(image)
+        let (pose, most, mirror, skin) = want;
+        let side = Self::SIDES[self.size.get()].min(most);
+        let draw = move || {
+            let began = Instant::now();
+            let image = drawn(pose, side, mirror, &skin, true);
+            Ok((image, began.elapsed()))
+        };
+        *self.quick.borrow_mut() = Some((want, Task::spawn(&Threads, Arc::new(NoWaker), draw)));
+    }
+
+    /// One size up or down, by how long the last one took.
+    fn learn(&self, took: Duration) {
+        let at = self.size.get();
+        if took > Self::BUDGET {
+            self.size.set(at.saturating_sub(1));
+        } else if at + 1 < Self::SIDES.len() && took.mul_f32(1.9) < Self::BUDGET {
+            self.size.set(at + 1);
+        }
     }
 }
 
 impl Ticker for Studio {
     fn tick(&mut self, now: Duration) -> bool {
         let Some(want) = *self.wanted.borrow() else { return false };
-        if !self.live || now < self.next.get() {
+        if !self.live {
             return false;
         }
-        self.next.set(now + Duration::from_millis(40));
-        let mut task = self.task.borrow_mut();
-        if let Some((what, running)) = &mut *task {
-            running.poll();
-            if running.is_pending() {
-                return false;
+        let mut new = false;
+        let done = self.quick.borrow_mut().as_mut().and_then(|(what, task)| {
+            task.poll();
+            (!task.is_pending()).then(|| (*what, task.value().ready().cloned()))
+        });
+        if let Some((what, image)) = done {
+            *self.quick.borrow_mut() = None;
+            if let Some((image, took)) = image {
+                self.learn(took);
+                *self.last.borrow_mut() = Some((what, image, false));
+                self.still.set(now);
+                new = true;
             }
-            let done = running.value().ready().cloned().map(|image| (*what, image));
-            *task = None;
-            // Moved on since: that one is of no use.
-            if let Some(done) = done.filter(|(what, _)| *what == want) {
-                *self.last.borrow_mut() = Some(done);
-                *self.wanted.borrow_mut() = None;
-                self.sharp.update(|n| *n += 1);
-                return true;
-            }
-            return false;
         }
-        let (pose, side, mirror, skin) = want;
-        *task = Some((want, Task::spawn(&Threads, Arc::new(NoWaker), move || Ok(picture(pose, side, mirror, &skin)))));
-        false
+        self.begin(want);
+        // Still, and not only between two frames: now sharply.
+        let there = matches!(&*self.last.borrow(), Some((had, ..)) if *had == want);
+        let read = flesh::is_ready(want.3.build);
+        if self.fine.borrow().is_none() && (!read || (there && now >= self.still.get() + Duration::from_millis(90))) {
+            let (pose, side, mirror, skin) = want;
+            *self.fine.borrow_mut() = Some((want, Task::spawn(&Threads, Arc::new(NoWaker), move || Ok(picture(pose, side, mirror, &skin)))));
+            self.next.set(now + Duration::from_millis(24));
+        } else if now >= self.next.get() {
+            self.next.set(now + Duration::from_millis(24));
+            let done = self.fine.borrow_mut().as_mut().and_then(|(what, task)| {
+                task.poll();
+                (!task.is_pending()).then(|| (*what, task.value().ready().cloned()))
+            });
+            if let Some((what, image)) = done {
+                *self.fine.borrow_mut() = None;
+                // Moved on since: that one is of no use.
+                if let Some(image) = image.filter(|_| what == want) {
+                    *self.last.borrow_mut() = Some((what, image, true));
+                    *self.wanted.borrow_mut() = None;
+                    new = true;
+                }
+            }
+        }
+        if new {
+            self.shown.update(|n| *n += 1);
+        }
+        new
     }
 
     fn is_animating(&self) -> bool {
         self.live && self.wanted.borrow().is_some()
     }
 
-    fn next_deadline(&self, _: Duration) -> Option<Duration> {
-        Some(self.next.get())
+    fn next_deadline(&self, now: Duration) -> Option<Duration> {
+        // Moving: every frame. Waiting for the sharp one: now and then.
+        self.quick.borrow().is_none().then(|| self.next.get().max(now + Duration::from_millis(8)))
     }
 
     fn settle(&mut self, now: Duration) -> bool {
@@ -544,11 +594,20 @@ impl Hand {
             }
             Gesture::Clap => {
                 let mut open = Pose::of(gesture);
-                (open.0[APART], open.0[YAW]) = (0.19, 44.0);
+                (open.0[APART], open.0[YAW]) = (0.055, 74.0);
                 for _ in 0..4 {
                     self.queue.push_back((open, ms(130)));
                     self.queue.push_back((Pose::of(gesture), ms(150)));
                 }
+            }
+            Gesture::Shake => {
+                self.queue.push_back((Pose::of(gesture), ms(420)));
+                for by in [7.0, -5.0, 6.0, -4.0] {
+                    let mut pose = Pose::of(gesture);
+                    pose.0[ROLL] += by;
+                    self.queue.push_back((pose, ms(150)));
+                }
+                self.queue.push_back((Pose::of(gesture), ms(900)));
             }
             Gesture::CountUp => self.queue.extend((1..=5).map(|n| (Pose::of(Gesture::Count(n)), ms(650)))),
             _ => {}
@@ -641,7 +700,11 @@ impl Ticker for Hand {
             }
         }
         // Angles are in degrees, the scale is not.
-        let near = |i: usize| if matches!(i, SCALE | PAIR | APART | ACROSS) { 0.002 } else { 0.2 };
+        let near = |i: usize| match i {
+            APART | NEAR => 0.0004,
+            SCALE | PAIR | ROUND | ACROSS => 0.002,
+            _ => 0.2,
+        };
         if (0..ALL).all(|i| (self.at.0[i] - target.0[i]).abs() < near(i) && self.speed[i].abs() < near(i) * 12.0) {
             self.at = target;
             self.speed = [0.0; ALL];
@@ -703,7 +766,7 @@ impl std::fmt::Debug for Steady {
 
 impl Steady {
     /// A lean smaller than this is a tremor, not a turn.
-    const TREMOR: f32 = 0.05;
+    const TREMOR: f32 = 0.2;
 
     #[must_use]
     pub fn new(tilt: Tilt, lean: Signal<(f32, f32)>, glow: Signal<f32>, place: Signal<(f32, f32)>) -> Rc<RefCell<Self>> {
@@ -748,7 +811,7 @@ impl Steady {
         let off = (to.0 - at.0).abs().max((to.1 - at.1).abs());
         if off > Self::TREMOR {
             self.turning.set(true);
-        } else if off < 0.002 {
+        } else if off < 0.04 {
             self.turning.set(false);
         }
         if self.held.get() || !self.turning.get() { at } else { to }
@@ -846,23 +909,28 @@ mod tests {
     }
 
     #[test]
-    fn once_still_it_is_drawn_sharp_and_then_left_alone() {
+    fn it_never_waits_for_a_picture_and_once_still_gets_a_sharp_one() {
         let rt = vieww::element::Runtime::new();
         let skin = Skin { build: flesh::Build::Woman, tone: flesh::TONES[2], henna: true };
         flesh::prepare(skin.build);
         let studio = Studio::new(rt.signal(0), true);
         let pose = Pose::of(Gesture::Open);
-        studio.borrow().at_most(200);
-        assert_eq!(studio.borrow().draw(pose, 420, false, skin).unwrap().width(), 200);
+        assert!(studio.borrow().draw(pose, 700, false, skin).is_none(), "nothing yet, and no waiting for it");
         let mut now = Duration::ZERO;
+        let mut sides = Vec::new();
         while studio.borrow().is_animating() {
             std::thread::sleep(Duration::from_millis(5));
-            now += Duration::from_millis(50);
-            studio.borrow_mut().tick(now);
+            now += Duration::from_millis(16);
+            if studio.borrow_mut().tick(now) {
+                sides.extend(studio.borrow().draw(pose, 700, false, skin).map(|p| p.width()));
+            }
             assert!(now < Duration::from_secs(200), "never came");
         }
-        assert_eq!(studio.borrow().draw(pose, 420, false, skin).unwrap().width(), 420);
-        assert!(!studio.borrow().is_animating());
+        assert_eq!(sides, [Studio::SIDES[1] as u32, 700], "a quick one, then a sharp one");
+        // Moving again: what there is stays on the screen until there is more.
+        let there = studio.borrow().draw(Pose::of(Gesture::Fist), 700, false, skin).unwrap();
+        assert_eq!(there.width(), 700);
+        assert!(studio.borrow().is_animating());
     }
 
     #[test]

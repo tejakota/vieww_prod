@@ -67,6 +67,9 @@ pub struct Settings {
     /// Which of [`crate::flesh::TONES`]; the middle one until chosen.
     pub tone: Option<u8>,
     pub no_henna: bool,
+    /// Hear with the phone's usual speech service, which may use a server,
+    /// where there is none on the phone.
+    pub usual_ears: bool,
     /// The hand that floats over other apps.
     pub floating: bool,
     /// Reminders say what they are about on the lock screen.
