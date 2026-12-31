@@ -182,8 +182,10 @@ const BESIDE: [f32; 5] = [18.9, -27.8, 11.1, 4.5, 17.8];
 /// How the other hand takes hold in a handshake: round the back of this one,
 /// whose own fingers lie along its palm.
 const GRIP: [f32; YAW] = [18.0, 32.0, -1.0, 23.0, 43.0, 0.0, 30.0, 51.0, 1.0, 35.0, 55.0, 2.0, 14.0, 14.0, 0.0, 14.0, 12.0];
-/// From the middle of the hand to that plane, in metres.
-const PALM: f32 = 0.0148;
+/// How palms meet: at the fingers, and open a little towards the wrist, for
+/// nobody's are glued together. Degrees, and from the middle in metres.
+const LEAN: f32 = 5.5;
+const PALM: f32 = 0.0241;
 const OUT: [f32; 5] = [-4.0, 0.0, 0.0, 2.0, 6.0];
 
 impl Pose {
@@ -254,9 +256,9 @@ impl Pose {
         pose.0[SCALE] = 0.9;
         pose.0[APART] = 0.066 + (PALM - 0.066) * met;
         pose.0[YAW] = 62.0 + 28.0 * met;
-        pose.0[ROLL] = 16.0 * (1.0 - met);
-        pose.0[TURN] = 26.0 * met;
-        pose.0[BACK] = -20.0 - 30.0 * met;
+        pose.0[ROLL] = 16.0 + (LEAN - 16.0) * met;
+        pose.0[TURN] = 18.0 * met;
+        pose.0[BACK] = -20.0 - 23.0 * met;
         pose.0[TIP] = 5.0 + 20.0 * bow;
         pose
     }
@@ -298,8 +300,8 @@ impl Pose {
             Gesture::PointRight => Self::made([UP[0], DOWN[1], DOWN[2], DOWN[3]], TUCK[1], [0.0, 0.0, 90.0]),
             Gesture::PointDown => Self::made([UP[0], DOWN[1], DOWN[2], DOWN[3]], TUCK[1], [0.0, 0.0, 180.0]),
             Gesture::Offer => Self::made([[14.0, 12.0, 3.0], [14.0, 12.0, 0.0], [16.0, 13.0, -3.0], [18.0, 15.0, -7.0]], OUT, [0.0, -58.0, 0.0]),
-            Gesture::Namaste => Self::made(FLAT, BESIDE, [90.0, 0.0, 0.0]).both(0.95, PALM, 0.0, 26.0, 5.0).bent(50.0),
-            Gesture::Clap => Self::made(FLAT, BESIDE, [84.0, 0.0, 6.0]).both(0.88, 0.026, 0.0, 34.0, 8.0).bent(38.0),
+            Gesture::Namaste => Self::made(FLAT, BESIDE, [90.0, 0.0, LEAN]).both(0.95, PALM, 0.0, 18.0, 5.0).bent(43.0),
+            Gesture::Clap => Self::made(FLAT, BESIDE, [86.0, 0.0, 9.0]).both(0.88, 0.031, 0.0, 32.0, 8.0).bent(38.0),
             Gesture::HeartHands => Self::made([[40.0, 46.0, 2.0], [42.0, 46.0, 0.0], [44.0, 46.0, 0.0], [46.0, 46.0, 0.0]], [-34.0, 6.0, 0.0, 0.0, -6.0], [38.0, 0.0, 44.0]).both(0.69, 0.07, 0.0, 0.0, 0.0),
             Gesture::Hooray => Self::made(UP, OUT, [-4.0, -4.0, -6.0]).both(0.67, 0.086, 0.0, 0.0, 0.0),
             Gesture::Cupped => Self::made([[16.0, 14.0, 1.0], [18.0, 15.0, 0.0], [20.0, 16.0, 0.0], [22.0, 18.0, 0.0]], [4.0, 4.0, 0.0, 6.0, 8.0], [0.0, -44.0, 0.0]).both(0.72, -0.0485, 0.0, 0.0, 0.0),

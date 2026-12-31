@@ -469,7 +469,7 @@ fn a_welcome_is_there_from_the_first_and_is_of_their_own_hand_the_next_time() {
     assert!(files().is_empty());
     let mine = Settings { build: cheyi::flesh::Build::Man, tone: Some(4), ..Settings::default() };
     splash::keep(&dir, &mine);
-    assert_eq!(files(), ["welcome3-m400.rgba"]);
+    assert_eq!(files(), ["welcome4-m400.rgba"]);
     splash::keep(&dir, &Settings::default());
     assert!(files().is_empty(), "and gone when it is not their hand any more");
     std::fs::remove_dir_all(&dir).unwrap();

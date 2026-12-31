@@ -48,7 +48,7 @@ pub fn draw(skin: &Skin, mirror: bool) -> Vec<u8> {
 fn kept(dir: &Path, s: &Settings) -> Option<PathBuf> {
     let skin = s.skin();
     let shipped = skin == Settings::default().skin() && !s.left_handed;
-    let name = format!("welcome3-{}{}{}{}.rgba", if skin.build == Build::Man { 'm' } else { 'f' }, s.tone.unwrap_or(2), u8::from(skin.henna), u8::from(s.left_handed));
+    let name = format!("welcome4-{}{}{}{}.rgba", if skin.build == Build::Man { 'm' } else { 'f' }, s.tone.unwrap_or(2), u8::from(skin.henna), u8::from(s.left_handed));
     (!shipped).then(|| dir.join(name))
 }
 
