@@ -1,6 +1,7 @@
 # Android APK (arm64)
-# U's job, and one step more: the Java half is compiled, put in the APK and
-# the APK signed again. Run by ci/lib/run.py;
+# U's job, and one step more: cargo-apk builds the library, and the APK is put
+# together again round it with this app's own manifest and its Java half.
+# cargo-apk writes a manifest from Cargo.toml and cannot be given one. Run by ci/lib/run.py;
 # checkout, toolchain actions, caches and artifacts come from ci.toml.
 
 name = "Android APK (arm64)"
@@ -139,7 +140,7 @@ name = "Build the APK"
 run = "cargo apk build -p cheyi --lib --profile dist"
 
 [[step]]
-name = "Put the Java half in"
+name = "Put it together with its own manifest and Java half"
 run = '''
 set -euo pipefail
 bt="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
@@ -154,7 +155,15 @@ javac -source 8 -target 8 -nowarn -Xlint:-options -encoding UTF-8 -classpath "$j
 for class in CheyiActivity Bridge FloatingHand HandTile Reminders; do
   grep -q "Ldev/vieww/cheyi/$class;" "$work/dex/classes.dex" || { echo "::error::no $class in classes.dex"; exit 1; }
 done
-python3 -I "$GITHUB_WORKSPACE/vieww_base/ci/mobile/apk_add_code.py" "$apk" "$work/dex/classes.dex" "$work/unaligned.apk"
+# The manifest and the resources it names are compiled as one, so its ids are
+# theirs; only the native library comes from cargo-apk's archive.
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+"$bt/aapt2" compile --dir icon/res -o "$work/res.zip"
+"$bt/aapt2" link -I "$jar" --manifest AndroidManifest.xml --min-sdk-version 24 --target-sdk-version "$ANDROID_PLATFORM" \
+  --version-code "${GITHUB_RUN_NUMBER:-1}" --version-name "$version" -o "$work/unaligned.apk" "$work/res.zip"
+unzip -q "$apk" 'lib/*' -d "$work/stage"
+cp "$work/dex/classes.dex" "$work/stage/"
+(cd "$work/stage" && zip -q -r "$work/unaligned.apk" lib classes.dex)
 "$bt/zipalign" -f -p 4 "$work/unaligned.apk" "$work/aligned.apk"
 "$bt/apksigner" sign --ks "$CARGO_APK_DIST_KEYSTORE" --ks-pass env:CARGO_APK_DIST_KEYSTORE_PASSWORD \
   --ks-key-alias "$CARGO_APK_DIST_KEY_ALIAS" --key-pass env:CARGO_APK_DIST_KEY_PASSWORD "$work/aligned.apk"
@@ -199,6 +208,15 @@ if ! "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$stage/cheyi.apk" | gr
   echo "::error::allowBackup must be false"
   exit 1
 fi
+# This app's manifest, and not one made up for it: its own activity opens,
+# and what it hears, reminds and floats with is declared.
+for part in CheyiActivity FloatingHand HandTile Reminders android.permission.RECORD_AUDIO android.intent.action.ASSIST; do
+  "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$stage/cheyi.apk" | grep -c "$part" >/dev/null || {
+    echo "::error::$part is not in the APK's manifest"; exit 1; }
+done
+for file in classes.dex lib/arm64-v8a/libcheyi.so resources.arsc; do
+  unzip -l "$stage/cheyi.apk" | grep -c " $file\$" >/dev/null || { echo "::error::$file is not in the APK"; exit 1; }
+done
 
 size="$(du -h "$stage/cheyi.apk" | cut -f1)"
 sha="$(cut -d' ' -f1 "$stage/SHA256SUMS")"

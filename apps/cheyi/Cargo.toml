@@ -46,9 +46,9 @@ hosted = []
 jni = "0.22"
 
 [package.metadata.android]
-# Complete, because the floating hand, the reminders and the assistant entry
-# are components cargo-apk's metadata cannot declare.
-full_manifest = "AndroidManifest.xml"
+# Only what cargo-apk needs to build the library. What ships is
+# AndroidManifest.xml, which ci/jobs/apk.toml puts in: a plain `cargo apk run`
+# opens the hand without its voice, reminders or floating hand.
 package = "dev.vieww.cheyi"
 apk_name = "cheyi"
 build_targets = ["aarch64-linux-android"]
