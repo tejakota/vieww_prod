@@ -674,11 +674,18 @@ pub struct Planner {
     cells: HashMap<MaskKey, Cells>,
     /// See [`Planner::fade_without_layers`].
     fades_flat: bool,
+    /// See [`Self::first_sight`].
+    image_time: std::time::Duration,
+    shadow_time: std::time::Duration,
 }
 
 /// How many shadows blurred small are kept: four phases of two that change
 /// size at once.
-const CORNERS: usize = 8;
+const CORNERS: usize = 16;
+
+/// A shadow blurred by at least this many device pixels is placed and sized
+/// to the whole pixel — see [`Planner::sliced_shadow`].
+const COARSE_SHADOW_FROM: f32 = 8.0;
 
 impl Planner {
     #[must_use]
@@ -753,7 +760,22 @@ impl Planner {
     ///
     /// Never fails: what cannot be expressed is recorded in
     /// [`ScenePlan::unsupported`].
+    /// Time the last plan spent making masks it did not hold, and reducing
+    /// and placing images: what a frame's first sight of something costs.
+    #[must_use]
+    pub const fn first_sight(&self) -> (std::time::Duration, std::time::Duration) {
+        (self.masks.spent(), self.image_time)
+    }
+
+    /// Time the last plan spent blurring shadows it did not hold.
+    #[must_use]
+    pub const fn shadows_blurred(&self) -> std::time::Duration {
+        self.shadow_time
+    }
+
     pub fn plan(&mut self, scene: &Scene, width: f32, height: f32) -> ScenePlan {
+        self.image_time = std::time::Duration::ZERO;
+        self.shadow_time = std::time::Duration::ZERO;
         self.atlas.begin_frame();
         self.masks.begin_frame();
         self.motion.begin_frame();
@@ -1418,6 +1440,103 @@ fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell>
                 x1: nxs[i + 1],
                 y1: nys[j + 1],
             };
+            // **An edge is one pixel deep.** Between two corners the shape's
+            // side is a straight line through one row or column of pixels,
+            // and everything further in is covered whole. So the band keeps a
+            // mask for that line alone and the rest of it is plain: a photo
+            // tile 600 pixels tall had two masks of 33 by 530 for its sides,
+            // new for every tile of another height, where it needs two of 1
+            // by 530.
+            let (rect, all, inner) = if masked && ((i == 1) != (j == 1)) {
+                #[expect(clippy::cast_possible_truncation, reason = "device pixels")]
+                let (lo, hi) = match (i, j) {
+                    (0, _) => (
+                        None,
+                        Some(
+                            shapes
+                                .iter()
+                                .map(|s| s.0.left)
+                                .fold(f32::MIN, f32::max)
+                                .ceil() as i32,
+                        ),
+                    ),
+                    (2, _) => (
+                        Some(
+                            shapes
+                                .iter()
+                                .map(|s| s.0.right)
+                                .fold(f32::MAX, f32::min)
+                                .floor() as i32,
+                        ),
+                        None,
+                    ),
+                    (_, 0) => (
+                        None,
+                        Some(
+                            shapes
+                                .iter()
+                                .map(|s| s.0.top)
+                                .fold(f32::MIN, f32::max)
+                                .ceil() as i32,
+                        ),
+                    ),
+                    _ => (
+                        Some(
+                            shapes
+                                .iter()
+                                .map(|s| s.0.bottom)
+                                .fold(f32::MAX, f32::min)
+                                .floor() as i32,
+                        ),
+                        None,
+                    ),
+                };
+                // The band cut at `at` along the axis it is thin on: the edge
+                // side of the cut, and what is further in.
+                let across = i != 1;
+                let cut = |r: PixelRect, at: i32, edge_first: bool| {
+                    let (mut edge, mut rest) = (r, r);
+                    match (across, edge_first) {
+                        (true, true) => (edge.x1, rest.x0) = (at, at),
+                        (true, false) => (edge.x0, rest.x1) = (at, at),
+                        (false, true) => (edge.y1, rest.y0) = (at, at),
+                        (false, false) => (edge.y0, rest.y1) = (at, at),
+                    }
+                    (edge, rest)
+                };
+                let (at, edge_first) = match (lo, hi) {
+                    (None, Some(at)) => (at, true),
+                    (Some(at), _) => (at, false),
+                    (None, None) => unreachable!("one of the two is set above"),
+                };
+                let (low, high) = if across {
+                    (rect.x0, rect.x1)
+                } else {
+                    (rect.y0, rect.y1)
+                };
+                let (edge, rest) = cut(rect, at.clamp(low, high), edge_first);
+                if !rest.is_empty() && covered(rest) {
+                    let (all_low, all_high) = if across {
+                        (all.x0, all.x1)
+                    } else {
+                        (all.y0, all.y1)
+                    };
+                    let (all_edge, _) = cut(all, at.clamp(all_low, all_high), edge_first);
+                    (edge, all_edge, Some(rest))
+                } else {
+                    (rect, all, None)
+                }
+            } else {
+                (rect, all, None)
+            };
+            if let Some(inner) = inner {
+                if !inner.intersect(inked).is_empty() {
+                    cells.push(ClipCell::plain(inner));
+                }
+            }
+            if rect.is_empty() || rect.intersect(inked).is_empty() {
+                continue;
+            }
             let mask = if masked
                 && all.intersect(rect) == rect
                 && i64::from(all.width()) * i64::from(all.height()) <= WHOLE_CELL_MASK_PIXELS
@@ -2439,7 +2558,10 @@ impl Planner {
         let slot = match self.masks.get(key) {
             Some(slot) => slot,
             None => {
-                let Some(coverage) = self.seam.shadow_coverage(&placement, radius, shadow) else {
+                let blurring = std::time::Instant::now();
+                let coverage = self.seam.shadow_coverage(&placement, radius, shadow);
+                self.shadow_time += blurring.elapsed();
+                let Some(coverage) = coverage else {
                     return Some(Vec::new());
                 };
                 self.masks.get_or_insert(key, || {
@@ -2504,13 +2626,36 @@ impl Planner {
         // (`shadow_placement`): a sheet that opens is a new height every
         // frame, and the corners of its shadow are four pictures and not one
         // a frame.
-        let left =
-            |extent: f32, taken: i32| ((extent * scale * 4.0).round() / 4.0 - taken as f32) / scale;
+        //
+        // **A wide blur, to the whole pixel, place and size.** A quarter of a
+        // pixel either way is sixteen places and sixteen sizes, and a card
+        // that rises and grows at once (Soma's answer, under a 34-point
+        // blur) met a new pair most frames: its small shadow is 517 pixels
+        // square there, blurred again for each, 15 to 45 ms of a Redmi Note
+        // 7's frame while the card moved.
+        //
+        // Soft *enough*: the steepest a shadow falls is about its strength
+        // over 2.8 of its blur a pixel, so a blur of half its alpha (in 255ths)
+        // keeps a whole pixel's move under a level.
+        let coarse = shadow.blur * scale >= COARSE_SHADOW_FROM.max(f32::from(shadow.color.a) / 2.0);
+        let unit = if coarse { 1.0 } else { 4.0 };
+        let left = |extent: f32, taken: i32| {
+            ((extent * scale * unit).round() / unit - taken as f32) / scale
+        };
+        let (x, y) = if coarse {
+            let at = transform.apply(Offset::new(rect.left, rect.top));
+            (
+                rect.left + (at.dx.round() - at.dx) / scale,
+                rect.top + (at.dy.round() - at.dy) / transform.d,
+            )
+        } else {
+            (rect.left, rect.top)
+        };
         let small = Rect::new(
-            rect.left,
-            rect.top,
-            rect.left + left(rect.width(), kx),
-            rect.top + left(rect.height(), ky),
+            x,
+            y,
+            x + left(rect.width(), kx),
+            y + left(rect.height(), ky),
         );
         let placement = self
             .seam
@@ -2527,7 +2672,10 @@ impl Planner {
             let at = match held {
                 Some(at) => at,
                 None => {
-                    let Some(c) = self.seam.shadow_coverage(&placement, radius, shadow) else {
+                    let blurring = std::time::Instant::now();
+                    let c = self.seam.shadow_coverage(&placement, radius, shadow);
+                    self.shadow_time += blurring.elapsed();
+                    let Some(c) = c else {
                         return Some(Some(Vec::new()));
                     };
                     if self.corners.len() >= CORNERS {
@@ -3746,6 +3894,7 @@ impl Planner {
             ];
             p
         };
+        let placing = std::time::Instant::now();
         let (lower, upper, frac) = if ratio >= 2.0 {
             let chain = self.seam.image_mips(image);
             if chain.is_empty() {
@@ -3788,6 +3937,7 @@ impl Planner {
         } else {
             lower_slot
         };
+        self.image_time += placing.elapsed();
         // `insert` may have grown the atlas; slots keep their texel positions,
         // so re-reading is unnecessary — `x`/`y` are stable.
         let params = patch(lower_slot);

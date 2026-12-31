@@ -149,6 +149,10 @@ pub struct FarmRun {
     gpu_time: Vec<f64>,
     /// Draw calls of each planned frame.
     draws: Vec<f64>,
+    /// Per drawn frame: ms making masks, ms on images, and the scale.
+    mask_ms: Vec<f64>,
+    image_ms: Vec<f64>,
+    scales: Vec<f64>,
     /// The last planned frame's counts, and how many slow frames this phase
     /// has already described.
     last_counts: crate::native::FrameCounts,
@@ -208,6 +212,9 @@ impl FarmRun {
             stages: Vec::new(),
             gpu_time: Vec::new(),
             draws: Vec::new(),
+            mask_ms: Vec::new(),
+            image_ms: Vec::new(),
+            scales: Vec::new(),
             last_counts: crate::native::FrameCounts::default(),
             slow_said: 0,
             gpu_frames_at_start: 0,
@@ -309,8 +316,12 @@ impl FarmRun {
             .join(",");
         let (g50, g95, _, gmax) = summary(&self.gpu_time);
         let (d50, d95, _, dmax) = summary(&self.draws);
+        let (m50, m95, _, mmax) = summary(&self.mask_ms);
+        let (p50, p95, _, pmax) = summary(&self.image_ms);
+        let low = self.scales.iter().copied().fold(1.0, f64::min);
+        let high = self.scales.iter().copied().fold(0.0, f64::max);
         let extra = format!(
-            "\"gpu_time_ms\":[{g50:.3},{g95:.3},{gmax:.3}],\"draws\":[{d50:.0},{d95:.0},{dmax:.0}],"
+            "\"gpu_time_ms\":[{g50:.3},{g95:.3},{gmax:.3}],\"draws\":[{d50:.0},{d95:.0},{dmax:.0}],\"mask_ms\":[{m50:.2},{m95:.2},{mmax:.2}],\"image_ms\":[{p50:.2},{p95:.2},{pmax:.2}],\"scale\":[{low:.2},{high:.2}],"
         );
         let line = format!(
             "{{\"fw\":\"vieww\",\"ev\":\"stats\",\"phase\":\"{name}\",{extra}\"frames\":{},\
@@ -343,6 +354,9 @@ impl FarmRun {
         self.stages.clear();
         self.gpu_time.clear();
         self.draws.clear();
+        self.mask_ms.clear();
+        self.image_ms.clear();
+        self.scales.clear();
         self.slow_said = 0;
         self.gpu_frames = 0;
     }
@@ -588,6 +602,9 @@ impl FarmRun {
             let counts = st.counts;
             if counts.draws > 0 {
                 self.draws.push(f64::from(counts.draws));
+                self.mask_ms.push(f64::from(counts.mask_time) / 10.0);
+                self.image_ms.push(f64::from(counts.image_time) / 10.0);
+                self.scales.push(f64::from(counts.scale) / 100.0);
             }
             // A frame that took three budgets says what it was made of: the
             // phase's percentiles say that some frame was slow, not why.
@@ -610,7 +627,7 @@ impl FarmRun {
                     },
                 );
                 let line = format!(
-                    "{{\"fw\":\"vieww\",\"ev\":\"slow\",\"phase\":\"{}\",\"ms\":{total:.1},\"hook\":{:.1},\"plan\":{:.1},\"cpu_raster\":{:.1},\"upload\":{:.1},\"record\":{:.1},\"submit\":{:.1},\"wait\":{:.1},\"acquire\":{:.1},\"present\":{:.1},\"gpu_draw_layers_filters_shadows_blit\":{passes},\"draws\":{},\"offscreen\":{},\"triangles\":{},\"masks\":{},\"new_masks\":{},\"glyphs\":{},\"new_glyphs\":{},\"images\":{},\"new_images\":{},\"t\":{:.1}}}",
+                    "{{\"fw\":\"vieww\",\"ev\":\"slow\",\"phase\":\"{}\",\"ms\":{total:.1},\"hook\":{:.1},\"plan\":{:.1},\"cpu_raster\":{:.1},\"upload\":{:.1},\"record\":{:.1},\"submit\":{:.1},\"wait\":{:.1},\"acquire\":{:.1},\"present\":{:.1},\"gpu_draw_layers_filters_shadows_blit\":{passes},\"draws\":{},\"offscreen\":{},\"triangles\":{},\"masks\":{},\"new_masks\":{},\"glyphs\":{},\"new_glyphs\":{},\"images\":{},\"new_images\":{},\"mask_ms\":{:.1},\"image_ms\":{:.1},\"scale\":{:.2},\"t\":{:.1}}}",
                     self.current.map_or("", |i| self.phases[i].name),
                     log.hooks().as_secs_f64() * 1e3,
                     ms(st.plan),
@@ -630,6 +647,9 @@ impl FarmRun {
                     new(counts.glyphs, was.glyphs),
                     counts.images,
                     new(counts.images, was.images),
+                    f64::from(counts.mask_time) / 10.0,
+                    f64::from(counts.image_time) / 10.0,
+                    f64::from(counts.scale) / 100.0,
                     self.t()
                 );
                 self.say(&line);

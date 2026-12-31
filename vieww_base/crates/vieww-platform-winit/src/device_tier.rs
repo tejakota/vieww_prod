@@ -148,9 +148,39 @@ pub const fn device_class() -> vieww_foundation::DeviceClass {
 /// The quality profile this device gets by default: its probed tier, resolved
 /// for its class (desktops keep full resolution, see
 /// [`vieww_foundation::QualityProfile::for_device`]).
+///
+/// # A mid-range Android phone does not blur what is behind a sheet
+///
+/// The Medium tier allows a frosted backdrop, capped at 12 points. That tier
+/// is decided by memory and cores, and reaches from an iPhone 13 down to a
+/// Redmi Note 7 (Adreno 512), where the capped blur is still six passes of
+/// 67 taps over every pixel of a 1080 by 2340 screen: upxcale's sheet opened
+/// in frames of 630 to 810 ms there (2026-12-31), on the GPU, and 450 to 600
+/// on the CPU. An effect cannot cost forty frames. So an Android phone below
+/// the high tier draws the flat wash every frosted widget already has for
+/// the low tier; shadows and motion are as the tier says.
 #[must_use]
 pub fn default_quality_profile() -> vieww_foundation::QualityProfile {
-    vieww_foundation::QualityProfile::for_device(device_facts().tier, device_class())
+    without_backdrop_blur_below_high(
+        vieww_foundation::QualityProfile::for_device(device_facts().tier, device_class()),
+        cfg!(target_os = "android"),
+    )
+}
+
+/// See [`default_quality_profile`].
+const fn without_backdrop_blur_below_high(
+    profile: vieww_foundation::QualityProfile,
+    android: bool,
+) -> vieww_foundation::QualityProfile {
+    if android && !matches!(profile.tier, vieww_foundation::DeviceTier::High) {
+        vieww_foundation::QualityProfile {
+            backdrop_blur: false,
+            max_blur_px: 0.0,
+            ..profile
+        }
+    } else {
+        profile
+    }
 }
 
 /// The device's profile, probed once and cached. The probe costs two file
@@ -275,6 +305,26 @@ fn tier_override() -> Option<DeviceTier> {
 #[cfg(test)]
 mod tests {
     use super::{resolve_tier, DeviceTier};
+
+    #[test]
+    fn a_mid_range_android_phone_has_no_backdrop_blur_and_keeps_the_rest() {
+        use vieww_foundation::QualityProfile;
+        let mid = super::without_backdrop_blur_below_high(QualityProfile::MEDIUM, true);
+        assert!(!mid.backdrop_blur && mid.clamp_blur(22.0).is_none());
+        assert!(mid.shadow_blur && mid.ambient_motion && mid.layer_motion);
+        // A high-tier phone, and anything that is not Android, are as their
+        // tier says.
+        for (profile, android) in [
+            (QualityProfile::HIGH, true),
+            (QualityProfile::MEDIUM, false),
+            (QualityProfile::HIGH, false),
+        ] {
+            assert_eq!(
+                super::without_backdrop_blur_below_high(profile, android),
+                profile
+            );
+        }
+    }
 
     #[test]
     fn the_farm_phones_land_where_they_measured() {

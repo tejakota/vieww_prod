@@ -181,10 +181,51 @@ struct PendingProbe {
     after: bool,
     compare: bool,
     extent: (u32, u32),
+    /// Bytes each image read wrote into its probe buffer.
+    len: usize,
     bgra: bool,
     /// The flight slot the probing frame was submitted on; its fence is
     /// what makes the probe's reads safe to collect.
     slot: usize,
+}
+
+/// Every this-many rows of a swapchain image is read by a probe.
+const PROBE_ROW_STEP: u32 = 16;
+
+/// The copies of one probe read of a `width` by `height` image, and the bytes
+/// they write: the whole image when `whole`, else every
+/// [`PROBE_ROW_STEP`]th row packed one after another.
+fn probe_rows(width: u32, height: u32, whole: bool) -> (Vec<vk::BufferImageCopy>, usize) {
+    let row = |y: u32, rows: u32, offset: u64| vk::BufferImageCopy {
+        buffer_offset: offset,
+        buffer_row_length: 0,
+        buffer_image_height: 0,
+        image_subresource: color_layers(),
+        image_offset: vk::Offset3D {
+            x: 0,
+            y: i32::try_from(y).unwrap_or(i32::MAX),
+            z: 0,
+        },
+        image_extent: vk::Extent3D {
+            width,
+            height: rows,
+            depth: 1,
+        },
+    };
+    if whole {
+        return (
+            vec![row(0, height, 0)],
+            width as usize * height as usize * 4,
+        );
+    }
+    let stride = u64::from(width) * 4;
+    let copies: Vec<_> = (0..height)
+        .step_by(PROBE_ROW_STEP as usize)
+        .zip(0u64..)
+        .map(|(y, i)| row(y, 1, i * stride))
+        .collect();
+    let len = copies.len() * width as usize * 4;
+    (copies, len)
 }
 
 /// Colour format of every render target.
@@ -3867,6 +3908,15 @@ impl SceneRenderer {
                             depth: 1,
                         },
                     };
+                    // **What a probe reads.** Every sixteenth row, not the
+                    // image: whether a swapchain image kept its pixels shows
+                    // in any band of it, and reading all of a 1080 by 2340
+                    // image twice, copying both out and hashing them, held a
+                    // Redmi Note 7's frame for 60 to 190 ms, every probing
+                    // frame. A check that compares the image with the frame
+                    // reads it whole.
+                    let (probe_copies, probe_len) =
+                        probe_rows(dst_width, dst_height, plan.compare_frame);
                     if plan.read_before {
                         // What the image kept since it was last written.
                         transition(
@@ -3881,7 +3931,7 @@ impl SceneRenderer {
                             target.image,
                             vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                             self.probe_before.handle,
-                            &[image_copy],
+                            &probe_copies,
                         );
                         transition(
                             &self.device,
@@ -3969,7 +4019,7 @@ impl SceneRenderer {
                             target.image,
                             vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
                             self.probe_after.handle,
-                            &[image_copy],
+                            &probe_copies,
                         );
                         transition(
                             &self.device,
@@ -4010,6 +4060,7 @@ impl SceneRenderer {
                             after: plan.read_after,
                             compare: plan.compare_frame,
                             extent: (dst_width, dst_height),
+                            len: probe_len,
                             bgra: target.bgra,
                             slot: self.recording,
                         });
@@ -4292,7 +4343,7 @@ impl SceneRenderer {
             return Ok(());
         };
         let (width, height) = probe.extent;
-        let len = width as usize * height as usize * 4;
+        let len = probe.len;
         let before = if probe.before {
             Some(present_history::hash_bytes(
                 &self.probe_bytes(&self.probe_before, len)?,

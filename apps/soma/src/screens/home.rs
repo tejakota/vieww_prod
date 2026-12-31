@@ -200,7 +200,7 @@ impl Widget for BodyScreen {
                     },
                     top_bar(&state, vw, over),
                     camera_controls(&state, pill, vw, (vh - under).max(160.0), over),
-                    floating_card(&state, (panel, pill), vw, (vh - under).max(160.0), over),
+                    floating_card(&state, (panel, pill), vw, (vh - under).max(160.0), over, metrics.device_pixel_ratio),
                 ])
                 .into()
         })
@@ -1056,7 +1056,14 @@ fn host(url: &str) -> String {
 /// At rest (`panel = 0`) it is the pill and a row of suggestions, low over
 /// the body's feet. Alive (`panel = 1`) it grows to hold the answer, and
 /// `pill` decides which end of the scene it floats toward.
-fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f32, over: f32) -> WidgetNode {
+fn floating_card(
+    state: &Rc<AppState>,
+    (panel, pill): (f32, f32),
+    vw: f32,
+    vh: f32,
+    over: f32,
+    ratio: f32,
+) -> WidgetNode {
     let query = state.query.get();
     let has_query = !query.text.trim().is_empty();
     let topic_open = state.topic.get().is_some();
@@ -1069,7 +1076,19 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
     } else {
         (vh * 0.46).min(450.0)
     };
-    let card_h = collapsed + (expanded - collapsed) * panel;
+    // **The card rises and grows in whole device pixels.** The springs hand
+    // over a fraction of a pixel that is new every frame, and at each one the
+    // card's corners, its border, its shadow and every chip in it were at a
+    // new place between pixels and were drawn for the first time: a Redmi
+    // Note 7 spent 15 to 27 ms of each of those frames preparing them.
+    let on_pixels = |v: f32| {
+        if ratio.is_finite() && ratio > 0.0 {
+            (v * ratio).round() / ratio
+        } else {
+            v
+        }
+    };
+    let card_h = on_pixels(collapsed + (expanded - collapsed) * panel);
 
     // Where the card floats: `pill` 0 parks it at the bottom edge, 1 lifts
     // it under the brand line, and the spring glides between.
@@ -1077,7 +1096,7 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
     // a small phone with its keyboard up has little room between the two.
     let high_top = (over + 76.0).min((vh - card_h - 8.0).max(over + 8.0));
     let low_top = (vh - card_h - 16.0).max(high_top);
-    let top = low_top + (high_top - low_top) * pill;
+    let top = on_pixels(low_top + (high_top - low_top) * pill);
 
     let body: WidgetNode = if topic_open {
         answer_card(state)
@@ -1101,10 +1120,17 @@ fn floating_card(state: &Rc<AppState>, (panel, pill): (f32, f32), vw: f32, vh: f
                         .color(crate::CARD_GLASS)
                         .radius(24.0)
                         .border(vieww::foundation::Border::new(crate::EDGE, 1.0))
+                        // A shadow the card's own height can hold. Under a
+                        // 34-point blur the collapsed card was all shadow
+                        // edge and no middle, so no part of it could be
+                        // kept as the card grew: it was blurred whole, at a
+                        // new size, every frame of the rise (15 to 27 ms of
+                        // each on a Redmi Note 7). At 8 points its corners
+                        // are made once and its sides stretch.
                         .shadow(Shadow::new(
-                            Color::rgba(0, 0, 0, 120),
-                            Offset::new(0.0, 16.0),
-                            34.0,
+                            Color::rgba(0, 0, 0, 130),
+                            Offset::new(0.0, 6.0),
+                            8.0,
                         )),
                 )
                 .padding(EdgeInsets::symmetric(14.0, 10.0))

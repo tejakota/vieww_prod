@@ -435,11 +435,31 @@ fn main() {
                 phase.raster.push(ms(raster));
                 phase.total.push(ms(frame_started.elapsed()));
                 if damaged {
-                    let planning = Instant::now();
                     // In device pixels, as the window path plans: masks are made
                     // at that size, and they are most of what planning costs.
-                    let plan = planner.plan(&driver.scene().scaled(ratio), pixels.0 as f32, pixels.1 as f32);
+                    // The lift is the window's `scale` stage, not its `plan`.
+                    let lifted = driver.scene().scaled(ratio);
+                    let planning = Instant::now();
+                    let plan = planner.plan(&lifted, pixels.0 as f32, pixels.1 as f32);
                     phase.gpu_plan.push(ms(planning.elapsed()));
+                    // `PHONE_FIRST=1`: every plan over 2 ms, and what of it
+                    // was masks made and images placed for the first time.
+                    if std::env::var_os("PHONE_FIRST").is_some() && planning.elapsed().as_secs_f64() > 0.002 {
+                        let (masks, images) = planner.first_sight();
+                        println!(
+                            "{:<11}{:<7}plan {:>3} {:.1} ms: shadows {:.1}, masks {:.1} (now {}), images {:.1} (now {}), glyphs {}",
+                            app.id,
+                            names[target],
+                            phase.gpu_plan.len(),
+                            ms(planning.elapsed()),
+                            ms(planner.shadows_blurred()),
+                            ms(masks),
+                            planner.mask_atlas().len(),
+                            ms(images),
+                            planner.image_atlas().len(),
+                            planner.atlas().len(),
+                        );
+                    }
                     if plan.is_complete() {
                         phase.gpu_whole += 1;
                     }

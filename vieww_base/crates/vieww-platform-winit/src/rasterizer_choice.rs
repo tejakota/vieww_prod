@@ -114,6 +114,10 @@ const WARM_UP: u32 = 20;
 /// finish inside three seconds on a 30 fps phone.
 const SAMPLES: usize = 40;
 
+/// The share of the window a frame must change to be measured — see
+/// [`Measuring::observe`].
+pub(crate) const DEMANDING_SHARE: f64 = 0.05;
+
 /// Which rasterizer draws a window's frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rasterizer {
@@ -512,7 +516,19 @@ impl Measuring {
 
     /// One presented frame's work. Returns `true` once the measurement is
     /// finished and stored, after which the caller drops this.
-    pub(crate) fn observe(&mut self, work: Duration, drawn_on_gpu: bool, budget: Duration) -> bool {
+    ///
+    /// `demanding` is whether the frame changed a real share of the window
+    /// ([`DEMANDING_SHARE`]). Only those are measured: a frame that redraws a
+    /// caret costs either path nothing, and a median over a screen at rest
+    /// compared 0.13 ms with 0.10 ms on a Redmi Note 7 and called that a
+    /// measurement of two rasterizers.
+    pub(crate) fn observe(
+        &mut self,
+        work: Duration,
+        drawn_on_gpu: bool,
+        budget: Duration,
+        demanding: bool,
+    ) -> bool {
         self.seen += 1;
         if self.seen <= WARM_UP {
             if self.seen == WARM_UP && drawn_on_gpu {
@@ -520,6 +536,9 @@ impl Measuring {
                 // here on is somebody closing the window.
                 self.calibration.note_tries(self.launch, 0);
             }
+            return false;
+        }
+        if !demanding {
             return false;
         }
         self.samples.push(work);
@@ -1055,7 +1074,7 @@ mod tests {
         let mut measuring = Measuring::start(calibration, launch).expect("measures");
         let mut done = false;
         for _ in 0..(WARM_UP as usize + SAMPLES) {
-            done = measuring.observe(ms(13.9), false, budget);
+            done = measuring.observe(ms(13.9), false, budget, true);
         }
         assert!(done);
 
@@ -1066,7 +1085,7 @@ mod tests {
         assert_eq!(launch.rasterizer(), Rasterizer::Gpu);
         let mut measuring = Measuring::start(calibration, launch).expect("measures");
         for _ in 0..(WARM_UP as usize + SAMPLES) {
-            done = measuring.observe(ms(6.8), true, budget);
+            done = measuring.observe(ms(6.8), true, budget, true);
         }
         assert!(done);
 
@@ -1124,7 +1143,7 @@ mod tests {
         if let Some(mut measuring) = Measuring::start(calibration.clone(), launch) {
             let gpu = launch.rasterizer() == Rasterizer::Gpu;
             for _ in 0..frames {
-                measuring.observe(ms(work), gpu, ms(HZ120));
+                measuring.observe(ms(work), gpu, ms(HZ120), true);
             }
         }
         launch

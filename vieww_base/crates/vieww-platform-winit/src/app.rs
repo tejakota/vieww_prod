@@ -2025,8 +2025,15 @@ impl WindowState {
                 self.input_latency.frame_presented(presented_at);
                 // The same work the frame log judges against the budget.
                 let work = stats.map_or(elapsed, |stats| stats.total + elapsed);
+                // What the frame changed, whichever path drew it: a GPU
+                // frame may redraw everything for a caret.
+                let demanding = stats.is_none_or(|stats| {
+                    let window = f64::from(logical_size.0) * f64::from(logical_size.1);
+                    f64::from(stats.damage_area)
+                        >= window * crate::rasterizer_choice::DEMANDING_SHARE
+                });
                 if let Some(measuring) = &mut gpu.measuring {
-                    if measuring.observe(work, drawn_on_gpu, self.log.budget()) {
+                    if measuring.observe(work, drawn_on_gpu, self.log.budget(), demanding) {
                         gpu.measuring = None;
                     }
                 }

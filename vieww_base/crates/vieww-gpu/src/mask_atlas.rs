@@ -135,6 +135,8 @@ struct Free {
 
 /// See the module doc.
 pub struct MaskAtlas {
+    /// Time this frame has spent making and placing masks it did not have.
+    spent: std::time::Duration,
     side: u32,
     texels: Vec<u8>,
     entries: FastMap<MaskKey, Entry>,
@@ -202,6 +204,7 @@ impl MaskAtlas {
     #[must_use]
     pub fn new() -> Self {
         Self {
+            spent: std::time::Duration::ZERO,
             side: Self::INITIAL_SIDE,
             texels: vec![0; (Self::INITIAL_SIDE * Self::INITIAL_SIDE) as usize],
             entries: FastMap::default(),
@@ -267,6 +270,12 @@ impl MaskAtlas {
     pub const fn version(&self) -> u64 {
         self.version
     }
+    /// Time this frame has spent making masks it did not already hold.
+    #[must_use]
+    pub const fn spent(&self) -> std::time::Duration {
+        self.spent
+    }
+
     #[must_use]
     pub fn len(&self) -> usize {
         self.entries.len()
@@ -285,6 +294,7 @@ impl MaskAtlas {
     /// Start a frame; compacts if more than half the texture is in use. See
     /// the module doc.
     pub fn begin_frame(&mut self) {
+        self.spent = std::time::Duration::ZERO;
         let previous = self.frame;
         self.frame += 1;
         self.dirty.clear();
@@ -501,21 +511,26 @@ impl MaskAtlas {
             entry.touch(frame);
             return Some(slot(entry));
         }
-        let (device_x, device_y, width, height, alpha) = build()?;
-        if width == 0 || height == 0 {
-            return None;
-        }
-        debug_assert_eq!(alpha.len(), width as usize * height as usize);
-        let placed = loop {
-            if let Some(placed) = self.place(width, height, &alpha) {
-                break placed;
-            }
-            if self.side >= Self::MAX_SIDE {
-                self.tight = true;
+        let making = std::time::Instant::now();
+        let built = build();
+        let placed = built.and_then(|(device_x, device_y, width, height, alpha)| {
+            if width == 0 || height == 0 {
                 return None;
             }
-            self.grow();
-        };
+            debug_assert_eq!(alpha.len(), width as usize * height as usize);
+            loop {
+                if let Some(placed) = self.place(width, height, &alpha) {
+                    break Some((device_x, device_y, placed));
+                }
+                if self.side >= Self::MAX_SIDE {
+                    self.tight = true;
+                    break None;
+                }
+                self.grow();
+            }
+        });
+        self.spent += making.elapsed();
+        let (device_x, device_y, placed) = placed?;
         let entry = Entry {
             device_x,
             device_y,

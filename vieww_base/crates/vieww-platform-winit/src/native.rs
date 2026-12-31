@@ -971,6 +971,12 @@ pub struct FrameCounts {
     pub masks: u32,
     pub glyphs: u32,
     pub images: u32,
+    /// Tenths of a millisecond the plan spent making masks it did not hold,
+    /// and reducing and placing images.
+    pub mask_time: u32,
+    pub image_time: u32,
+    /// The share of full resolution the frame was drawn at, in hundredths.
+    pub scale: u32,
 }
 
 /// A planner for this device.
@@ -1000,6 +1006,19 @@ impl FrameCounts {
             masks: n(planner.mask_atlas().len()),
             glyphs: n(planner.atlas().len()),
             images: n(planner.image_atlas().len()),
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a frame's milliseconds"
+            )]
+            mask_time: n((planner.first_sight().0.as_secs_f64() * 1e4) as usize),
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a frame's milliseconds"
+            )]
+            image_time: n((planner.first_sight().1.as_secs_f64() * 1e4) as usize),
+            scale: 100,
         }
     }
 }
@@ -2295,6 +2314,14 @@ impl NativeRenderer {
             let plan = planner.plan(scene.as_ref(), width, height);
             self.stages.plan = planning.elapsed();
             self.stages.counts = FrameCounts::of(planner, &plan);
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a scale between 0 and 1, in hundredths"
+            )]
+            {
+                self.stages.counts.scale = (render_scale * 100.0).round() as u32;
+            }
             // **The split frame: a `Mixed` recommendation, executed.** Both
             // sides render the same frame; a row band decides whose pixels
             // show — see `crate::mixed`. The GPU draws only its band,
