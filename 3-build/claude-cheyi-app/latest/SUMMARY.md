@@ -1,12 +1,12 @@
-# 3 · Build — FAILURE
+# 3 · Build — SUCCESS
 
-- branch: `claude/cheyi-app`  sha: `850ab68bef763fd3050b4e8b19106416044b64d9`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52947449198
+- branch: `claude/cheyi-app`  sha: `be6bdf3ae402db299fbc6b21691af37e81c91737`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52948304436
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
-| phase-1 / cheyi · apk | FAIL | cheyi · apk |
+| phase-1 / cheyi · apk | PASS |  |
 | phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
 | results / publish | running |  |
@@ -23,7 +23,7 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / cheyi · apk — FAIL
+### phase-1 / cheyi · apk — PASS
 - PASS: Set up job
 - skipped: Long paths (Windows)
 - PASS: Run actions/checkout@v4
@@ -41,7 +41,7 @@
 - skipped: AWS credentials (access keys)
 - skipped: Run actions/download-artifact@v4
 - skipped: Run actions/download-artifact@v4
-- FAIL: cheyi · apk
+- PASS: cheyi · apk
 - skipped: Android emulator
 - skipped: Build provenance (Sigstore, keyless)
 - skipped: After
@@ -50,8 +50,8 @@
 - skipped: Run actions/upload-artifact@v4
 - skipped: Run actions/upload-artifact@v4
 - PASS: Post Run actions/setup-java@v4
-- skipped: Post Python for the runner (self-host machines)
-- skipped: Post Python for the runner (GitHub's machines)
+- PASS: Post Python for the runner (self-host machines)
+- PASS: Post Python for the runner (GitHub's machines)
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
@@ -60,7 +60,11 @@
 ### phase-1 / matrix.title — skipped
 
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-2 — skipped
 
