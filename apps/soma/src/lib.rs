@@ -239,6 +239,9 @@ pub struct AppState {
     /// For how many frames in a row the pose has been the one last drawn:
     /// see `screens::home::is_at_rest`.
     pub still_frames: std::cell::Cell<u8>,
+    /// The sharp picture of a body at rest, when it is drawn in the
+    /// background ([`Settle`]).
+    pub settle: Rc<Settle>,
     /// The 3D quality governor's render scale, adapted to this device.
     pub quality: std::cell::Cell<f32>,
     /// The card's two springs `(panel, pill)`, apart from the camera: a memo,
@@ -283,9 +286,17 @@ pub fn build_state(runtime: &vieww::element::Runtime) -> Rc<AppState> {
         }
     });
     let tilt = vieww_ui_kit::sense::Tilt::new(runtime);
+    let settle = Rc::new(Settle {
+        pending: std::cell::Cell::new(false),
+        waiting: RefCell::new(None),
+        ready: RefCell::new(None),
+        landed: runtime.signal(0_u32),
+        cost_ms: std::cell::Cell::new(0.0),
+    });
     let lean = Rc::new(RefCell::new(LeanToRig {
         tilt: tilt.clone(),
         rig: Rc::clone(&rig),
+        settle: Rc::clone(&settle),
     }));
     Rc::new(AppState {
         tilt,
@@ -315,6 +326,7 @@ pub fn build_state(runtime: &vieww::element::Runtime) -> Rc<AppState> {
         figure_cache: RefCell::new(None),
         coarse_sway_frames: std::cell::Cell::new(0),
         still_frames: std::cell::Cell::new(0),
+        settle,
         quality: std::cell::Cell::new(anatomy::RENDER_SCALE),
     })
 }
@@ -483,17 +495,113 @@ pub fn go_back(state: &AppState) {
 struct LeanToRig {
     tilt: vieww_ui_kit::sense::Tilt,
     rig: Rc<RefCell<Rig>>,
+    settle: Rc<Settle>,
 }
 
 impl vieww::Ticker for LeanToRig {
     fn tick(&mut self, _now: std::time::Duration) -> bool {
         self.rig.borrow_mut().set_lean(self.tilt.peek());
+        self.settle.collect();
         false
     }
 
-    /// The tilt has its own ticker to ask for frames; this only follows it.
+    /// The tilt has its own ticker to ask for frames; this follows it — and
+    /// keeps the frames coming while a picture is being drawn in the
+    /// background, so the one it lands on is not the next touch's.
     fn is_animating(&self) -> bool {
-        false
+        self.settle.pending.get()
+    }
+}
+
+/// What a settled picture is a picture of: the pose, the selection, and the
+/// size it is drawn at.
+pub type SettleKey = (Pose, Option<usize>, u32, u32);
+
+/// The sharp picture of a body at rest, drawn off the screen's thread.
+///
+/// When the camera stops, the body is drawn once more at full size. That one
+/// frame is several times a moving one — 45 to 60 ms on a Redmi Note 7, three
+/// frames of a 60 Hz screen — and it used to be drawn where the screen is: a
+/// stall at the end of every turn, of every scroll that moved the camera, and
+/// one frame in six of the scroll test (USB run, 2026-12-31). Here it is
+/// drawn on a thread of its own while the last moving frame stays up, and
+/// swapped in when it is done.
+pub struct Settle {
+    /// A picture is on its way.
+    pub pending: std::cell::Cell<bool>,
+    waiting: RefCell<Option<(SettleKey, std::sync::mpsc::Receiver<(vieww::foundation::Image, vieww_3d::RenderStats)>)>>,
+    ready: RefCell<Option<(SettleKey, vieww::foundation::Image, vieww_3d::RenderStats)>>,
+    /// Counts the pictures that have landed; the viewport reads it, so a
+    /// landing rebuilds it.
+    pub landed: Signal<u32>,
+    /// What the last settled picture drawn on the screen's thread took.
+    pub cost_ms: std::cell::Cell<f32>,
+}
+
+impl std::fmt::Debug for Settle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Settle")
+            .field("pending", &self.pending.get())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Settle {
+    /// Whether a picture of `key` is already on its way.
+    #[must_use]
+    pub fn awaits(&self, key: &SettleKey) -> bool {
+        self.waiting.borrow().as_ref().is_some_and(|(k, _)| k == key)
+    }
+
+    /// Draw `scene` — already posed — as `key` in the background. A picture
+    /// still on its way for something else is left to finish and is dropped.
+    pub fn start(&self, key: SettleKey, mut scene: vieww_3d::Scene) {
+        let (send, receive) = std::sync::mpsc::channel();
+        let (pose, _, width, height) = key;
+        let drawn = std::thread::Builder::new()
+            .name("soma-settle".to_owned())
+            .spawn(move || {
+                // One thread: the raster pool is the screen's.
+                let picture = vieww_3d::with_threads(1, || {
+                    anatomy::draw_posed(&mut scene, &pose, width, height)
+                });
+                let _ = send.send(picture);
+            });
+        if drawn.is_ok() {
+            *self.waiting.borrow_mut() = Some((key, receive));
+            self.pending.set(true);
+        }
+    }
+
+    /// Take in a picture that has finished. Once a frame.
+    pub fn collect(&self) {
+        let mut waiting = self.waiting.borrow_mut();
+        let Some((key, receive)) = waiting.as_ref() else {
+            return;
+        };
+        match receive.try_recv() {
+            Ok((image, stats)) => {
+                *self.ready.borrow_mut() = Some((*key, image, stats));
+                *waiting = None;
+                self.pending.set(false);
+                self.landed.set(self.landed.peek().wrapping_add(1));
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                *waiting = None;
+                self.pending.set(false);
+            }
+        }
+    }
+
+    /// The finished picture of `key`, if that is what has landed.
+    pub fn take(&self, key: &SettleKey) -> Option<(vieww::foundation::Image, vieww_3d::RenderStats)> {
+        let mut ready = self.ready.borrow_mut();
+        if ready.as_ref().is_some_and(|(k, ..)| k == key) {
+            ready.take().map(|(_, image, stats)| (image, stats))
+        } else {
+            None
+        }
     }
 }
 

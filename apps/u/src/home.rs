@@ -187,6 +187,7 @@ impl HomeScreen {
                             burst,
                             if calm { 1.0 } else { 0.0 },
                             intro.reveal,
+                            stage::pixel(ctx),
                         ),
                     ),
                 ),

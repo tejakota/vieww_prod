@@ -3635,6 +3635,7 @@ name = "three-viewer"
 version = "0.1.0"
 dependencies = [
  "three-core",
+ "vieww-paint",
 ]
 
 [[package]]

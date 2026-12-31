@@ -71,6 +71,19 @@ pub fn canvas_of(metrics: &ViewMetrics) -> Size {
     Size::new(WIDTH, (WIDTH * height / width).max(SHORTEST))
 }
 
+/// One device pixel, in the canvas's own units — what a painter that wants to
+/// move by whole pixels moves by. Zero where the window has no size yet.
+#[must_use]
+pub fn pixel(ctx: &BuildContext) -> f32 {
+    let metrics = ctx.inherit_or(ViewMetrics::default());
+    let across = metrics.size.width * metrics.device_pixel_ratio;
+    if across > 0.0 {
+        WIDTH / across
+    } else {
+        0.0
+    }
+}
+
 /// One screen: the full-bleed wash behind, the scaled canvas in front.
 ///
 /// `design` is the screen's whole content, built for a box of

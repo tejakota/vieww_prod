@@ -953,6 +953,55 @@ pub struct FrameStages {
     /// `VIEWW_RASTER_PROFILE=1` asked for it. Not a stage: it divides
     /// [`cpu_raster`](Self::cpu_raster) rather than adding to it.
     pub cpu_kinds: Option<RasterKindTimes>,
+    /// What a GPU frame was made of ([`FrameCounts`]); zeros on a CPU frame.
+    /// Not a stage: it is here so a slow frame can say what it was slow at.
+    pub counts: FrameCounts,
+}
+
+/// How much a planned GPU frame held, and how full the planner's atlases
+/// were when it was planned — the difference between one frame's and the
+/// next is what that frame had to make for the first time.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FrameCounts {
+    /// Draw calls, and the steps that draw somewhere other than the frame.
+    pub draws: u32,
+    pub offscreen: u32,
+    pub triangles: u32,
+    /// Entries in the mask, glyph and image atlases.
+    pub masks: u32,
+    pub glyphs: u32,
+    pub images: u32,
+}
+
+/// A planner for this device.
+///
+/// On a handheld below the high tier a group that only fades is faded by its
+/// contents, without a layer (`vieww_gpu::Planner::fade_without_layers`):
+/// these are the GPUs on which a layer is two passes over whole tiles, and
+/// the screens on which a page arrives by fading a dozen blocks in.
+/// `VIEWW_GPU_FADE_LAYERS=1` keeps the layers, for an A/B on one device.
+fn gpu_planner() -> GpuPlanner {
+    let mut planner = GpuPlanner::new();
+    let leans = crate::rasterizer_choice::leans_gpu(
+        crate::device_tier::device_facts().tier,
+        crate::device_tier::device_class(),
+    );
+    planner.fade_without_layers(leans && std::env::var_os("VIEWW_GPU_FADE_LAYERS").is_none());
+    planner
+}
+
+impl FrameCounts {
+    fn of(planner: &vieww_gpu::Planner, plan: &vieww_gpu::ScenePlan) -> Self {
+        let n = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
+        Self {
+            draws: n(plan.draw_call_count()),
+            offscreen: n(plan.offscreen_step_count()),
+            triangles: n(plan.triangle_count()),
+            masks: n(planner.mask_atlas().len()),
+            glyphs: n(planner.atlas().len()),
+            images: n(planner.image_atlas().len()),
+        }
+    }
 }
 
 impl FrameStages {
@@ -1329,7 +1378,7 @@ impl NativeRenderer {
         renderer.d3d12 = Some(D3d12Gpu {
             device,
             renderer: None,
-            planner: GpuPlanner::new(),
+            planner: gpu_planner(),
             unavailable: false,
         });
         Ok((
@@ -1376,7 +1425,7 @@ impl NativeRenderer {
         renderer.metal = Some(MetalGpu {
             device,
             renderer: None,
-            planner: GpuPlanner::new(),
+            planner: gpu_planner(),
             unavailable: false,
         });
         Ok((
@@ -2003,7 +2052,7 @@ impl NativeRenderer {
                             .map_err(|error| NativeError::Render(error.to_string()))?;
                     }
                     self.gpu = Some(GpuRaster {
-                        planner: GpuPlanner::new(),
+                        planner: gpu_planner(),
                         renderer,
                     });
                     // An earlier launch's answer on this GPU and driver,
@@ -2245,6 +2294,7 @@ impl NativeRenderer {
             let planning = Instant::now();
             let plan = planner.plan(scene.as_ref(), width, height);
             self.stages.plan = planning.elapsed();
+            self.stages.counts = FrameCounts::of(planner, &plan);
             // **The split frame: a `Mixed` recommendation, executed.** Both
             // sides render the same frame; a row band decides whose pixels
             // show — see `crate::mixed`. The GPU draws only its band,
@@ -3376,6 +3426,7 @@ mod tests {
                 draw: ms(100),
                 ..GpuPassTimes::default()
             }),
+            counts: FrameCounts::default(),
         };
         assert_eq!(stages.total(), ms(55));
         assert_eq!(FrameStages::default().total(), Duration::ZERO);

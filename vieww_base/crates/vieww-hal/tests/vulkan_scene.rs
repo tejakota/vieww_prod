@@ -1553,3 +1553,78 @@ fn an_atlas_grow_is_carried_not_reuploaded() {
         assert_eq!(got, want, "frame {frame} after the doubling differs");
     }
 }
+
+/// `Planner::fade_without_layers`: a fading group whose contents do not
+/// overlap — a flat fill, a gradient, an image — is the picture the CPU
+/// rasterizer draws through a layer, drawn without one. The image and the
+/// gradient are what the shader had to learn to fade: they have no colour of
+/// their own to carry it.
+#[test]
+#[ignore = "needs a Vulkan device (lavapipe)"]
+fn a_group_faded_without_a_layer_matches_the_cpu_where_nothing_overlaps() {
+    let Some((_lock, _device, mut renderer)) = try_renderer() else {
+        return;
+    };
+    let base = Color::rgba(250, 250, 248, 255);
+    let picture = {
+        let (w, h) = (16_u32, 16_u32);
+        let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+        for y in 0..h {
+            for x in 0..w {
+                rgba.extend_from_slice(&[(x * 16) as u8, (y * 16) as u8, 90, 255]);
+            }
+        }
+        Image::from_rgba8(rgba, w, h)
+    };
+    let mut scene = Scene::default();
+    scene.push_command(Command::PushLayer {
+        bounds: Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32),
+        alpha: 0.4,
+        blend: BlendMode::Normal,
+        clip: Clip::NONE,
+        filter: ImageFilter::NONE,
+    });
+    fill_rect(
+        &mut scene,
+        Rect::new(4.0, 4.0, 24.0, 24.0),
+        Color::rgb(60, 120, 240),
+    );
+    scene.push_command(Command::FillRect {
+        rect: Rect::new(30.0, 4.0, 60.0, 24.0),
+        paint: Paint::gradient(Gradient::horizontal().with_stops(&[
+            (0.0, Color::rgb(240, 80, 40)),
+            (1.0, Color::rgb(40, 200, 120)),
+        ])),
+        transform: Transform::IDENTITY,
+        clip: Clip::NONE,
+    });
+    scene.push_command(Command::DrawImage {
+        image: picture,
+        rect: Rect::new(4.0, 30.0, 36.0, 62.0),
+        transform: Transform::IDENTITY,
+        clip: Clip::NONE,
+    });
+    scene.push_command(Command::PopLayer);
+
+    let mut planner = vieww_gpu::Planner::new();
+    planner.fade_without_layers(true);
+    let plan = planner.plan(&scene, WIDTH as f32, HEIGHT as f32);
+    assert!(plan.is_complete(), "{:?}", plan.unsupported);
+    assert_eq!(plan.offscreen_step_count(), 0, "the group opened a target");
+    let gpu = renderer
+        .render_planned(&planner, &plan, WIDTH, HEIGHT, base)
+        .expect("render should succeed");
+    let cpu = on_cpu(&scene, base);
+    assert_eq!(
+        interior_mismatches(&gpu, &cpu, 2),
+        0,
+        "a group faded without a layer is not the group the CPU fades"
+    );
+    // And it did fade: the fill is not the colour it was given.
+    let at = ((10 * WIDTH + 10) * 4) as usize;
+    assert!(
+        gpu[at] > 100,
+        "the fill was drawn at full strength: {:?}",
+        &gpu[at..at + 4]
+    );
+}

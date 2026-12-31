@@ -52,6 +52,17 @@ impl Widget for LibraryScreen {
         let theme = ThemeData::of(ctx);
         let tokens = FluidTokens::new();
         let state = self.state.clone();
+        // **The library blurs behind a modal only where the phone can afford
+        // it.** Two blurred groups the size of the window are two off-screen
+        // passes and two kernel passes every frame the modal moves, and on a
+        // mid-range phone's GPU that alone is several frames (a Redmi Note 7
+        // drew the sheet's opening in 40 to 150 ms steps). Below the high
+        // tier the heavier scrim separates the modal by itself, as it did
+        // before the blur existed.
+        let frost = {
+            let quality = ctx.inherit_or(vieww::foundation::QualityProfile::HIGH);
+            quality.backdrop_blur && quality.tier == vieww::foundation::DeviceTier::High
+        };
 
         let library = state.photos.get();
         let results = state.results.get();
@@ -123,7 +134,7 @@ impl Widget for LibraryScreen {
                         // last row being permanently half-covered by it.
                         tokens.fab_size + theme.metrics.gap * 5.0,
                     ))
-                    .child(frosted(dim, &theme, {
+                    .child(frosted(dim && frost, &theme, {
                         // Only the tiles near the viewport are built; the band changes a few
                         // times per screen of scrolling, not every frame.
                         let band = state.scroll_band.get();
@@ -151,14 +162,14 @@ impl Widget for LibraryScreen {
             .cross_axis_alignment(CrossAxisAlignment::Stretch)
             .children(children![
                 frosted(
-                    dim,
+                    dim && frost,
                     &theme,
                     header(&state, &theme, results.as_deref(), header_t, &origin, indexing, issues, access),
                 ),
                 // The way to the person's own photos, while the pictures
                 // on screen are still the built-in ones.
                 if access != Access::Ready && origin == Origin::Samples && results.is_none() {
-                    frosted(dim, &theme, access_card(&state, &theme, &tokens, access))
+                    frosted(dim && frost, &theme, access_card(&state, &theme, &tokens, access))
                 } else {
                     SizedBox::shrink().into()
                 },
@@ -194,7 +205,7 @@ impl Widget for LibraryScreen {
                             // whole job of separating the sheet from the
                             // library. Now the blur does most of it and the
                             // tint only has to buy contrast.
-                            .color(tokens.scrim_over_blur)
+                            .color(if frost { tokens.scrim_over_blur } else { tokens.scrim })
                             .on_dismiss(move || close.close_sheet()),
                     )
                     .into()

@@ -413,6 +413,7 @@ impl FrameLog {
             cpu_core: None,
             gpu_passes: self.gpu_pass_percentile(p),
             cpu_kinds: self.cpu_kind_percentile(p),
+            counts: crate::native::FrameCounts::default(),
         }
     }
 

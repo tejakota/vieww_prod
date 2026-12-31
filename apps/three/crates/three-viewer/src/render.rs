@@ -33,6 +33,10 @@ pub struct Renderer {
     depth: Vec<f32>,
     tri: Vec<u32>,
     bary: Vec<[f32; 2]>,
+    /// This frame's triangles that face the camera and touch the picture,
+    /// set up once ([`Setup`]), and which of them cross each band of rows.
+    setups: Vec<Setup>,
+    bins: Vec<Vec<u32>>,
     /// The model in camera space, per vertex (reused between frames).
     cam: Vec<Vec3>,
 }
@@ -75,6 +79,8 @@ impl Renderer {
             depth: vec![f32::INFINITY; n],
             tri: vec![u32::MAX; n],
             bary: vec![[0.0; 2]; n],
+            setups: Vec::new(),
+            bins: Vec::new(),
             cam: Vec::new(),
         }
     }
@@ -137,38 +143,77 @@ impl Renderer {
             self.cam
                 .extend(e.positions.iter().map(|p| m2c.apply(Vec3::from_array(*p))));
         }
-        self.depth.fill(f32::INFINITY);
-        self.tri.fill(u32::MAX);
         let (w, h) = (self.width, self.height);
-        let threads = std::thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(2)
-            .min(8) as u32;
-        let band = h.div_ceil(threads);
-        let cam = &self.cam;
-        let idx = &mesh.indices;
-        let env_idx: &[u32] = env.map(|e| e.indices.as_slice()).unwrap_or(&[]);
-        std::thread::scope(|s| {
-            let mut rest_d: &mut [f32] = &mut self.depth;
-            let mut rest_t: &mut [u32] = &mut self.tri;
-            let mut rest_b: &mut [[f32; 2]] = &mut self.bary;
-            for ti in 0..threads {
-                let y0 = ti * band;
-                let y1 = ((ti + 1) * band).min(h);
-                if y0 >= y1 {
-                    break;
-                }
-                let n = ((y1 - y0) * w) as usize;
-                let (d, rd) = rest_d.split_at_mut(n);
-                let (t, rt) = rest_t.split_at_mut(n);
-                let (b, rb) = rest_b.split_at_mut(n);
-                rest_d = rd;
-                rest_t = rt;
-                rest_b = rb;
-                s.spawn(move || {
-                    raster_band(cam, idx, 0, 0, k, w, y0, y1, d, t, b);
-                    raster_band(cam, env_idx, base, tri_base, k, w, y0, y1, d, t, b);
-                });
+        // Every triangle is set up once. Each band of rows used to walk the
+        // whole mesh for itself — project, cull, bound — so a frame's fixed
+        // cost was the mesh times the number of threads, whatever size the
+        // picture was drawn at; on a phone with eight cores that was most of
+        // the frame, and no smaller picture could buy it back.
+        self.setups.clear();
+        set_up_all(&self.cam, &mesh.indices, 0, 0, k, (w, h), &mut self.setups);
+        if let Some(e) = env {
+            set_up_all(&self.cam, &e.indices, base, tri_base, k, (w, h), &mut self.setups);
+        }
+        let bands = bands(h);
+        let band = h.div_ceil(bands);
+        self.bins.resize_with(bands as usize, Vec::new);
+        for bin in &mut self.bins {
+            bin.clear();
+        }
+        for (i, setup) in self.setups.iter().enumerate() {
+            for b in setup.miny / band..=setup.maxy / band {
+                self.bins[b as usize].push(i as u32);
+            }
+        }
+        struct Rows<'a> {
+            y0: u32,
+            y1: u32,
+            depth: &'a mut [f32],
+            tri: &'a mut [u32],
+            bary: &'a mut [[f32; 2]],
+        }
+        struct Frame<'a> {
+            setups: &'a [Setup],
+            bins: &'a [Vec<u32>],
+            w: u32,
+        }
+        let mut parts = Vec::with_capacity(bands as usize);
+        let mut rest_d: &mut [f32] = &mut self.depth;
+        let mut rest_t: &mut [u32] = &mut self.tri;
+        let mut rest_b: &mut [[f32; 2]] = &mut self.bary;
+        for b in 0..bands {
+            let y0 = b * band;
+            let y1 = ((b + 1) * band).min(h);
+            if y0 >= y1 {
+                break;
+            }
+            let n = ((y1 - y0) * w) as usize;
+            let (depth, rd) = rest_d.split_at_mut(n);
+            let (tri, rt) = rest_t.split_at_mut(n);
+            let (bary, rb) = rest_b.split_at_mut(n);
+            rest_d = rd;
+            rest_t = rt;
+            rest_b = rb;
+            parts.push(Rows { y0, y1, depth, tri, bary });
+        }
+        let frame = Frame {
+            setups: &self.setups,
+            bins: &self.bins,
+            w,
+        };
+        on_pool(&frame, parts, |frame, index, rows| {
+            rows.depth.fill(f32::INFINITY);
+            rows.tri.fill(u32::MAX);
+            for &i in &frame.bins[index] {
+                raster_rows(
+                    &frame.setups[i as usize],
+                    frame.w,
+                    rows.y0,
+                    rows.y1,
+                    rows.depth,
+                    rows.tri,
+                    rows.bary,
+                );
             }
         });
     }
@@ -187,15 +232,15 @@ impl Renderer {
         let env = moment.surroundings.as_ref();
         let n_sub = (mesh.indices.len() / 3) as u32;
         let mut img = RgbImage::new(w, h);
-        // Backdrop gradient.
-        for y in 0..h {
+        // Backdrop gradient: a colour a row, written a row at a time.
+        for (y, row) in img.data.chunks_exact_mut(w as usize * 3).enumerate() {
             let t = y as f32 / (h.max(2) - 1) as f32;
             let c = [0, 1, 2].map(|i| {
                 (backdrop.top[i] as f32 + (backdrop.bottom[i] as f32 - backdrop.top[i] as f32) * t)
                     as u8
             });
-            for x in 0..w {
-                img.set(x, y, c);
+            for px in row.chunks_exact_mut(3) {
+                px.copy_from_slice(&c);
             }
         }
         if backdrop.shadow && env.is_none() {
@@ -210,31 +255,49 @@ impl Renderer {
             let dk = l.k.scaled(l.depth.width, l.depth.height);
             (l, wgt, &l.frames[f], to_loop, dk)
         });
-        let threads = std::thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(2)
-            .min(8) as u32;
-        let band = h.div_ceil(threads);
-        let rows: Vec<(u32, Vec<u8>)> = std::thread::scope(|s| {
-            let mut hs = Vec::new();
-            for ti in 0..threads {
-                let y0 = ti * band;
-                let y1 = ((ti + 1) * band).min(h);
-                if y0 >= y1 {
-                    break;
-                }
-                let img = &img;
-                let lp = &lp;
-                hs.push(s.spawn(move || {
-                    let mut out = img.data[(y0 * w * 3) as usize..(y1 * w * 3) as usize].to_vec();
+        // The bands are shaded where they lie: each is its own rows of the
+        // picture, so nothing is copied out and back.
+        struct Shading<'a, 'l> {
+            renderer: &'a Renderer,
+            mesh: &'a TexturedMesh,
+            env: Option<&'a TexturedMesh>,
+            n_sub: u32,
+            view_dir: Vec3,
+            lp: &'a Option<(&'l FrontLoop, f32, &'l RgbImage, Pose, Intrinsics)>,
+            w: u32,
+        }
+        let bands = bands(h);
+        let band = h.div_ceil(bands);
+        let parts: Vec<(u32, &mut [u8])> = img
+            .data
+            .chunks_mut((band * w * 3) as usize)
+            .enumerate()
+            .map(|(b, rows)| (b as u32 * band, rows))
+            .collect();
+        let shading = Shading {
+            renderer: self,
+            mesh,
+            env,
+            n_sub,
+            view_dir,
+            lp: &lp,
+            w,
+        };
+        on_pool(&shading, parts, |shading, _, (y0, out)| {
+            let Shading { renderer, mesh, env, n_sub, view_dir, lp, w } = *shading;
+            let (y0, env, n_sub, w) = (*y0, env, n_sub, w);
+            let y1 = y0 + (out.len() / (w as usize * 3)) as u32;
+            let this = renderer;
+            {
+                {
                     for y in y0..y1 {
                         for x in 0..w {
                             let i = (y * w + x) as usize;
-                            let t = self.tri[i];
+                            let t = this.tri[i];
                             if t == u32::MAX {
                                 continue;
                             }
-                            let [b1, b2] = self.bary[i];
+                            let [b1, b2] = this.bary[i];
                             let b0 = 1.0 - b1 - b2;
                             let (mesh, t, is_subject) = match env {
                                 Some(e) if t >= n_sub => (e, t - n_sub, false),
@@ -298,17 +361,9 @@ impl Renderer {
                             out[j + 2] = f(col.z);
                         }
                     }
-                    (y0, out)
-                }));
+                }
             }
-            hs.into_iter()
-                .map(|h| h.join().expect("shade thread"))
-                .collect()
         });
-        for (y0, data) in rows {
-            let start = (y0 * w * 3) as usize;
-            img.data[start..start + data.len()].copy_from_slice(&data);
-        }
         img
     }
 
@@ -363,19 +418,34 @@ impl Renderer {
     }
 }
 
+/// One triangle, ready to be drawn into any rows it touches.
+#[derive(Debug, Clone, Copy)]
+struct Setup {
+    /// Its index among the frame's triangles.
+    t: u32,
+    /// Its corners on the picture, and one over each corner's depth.
+    s: [(f32, f32); 3],
+    iz: [f32; 3],
+    inv_area: f32,
+    /// The pixels it can touch, inside the picture.
+    minx: u32,
+    maxx: u32,
+    miny: u32,
+    maxy: u32,
+}
+
+/// Set up the triangles of `idx` that face the camera and touch a `w` × `h`
+/// picture, in order.
 #[allow(clippy::too_many_arguments)]
-fn raster_band(
+fn set_up(
     cam: &[Vec3],
     idx: &[u32],
     base: u32,
     tri_base: u32,
     k: &Intrinsics,
     w: u32,
-    y0: u32,
-    y1: u32,
-    depth: &mut [f32],
-    tri: &mut [u32],
-    bary: &mut [[f32; 2]],
+    h: u32,
+    out: &mut Vec<Setup>,
 ) {
     for (t, c) in idx.as_chunks::<3>().0.iter().enumerate() {
         let t = t as u32 + tri_base;
@@ -393,33 +463,15 @@ fn raster_band(
             continue;
         }
         let s = p.map(|v| (k.fx * v.x / v.z + k.cx, k.fy * v.y / v.z + k.cy));
-        let miny = s
-            .iter()
-            .map(|q| q.1)
-            .fold(f32::INFINITY, f32::min)
-            .floor()
-            .max(y0 as f32);
-        let maxy = s
-            .iter()
-            .map(|q| q.1)
-            .fold(f32::NEG_INFINITY, f32::max)
-            .ceil()
-            .min(y1 as f32 - 1.0);
+        let low = |a: f32, b: f32, c: f32| a.min(b).min(c).floor().max(0.0);
+        let high = |a: f32, b: f32, c: f32, most: u32| a.max(b).max(c).ceil().min(most as f32 - 1.0);
+        let miny = low(s[0].1, s[1].1, s[2].1);
+        let maxy = high(s[0].1, s[1].1, s[2].1, h);
         if miny > maxy {
             continue;
         }
-        let minx = s
-            .iter()
-            .map(|q| q.0)
-            .fold(f32::INFINITY, f32::min)
-            .floor()
-            .max(0.0);
-        let maxx = s
-            .iter()
-            .map(|q| q.0)
-            .fold(f32::NEG_INFINITY, f32::max)
-            .ceil()
-            .min(w as f32 - 1.0);
+        let minx = low(s[0].0, s[1].0, s[2].0);
+        let maxx = high(s[0].0, s[1].0, s[2].0, w);
         if minx > maxx {
             continue;
         }
@@ -427,29 +479,150 @@ fn raster_band(
         if area.abs() < 1e-9 {
             continue;
         }
-        let inv_area = 1.0 / area;
-        let iz = [1.0 / p[0].z, 1.0 / p[1].z, 1.0 / p[2].z];
-        for y in miny as u32..=maxy as u32 {
-            let py = y as f32 + 0.5;
-            for x in minx as u32..=maxx as u32 {
-                let px = x as f32 + 0.5;
-                let w0 = ((s[2].0 - s[1].0) * (py - s[1].1) - (px - s[1].0) * (s[2].1 - s[1].1))
-                    * inv_area;
-                let w1 = ((s[0].0 - s[2].0) * (py - s[2].1) - (px - s[2].0) * (s[0].1 - s[2].1))
-                    * inv_area;
-                let w2 = 1.0 - w0 - w1;
-                if w0 < 0.0 || w1 < 0.0 || w2 < 0.0 {
-                    continue;
-                }
-                let z = 1.0 / (w0 * iz[0] + w1 * iz[1] + w2 * iz[2]);
-                let i = ((y - y0) * w + x) as usize;
-                if z < depth[i] {
-                    depth[i] = z;
-                    tri[i] = t;
-                    // Perspective-correct.
-                    bary[i] = [w1 * iz[1] * z, w2 * iz[2] * z];
-                }
+        out.push(Setup {
+            t,
+            s,
+            iz: [1.0 / p[0].z, 1.0 / p[1].z, 1.0 / p[2].z],
+            inv_area: 1.0 / area,
+            minx: minx as u32,
+            maxx: maxx as u32,
+            miny: miny as u32,
+            maxy: maxy as u32,
+        });
+    }
+}
+
+/// [`set_up`] for a whole mesh, in runs of triangles across the pool, joined
+/// in the mesh's order — the order two triangles at one depth are settled in.
+fn set_up_all(
+    cam: &[Vec3],
+    idx: &[u32],
+    base: u32,
+    tri_base: u32,
+    k: &Intrinsics,
+    (w, h): (u32, u32),
+    out: &mut Vec<Setup>,
+) {
+    /// Triangles a run: enough that a run is worth a thread's attention.
+    const RUN: usize = 4096;
+    let triangles = idx.len() / 3;
+    if triangles <= RUN {
+        set_up(cam, idx, base, tri_base, k, w, h, out);
+        return;
+    }
+    struct Mesh<'a> {
+        cam: &'a [Vec3],
+        idx: &'a [u32],
+        base: u32,
+        tri_base: u32,
+        k: &'a Intrinsics,
+        w: u32,
+        h: u32,
+    }
+    let mesh = Mesh { cam, idx, base, tri_base, k, w, h };
+    let runs: Vec<Vec<Setup>> = (0..triangles.div_ceil(RUN)).map(|_| Vec::new()).collect();
+    let runs = on_pool(&mesh, runs, |mesh, index, run| {
+        let from = index * RUN;
+        let to = ((index + 1) * RUN).min(mesh.idx.len() / 3);
+        set_up(
+            mesh.cam,
+            &mesh.idx[from * 3..to * 3],
+            mesh.base,
+            mesh.tri_base + from as u32,
+            mesh.k,
+            mesh.w,
+            mesh.h,
+            run,
+        );
+    });
+    for run in runs {
+        out.extend(run);
+    }
+}
+
+/// Draw one triangle into rows `y0..y1` of the picture: `depth`, `tri` and
+/// `bary` are those rows.
+fn raster_rows(
+    tri_setup: &Setup,
+    w: u32,
+    y0: u32,
+    y1: u32,
+    depth: &mut [f32],
+    tri: &mut [u32],
+    bary: &mut [[f32; 2]],
+) {
+    let Setup { t, s, iz, inv_area, minx, maxx, miny, maxy } = *tri_setup;
+    // What of each edge function a row fixes is worked out once a row.
+    let (e0x, e0y) = (s[2].0 - s[1].0, s[2].1 - s[1].1);
+    let (e1x, e1y) = (s[0].0 - s[2].0, s[0].1 - s[2].1);
+    for y in miny.max(y0)..=maxy.min(y1 - 1) {
+        let py = y as f32 + 0.5;
+        let r0 = e0x * (py - s[1].1);
+        let r1 = e1x * (py - s[2].1);
+        let row = ((y - y0) * w) as usize;
+        for x in minx..=maxx {
+            let px = x as f32 + 0.5;
+            let w0 = (r0 - (px - s[1].0) * e0y) * inv_area;
+            let w1 = (r1 - (px - s[2].0) * e1y) * inv_area;
+            let w2 = 1.0 - w0 - w1;
+            if w0 < 0.0 || w1 < 0.0 || w2 < 0.0 {
+                continue;
+            }
+            let z = 1.0 / (w0 * iz[0] + w1 * iz[1] + w2 * iz[2]);
+            let i = row + x as usize;
+            if z < depth[i] {
+                depth[i] = z;
+                tri[i] = t;
+                // Perspective-correct.
+                bary[i] = [w1 * iz[1] * z, w2 * iz[2] * z];
             }
         }
     }
+}
+
+/// How many bands of rows a picture `h` rows tall is drawn in: a few for
+/// each thread, so one busy band does not leave the others waiting on it,
+/// and none thinner than eight rows.
+fn bands(h: u32) -> u32 {
+    (threads() as u32 * 3).min(h / 8).max(1)
+}
+
+/// The threads a frame is drawn on: the machine's, up to eight.
+fn threads() -> usize {
+    static THREADS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *THREADS.get_or_init(|| {
+        std::thread::available_parallelism()
+            .map(std::num::NonZero::get)
+            .unwrap_or(2)
+            .min(8)
+    })
+}
+
+/// Run `run` over each of `parts`, on the framework's raster pool: threads
+/// that are already there and already warm. Two `thread::scope`s a frame
+/// started and joined up to sixteen threads sixty times a second.
+fn on_pool<C: Sync, T: Send>(context: &C, parts: Vec<T>, run: fn(&C, usize, &mut T)) -> Vec<T> {
+    struct Job<'a, C, T> {
+        context: &'a C,
+        parts: Vec<std::sync::Mutex<T>>,
+        run: fn(&C, usize, &mut T),
+    }
+    fn part<C: Sync, T: Send>(job: &Job<'_, C, T>, index: usize) {
+        // Each part is taken once, by whichever thread claims its index.
+        let mut part = job.parts[index]
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        (job.run)(job.context, index, &mut part);
+    }
+    let count = parts.len();
+    let job = Job {
+        context,
+        parts: parts.into_iter().map(std::sync::Mutex::new).collect(),
+        run,
+    };
+    vieww_paint::native::raster_pool::run_chunks(&job, count, threads().min(count), part::<C, T>);
+    job.parts
+        .into_iter()
+        .map(|part| part.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner))
+        .collect()
 }

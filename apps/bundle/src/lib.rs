@@ -336,7 +336,9 @@ fn android_main(android: vieww_platform_winit::AndroidApp) {
                     bundle.sheet(open);
                 }
             });
-            (farm.install(app), Some(index))
+            // Each app measures the phone for itself: what a photo grid
+            // costs says nothing about a list.
+            (farm.install(app.calibration_scope(names[index])), Some(index))
         }
         // Not a farm run: let the framework measure this phone and choose
         // the CPU or the GPU rasteriser (`App::auto_rasterizer`). Nothing

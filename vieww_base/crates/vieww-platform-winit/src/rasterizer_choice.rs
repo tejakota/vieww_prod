@@ -322,6 +322,9 @@ pub(crate) fn leans_gpu(
 /// frames a second where the GPU showed 84, and `vavlt`, 0.53 against 0.51,
 /// at 64 where it showed 86. Of eight applications none scrolled more than
 /// four frames a second slower on the GPU, and most used less memory there.
+///
+/// A GPU that misses the budget wins when it is **no slower** than the CPU;
+/// a slower one (the LG Stylo 5: 40.1 ms against 36.2) leaves the CPU.
 pub(crate) fn after_gpu_leaning(
     cpu: Duration,
     cpu_settled: bool,
@@ -330,7 +333,13 @@ pub(crate) fn after_gpu_leaning(
     budget: Duration,
     lean: bool,
 ) -> Rasterizer {
-    let holds = gpu <= budget || gpu.as_secs_f64() < cpu.as_secs_f64() * CLEARLY_FASTER;
+    // When both miss the budget the margin is not asked for either: the
+    // GPU's time already holds a wait the CPU's does not, so one that reads
+    // no slower is the faster of the two. On a Redmi Note 7 (60 Hz; USB run,
+    // 2026-12-31) SnapSearch measured CPU 36.48 ms, GPU 32.24 — 12% apart,
+    // inside the margin, so the CPU was kept, and with it a home screen at
+    // 4 frames a second that the GPU drew at 26.
+    let holds = gpu <= budget || gpu <= cpu;
     if lean && gpu_share >= DRAWS_THE_FRAMES && holds {
         return Rasterizer::Gpu;
     }
@@ -871,6 +880,21 @@ mod tests {
         );
         assert_eq!(
             after_gpu_leaning(ms(5.0), settled, ms(3.5), 0.5, ms(HZ60), lean),
+            Rasterizer::Cpu
+        );
+    }
+
+    /// The Redmi Note 7 on 2026-12-31: both miss a 60 Hz frame, the GPU by
+    /// less. The 15% margin kept the CPU; the phone then drew every app there.
+    #[test]
+    fn a_medium_handheld_takes_the_gpu_when_both_miss_and_it_is_no_slower() {
+        assert_eq!(
+            after_gpu_leaning(ms(36.48), false, ms(32.24), 1.0, ms(HZ60), true),
+            Rasterizer::Gpu
+        );
+        // The margin still stands where the device does not lean.
+        assert_eq!(
+            after_gpu_leaning(ms(36.48), false, ms(32.24), 1.0, ms(HZ60), false),
             Rasterizer::Cpu
         );
     }

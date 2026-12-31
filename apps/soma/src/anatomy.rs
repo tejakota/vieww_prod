@@ -994,13 +994,21 @@ pub fn render_frame(
     stats: Option<&Rc<RefCell<RenderStats>>>,
 ) -> Image {
     apply_pose(scene, parts, placements, pose, selected);
-    let mut renderer = Renderer::new(width.max(2), height.max(2)).samples(1);
-    renderer.shadow_size = 0;
-    let (image, s) = renderer.render(scene, &pose.camera);
+    let (image, s) = draw_posed(scene, pose, width, height);
     if let Some(into) = stats {
         *into.borrow_mut() = s;
     }
-    if pose.blur * IDLE_BLUR >= 1.0 {
+    image
+}
+
+/// Photograph a scene [`apply_pose`] has already posed. Nothing here is the
+/// app's own state, so it can run on any thread that is handed the scene.
+#[must_use]
+pub fn draw_posed(scene: &mut Scene, pose: &Pose, width: u32, height: u32) -> (Image, RenderStats) {
+    let mut renderer = Renderer::new(width.max(2), height.max(2)).samples(1);
+    renderer.shadow_size = 0;
+    let (image, s) = renderer.render(scene, &pose.camera);
+    let image = if pose.blur * IDLE_BLUR >= 1.0 {
         let radius = pose.blur * IDLE_BLUR;
         let (w, h) = (image.width() as usize, image.height() as usize);
         let mut px = image.pixels().to_vec();
@@ -1019,7 +1027,8 @@ pub fn render_frame(
         Image::from_rgba8(px, w as u32, h as u32)
     } else {
         image
-    }
+    };
+    (image, s)
 }
 
 /// The whole pipeline, headless — what the render command and the tests

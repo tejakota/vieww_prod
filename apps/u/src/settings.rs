@@ -80,7 +80,7 @@ impl SettingsScreen {
         let canvas = Stack::new().fit(StackFit::Expand).children(children![
             Positioned::fill().child(neurons::studio(t, amb)),
             header(&state, ctx),
-            portrait(&state, t),
+            portrait(&state, t, stage::pixel(ctx)),
             voice_section(&state, ctx),
             style_section(&state, ctx),
             training_section(&state, t),
@@ -232,7 +232,7 @@ fn avatar_disc() -> Painting {
 /// edited in place, no separate field to visit — the voice and manner under
 /// both, and the pencil that marks the name as editable. The reference's own
 /// card: 372 × 128 at (24, 96), the mark centred at in-card (67, 64).
-fn portrait(state: &AppState, t: f32) -> WidgetNode {
+fn portrait(state: &AppState, t: f32, pixel: f32) -> WidgetNode {
     let name_write = state.clone();
     let tone = state.tone.get();
     let style = state.style.get();
@@ -259,6 +259,7 @@ fn portrait(state: &AppState, t: f32) -> WidgetNode {
                                 0.0,
                                 0.0,
                                 Reveal::complete(),
+                                pixel,
                             )))
                             .push(
                                 place(127.0, top_of(42.0, 11.5)).child(

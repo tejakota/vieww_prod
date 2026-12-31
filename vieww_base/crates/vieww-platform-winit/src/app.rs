@@ -411,6 +411,8 @@ pub struct App {
     /// Measure both rasterizers on this device and keep the faster — see
     /// [`App::auto_rasterizer`]. Overrides `prefer_gpu` when set.
     auto_rasterizer: bool,
+    /// See [`App::calibration_scope`].
+    calibration_scope: Option<&'static str>,
     stop: Stop,
     /// Called once per frame each, in the order they were added. See
     /// [`App::on_frame`].
@@ -504,6 +506,7 @@ impl App {
             // A phone is measured unless the application says which: see
             // `App::prefer_cpu`.
             auto_rasterizer: cfg!(any(target_os = "android", target_os = "ios")),
+            calibration_scope: None,
             stop: Stop::OnClose,
             on_frame: Vec::new(),
             after_frame: Vec::new(),
@@ -732,6 +735,21 @@ impl App {
     #[must_use]
     pub const fn auto_rasterizer(mut self) -> Self {
         self.auto_rasterizer = true;
+        self
+    }
+
+    /// Keep this launch's rasterizer measurement apart from the package's
+    /// others, under `scope`.
+    ///
+    /// One package can hold several applications — a bundle that opens
+    /// straight into one of eight — and what one of them measured says
+    /// nothing about the next: on a Redmi Note 7 a photo grid's 36 ms against
+    /// 32 kept every other application in the package on the CPU, one of them
+    /// at 250 ms a frame where the GPU drew it in 38 (USB run, 2026-12-31).
+    /// A scope names the calibration file, so each measures for itself.
+    #[must_use]
+    pub const fn calibration_scope(mut self, scope: &'static str) -> Self {
+        self.calibration_scope = Some(scope);
         self
     }
 
@@ -3013,7 +3031,17 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
         let file = if let Some(file) = std::env::var_os("VIEWW_RENDERER_CACHE") {
             std::path::PathBuf::from(file)
         } else {
-            crate::rasterizer_choice::file_in(&self.data_dir()?)
+            let file = crate::rasterizer_choice::file_in(&self.data_dir()?);
+            match self.shared.config.calibration_scope {
+                Some(scope) => {
+                    let name = file
+                        .file_name()?
+                        .to_string_lossy()
+                        .replace(".txt", &format!("-{scope}.txt"));
+                    file.with_file_name(name)
+                }
+                None => file,
+            }
         };
         Some(Calibration::new(file, width, height))
     }

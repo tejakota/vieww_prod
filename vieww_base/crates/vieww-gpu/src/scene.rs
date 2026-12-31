@@ -525,6 +525,9 @@ struct Builder {
     plan: ScenePlan,
     /// Index of the first run not yet sealed into a `Draw` step.
     open_run: usize,
+    /// What every draw is faded by: the alphas of the layers it is inside
+    /// that opened no target ([`Planner::fade_without_layers`]), multiplied.
+    fade: f32,
 }
 
 impl Builder {
@@ -532,6 +535,7 @@ impl Builder {
         Self {
             plan: ScenePlan::default(),
             open_run: 0,
+            fade: 1.0,
         }
     }
 
@@ -570,6 +574,16 @@ impl Builder {
         scissor: Rect,
         flat: bool,
     ) {
+        // Inside a layer that fades without a target, the draw carries the
+        // fade — in its colour's alpha, which every material is multiplied
+        // by — and is not opaque whatever it was.
+        let (constants, flat) = if self.fade < 1.0 {
+            let mut faded = constants;
+            faded.color[3] *= self.fade;
+            (faded, false)
+        } else {
+            (constants, flat)
+        };
         let base = u32::try_from(self.plan.vertices.len()).unwrap_or(u32::MAX);
         let before = self.plan.vertices.len();
         // The mesh's own entry, shared by every vertex below — the index a
@@ -658,6 +672,8 @@ pub struct Planner {
     pieces: FastMap<u64, (u32, u64)>,
     /// Large shapes' cuts, by [`Planner::shape_key`].
     cells: HashMap<MaskKey, Cells>,
+    /// See [`Planner::fade_without_layers`].
+    fades_flat: bool,
 }
 
 /// How many shadows blurred small are kept: four phases of two that change
@@ -668,6 +684,31 @@ impl Planner {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Fade a group by fading what is in it, instead of drawing the group
+    /// somewhere else and fading that.
+    ///
+    /// A layer that only fades — no blend mode, no filter, no shaped clip —
+    /// is, drawn exactly, a second target: its content goes there, and the
+    /// target is laid over the frame at the layer's alpha. On a phone's
+    /// tiling GPU every such target is two more render passes, each loading
+    /// and storing whole tiles, and a screen arriving block by block fades
+    /// five or thirty of them a frame: a page change on a Redmi Note 7 spent
+    /// 100 to 300 ms on single frames there, and a Galaxy A04s dropped to
+    /// half its rate through every one (2026-12-31). With this on, such a
+    /// layer opens no target; each thing in it is drawn at the layer's alpha
+    /// times its own, straight into the frame.
+    ///
+    /// **It is not the same picture where the group's contents overlap.**
+    /// Text on a card shows the card through it while both fade, by at most
+    /// a quarter of the difference between the card and what is behind it, at
+    /// the middle of the fade and nowhere else. A group whose contents do not
+    /// overlap — a line of text, an icon, an image — is exact. That is the
+    /// trade Android makes with `hasOverlappingRendering` and iOS with
+    /// `allowsGroupOpacity`, and it is the caller's to make: off by default.
+    pub fn fade_without_layers(&mut self, on: bool) {
+        self.fades_flat = on;
     }
 
     /// The glyph coverage atlas (`R8`).
@@ -789,6 +830,8 @@ struct Frame {
     blend: BlendMode,
     filter: vieww_foundation::ImageFilter,
     clip: Clip,
+    /// What draws into this frame are faded by ([`Builder::fade`]).
+    fade: f32,
 }
 
 fn plan_with(
@@ -808,7 +851,9 @@ fn plan_with(
         blend: BlendMode::Normal,
         filter: vieww_foundation::ImageFilter::NONE,
         clip: Clip::NONE,
+        fade: 1.0,
     }];
+    let fades_flat = planner.as_ref().is_some_and(|p| p.fades_flat);
 
     for command in scene.commands() {
         if stack.iter().any(|f| matches!(f.kind, FrameKind::Skipped)) {
@@ -838,13 +883,27 @@ fn plan_with(
                     .intersect(clip.bounds().map_or(surface, |b| b.intersect(surface)))
                     .intersect(surface);
                 let rect = PixelRect::round_out(dev);
+                // A backdrop that nothing is done to is the parent's own
+                // pixels: copying them into a target to lay them back is the
+                // same picture as drawing in place — and a frosted sheet on
+                // a device whose tier has turned the blur off is exactly
+                // that, a whole-screen copy every frame it slides.
+                let backdrop_wanted = filter.backdrop && !filter.is_noop();
                 let needs_target = *alpha < 1.0
                     || *blend != BlendMode::Normal
                     || !filter.is_noop()
-                    || filter.backdrop
+                    || backdrop_wanted
                     || !clip.shapes().is_empty();
-                if !needs_target {
+                // A layer that only fades, and may do it without a target.
+                let fades = fades_flat
+                    && *alpha < 1.0
+                    && *blend == BlendMode::Normal
+                    && filter.is_noop()
+                    && !backdrop_wanted
+                    && clip.shapes().is_empty();
+                if !needs_target || fades {
                     let level = top.level;
+                    let fade = top.fade * alpha.clamp(0.0, 1.0);
                     stack.push(Frame {
                         kind: FrameKind::PassThrough,
                         rect,
@@ -854,7 +913,15 @@ fn plan_with(
                         blend: BlendMode::Normal,
                         filter: *filter,
                         clip: Clip::NONE,
+                        fade,
                     });
+                    out.fade = fade;
+                    continue;
+                }
+                // Nothing of it can show: no room, or no strength. It is not
+                // worth a target, and what is in it is not worth planning.
+                if !backdrop_wanted && (rect.is_empty() || *alpha <= 1.0 / 512.0) {
+                    stack.push(skipped_frame());
                     continue;
                 }
                 let level = top.level + 1;
@@ -865,15 +932,15 @@ fn plan_with(
                     continue;
                 }
                 out.plan.target_depth = out.plan.target_depth.max(level);
-                let backdrop = filter.backdrop.then(|| filter_op(filter));
+                let backdrop = backdrop_wanted.then(|| filter_op(filter));
                 out.step(Step::PushLayer { rect, backdrop });
                 stack.push(Frame {
                     kind: FrameKind::Offscreen {
-                        backdrop: filter.backdrop,
+                        backdrop: backdrop_wanted,
                     },
                     rect,
                     // A backdrop copy writes every pixel of the buffer.
-                    ink: if filter.backdrop {
+                    ink: if backdrop_wanted {
                         rect
                     } else {
                         PixelRect::EMPTY
@@ -883,13 +950,19 @@ fn plan_with(
                     blend: *blend,
                     filter: *filter,
                     clip: clip.clone(),
+                    // The target's own content is whole; the fade it is
+                    // inside is taken when it is laid over its parent.
+                    fade: 1.0,
                 });
+                out.fade = 1.0;
             }
             Command::PopLayer => {
                 if stack.len() <= 1 {
                     continue;
                 }
                 let frame = stack.pop().expect("checked above");
+                let around = stack.last().map_or(1.0, |f| f.fade);
+                out.fade = around;
                 match frame.kind {
                     FrameKind::Root | FrameKind::Skipped => {}
                     FrameKind::PassThrough => {
@@ -928,7 +1001,7 @@ fn plan_with(
                             filter,
                             mask,
                             blend: frame.blend,
-                            alpha: frame.alpha.clamp(0.0, 1.0),
+                            alpha: (frame.alpha * around).clamp(0.0, 1.0),
                         });
                         if let Some(region) = composite {
                             let parent = stack.last_mut().expect("root frame");
@@ -1093,7 +1166,7 @@ fn plan_with(
                         // complete.
                         let made = planner
                             .as_mut()
-                            .and_then(|p| p.clip_mask(primitive.clip(), cell.rect));
+                            .and_then(|p| p.clip_mask(primitive.clip(), cell.mask));
                         let Some(m) = made else {
                             out.plan.note(Unsupported::ShapedClip);
                             break;
@@ -1157,6 +1230,7 @@ fn skipped_frame() -> Frame {
         blend: BlendMode::Normal,
         filter: vieww_foundation::ImageFilter::NONE,
         clip: Clip::NONE,
+        fade: 1.0,
     }
 }
 
@@ -1184,6 +1258,9 @@ fn clip_region(clip: &Clip, layer: PixelRect, surface: Rect) -> Option<PixelRect
 struct ClipCell {
     rect: PixelRect,
     masked: bool,
+    /// The pixels the mask is made over: `rect`, or the whole of the corner
+    /// or edge `rect` is the visible part of ([`clip_cells`]).
+    mask: PixelRect,
 }
 
 impl ClipCell {
@@ -1191,9 +1268,14 @@ impl ClipCell {
         Self {
             rect,
             masked: false,
+            mask: rect,
         }
     }
 }
+
+/// The most device pixels a corner or edge may have for its mask to be made
+/// whole when only part of it shows ([`clip_cells`]).
+const WHOLE_CELL_MASK_PIXELS: i64 = 160 * 1024;
 
 /// The device pixels `command` can ink, generously, inside `target`.
 fn reach_of(command: &Command, target: PixelRect) -> PixelRect {
@@ -1251,10 +1333,22 @@ fn whole_masks() -> bool {
 /// once, with the coverage it had: the picture is the same to the byte.
 ///
 /// A clip with any other shape keeps its one mask.
+///
+/// # A corner half out of sight
+///
+/// A mask is keyed by its shape *as seen from its own corner*, so every photo
+/// in a grid shares four. But a tile crossing the edge of a scrolling list
+/// shows a different slice of its corners each frame, and a mask of just the
+/// slice was a new mask per tile per frame: scrolling a photo grid spent more
+/// time making masks than drawing. So a masked cell names the **whole**
+/// corner or edge it is part of ([`ClipCell::mask`]) and the scissor shows
+/// the slice. A very large edge (a rounded panel taller than the window) is
+/// the exception: its mask is of what shows, as before.
 fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell> {
     let whole = vec![ClipCell {
         rect: target,
         masked: true,
+        mask: target,
     }];
     if whole_masks() {
         return whole;
@@ -1280,6 +1374,19 @@ fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell>
     if covered(inked) {
         return vec![ClipCell::plain(target)];
     }
+    // All of the shapes, in sight or not. Nothing shows outside it, so
+    // nothing is drawn there either.
+    let Some(natural) = shapes
+        .iter()
+        .map(|(rect, _)| PixelRect::round_out(*rect))
+        .reduce(PixelRect::intersect)
+    else {
+        return whole;
+    };
+    let target = target.intersect(natural);
+    if target.is_empty() {
+        return Vec::new();
+    }
     #[expect(clippy::cast_possible_truncation, reason = "device pixels")]
     let cuts = |low: fn(&(Rect, f32)) -> f32, high: fn(&(Rect, f32)) -> f32, from: i32, to: i32| {
         let a = shapes.iter().map(low).fold(f32::MIN, f32::max).ceil() as i32;
@@ -1287,21 +1394,14 @@ fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell>
         let a = a.clamp(from, to);
         [from, a, b.clamp(a, to), to]
     };
-    let xs = cuts(
-        |s| s.0.left + s.1,
-        |s| s.0.right - s.1,
-        target.x0,
-        target.x1,
-    );
-    let ys = cuts(
-        |s| s.0.top + s.1,
-        |s| s.0.bottom - s.1,
-        target.y0,
-        target.y1,
-    );
+    let across = |from: i32, to: i32| cuts(|s| s.0.left + s.1, |s| s.0.right - s.1, from, to);
+    let down = |from: i32, to: i32| cuts(|s| s.0.top + s.1, |s| s.0.bottom - s.1, from, to);
+    let (xs, ys) = (across(target.x0, target.x1), down(target.y0, target.y1));
+    // The same cuts over the whole of it.
+    let (nxs, nys) = (across(natural.x0, natural.x1), down(natural.y0, natural.y1));
     let mut cells: Vec<ClipCell> = Vec::with_capacity(7);
-    for y in ys.windows(2) {
-        for x in xs.windows(2) {
+    for (j, y) in ys.windows(2).enumerate() {
+        for (i, x) in xs.windows(2).enumerate() {
             let rect = PixelRect {
                 x0: x[0],
                 y0: y[0],
@@ -1312,6 +1412,20 @@ fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell>
                 continue;
             }
             let masked = !covered(rect);
+            let all = PixelRect {
+                x0: nxs[i],
+                y0: nys[j],
+                x1: nxs[i + 1],
+                y1: nys[j + 1],
+            };
+            let mask = if masked
+                && all.intersect(rect) == rect
+                && i64::from(all.width()) * i64::from(all.height()) <= WHOLE_CELL_MASK_PIXELS
+            {
+                all
+            } else {
+                rect
+            };
             // Two plain cells side by side are one.
             if let Some(last) = cells.last_mut() {
                 if !masked
@@ -1323,7 +1437,7 @@ fn clip_cells(clip: &Clip, target: PixelRect, inked: PixelRect) -> Vec<ClipCell>
                     continue;
                 }
             }
-            cells.push(ClipCell { rect, masked });
+            cells.push(ClipCell { rect, masked, mask });
         }
     }
     cells
@@ -4156,6 +4270,53 @@ mod tests {
         assert!(planner.mask_atlas().len() > made);
     }
 
+    /// A photo tile leaving a scrolling grid: the list's edge cuts its
+    /// corners a little more each frame, and they stay the masks they were
+    /// whole. And what is drawn of them is what the CPU draws.
+    #[test]
+    fn a_round_clip_the_lists_edge_cuts_keeps_its_masks() {
+        let window = Rect::new(0.0, 100.0, 400.0, 900.0);
+        let tile = |y: f32| {
+            let rect = Rect::new(20.5, y, 200.5, y + 180.0);
+            let mut clip = Clip::NONE;
+            clip.add_rect(window);
+            clip.add_path(Path::rounded_rect(rect, 10.0));
+            let mut scene = Scene::default();
+            scene.push_command(Command::FillRect {
+                rect,
+                paint: Paint::solid(Color::rgb(200, 40, 40)),
+                transform: Transform::IDENTITY,
+                clip,
+            });
+            scene
+        };
+        let mut planner = Planner::new();
+        let _ = planner.plan(&tile(300.0), 400.0, 900.0);
+        let made = planner.mask_atlas().len();
+        assert!(made > 0);
+        // Out through the top, and in through the bottom, a pixel at a time
+        // across the corners.
+        for step in 0..40 {
+            let _ = planner.plan(&tile(98.0 - step as f32), 400.0, 900.0);
+            let _ = planner.plan(&tile(722.0 + step as f32), 400.0, 900.0);
+            assert_eq!(planner.mask_atlas().len(), made, "step {step} made another");
+        }
+        // The same picture as with a mask of just what shows.
+        let cut = planner.plan(&tile(92.0), 400.0, 900.0);
+        let mut fresh = Planner::new();
+        let whole = WHOLE_MASKS.with(|w| {
+            w.set(true);
+            let plan = fresh.plan(&tile(92.0), 400.0, 900.0);
+            w.set(false);
+            plan
+        });
+        assert!(cut.is_complete() && whole.is_complete());
+        assert!(
+            replay(&planner, &cut, 400, 900, Color::WHITE)
+                == replay(&fresh, &whole, 400, 900, Color::WHITE)
+        );
+    }
+
     // ------------------------------------------------ the opaque interior
 
     /// The three facts the flat pipeline rests on, over a spread of sizes,
@@ -4380,6 +4541,101 @@ mod tests {
             }
         }
         assert_eq!(next, plan.runs.len());
+    }
+
+    /// [`Planner::fade_without_layers`]: a layer that only fades opens no
+    /// target; what is in it carries the fade, and is no longer opaque.
+    #[test]
+    fn a_group_asked_to_fade_without_a_layer_fades_its_contents() {
+        let mut scene = Scene::default();
+        layer(
+            &mut scene,
+            0.5,
+            BlendMode::Normal,
+            ImageFilter::NONE,
+            Clip::NONE,
+        );
+        solid(
+            &mut scene,
+            Rect::new(0.0, 0.0, 10.0, 10.0),
+            opaque(),
+            Clip::NONE,
+        );
+        // A layer inside it that needs its target keeps it, and is laid over
+        // at its own alpha times the fade it is inside.
+        layer(
+            &mut scene,
+            0.5,
+            BlendMode::Multiply,
+            ImageFilter::NONE,
+            Clip::NONE,
+        );
+        solid(
+            &mut scene,
+            Rect::new(20.0, 20.0, 30.0, 30.0),
+            opaque(),
+            Clip::NONE,
+        );
+        scene.push_command(Command::PopLayer);
+        scene.push_command(Command::PopLayer);
+        // After the group, a draw is whole again.
+        solid(
+            &mut scene,
+            Rect::new(40.0, 40.0, 50.0, 50.0),
+            opaque(),
+            Clip::NONE,
+        );
+
+        let mut planner = Planner::new();
+        planner.fade_without_layers(true);
+        let plan = planner.plan(&scene, 100.0, 100.0);
+        assert!(plan.is_complete());
+        let alphas: Vec<f32> = plan.constants.iter().map(|c| c.color[3]).collect();
+        assert_eq!(alphas, [0.5, 1.0, 1.0], "{:?}", plan.steps);
+        assert!(!plan.runs[0].flat, "a faded draw is not opaque");
+        let layers: Vec<f32> = plan
+            .steps
+            .iter()
+            .filter_map(|s| match s {
+                Step::PopLayer { alpha, .. } => Some(*alpha),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(layers, [0.25], "one target, for the layer that blends");
+
+        // Unasked, the group is drawn exactly, as it always was.
+        let exact = Planner::new().plan(&scene, 100.0, 100.0);
+        assert_eq!(exact.offscreen_step_count(), 2);
+    }
+
+    /// A layer with no room, or no strength, is not given a target.
+    #[test]
+    fn a_layer_nothing_of_which_can_show_is_not_drawn() {
+        let mut scene = Scene::default();
+        layer(
+            &mut scene,
+            0.001,
+            BlendMode::Normal,
+            ImageFilter::NONE,
+            Clip::NONE,
+        );
+        solid(
+            &mut scene,
+            Rect::new(0.0, 0.0, 10.0, 10.0),
+            opaque(),
+            Clip::NONE,
+        );
+        scene.push_command(Command::PopLayer);
+        solid(
+            &mut scene,
+            Rect::new(40.0, 40.0, 50.0, 50.0),
+            opaque(),
+            Clip::NONE,
+        );
+        let plan = plan(&scene, 100.0, 100.0);
+        assert!(plan.is_complete());
+        assert_eq!(plan.offscreen_step_count(), 0);
+        assert_eq!(plan.constants.len(), 1, "only what is outside it is drawn");
     }
 
     #[test]

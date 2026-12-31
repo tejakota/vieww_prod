@@ -882,19 +882,38 @@ fn raster_threads() -> usize {
     })
 }
 
-#[cfg(test)]
 thread_local! {
-    /// How many threads the test on this thread draws with.
+    /// How many threads a frame drawn from this thread uses, when
+    /// [`with_threads`] has said.
     static THREADS_FOR_TEST: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
 
-/// [`raster_threads`], or what a test has asked for.
+/// [`raster_threads`], or what [`with_threads`] has asked for on this thread.
 fn threads_now() -> usize {
-    #[cfg(test)]
     if let Some(threads) = THREADS_FOR_TEST.with(std::cell::Cell::get) {
         return threads;
     }
     raster_threads()
+}
+
+/// Run `draw` with every frame it renders, on this thread, drawn across
+/// `threads` threads instead of the machine's.
+///
+/// **`with_threads(1, ..)` is how a picture is drawn in the background.** The
+/// rows of a frame are drawn on the framework's raster pool, which runs one
+/// batch at a time: a slow frame drawn there from a second thread holds the
+/// pool, and the screen's own drawing waits behind it — the stall the second
+/// thread was meant to take away. One thread does not touch the pool: the
+/// frame takes longer and holds nothing up.
+pub fn with_threads<R>(threads: usize, draw: impl FnOnce() -> R) -> R {
+    struct Restore(Option<usize>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            THREADS_FOR_TEST.with(|t| t.set(self.0));
+        }
+    }
+    let _restore = Restore(THREADS_FOR_TEST.with(|t| t.replace(Some(threads.max(1)))));
+    draw()
 }
 
 /// Clip a triangle against the near plane `z + w >= 0` (Sutherland–Hodgman)

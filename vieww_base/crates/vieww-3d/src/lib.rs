@@ -87,7 +87,7 @@ pub use math::{Mat4, Quat, Vec3};
 pub use pathtrace::{Accumulator, PathTracer, TraceScene};
 pub use post::{Pass, PostStack, ToneCurve};
 pub use raycast::{project, raycast, Hit, Ray};
-pub use render::{Frame, RenderStats, Renderer};
+pub use render::{with_threads, Frame, RenderStats, Renderer};
 pub use scene::{
     Camera, Content, Filter, Light, Material, Node, NodeDesc, NodeId, OrbitControls, Projection,
     ReconcileStats, Rgb, Scene, Shading, Texture,

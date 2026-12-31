@@ -241,6 +241,8 @@ impl Widget for BodyView {
     fn build(&self, ctx: &BuildContext) -> WidgetNode {
         BODY_VIEW_BUILDS.with(|n| n.set(n.get() + 1));
         let pose = self.state.pose.get();
+        // A picture drawn in the background rebuilds this when it lands.
+        let _ = self.state.settle.landed.get();
         let profile = ctx.inherit_or(vieww::foundation::QualityProfile::HIGH);
         // The callout keeps clear of what floats at the top, and that sits
         // below the status bar.
@@ -579,6 +581,28 @@ fn body_frame(
         }
     }
 
+    // ---- at rest: the sharp picture, off this thread when it is slow ------
+    let key: crate::SettleKey = (*pose, selected, bw, bh);
+    if !moving {
+        if let Some((image, stats)) = state.settle.take(&key) {
+            *state.stats.borrow_mut() = stats;
+            *state.frame_cache.borrow_mut() = Some((*pose, selected, bw, bh, false, image.clone()));
+            return image;
+        }
+        let period = governed_period(state.display_period_ms.get(), state.frame_period_ms.get());
+        let shown = state.frame_cache.borrow().as_ref().map(|(.., img)| img.clone());
+        if let (true, Some(shown)) = (state.settle.cost_ms.get() > period, shown) {
+            if !state.settle.awaits(&key) {
+                state.parts.set_moving(false);
+                let mut scene = state.scene.borrow_mut();
+                anatomy::apply_pose(&mut scene, &state.parts, &state.placements, pose, selected);
+                state.settle.start(key, scene.clone());
+            }
+            // What is up stays up until the sharp one lands.
+            return shown;
+        }
+    }
+
     let started = std::time::Instant::now();
     state.parts.set_moving(moving);
     let image = anatomy::render_frame(
@@ -630,6 +654,7 @@ fn body_frame(
         }
     } else {
         state.last_moving_render.set(None);
+        state.settle.cost_ms.set(started.elapsed().as_secs_f32() * 1000.0);
     }
     *state.frame_cache.borrow_mut() = Some((*pose, selected, bw, bh, moving, image.clone()));
     image
@@ -1913,6 +1938,59 @@ mod so01_tests {
         assert_eq!(settled_scale(QualityProfile::HIGH, 0.0), 1.0);
         assert!(settled_scale(QualityProfile::LOW, 0.0) <= 0.5 + f32::EPSILON);
         assert!(settled_scale(QualityProfile::HIGH, 1.0) < 1.0);
+    }
+
+    /// The Redmi Note 7's stall: the sharp picture of a body at rest took
+    /// three frames, on the thread the screen is drawn on.
+    #[test]
+    fn a_slow_settled_picture_is_drawn_in_the_background() {
+        let runtime = vieww::element::Runtime::new();
+        let state = crate::build_state(&runtime);
+        // Let the opening play out: the body at rest, nothing in flight.
+        use vieww::animation::Ticker;
+        for frame in 0..20_000_u64 {
+            let mut rig = state.rig.borrow_mut();
+            rig.tick(std::time::Duration::from_millis(frame * 16));
+            if !rig.is_animating() {
+                break;
+            }
+        }
+        assert!(!state.rig.borrow().is_animating(), "the rig never came to rest");
+        let pose = state.pose.get();
+        let profile = QualityProfile::HIGH;
+        // The first picture has nothing to stand in for it: drawn here.
+        let first = body_frame(&state, &pose, profile, 120.0, 200.0);
+        assert!(!state.settle.pending.get());
+        // This phone needs longer than a frame for one…
+        state.settle.cost_ms.set(60.0);
+        // …and the camera has come to rest somewhere else.
+        let mut turned = pose;
+        turned.camera = vieww_3d::Camera::perspective(
+            vieww_3d::Vec3::new(0.6, 1.35, 3.9),
+            vieww_3d::Vec3::new(0.0, 1.02, 0.0),
+            0.62,
+        );
+        let started = std::time::Instant::now();
+        let shown = body_frame(&state, &turned, profile, 120.0, 200.0);
+        assert!(state.settle.pending.get(), "the sharp picture was not sent off");
+        assert_eq!(shown.pixels(), first.pixels(), "what was up did not stay up");
+        // Asking again while it is on its way starts nothing new.
+        let _ = body_frame(&state, &turned, profile, 120.0, 200.0);
+        // It lands, and the next frame has it.
+        let landed = state.settle.landed.peek();
+        while state.settle.pending.get() {
+            assert!(started.elapsed().as_secs() < 60, "the picture never landed");
+            state.settle.collect();
+            std::thread::yield_now();
+        }
+        assert_eq!(state.settle.landed.peek(), landed + 1);
+        let sharp = body_frame(&state, &turned, profile, 120.0, 200.0);
+        assert_ne!(sharp.pixels(), first.pixels(), "the new pose was never drawn");
+        // The picture is the one this thread would have drawn.
+        state.settle.cost_ms.set(0.0);
+        *state.frame_cache.borrow_mut() = None;
+        let here = body_frame(&state, &turned, profile, 120.0, 200.0);
+        assert_eq!(sharp.pixels(), here.pixels());
     }
 
     #[test]

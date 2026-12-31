@@ -10,7 +10,7 @@
 use std::f32::consts::PI;
 
 use vieww::prelude::*;
-use vieww_foundation::{Color, Offset, Path, Size, Sketchbook, StrokeStyle};
+use vieww_foundation::{Color, Gradient, Offset, Path, Size, Sketchbook, StrokeStyle};
 
 /// The stroke's two ends.
 const VIOLET: Color = Color::rgb(167, 139, 250);
@@ -132,6 +132,27 @@ impl Letter {
             return;
         }
         let presence = (self.grown * 1.6).min(1.0) * dim;
+        if self.grown >= 1.0 {
+            // Whole, the letter is one stroke under one gradient — the same
+            // colours the pieces below take one by one, since the colour is
+            // a ramp across the letter and nothing else. Fifty-six pieces
+            // were fifty-six shapes to plan and draw on every frame the
+            // letter moved, in two places on the home screen.
+            let mut whole = Path::new();
+            whole.move_to(self.points[0]);
+            for &p in &self.points[1..] {
+                whole.line_to(p);
+            }
+            // The ramp runs from x = 30 to 78 on the 108 canvas; the path's
+            // own box is the stems', 32 to 76.
+            let (left, right) = STEMS;
+            let ramp = Gradient::linear(Offset::new(0.0, 0.5), Offset::new(1.0, 0.5)).with_stops(&[
+                (0.0, blend(ROOM, stroke_at(left), presence)),
+                (1.0, blend(ROOM, stroke_at(right), presence)),
+            ]);
+            book.stroke_styled(whole, ramp, WEIGHT * self.k, StrokeStyle::rounded());
+            return;
+        }
         for half in self.halves() {
             for pair in half.windows(2) {
                 let mid = Offset::new((pair[0].dx + pair[1].dx) / 2.0, (pair[0].dy + pair[1].dy) / 2.0);

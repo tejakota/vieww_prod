@@ -145,6 +145,14 @@ pub struct FarmRun {
     /// Where each frame's present went, by stage ([`STAGES`]), for the frames
     /// that recorded a breakdown.
     stages: Vec<[f64; STAGES.len()]>,
+    /// The GPU's own time for each frame that reported one, in ms.
+    gpu_time: Vec<f64>,
+    /// Draw calls of each planned frame.
+    draws: Vec<f64>,
+    /// The last planned frame's counts, and how many slow frames this phase
+    /// has already described.
+    last_counts: crate::native::FrameCounts,
+    slow_said: u32,
     /// The log's count of GPU-drawn frames when the phase began.
     gpu_frames_at_start: u64,
     /// Frames of this phase the GPU drew.
@@ -198,6 +206,10 @@ impl FarmRun {
             interval: Vec::new(),
             hook: Vec::new(),
             stages: Vec::new(),
+            gpu_time: Vec::new(),
+            draws: Vec::new(),
+            last_counts: crate::native::FrameCounts::default(),
+            slow_said: 0,
             gpu_frames_at_start: 0,
             gpu_frames: 0,
             last_present: None,
@@ -295,8 +307,13 @@ impl FarmRun {
             })
             .collect::<Vec<_>>()
             .join(",");
+        let (g50, g95, _, gmax) = summary(&self.gpu_time);
+        let (d50, d95, _, dmax) = summary(&self.draws);
+        let extra = format!(
+            "\"gpu_time_ms\":[{g50:.3},{g95:.3},{gmax:.3}],\"draws\":[{d50:.0},{d95:.0},{dmax:.0}],"
+        );
         let line = format!(
-            "{{\"fw\":\"vieww\",\"ev\":\"stats\",\"phase\":\"{name}\",\"frames\":{},\
+            "{{\"fw\":\"vieww\",\"ev\":\"stats\",\"phase\":\"{name}\",{extra}\"frames\":{},\
 \"work_ms\":[{wm:.3},{w95:.3},{w99:.3},{wmax:.3}],\"wait_ms\":[{tm:.3},{t95:.3},{t99:.3},{tmax:.3}],\
 \"interval_ms\":[{im:.3},{i95:.3},{i99:.3},{imax:.3}],\"jank\":{jank},\"budget_ms\":{budget:.2},\
 \"hook_ms\":[{hm:.3},{h95:.3},{h99:.3},{hmax:.3}],\"gpu_frames\":{},\"staged_frames\":{},\"stages_ms\":{{{stages}}},\"t\":{:.1}}}",
@@ -324,6 +341,9 @@ impl FarmRun {
         self.interval.clear();
         self.hook.clear();
         self.stages.clear();
+        self.gpu_time.clear();
+        self.draws.clear();
+        self.slow_said = 0;
         self.gpu_frames = 0;
     }
 
@@ -561,6 +581,62 @@ impl FarmRun {
                 ms(st.acquire),
                 ms(st.present),
             ]);
+            let gpu = st.gpu_passes;
+            if let Some(gpu) = gpu {
+                self.gpu_time.push(ms(gpu.total()));
+            }
+            let counts = st.counts;
+            if counts.draws > 0 {
+                self.draws.push(f64::from(counts.draws));
+            }
+            // A frame that took three budgets says what it was made of: the
+            // phase's percentiles say that some frame was slow, not why.
+            let total = ms(st.total());
+            if self.budget_ms > 0.0 && total > self.budget_ms * 3.0 && self.slow_said < 12 {
+                self.slow_said += 1;
+                let was = self.last_counts;
+                let new = |now: u32, before: u32| i64::from(now) - i64::from(before);
+                let passes = gpu.map_or_else(
+                    || "null".to_owned(),
+                    |g| {
+                        format!(
+                            "[{:.2},{:.2},{:.2},{:.2},{:.2}]",
+                            ms(g.draw),
+                            ms(g.layers),
+                            ms(g.filters),
+                            ms(g.shadows),
+                            ms(g.blit)
+                        )
+                    },
+                );
+                let line = format!(
+                    "{{\"fw\":\"vieww\",\"ev\":\"slow\",\"phase\":\"{}\",\"ms\":{total:.1},\"hook\":{:.1},\"plan\":{:.1},\"cpu_raster\":{:.1},\"upload\":{:.1},\"record\":{:.1},\"submit\":{:.1},\"wait\":{:.1},\"acquire\":{:.1},\"present\":{:.1},\"gpu_draw_layers_filters_shadows_blit\":{passes},\"draws\":{},\"offscreen\":{},\"triangles\":{},\"masks\":{},\"new_masks\":{},\"glyphs\":{},\"new_glyphs\":{},\"images\":{},\"new_images\":{},\"t\":{:.1}}}",
+                    self.current.map_or("", |i| self.phases[i].name),
+                    log.hooks().as_secs_f64() * 1e3,
+                    ms(st.plan),
+                    ms(st.cpu_raster),
+                    ms(st.gpu.upload),
+                    ms(st.gpu.record),
+                    ms(st.gpu.submit),
+                    ms(st.gpu.wait),
+                    ms(st.acquire),
+                    ms(st.present),
+                    counts.draws,
+                    counts.offscreen,
+                    counts.triangles,
+                    counts.masks,
+                    new(counts.masks, was.masks),
+                    counts.glyphs,
+                    new(counts.glyphs, was.glyphs),
+                    counts.images,
+                    new(counts.images, was.images),
+                    self.t()
+                );
+                self.say(&line);
+            }
+            if counts.draws > 0 {
+                self.last_counts = counts;
+            }
         }
         if let Some(w) = log.work_samples().last() {
             self.work.push(w.as_secs_f64() * 1e3);

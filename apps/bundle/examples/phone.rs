@@ -111,6 +111,45 @@ fn print_plan(app: &str, phase: &str, plan: &vieww_gpu::scene::ScenePlan, _ratio
                 let runs = &plan.runs[*first_run..first_run + run_count];
                 let covered: f64 = runs.iter().map(|r| area(&plan.vertices, &plan.indices[r.first_index as usize..(r.first_index + r.index_count) as usize])).sum();
                 println!("    {:depth$}draw {} runs, {covered:.0} px", "", runs.len());
+                // `PHONE_RUNS=1`: the largest runs, by the pixels their
+                // triangles cover inside their scissor.
+                if std::env::var_os("PHONE_RUNS").is_some() {
+                    let mut sized: Vec<(f64, usize)> = runs
+                        .iter()
+                        .enumerate()
+                        .map(|(i, r)| {
+                            let tri = &plan.indices[r.first_index as usize..(r.first_index + r.index_count) as usize];
+                            let inside: f64 = tri
+                                .chunks_exact(6)
+                                .map(|q| {
+                                    let p: Vec<[f32; 2]> = q.iter().map(|&k| plan.vertices[k as usize].position).collect();
+                                    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+                                    for v in &p {
+                                        x0 = x0.min(v[0]);
+                                        y0 = y0.min(v[1]);
+                                        x1 = x1.max(v[0]);
+                                        y1 = y1.max(v[1]);
+                                    }
+                                    if let Some(s) = r.scissor {
+                                        x0 = x0.max(s.left);
+                                        y0 = y0.max(s.top);
+                                        x1 = x1.min(s.right);
+                                        y1 = y1.min(s.bottom);
+                                    }
+                                    f64::from((x1 - x0).max(0.0)) * f64::from((y1 - y0).max(0.0))
+                                })
+                                .sum();
+                            (inside, i)
+                        })
+                        .collect();
+                    let total: f64 = sized.iter().map(|s| s.0).sum();
+                    println!("    {:depth$}  inside scissors: {total:.0} px", "");
+                    sized.sort_by(|a, b| b.0.total_cmp(&a.0));
+                    for (inside, i) in sized.iter().take(12) {
+                        let r = &runs[*i];
+                        println!("    {:depth$}  run {i}: {inside:.0} px, {} triangles, scissor {:?}, flat {}", "", r.index_count / 3, r.scissor.map(|s| (s.left, s.top, s.right, s.bottom)), r.flat);
+                    }
+                }
             }
             Step::PopLayer { .. } => {
                 depth = depth.saturating_sub(2);
@@ -131,11 +170,18 @@ fn print_plan(app: &str, phase: &str, plan: &vieww_gpu::scene::ScenePlan, _ratio
 /// The first frame is the one a finger waits for.
 fn pages(id: &str, bundle: &bundle::Bundle, driver: &mut FrameDriver, asked: &Asked, pixels: (u32, u32), ratio: f32, out: Option<&std::path::Path>) {
     let mut planner = vieww_gpu::scene::Planner::new();
+    // As the window does it on a phone below the high tier (`PHONE_FADE=layers`
+    // for the exact groups a high-tier phone keeps).
+    planner.fade_without_layers(std::env::var_os("PHONE_FADE").is_none_or(|v| v != "layers"));
     let mut renderer = NativeRenderer::new();
     let start = Instant::now();
     let mut play = |driver: &mut FrameDriver, seconds: f32| {
         let (mut frames, mut missing) = (Vec::new(), std::collections::BTreeMap::<String, usize>::new());
         let (mut whole, mut drawn) = (0usize, 0usize);
+        // Frames that needed somewhere other than the screen to draw into —
+        // a layer, a shadow, a filter: on a phone's GPU each is a pass over
+        // the whole screen, and a frame with none goes straight to it.
+        let (mut offscreen, mut deepest) = (0usize, 0usize);
         let began = Instant::now();
         while began.elapsed().as_secs_f32() < seconds {
             let woken = asked.0.swap(false, Ordering::AcqRel);
@@ -156,6 +202,20 @@ fn pages(id: &str, bundle: &bundle::Bundle, driver: &mut FrameDriver, asked: &As
                 plan_ms = ms(t2.elapsed());
                 drawn += 1;
                 whole += usize::from(plan.is_complete());
+                offscreen += usize::from(plan.offscreen_step_count() > 0);
+                if std::env::var_os("PHONE_LAYERS").is_some() && plan.offscreen_step_count() > deepest {
+                    let mut said = String::new();
+                    for step in &plan.steps {
+                        if let vieww_gpu::Step::PopLayer { alpha, filter, mask, blend, .. } = step {
+                            said.push_str(&format!(" [a={alpha:.2} f={filter:?} m={} {blend:?}]", mask.is_some()));
+                        }
+                        if let vieww_gpu::Step::PushLayer { rect, .. } = step {
+                            said.push_str(&format!(" {rect:?}"));
+                        }
+                    }
+                    println!("    layers:{said}");
+                }
+                deepest = deepest.max(plan.offscreen_step_count());
                 for (kind, n) in &plan.unsupported {
                     *missing.entry(format!("{kind:?}")).or_default() += n;
                 }
@@ -165,19 +225,19 @@ fn pages(id: &str, bundle: &bundle::Bundle, driver: &mut FrameDriver, asked: &As
             let slots = (spent.as_nanos() / BUDGET.as_nanos()) as u32 + 1;
             std::thread::sleep(BUDGET * slots - spent);
         }
-        (frames, whole, drawn, missing)
+        (frames, whole, drawn, missing, (offscreen, deepest))
     };
     play(driver, 2.5);
     let cell = |(h, b, p): (f64, f64, f64)| format!("{:>6.1} ({h:>5.1} {b:>5.1} {p:>5.1})", h + b + p);
     for step in 0.. {
         let Some(name) = bundle.visit(step) else { break };
-        let (frames, whole, drawn, missing) = play(driver, 0.9);
+        let (frames, whole, drawn, missing, (offscreen, deepest)) = play(driver, 0.9);
         let sum = |f: &(f64, f64, f64)| f.0 + f.1 + f.2;
         let worst = frames.iter().copied().max_by(|a, b| sum(a).total_cmp(&sum(b))).unwrap_or_default();
         let late = frames.iter().filter(|f| sum(f) > ms(BUDGET)).count();
         let totals: Vec<f64> = frames.iter().map(sum).collect();
         println!(
-            "{id:<11}{step:>2} {name:<10} first {}  worst {}  p50 {:>5.1}  late {late:>3} of {:<4} gpu whole {whole} of {drawn} {missing:?}",
+            "{id:<11}{step:>2} {name:<10} first {}  worst {}  p50 {:>5.1}  late {late:>3} of {:<4} gpu whole {whole} of {drawn} {missing:?}  off-screen passes in {offscreen} frames, most {deepest}",
             cell(frames[0]), cell(worst), at(&totals, 0.5), frames.len()
         );
         if let Some(out) = out {
@@ -248,6 +308,7 @@ fn main() {
         let mut fresh = NativeRenderer::new();
         let (mut checked, mut wrong, mut worst) = (0usize, 0usize, 0usize);
         let mut planner = vieww_gpu::scene::Planner::new();
+        planner.fade_without_layers(std::env::var_os("PHONE_FADE").is_none_or(|v| v != "layers"));
         let scale = Scale::new(f64::from(ratio));
         let surface = Rect::new(0.0, 0.0, pixels.0 as f32, pixels.1 as f32);
         let start = Instant::now();

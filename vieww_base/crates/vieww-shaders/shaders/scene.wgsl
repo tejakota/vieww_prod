@@ -244,6 +244,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             let high = image_bilinear(in.extra, uv);
             out = out + (high - out) * frac;
         }
+        // An image has no colour of its own to carry a fade in; its draw's
+        // colour is white, at the strength the image is drawn at.
+        out = out * in.color.a;
     } else if in.kind < 3.5 {
         let t = gradient_t(in.extra.z, in.params, in.local);
         out = ramp_at(in.extra.x, t);
@@ -251,6 +254,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             let offset = BAYER4[((px.y & 3) * 4) + (px.x & 3)] / 255.0;
             out = clamp(out + vec4<f32>(offset), vec4<f32>(0.0), vec4<f32>(1.0));
         }
+        out = out * in.color.a;
     } else if in.kind < 4.5 {
         // A flat colour, edged analytically.
         let coverage = fill_coverage(shape_coverage(in.shape, in.uv, in.clip_position.xy));
@@ -266,7 +270,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             out = clamp(out + vec4<f32>(offset), vec4<f32>(0.0), vec4<f32>(1.0));
         }
         let coverage = fill_coverage(shape_coverage(in.shape, in.uv, in.clip_position.xy));
-        out = out * coverage;
+        out = out * coverage * in.color.a;
     }
     if in.mask.z > 0.5 {
         if in.mask.z > 1.5 {

@@ -8,3 +8,6 @@ rust-version.workspace = true
 
 [dependencies]
 three-core.workspace = true
+# The framework's raster pool: a frame is drawn on threads that are already
+# running, beside the ones the screen is drawn on.
+vieww-paint = { path = "../../../../vieww_base/crates/vieww-paint", features = ["native"] }
