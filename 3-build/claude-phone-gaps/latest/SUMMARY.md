@@ -1,14 +1,14 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/phone-gaps`  sha: `ed7ff91645eaba5541bf4b628068e23fbbb1fabc`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52930390764
+- branch: `claude/phone-gaps`  sha: `531bcd6a5b020c1f346cc5480785439a0006d25b`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52943466592
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
 | phase-1 / bundle · android | PASS |  |
-| phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-1 / approve | skipped |  |
 | results / publish | running |  |
 | phase-2 | skipped |  |
 | phase-3 | skipped |  |
@@ -55,12 +55,16 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / approve — skipped
-
 ### phase-1 / matrix.title — skipped
 
+### phase-1 / approve — skipped
+
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-2 — skipped
 
