@@ -1,14 +1,14 @@
 # 3 · Build — SUCCESS
 
-- branch: `claude/cheyi-app`  sha: `b8c7b560b1c0faaaae06f6d5e3819efda6ea3fe4`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/52957924547
+- branch: `claude/cheyi-app`  sha: `9c47ba6969bab3f325ec6ba0d86cc673271b1ee3`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/52968094532
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
 | phase-1 / cheyi · apk | PASS |  |
-| phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-1 / approve | skipped |  |
 | results / publish | running |  |
 | phase-3 | skipped |  |
 | phase-2 | skipped |  |
@@ -55,12 +55,16 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / approve — skipped
-
 ### phase-1 / matrix.title — skipped
+
+### phase-1 / approve — skipped
 
 ### results / publish — running
 - running: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-3 — skipped
 
