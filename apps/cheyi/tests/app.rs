@@ -457,3 +457,36 @@ fn when_it_cannot_hear_it_says_why() {
     rig.settle();
     assert_eq!(rig.title(), "I need my English.");
 }
+
+#[test]
+fn a_welcome_is_there_from_the_first_and_is_of_their_own_hand_the_next_time() {
+    use cheyi::{splash, vault::Settings};
+    let dir = std::env::temp_dir().join(format!("cheyi-welcome-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let files = || std::fs::read_dir(&dir).unwrap().flatten().map(|f| f.file_name().into_string().unwrap()).collect::<Vec<_>>();
+    // The hand the app comes with is part of it.
+    splash::keep(&dir, &Settings::default());
+    assert!(files().is_empty());
+    let mine = Settings { build: cheyi::flesh::Build::Man, tone: Some(4), ..Settings::default() };
+    splash::keep(&dir, &mine);
+    assert_eq!(files(), ["welcome-m400.rgba"]);
+    splash::keep(&dir, &Settings::default());
+    assert!(files().is_empty(), "and gone when it is not their hand any more");
+    std::fs::remove_dir_all(&dir).unwrap();
+
+    let mut driver = FrameDriver::new(SURFACE);
+    let clock = Now::at(2026, 12, 31, 13, 30);
+    let world = World { vault: Vault::default(), phone: Rc::new(Pretend::new()), wire: Arc::new(Tap::default()), clock: Rc::new(move || clock), live: false };
+    let app = build(driver.elements().runtime(), Motion::Still, world);
+    app.studio.borrow().at_most(96);
+    let welcome = splash::around(driver.elements().runtime(), &dir, &Settings::default(), Duration::ZERO);
+    driver.set_around(Some(welcome));
+    attach(&mut driver, &app);
+    let mut frames = 0;
+    while driver.is_animating() || frames < 5 {
+        frames += 1;
+        driver.draw_frame_at(Duration::from_millis(16 * frames));
+        assert!(frames < 400, "it never went");
+    }
+    assert!(frames > 80, "gone before it was seen: {frames} frames");
+}

@@ -101,6 +101,22 @@ fn main() -> Result<(), Error> {
     s.shot("14-gestures", &DAY, true, 200, |app, _| app.open(Over::Settings))?;
     s.size = phone;
 
+    // The welcome, as it goes.
+    for (i, ms) in [120, 420, 720, 1000, 1350, 1600].into_iter().enumerate() {
+        let mut driver = FrameDriver::new(s.size);
+        let now = Now::at(2026, 12, 31, 13, 30);
+        let world = World { vault: Vault::default(), phone: Rc::new(Pretend::new()), wire: Arc::new(cheyi::cloud::Direct), clock: Rc::new(move || now), live: false };
+        let app = build(driver.elements().runtime(), Motion::Still, world);
+        let welcome = cheyi::splash::around(driver.elements().runtime(), std::path::Path::new("/nonexistent"), &Default::default(), Duration::ZERO);
+        driver.set_around(Some(welcome));
+        attach(&mut driver, &app);
+        std::thread::sleep(Duration::from_millis(400));
+        for at in (0..=ms).step_by(20) {
+            driver.draw_frame_at(Duration::from_millis(at));
+        }
+        s.save(&driver, &format!("welcome-{i}"))?;
+    }
+
     // Every gesture, side by side.
     let all = [
         Gesture::Open, Gesture::Fist, Gesture::Like, Gesture::Dislike, Gesture::Super, Gesture::Peace, Gesture::Point, Gesture::Love,

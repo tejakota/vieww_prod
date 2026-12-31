@@ -231,6 +231,25 @@ impl Pose {
         })
     }
 
+    /// Two hands coming together, `t` (`0..=1`) of the way through: they
+    /// meet, bow, and come up again.
+    #[must_use]
+    pub fn meeting(t: f32) -> Self {
+        let ease = |from: f32, to: f32| {
+            let u = ((t - from) / (to - from)).clamp(0.0, 1.0);
+            u * u * (3.0 - 2.0 * u)
+        };
+        let (met, bow) = (ease(0.0, 0.5), ease(0.5, 0.75) - ease(0.78, 1.0) * 0.8);
+        let mut pose = Self::of(Gesture::Namaste);
+        pose.0[SCALE] = 0.88;
+        pose.0[APART] = 0.075 + (PALM - 0.075) * met;
+        pose.0[YAW] = 62.0 + 28.0 * met;
+        pose.0[ROLL] = 16.0 * (1.0 - met);
+        pose.0[TURN] = 38.0 * met;
+        pose.0[TIP] = 6.0 + 20.0 * bow;
+        pose
+    }
+
     /// Moved `across` of the picture to the right.
     #[must_use]
     const fn moved(mut self, across: f32) -> Self {

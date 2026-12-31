@@ -532,6 +532,11 @@ impl App {
     pub(crate) fn closed(&self) {
         if self.over.peek() == Some(Over::Settings) {
             self.keep_fields();
+            if self.live {
+                // The welcome is of this hand from the next time on.
+                let settings = self.vault.borrow().settings().clone();
+                std::thread::spawn(move || splash::keep(&dir(), &settings));
+            }
         }
         self.over.set(None);
         self.closing.set(false);
@@ -1185,17 +1190,18 @@ fn configure(app: vieww_platform_winit::App) -> (vieww_platform_winit::App, Slot
 
 fn launch(driver: &mut vieww::FrameDriver, slot: &Slot, phone: Rc<dyn Phone>) {
     let vault = Vault::open(&dir());
-    // Both hands, the one that is wanted first; before that is done the
-    // splash has only its name to show.
+    // Both hands, the one that is wanted first; and the welcome's pictures of
+    // it, for the next time.
     let mine = vault.settings().skin().build;
+    let settings = vault.settings().clone();
     std::thread::spawn(move || {
         flesh::prepare(mine);
+        splash::keep(&dir(), &settings);
         flesh::prepare(if mine == flesh::Build::Man { flesh::Build::Woman } else { flesh::Build::Man });
     });
-    let splash = splash::splash(vault.settings().skin(), vault.settings().left_handed)
-        .after(vieww_platform_winit::launch_screen_cover())
-        .around(driver.elements().runtime());
-    driver.set_around(Some(splash));
+    let cover = vieww_platform_winit::launch_screen_cover();
+    let welcome = splash::around(driver.elements().runtime(), &dir(), vault.settings(), cover);
+    driver.set_around(Some(welcome));
     let motion = if driver.quality().ambient_motion { Motion::Ambient } else { Motion::Still };
     let world = World { vault, phone, wire: Arc::new(cloud::Direct), clock: Rc::new(Now::local), live: true };
     let app = build(driver.elements().runtime(), motion, world);
@@ -1224,7 +1230,7 @@ fn launch(driver: &mut vieww::FrameDriver, slot: &Slot, phone: Rc<dyn Phone>) {
     if !s.qdrant_url.is_empty() && !s.qdrant_key.is_empty() {
         app.sync();
     }
-    app.greet(Duration::from_millis(1500));
+    app.greet(cover + splash::DURATION.mul_f32(0.9));
     *slot.borrow_mut() = Some(app);
 }
 

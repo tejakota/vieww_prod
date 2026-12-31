@@ -41,13 +41,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = build(driver.elements().runtime(), Motion::Still, world);
     cheyi::flesh::prepare(cheyi::flesh::Build::Woman);
     cheyi::flesh::prepare(cheyi::flesh::Build::Man);
+    let welcome = cheyi::splash::around(driver.elements().runtime(), std::path::Path::new("/nonexistent"), &Default::default(), Duration::ZERO);
+    driver.set_around(Some(welcome));
     attach(&mut driver, &app);
+    std::thread::sleep(Duration::from_millis(400));
     let mut renderer = NativeRenderer::new();
     let mut at = Duration::ZERO;
     let (w, h) = (SIZE.width as u32, SIZE.height as u32);
     for frame in 0..1140_u32 {
         match frame {
-            0 => app.greet(Duration::from_millis(100)),
+            0 => app.greet(cheyi::splash::DURATION.mul_f32(0.9)),
             100 | 240 => {
                 speak(if frame == 100 { "remind me to pick up the cake at six" } else { "done with one" });
                 let id = PointerId(1);
@@ -73,7 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app.back();
                 app.play(cheyi::hand::Gesture::HighFive);
             }
-            970 => app.play(cheyi::hand::Gesture::Clap),
+            970 => app.play(cheyi::hand::Gesture::Shake),
             1030 => app.play(cheyi::hand::Gesture::HeartHands),
             // Out: it waves, and goes.
             1100 => {

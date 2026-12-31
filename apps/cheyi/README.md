@@ -6,7 +6,7 @@ home screen, and settings.
 
 ```sh
 cargo run                                   # a window; type, as a desktop has no recogniser here
-cargo test                                  # 58 tests
+cargo test                                  # 59 tests
 cargo run --example shots -- /tmp/shots     # every state as a picture
 ```
 
@@ -43,7 +43,8 @@ tones, right or left, with or without gorintaku. Tilting the phone turns it,
 except while it listens: then it holds still, and a light behind it follows the
 voice.
 
-It waves hi when the app is opened and bye on the way out by the back gesture
+The app opens with a namaste (`src/splash.rs`): two hands meet, bow, and open
+onto the home screen. It waves hi when the app is opened and bye on the way out by the back gesture
 (or "bye"). Leaving by the home gesture gives an app no time to wave. Swipe the
 hand up for a high five, down for a bump, across for a wave; hold it and it
 holds you; shake the phone for rock, paper, scissors. It knows thirty hands of
