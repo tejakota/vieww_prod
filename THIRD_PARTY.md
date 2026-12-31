@@ -18,3 +18,10 @@ the release's SBOM name each one with its licence.
 `vieww-text`, and the audio codecs if you use them. Put their notices among
 your own. Some audio formats are also covered by patents:
 [what is known about each](vieww_base/crates/vieww-audio/PATENTS.md).
+
+## Cheyi (`apps/cheyi`)
+
+- The hand's shape and joints, `assets/hand/hand.glb`: the generic hand of
+  the WebXR input profiles (`@webxr-input-profiles/assets` 1.0.20), MIT,
+  Copyright (c) 2019 Amazon. `assets/hand/LICENSE.txt`.
+- Baloo 2 and Hind, SIL Open Font License 1.1. `assets/fonts/`.

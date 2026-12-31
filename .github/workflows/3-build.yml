@@ -21,6 +21,7 @@ on:
           - What this branch changed
           - All projects
           - bundle
+          - cheyi
           - Market Watch
           - mytlabs
           - sealed
