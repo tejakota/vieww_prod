@@ -10,7 +10,7 @@ sh("logcat -G 8M"); sh("svc power stayon usb"); sh("input keyevent KEYCODE_WAKEU
 say("phone:",sh("getprop ro.product.model").strip(),"android",sh("getprop ro.build.version.release").strip())
 say("display:",[l.strip()[:160] for l in sh("dumpsys display").splitlines() if "fps=" in l or "refreshRate" in l][:3])
 for i,app in enumerate(APPS):
-    for path,n in ((2,"gpu"),(5,"auto-2"),(6,"auto-3")):
+    for path,n in ((2,"gpu"),(4,"auto-1"),(5,"auto-2"),(6,"auto-3")):
         sh(f"am force-stop {PK}"); sh("logcat -b all -c"); time.sleep(1); sh("input keyevent KEYCODE_WAKEUP")
         sh(f"am start -W -a com.google.intent.action.TEST_LOOP -t application/javascript --ei scenario {i*6+path} -n {PK}/android.app.NativeActivity")
         t=time.time(); done=False
