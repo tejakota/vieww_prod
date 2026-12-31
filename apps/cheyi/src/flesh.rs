@@ -734,6 +734,8 @@ pub struct Other {
     pub turned: bool,
     /// How far each wrist is bent towards its little finger, in degrees.
     pub wrist: f32,
+    /// And how far bent back, so that the arms open under palms that meet.
+    pub back: f32,
     /// The other's own fingers and thumb, where they do not do the same.
     pub fingers: Option<[f32; YAW]>,
 }
@@ -934,13 +936,17 @@ pub fn draw(pose: &[f32; N], other: Option<&Other>, across: f32, side: usize, mi
     if let Some(other) = other {
         // A bent wrist: the arm goes on another way than the hand.
         let (pivot, axis) = (at[0].get_translation(), at[0].transform_vector(Vec3::new(0.0, -1.0, 0.0)).normalize());
+        let across = at[0].transform_vector(Vec3::new(1.0, 0.0, 0.0)).normalize();
         let arm = |i: usize, p: Vec3, n: Vec3| {
             let t = smooth(0.034, 0.066, m.skin.base.positions[i][1]);
-            if t <= 0.0 || other.wrist == 0.0 {
+            if t <= 0.0 || (other.wrist == 0.0 && other.back == 0.0) {
                 return (p, n);
             }
-            let turn = Mat4::rotation(Quat::from_axis_angle(axis, (other.wrist * other.there * t).to_radians()));
-            (pivot + turn.transform_vector(p - pivot), turn.transform_vector(n))
+            let by = |axis: Vec3, a: f32| Mat4::rotation(Quat::from_axis_angle(axis, (a * other.there * t).to_radians()));
+            let turn = by(across, other.back) * by(axis, other.wrist);
+            // Wrists that meet keep their bangles apart.
+            let clear = axis * (-0.010 * (other.back.abs() / 50.0).min(1.0) * other.there * t);
+            (pivot + turn.transform_vector(p - pivot) + clear, turn.transform_vector(n))
         };
         for i in 0..one {
             let here = arm(i, v(mesh.positions[i]), v(mesh.normals[i]));

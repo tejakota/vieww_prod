@@ -26,7 +26,7 @@ use crate::vault::Settings;
 use crate::{GROUND, INK, VIOLET};
 
 /// How many pictures, and how large.
-pub const FRAMES: usize = 14;
+pub const FRAMES: usize = 26;
 pub const SIDE: usize = 288;
 /// How long it plays, once it can be seen.
 pub const DURATION: Duration = Duration::from_millis(1700);
@@ -48,7 +48,7 @@ pub fn draw(skin: &Skin, mirror: bool) -> Vec<u8> {
 fn kept(dir: &Path, s: &Settings) -> Option<PathBuf> {
     let skin = s.skin();
     let shipped = skin == Settings::default().skin() && !s.left_handed;
-    let name = format!("welcome-{}{}{}{}.rgba", if skin.build == Build::Man { 'm' } else { 'f' }, s.tone.unwrap_or(2), u8::from(skin.henna), u8::from(s.left_handed));
+    let name = format!("welcome3-{}{}{}{}.rgba", if skin.build == Build::Man { 'm' } else { 'f' }, s.tone.unwrap_or(2), u8::from(skin.henna), u8::from(s.left_handed));
     (!shipped).then(|| dir.join(name))
 }
 
@@ -61,7 +61,7 @@ pub fn keep(dir: &Path, s: &Settings) {
     }
     // One hand's at a time.
     for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        if old.file_name().to_string_lossy().starts_with("welcome-") {
+        if old.file_name().to_string_lossy().starts_with("welcome") {
             let _ = std::fs::remove_file(old.path());
         }
     }

@@ -151,7 +151,7 @@ pub fn typed(text: &str) -> Option<(Gesture, &'static str)> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pose([f32; ALL]);
 
-const ALL: usize = N + 7;
+const ALL: usize = N + 8;
 const PAIR: usize = N;
 const APART: usize = N + 1;
 const NEAR: usize = N + 2;
@@ -159,6 +159,7 @@ const TURN: usize = N + 3;
 const TIP: usize = N + 4;
 const ROUND: usize = N + 5;
 const ACROSS: usize = N + 6;
+const BACK: usize = N + 7;
 
 /// A finger down in the fist, first to little: knuckle, the rest, sideways.
 const DOWN: [[f32; 3]; 4] = [[80.0, 98.0, 0.0], [84.0, 100.0, 0.0], [86.0, 100.0, 0.0], [86.0, 98.0, 0.0]];
@@ -173,15 +174,16 @@ const TUCK: [[f32; 5]; 5] = [
     [42.0, 35.0, -10.0, 46.0, 30.0],
     [55.0, 16.0, -2.0, 55.0, 75.0],
 ];
-/// Straight and side by side, to lie against another's.
-const FLAT: [[f32; 3]; 4] = [[0.0, 2.0, -1.0], [0.0, 2.0, 0.0], [1.0, 3.0, 2.0], [3.0, 5.0, 4.0]];
-/// The thumb along the first finger.
-const BESIDE: [f32; 5] = [30.0, -12.0, 0.0, 0.0, 0.0];
+/// Straight up with their sides touching, every pad in one plane, to lie
+/// against another's: fitted, as a finger grows out at its own angle.
+const FLAT: [[f32; 3]; 4] = [[-3.1, 4.1, -4.4], [1.3, 0.0, 4.4], [-1.7, 0.0, 14.6], [-10.3, 9.9, 21.6]];
+/// The thumb up beside the first finger, in line with it.
+const BESIDE: [f32; 5] = [18.9, -27.8, 11.1, 4.5, 17.8];
 /// How the other hand takes hold in a handshake: round the back of this one,
 /// whose own fingers lie along its palm.
 const GRIP: [f32; YAW] = [18.0, 32.0, -1.0, 23.0, 43.0, 0.0, 30.0, 51.0, 1.0, 35.0, 55.0, 2.0, 14.0, 14.0, 0.0, 14.0, 12.0];
-/// From the middle of the hand to the skin of its palm, in metres.
-const PALM: f32 = 0.0152;
+/// From the middle of the hand to that plane, in metres.
+const PALM: f32 = 0.0148;
 const OUT: [f32; 5] = [-4.0, 0.0, 0.0, 2.0, 6.0];
 
 impl Pose {
@@ -209,6 +211,13 @@ impl Pose {
         self
     }
 
+    /// The wrists bent back by `by` degrees, so that the arms open downwards.
+    #[must_use]
+    const fn bent(mut self, by: f32) -> Self {
+        self.0[BACK] = -by;
+        self
+    }
+
     /// The other is somebody else's right hand, and not one's own left.
     #[must_use]
     const fn somebodys(mut self) -> Self {
@@ -227,6 +236,7 @@ impl Pose {
             pitch: p[TIP],
             turned,
             wrist: if turned { -24.0 } else { 0.0 },
+            back: p[BACK],
             fingers: turned.then_some(GRIP),
         })
     }
@@ -241,12 +251,13 @@ impl Pose {
         };
         let (met, bow) = (ease(0.0, 0.5), ease(0.5, 0.75) - ease(0.78, 1.0) * 0.8);
         let mut pose = Self::of(Gesture::Namaste);
-        pose.0[SCALE] = 0.88;
-        pose.0[APART] = 0.075 + (PALM - 0.075) * met;
+        pose.0[SCALE] = 0.9;
+        pose.0[APART] = 0.066 + (PALM - 0.066) * met;
         pose.0[YAW] = 62.0 + 28.0 * met;
         pose.0[ROLL] = 16.0 * (1.0 - met);
-        pose.0[TURN] = 38.0 * met;
-        pose.0[TIP] = 6.0 + 20.0 * bow;
+        pose.0[TURN] = 26.0 * met;
+        pose.0[BACK] = -20.0 - 30.0 * met;
+        pose.0[TIP] = 5.0 + 20.0 * bow;
         pose
     }
 
@@ -287,8 +298,8 @@ impl Pose {
             Gesture::PointRight => Self::made([UP[0], DOWN[1], DOWN[2], DOWN[3]], TUCK[1], [0.0, 0.0, 90.0]),
             Gesture::PointDown => Self::made([UP[0], DOWN[1], DOWN[2], DOWN[3]], TUCK[1], [0.0, 0.0, 180.0]),
             Gesture::Offer => Self::made([[14.0, 12.0, 3.0], [14.0, 12.0, 0.0], [16.0, 13.0, -3.0], [18.0, 15.0, -7.0]], OUT, [0.0, -58.0, 0.0]),
-            Gesture::Namaste => Self::made(FLAT, BESIDE, [90.0, 0.0, 0.0]).both(0.94, PALM, 0.0, 38.0, 6.0),
-            Gesture::Clap => Self::made(FLAT, BESIDE, [84.0, 0.0, 12.0]).both(0.86, 0.034, 0.0, 34.0, 8.0),
+            Gesture::Namaste => Self::made(FLAT, BESIDE, [90.0, 0.0, 0.0]).both(0.95, PALM, 0.0, 26.0, 5.0).bent(50.0),
+            Gesture::Clap => Self::made(FLAT, BESIDE, [84.0, 0.0, 6.0]).both(0.88, 0.026, 0.0, 34.0, 8.0).bent(38.0),
             Gesture::HeartHands => Self::made([[40.0, 46.0, 2.0], [42.0, 46.0, 0.0], [44.0, 46.0, 0.0], [46.0, 46.0, 0.0]], [-34.0, 6.0, 0.0, 0.0, -6.0], [38.0, 0.0, 44.0]).both(0.69, 0.07, 0.0, 0.0, 0.0),
             Gesture::Hooray => Self::made(UP, OUT, [-4.0, -4.0, -6.0]).both(0.67, 0.086, 0.0, 0.0, 0.0),
             Gesture::Cupped => Self::made([[16.0, 14.0, 1.0], [18.0, 15.0, 0.0], [20.0, 16.0, 0.0], [22.0, 18.0, 0.0]], [4.0, 4.0, 0.0, 6.0, 8.0], [0.0, -44.0, 0.0]).both(0.72, -0.0485, 0.0, 0.0, 0.0),
