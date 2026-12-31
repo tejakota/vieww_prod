@@ -142,7 +142,8 @@ pub struct App {
     pub venting: Signal<bool>,
     /// Whether this phone can turn speech into words by itself.
     pub voice: Cell<bool>,
-    /// It cannot, but has a service that can: the person has to say yes to it.
+    /// It has a service that can hear with a server's help: the person has to
+    /// say yes to it.
     pub outside: Cell<bool>,
     /// Words on their way out of the hand.
     flown: Signal<Vec<String>>,
@@ -590,7 +591,7 @@ impl App {
 
     // ---- what a reply offers ---------------------------------------------------
 
-    pub(crate) fn take(&self, offer: &Offer) {
+    pub fn take(&self, offer: &Offer) {
         match offer {
             Offer::Wish(id) => self.open(Over::Wish(id.clone())),
             Offer::Dial(number) => {
@@ -601,6 +602,11 @@ impl App {
             Offer::AskFurther(question) => {
                 let names: Vec<String> = self.vault.borrow().people().map(|(_, p)| p.name.clone()).collect();
                 self.open(Over::Ask(cloud::mask(question, &names)));
+            }
+            Offer::UsualEars => {
+                self.says.set(None);
+                self.usual_ears(true);
+                self.listen();
             }
         }
     }
@@ -626,8 +632,9 @@ impl App {
     fn ears(&self) {
         let usual = self.vault.borrow().settings().usual_ears;
         let can = self.phone.ask("voice", if usual { "usual" } else { "" });
-        self.voice.set(can.as_deref() == Some("yes"));
-        self.outside.set(can.as_deref() == Some("outside") || usual);
+        let can = can.unwrap_or_default();
+        self.voice.set(can.starts_with("yes"));
+        self.outside.set(can.ends_with("outside"));
     }
 
     /// Whether the phone's usual speech service may be used, which may send
@@ -673,7 +680,8 @@ impl App {
                     if let (true, Some(why)) = (words.is_empty(), state.strip_prefix("fail:")) {
                         app.heard.set(String::new());
                         if !app.venting.peek() {
-                            app.says.set(Some(deaf(why)));
+                            let usual = app.vault.borrow().settings().usual_ears;
+                            app.says.set(Some(deaf(why, app.outside.get() && !usual)));
                         }
                         return true;
                     }
@@ -1023,9 +1031,17 @@ impl Ticker for Waiting {
 }
 
 /// Why it could not hear, and what to do about it.
-fn deaf(why: &str) -> Reply {
+///
+/// `outside`: whether its usual service could, and has not been allowed to.
+fn deaf(why: &str, outside: bool) -> Reply {
+    let or = |body: String| if outside { format!("{body} Or use its usual speech service now: that may send your voice to the company that makes it.") } else { body };
+    let offer = |reply: Reply| if outside { reply.offer(Offer::UsualEars) } else { reply };
+    if let Some(percent) = why.strip_prefix("fetching ") {
+        let far = if percent == "0" { String::new() } else { format!(" It is {percent}% there.") };
+        return offer(Reply::new(Gesture::Point, "Getting my English.", or(format!("Your phone is downloading English speech, once, so I can hear you offline.{far} It may wait for Wi-Fi."))));
+    }
     match why {
-        "language" => Reply::new(Gesture::Point, "I need my English.", "Your phone has to download English for speech, once. I've asked it to. Try me again in a few minutes, on Wi-Fi."),
+        "language" => offer(Reply::new(Gesture::Point, "No English here.", or("Your phone's own speech recognition has no English I can use.".into()))),
         "allowed" => Reply::new(Gesture::Open, "I may not listen.", "Allow the microphone for Cheyi in your phone's settings, then touch my hand."),
         "busy" => Reply::new(Gesture::Open, "One moment.", "Something else is using the microphone. Try again."),
         "network" => Reply::new(Gesture::Open, "No connection.", "Your phone's speech service needs the internet, and there is none now."),

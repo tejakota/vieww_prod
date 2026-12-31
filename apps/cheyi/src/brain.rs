@@ -18,6 +18,8 @@ pub enum Offer {
     Dial(String),
     /// Look at what would be sent, and maybe send it.
     AskFurther(String),
+    /// Hear with the phone's usual speech service, which may use a server.
+    UsualEars,
 }
 
 /// The answer: a gesture, a line, and a little more if there is more.

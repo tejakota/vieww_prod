@@ -452,10 +452,26 @@ fn a_voice_goes_to_an_outside_service_only_when_they_say_it_may() {
 #[test]
 fn when_it_cannot_hear_it_says_why() {
     let mut rig = Rig::new(&[]);
+    rig.phone.ears.borrow_mut().push_back("fail:fetching 40|0|".into());
+    rig.app.touched();
+    rig.settle();
+    assert_eq!(rig.title(), "Getting my English.");
+    assert!(rig.app.says.peek().unwrap().body.contains("40%"));
+    assert!(rig.app.says.peek().unwrap().offers.is_empty(), "this phone has nothing else to offer");
+
+    // One that has its own, without English, and a usual service as well.
+    let mut rig = Rig::with(SURFACE, Motion::Still, Pretend::outside(), &[]);
+    rig.app.voice.set(true);
     rig.phone.ears.borrow_mut().push_back("fail:language|0|".into());
     rig.app.touched();
     rig.settle();
-    assert_eq!(rig.title(), "I need my English.");
+    let reply = rig.app.says.peek().unwrap();
+    assert_eq!(reply.offers, [cheyi::brain::Offer::UsualEars]);
+    assert!(reply.body.contains("may send your voice"), "what it means is said before it is pressed");
+    rig.phone.will_hear("gym at 7");
+    rig.app.take(&cheyi::brain::Offer::UsualEars);
+    rig.settle();
+    assert_eq!(rig.app.today()[0].1.what, "Gym");
 }
 
 #[test]

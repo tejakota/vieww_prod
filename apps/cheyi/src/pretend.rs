@@ -59,7 +59,7 @@ impl Phone for Rc<Pretend> {
             return Some("no".into());
         }
         Some(match what {
-            "voice" if self.outside && with != "usual" => "outside".into(),
+            "voice" if self.outside => if with == "usual" { "yes outside" } else { "no outside" }.into(),
             "voice" => "yes".into(),
             "heard" => self.ears.borrow_mut().pop_front().unwrap_or_else(|| "done|0|".into()),
             "say" => {

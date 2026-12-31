@@ -199,6 +199,7 @@ fn speech(app: &Rc<App>, reply: Option<brain::Reply>, quiet: (String, String), s
                 Offer::Dial(n) if n == comfort::WOMEN => "Call the women's helpline, 181".into(),
                 Offer::Dial(n) => format!("Call {n}"),
                 Offer::AskFurther(_) => "See what would be sent".into(),
+                Offer::UsualEars => "Use my phone's usual service".into(),
             };
             let app = app.clone();
             pill(&label, i == 0, move || app.take(&offer))

@@ -66,7 +66,7 @@ touch; `examples/speed.rs` times it.
 
 | What | Where it goes |
 |---|---|
-| Speech | Android's on-device recogniser (Android 12+). Where a phone has none there is a place to type, and a switch, off until the person turns it on, for the phone's usual speech service, which may send the voice to its maker. |
+| Speech | Android's on-device recogniser (Android 12+). Whichever English it has is used, and one is downloaded if it has none. Where a phone has none there is a place to type, and a switch, off until the person turns it on, for the phone's usual speech service, which may send the voice to its maker. |
 | Its voice | Only installed voices that need no network. |
 | Todos, people, notes, API keys | One file, AES-256-GCM (`../sealed`), under a key made on the phone. Left out of Android's backup. |
 | The backup, in a Qdrant cluster (off until set up; the app only calls it "Backup") | Every record sealed on the phone, padded, under a hashed id, with no vector. Qdrant sees how many blocks, their rounded sizes, and when. |
