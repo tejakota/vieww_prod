@@ -113,6 +113,9 @@ pub(super) struct PresentHistory {
     trust: Trust,
     verified: u32,
     check: bool,
+    /// The last frame's reads have not been looked at yet, so this frame
+    /// makes none — see [`Self::hold_reads`].
+    reads_held: bool,
 }
 
 impl PresentHistory {
@@ -127,6 +130,7 @@ impl PresentHistory {
             trust: Trust::Probing,
             verified: 0,
             check: std::env::var("VIEWW_PARTIAL_BLIT_CHECK").is_ok_and(|v| v == "1"),
+            reads_held: false,
         }
     }
 
@@ -152,6 +156,17 @@ impl PresentHistory {
         while self.changes.len() > HISTORY {
             self.changes.pop_front();
         }
+    }
+
+    /// Whether the next [`plan`](Self::plan) may ask for reads. A probing
+    /// frame used to wait for every frame before it, so that its reads could
+    /// not race another's: on a Redmi Note 7 that was 60 to 110 ms for each
+    /// of the first frames to take this route. Now a frame whose
+    /// predecessor's reads are still in flight copies in full and reads
+    /// nothing, and the probing takes a few frames longer. The check mode
+    /// reads every frame, and still waits.
+    pub(super) fn hold_reads(&mut self, held: bool) {
+        self.reads_held = held && !self.check;
     }
 
     /// The plan for copying the frame just recorded into image `index`.
@@ -181,7 +196,7 @@ impl PresentHistory {
             return PresentPlan::FULL;
         }
         let last = self.written.insert(index, self.frame);
-        let reading = self.trust == Trust::Probing || self.check;
+        let reading = (self.trust == Trust::Probing || self.check) && !self.reads_held;
         let read_before = reading && last.is_some() && self.hashes.contains_key(&index);
         if !reading {
             // The hash would go stale with this write.

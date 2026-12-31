@@ -3875,6 +3875,7 @@ impl SceneRenderer {
                     // written to them (`present_history`); until then, and on a
                     // scaled frame, all of it.
                     let [dst_width, dst_height] = target.dst_extent;
+                    self.presents.hold_reads(self.pending_probe.is_some());
                     let plan = self.presents.plan(
                         target.index,
                         target.generation,
@@ -3882,13 +3883,12 @@ impl SceneRenderer {
                         target.partial,
                         target.src_extent == target.dst_extent,
                     );
-                    if plan.read_before || plan.read_after || plan.compare_frame {
+                    if plan.compare_frame || (self.pending_probe.is_some() && plan.read_after) {
                         // The probe and readback buffers are one pair, shared
-                        // by every frame: a frame that reads an image waits
-                        // for all earlier frames rather than race another
-                        // probe. Probing runs while trust is being
-                        // established and in check mode; a trusted steady
-                        // frame never takes this.
+                        // by every frame. The check mode compares the image
+                        // with the frame and waits for all earlier frames
+                        // first; a frame that only probes never gets here
+                        // with another's reads outstanding (`hold_reads`).
                         self.settle()?;
                     }
                     if plan.read_before || plan.read_after {

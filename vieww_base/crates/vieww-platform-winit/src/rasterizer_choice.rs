@@ -118,7 +118,11 @@ const SAMPLES: usize = 40;
 /// frames: ten seconds at 60 Hz.
 const GIVE_UP_AFTER: u32 = 600;
 
-/// Demanding frames that are enough to answer from when the wait runs out.
+/// Frames after which [`FEW_SAMPLES`] demanding ones are enough: three
+/// seconds at 60 Hz.
+const SOON: u32 = 180;
+
+/// Demanding frames that are enough to answer from past [`SOON`].
 const FEW_SAMPLES: usize = 8;
 
 /// The share of the window a frame must change to be measured — see
@@ -560,16 +564,37 @@ impl Measuring {
             }
         }
         if self.samples.len() < SAMPLES {
-            // **A launch that never draws much still answers.** An
-            // application at rest for its first ten seconds would otherwise
-            // measure for ever, and one that starts on the CPU would never
-            // reach the launch that tries the GPU. With a handful of
-            // demanding frames the answer is theirs; with fewer it is every
-            // frame's, as it was before only demanding ones were counted.
-            if self.seen < GIVE_UP_AFTER || self.any.len() < SAMPLES {
-                return false;
-            }
-            if self.samples.len() < FEW_SAMPLES {
+            // **A launch that draws little still answers**, from what it
+            // drew. Past [`SOON`] frames a handful of demanding ones is
+            // enough: an application whose only heavy moment is a sheet
+            // opening has eight such frames and never forty, and a phone
+            // measuring its CPU path would stay on it launch after launch.
+            if self.seen < SOON || self.samples.len() < FEW_SAMPLES {
+                if self.seen < GIVE_UP_AFTER || self.any.len() < SAMPLES {
+                    return false;
+                }
+                // Nothing demanding in ten seconds of frames. A phone that
+                // leans to the GPU and tried it first keeps it: frames at
+                // rest say nothing against it, and they are not what its
+                // GPU figure was measured on. Anything else answers from
+                // every frame, as it did before demanding ones were told
+                // apart.
+                if let Launch::MeasureCpuAfterGpu { gpu, .. } = self.launch {
+                    let leans = leans_gpu(
+                        crate::device_tier::device_facts().tier,
+                        crate::device_tier::device_class(),
+                    );
+                    if leans {
+                        let record = Record {
+                            launch: Launch::Use(Rasterizer::Gpu),
+                            cpu: None,
+                            gpu: Some(gpu),
+                        };
+                        self.calibration.store(record);
+                        announce(&describe(record, budget, "measured"));
+                        return true;
+                    }
+                }
                 self.samples = self.any.iter().map(|(work, _)| *work).collect();
                 self.gpu_drawn = self.any.iter().filter(|(_, gpu)| *gpu).count();
             }
@@ -1111,6 +1136,24 @@ mod tests {
         let launch = Calibration::new(file, 1080, 2340).launch();
         assert!(
             matches!(launch, Launch::MeasureGpu { cpu, cpu_settled: false, .. } if cpu > ms(29.0)),
+            "{launch:?}"
+        );
+        // A sheet's worth of demanding frames late in a quiet launch: enough
+        // once there are a handful.
+        let file = dir.join("rasterizer-sheet.txt");
+        let _ = std::fs::remove_file(&file);
+        let calibration = Calibration::new(file.clone(), 1080, 2340);
+        let mut measuring = Measuring::start(calibration, Launch::MeasureCpu).expect("measures");
+        for _ in 0..300 {
+            assert!(!measuring.observe(ms(0.2), false, budget, false));
+        }
+        let answered = (0..FEW_SAMPLES)
+            .filter(|_| measuring.observe(ms(120.0), false, budget, true))
+            .count();
+        assert_eq!(answered, 1);
+        let launch = Calibration::new(file, 1080, 2340).launch();
+        assert!(
+            matches!(launch, Launch::MeasureGpu { cpu, .. } if cpu > ms(100.0)),
             "{launch:?}"
         );
         // Nothing demanding at all: no answer before the wait runs out, and
