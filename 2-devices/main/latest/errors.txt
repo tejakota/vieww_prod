@@ -1,0 +1,27 @@
+-----
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5374854Z   WRIGHT_SECRET_MACOS_NOTARY_KEY_ID: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5375382Z   WRIGHT_SECRET_MACOS_P12: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5375566Z   WRIGHT_SECRET_MACOS_P12_PASSWORD: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5375771Z   WRIGHT_SECRET_MACOS_SIGNING_IDENTITY: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5375967Z   WRIGHT_SECRET_MACOS_TEAM_ID: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5376150Z   WRIGHT_SECRET_WINDOWS_PFX: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5376342Z   WRIGHT_SECRET_WINDOWS_PFX_PASSWORD: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5376541Z   WRIGHT_SECRET_WRIGHT_RELEASE_SIGNING: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5376738Z   WRIGHT_SECRET_WRIGHT_ZAI: 
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5376952Z   CI_PY: /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5377172Z   CI_PART: main
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5377326Z ##[endgroup]
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5879960Z ##[group]Check the secrets and the signature are there
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5917809Z total 6368
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5918208Z -rw-r--r-- 1 runner runner 6520712 Dec 31 11:32 vieww.ipa
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5962427Z ##[error]vieww.ipa has no provisioning profile: the IOS_CERT_P12, IOS_CERT_PASSWORD, IOS_IDENTITY and IOS_PROFILE secrets are missing, and Firebase Test Lab refuses an ad-hoc signature. No phone was used.
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5968815Z ##[endgroup]
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5969791Z ##[error]Check the secrets and the signature are there failed (exit 1)
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5970475Z ##[group]mark: upload firebase-iphone
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.5974538Z ##[endgroup]
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.6077925Z ##[error]Process completed with exit code 1.
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.6169505Z ##[group]Run actions/upload-artifact@v4
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.6169726Z with:
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.6169886Z   name: firebase-iphone
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.6170083Z   path: /home/runner/work/_temp/firebase-iphone
+phase-2 / vieww · firebase-iphone	log	2026-12-31T11:32:13.6170301Z   if-no-files-found: warn
