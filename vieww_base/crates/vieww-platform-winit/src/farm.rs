@@ -152,6 +152,7 @@ pub struct FarmRun {
     /// Per drawn frame: ms making masks, ms on images, and the scale.
     mask_ms: Vec<f64>,
     image_ms: Vec<f64>,
+    shadow_ms: Vec<f64>,
     scales: Vec<f64>,
     /// The last planned frame's counts, and how many slow frames this phase
     /// has already described.
@@ -214,6 +215,7 @@ impl FarmRun {
             draws: Vec::new(),
             mask_ms: Vec::new(),
             image_ms: Vec::new(),
+            shadow_ms: Vec::new(),
             scales: Vec::new(),
             last_counts: crate::native::FrameCounts::default(),
             slow_said: 0,
@@ -318,10 +320,11 @@ impl FarmRun {
         let (d50, d95, _, dmax) = summary(&self.draws);
         let (m50, m95, _, mmax) = summary(&self.mask_ms);
         let (p50, p95, _, pmax) = summary(&self.image_ms);
+        let (s50, s95, _, smax) = summary(&self.shadow_ms);
         let low = self.scales.iter().copied().fold(1.0, f64::min);
         let high = self.scales.iter().copied().fold(0.0, f64::max);
         let extra = format!(
-            "\"gpu_time_ms\":[{g50:.3},{g95:.3},{gmax:.3}],\"draws\":[{d50:.0},{d95:.0},{dmax:.0}],\"mask_ms\":[{m50:.2},{m95:.2},{mmax:.2}],\"image_ms\":[{p50:.2},{p95:.2},{pmax:.2}],\"scale\":[{low:.2},{high:.2}],"
+            "\"gpu_time_ms\":[{g50:.3},{g95:.3},{gmax:.3}],\"draws\":[{d50:.0},{d95:.0},{dmax:.0}],\"mask_ms\":[{m50:.2},{m95:.2},{mmax:.2}],\"image_ms\":[{p50:.2},{p95:.2},{pmax:.2}],\"shadow_ms\":[{s50:.2},{s95:.2},{smax:.2}],\"scale\":[{low:.2},{high:.2}],"
         );
         let line = format!(
             "{{\"fw\":\"vieww\",\"ev\":\"stats\",\"phase\":\"{name}\",{extra}\"frames\":{},\
@@ -356,6 +359,7 @@ impl FarmRun {
         self.draws.clear();
         self.mask_ms.clear();
         self.image_ms.clear();
+        self.shadow_ms.clear();
         self.scales.clear();
         self.slow_said = 0;
         self.gpu_frames = 0;
@@ -604,6 +608,7 @@ impl FarmRun {
                 self.draws.push(f64::from(counts.draws));
                 self.mask_ms.push(f64::from(counts.mask_time) / 10.0);
                 self.image_ms.push(f64::from(counts.image_time) / 10.0);
+                self.shadow_ms.push(f64::from(counts.shadow_time) / 10.0);
                 self.scales.push(f64::from(counts.scale) / 100.0);
             }
             // A frame that took three budgets says what it was made of: the
@@ -627,7 +632,7 @@ impl FarmRun {
                     },
                 );
                 let line = format!(
-                    "{{\"fw\":\"vieww\",\"ev\":\"slow\",\"phase\":\"{}\",\"ms\":{total:.1},\"hook\":{:.1},\"plan\":{:.1},\"cpu_raster\":{:.1},\"upload\":{:.1},\"record\":{:.1},\"submit\":{:.1},\"wait\":{:.1},\"acquire\":{:.1},\"present\":{:.1},\"gpu_draw_layers_filters_shadows_blit\":{passes},\"draws\":{},\"offscreen\":{},\"triangles\":{},\"masks\":{},\"new_masks\":{},\"glyphs\":{},\"new_glyphs\":{},\"images\":{},\"new_images\":{},\"mask_ms\":{:.1},\"image_ms\":{:.1},\"scale\":{:.2},\"t\":{:.1}}}",
+                    "{{\"fw\":\"vieww\",\"ev\":\"slow\",\"phase\":\"{}\",\"ms\":{total:.1},\"hook\":{:.1},\"plan\":{:.1},\"cpu_raster\":{:.1},\"upload\":{:.1},\"record\":{:.1},\"submit\":{:.1},\"wait\":{:.1},\"acquire\":{:.1},\"present\":{:.1},\"gpu_draw_layers_filters_shadows_blit\":{passes},\"draws\":{},\"offscreen\":{},\"triangles\":{},\"masks\":{},\"new_masks\":{},\"glyphs\":{},\"new_glyphs\":{},\"images\":{},\"new_images\":{},\"mask_ms\":{:.1},\"image_ms\":{:.1},\"shadow_ms\":{:.1},\"scale\":{:.2},\"t\":{:.1}}}",
                     self.current.map_or("", |i| self.phases[i].name),
                     log.hooks().as_secs_f64() * 1e3,
                     ms(st.plan),
@@ -649,6 +654,7 @@ impl FarmRun {
                     new(counts.images, was.images),
                     f64::from(counts.mask_time) / 10.0,
                     f64::from(counts.image_time) / 10.0,
+                    f64::from(counts.shadow_time) / 10.0,
                     f64::from(counts.scale) / 100.0,
                     self.t()
                 );

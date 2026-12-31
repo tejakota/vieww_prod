@@ -975,6 +975,8 @@ pub struct FrameCounts {
     /// and reducing and placing images.
     pub mask_time: u32,
     pub image_time: u32,
+    /// And blurring shadows it did not hold.
+    pub shadow_time: u32,
     /// The share of full resolution the frame was drawn at, in hundredths.
     pub scale: u32,
 }
@@ -1018,6 +1020,12 @@ impl FrameCounts {
                 reason = "a frame's milliseconds"
             )]
             image_time: n((planner.first_sight().1.as_secs_f64() * 1e4) as usize),
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a frame's milliseconds"
+            )]
+            shadow_time: n((planner.shadows_blurred().as_secs_f64() * 1e4) as usize),
             scale: 100,
         }
     }

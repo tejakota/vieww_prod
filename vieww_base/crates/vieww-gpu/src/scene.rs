@@ -683,6 +683,10 @@ pub struct Planner {
 /// size at once.
 const CORNERS: usize = 16;
 
+/// A shadow covering no more device pixels than this is blurred whole even
+/// where only part of it is in sight — see [`Planner::shadow_pieces`].
+const WHOLE_SHADOW_PIXELS: f32 = 1_500_000.0;
+
 /// A shadow blurred by at least this many device pixels is placed and sized
 /// to the whole pixel — see [`Planner::sliced_shadow`].
 const COARSE_SHADOW_FROM: f32 = 8.0;
@@ -2548,6 +2552,43 @@ impl Planner {
         if let Some(pieces) = self.sliced_shadow(rect, radius, shadow, transform, local_surface) {
             return pieces;
         }
+        // **A soft shadow blurred whole sits on the whole pixel.** One too
+        // short to cut into corners and sides (a button under an 18-point
+        // blur) is blurred whole for each quarter-pixel place it is drawn
+        // at, and a page sliding in showed it at four: 60 ms of a Redmi Note
+        // 7's frame each. Its size is untouched, so the most it moves is half
+        // a pixel, which a blur of a quarter of its alpha keeps under a
+        // level (`sliced_shadow` has the arithmetic).
+        let scale = transform.a;
+        let rect = if !shadow.is_inset
+            && is_axis_aligned_uniform(transform)
+            && scale > 0.0
+            && transform.d > 0.0
+            && shadow.blur * scale >= COARSE_SHADOW_FROM.max(f32::from(shadow.color.a) / 4.0)
+        {
+            let at = transform.apply(Offset::new(rect.left, rect.top));
+            rect.translate(Offset::new(
+                (at.dx.round() - at.dx) / scale,
+                (at.dy.round() - at.dy) / transform.d,
+            ))
+        } else {
+            rect
+        };
+        // **And is made whole wherever it shows.** A shadow larger than what
+        // is in sight of it is cut to that before it is blurred, and keyed by
+        // where it is: a card on a page that slides in was in sight a little
+        // more each frame, and its shadow was blurred again for each. A
+        // shadow of modest size is blurred whole once; the scissor shows what
+        // is in sight, as it does for every other shadow.
+        let whole = transform.apply_rect(shadow.bounds(rect)).inflate(2.0);
+        let local_surface = if !shadow.is_inset
+            && whole.area().is_finite()
+            && whole.area() <= WHOLE_SHADOW_PIXELS
+        {
+            local_surface.union(whole)
+        } else {
+            local_surface
+        };
         let placement = self
             .seam
             .shadow_placement(rect, radius, shadow, transform, local_surface);

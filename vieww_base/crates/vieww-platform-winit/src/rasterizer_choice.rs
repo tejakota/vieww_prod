@@ -114,6 +114,13 @@ const WARM_UP: u32 = 20;
 /// finish inside three seconds on a 30 fps phone.
 const SAMPLES: usize = 40;
 
+/// Frames after which a launch stops waiting for [`SAMPLES`] demanding
+/// frames: ten seconds at 60 Hz.
+const GIVE_UP_AFTER: u32 = 600;
+
+/// Demanding frames that are enough to answer from when the wait runs out.
+const FEW_SAMPLES: usize = 8;
+
 /// The share of the window a frame must change to be measured — see
 /// [`Measuring::observe`].
 pub(crate) const DEMANDING_SHARE: f64 = 0.05;
@@ -497,6 +504,10 @@ pub(crate) struct Measuring {
     seen: u32,
     samples: Vec<Duration>,
     gpu_drawn: usize,
+    /// Every frame after the warm-up, demanding or not, up to [`SAMPLES`]:
+    /// what the answer is taken from when the launch never draws enough
+    /// demanding ones ([`GIVE_UP_AFTER`]).
+    any: Vec<(Duration, bool)>,
 }
 
 impl Measuring {
@@ -510,6 +521,7 @@ impl Measuring {
                 seen: 0,
                 samples: Vec::with_capacity(SAMPLES),
                 gpu_drawn: 0,
+                any: Vec::with_capacity(SAMPLES),
             }),
         }
     }
@@ -538,15 +550,29 @@ impl Measuring {
             }
             return false;
         }
-        if !demanding {
-            return false;
+        if self.any.len() < SAMPLES {
+            self.any.push((work, drawn_on_gpu));
         }
-        self.samples.push(work);
-        if drawn_on_gpu {
-            self.gpu_drawn += 1;
+        if demanding {
+            self.samples.push(work);
+            if drawn_on_gpu {
+                self.gpu_drawn += 1;
+            }
         }
         if self.samples.len() < SAMPLES {
-            return false;
+            // **A launch that never draws much still answers.** An
+            // application at rest for its first ten seconds would otherwise
+            // measure for ever, and one that starts on the CPU would never
+            // reach the launch that tries the GPU. With a handful of
+            // demanding frames the answer is theirs; with fewer it is every
+            // frame's, as it was before only demanding ones were counted.
+            if self.seen < GIVE_UP_AFTER || self.any.len() < SAMPLES {
+                return false;
+            }
+            if self.samples.len() < FEW_SAMPLES {
+                self.samples = self.any.iter().map(|(work, _)| *work).collect();
+                self.gpu_drawn = self.any.iter().filter(|(_, gpu)| *gpu).count();
+            }
         }
         self.samples.sort_unstable();
         let median = self.samples[self.samples.len() / 2];
@@ -1058,6 +1084,51 @@ mod tests {
         );
         assert_eq!(parse(&text, "k2"), None);
         assert_eq!(parse("garbage", "k1"), None);
+    }
+
+    /// Only frames that change a real share of the window are measured, and
+    /// a launch that draws few of them still moves on.
+    #[test]
+    fn frames_at_rest_are_not_the_measurement_and_a_quiet_launch_still_answers() {
+        let dir = std::env::temp_dir().join(format!("vieww-raster-quiet-{}", std::process::id()));
+        let budget = ms(16.67);
+        // Frames at rest between demanding ones: the median is the
+        // demanding frames'.
+        let file = dir.join("rasterizer-busy.txt");
+        let _ = std::fs::remove_file(&file);
+        let calibration = Calibration::new(file.clone(), 1080, 2340);
+        let mut measuring = Measuring::start(calibration, Launch::MeasureCpu).expect("measures");
+        let mut done = false;
+        for i in 0..(WARM_UP as usize + 4 * SAMPLES) {
+            let demanding = i % 4 == 0;
+            let work = if demanding { ms(30.0) } else { ms(0.2) };
+            done = measuring.observe(work, false, budget, demanding);
+            if done {
+                break;
+            }
+        }
+        assert!(done);
+        let launch = Calibration::new(file, 1080, 2340).launch();
+        assert!(
+            matches!(launch, Launch::MeasureGpu { cpu, cpu_settled: false, .. } if cpu > ms(29.0)),
+            "{launch:?}"
+        );
+        // Nothing demanding at all: no answer before the wait runs out, and
+        // then every frame's.
+        let file = dir.join("rasterizer-quiet.txt");
+        let _ = std::fs::remove_file(&file);
+        let calibration = Calibration::new(file.clone(), 1080, 2340);
+        let mut measuring = Measuring::start(calibration, Launch::MeasureCpu).expect("measures");
+        for seen in 1..=GIVE_UP_AFTER {
+            let done = measuring.observe(ms(0.2), false, budget, false);
+            assert_eq!(done, seen == GIVE_UP_AFTER, "frame {seen}");
+        }
+        let launch = Calibration::new(file, 1080, 2340).launch();
+        assert!(
+            matches!(launch, Launch::MeasureGpu { cpu, .. } if cpu < ms(1.0)),
+            "{launch:?}"
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

@@ -3097,6 +3097,14 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             .to_string_lossy()
             .replacen("pipelines-", "gpu-route-", 1)
             .replace(".bin", ".txt");
+        // One answer for each application in a bundle, as the rasterizer's
+        // is (`calibration_scope`): the route and the resolution are measured
+        // on what is drawn, and a photo grid that had to step down to three
+        // quarters left every application after it soft on the same phone.
+        let name = match self.shared.config.calibration_scope {
+            Some(scope) => name.replace(".txt", &format!("-{scope}.txt")),
+            None => name,
+        };
         Some(pipelines.with_file_name(name))
     }
 
