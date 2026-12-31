@@ -177,6 +177,9 @@ const TUCK: [[f32; 5]; 5] = [
 const FLAT: [[f32; 3]; 4] = [[0.0, 2.0, -1.0], [0.0, 2.0, 0.0], [1.0, 3.0, 2.0], [3.0, 5.0, 4.0]];
 /// The thumb along the first finger.
 const BESIDE: [f32; 5] = [30.0, -12.0, 0.0, 0.0, 0.0];
+/// How the other hand takes hold in a handshake: round the back of this one,
+/// whose own fingers lie along its palm.
+const GRIP: [f32; YAW] = [18.0, 32.0, -1.0, 23.0, 43.0, 0.0, 30.0, 51.0, 1.0, 35.0, 55.0, 2.0, 14.0, 14.0, 0.0, 14.0, 12.0];
 /// From the middle of the hand to the skin of its palm, in metres.
 const PALM: f32 = 0.0152;
 const OUT: [f32; 5] = [-4.0, 0.0, 0.0, 2.0, 6.0];
@@ -215,7 +218,17 @@ impl Pose {
 
     fn other(&self) -> Option<flesh::Other> {
         let p = &self.0;
-        (p[PAIR] >= 0.01).then(|| flesh::Other { there: p[PAIR], apart: p[APART], near: p[NEAR], yaw: p[TURN], pitch: p[TIP], turned: p[ROUND] > 0.5 })
+        let turned = p[ROUND] > 0.5;
+        (p[PAIR] >= 0.01).then(|| flesh::Other {
+            there: p[PAIR],
+            apart: p[APART],
+            near: p[NEAR],
+            yaw: p[TURN],
+            pitch: p[TIP],
+            turned,
+            wrist: if turned { -24.0 } else { 0.0 },
+            fingers: turned.then_some(GRIP),
+        })
     }
 
     /// Moved `across` of the picture to the right.
@@ -261,7 +274,7 @@ impl Pose {
             Gesture::Hooray => Self::made(UP, OUT, [-4.0, -4.0, -6.0]).both(0.67, 0.086, 0.0, 0.0, 0.0),
             Gesture::Cupped => Self::made([[16.0, 14.0, 1.0], [18.0, 15.0, 0.0], [20.0, 16.0, 0.0], [22.0, 18.0, 0.0]], [4.0, 4.0, 0.0, 6.0, 8.0], [0.0, -44.0, 0.0]).both(0.72, -0.0485, 0.0, 0.0, 0.0),
             Gesture::Hug => Self::made(UP, OUT, [22.0, 0.0, -30.0]).both(0.56, 0.088, 0.0, 0.0, 0.0),
-            Gesture::Shake => Self::made([[2.0, 20.0, 0.0], [8.0, 30.0, 0.0], [18.0, 44.0, 0.0], [26.0, 54.0, 0.0]], [14.0, 14.0, 0.0, 14.0, 12.0], [180.0, 0.0, 104.0]).both(0.92, 0.012, 0.0185, 0.0, 0.0).somebodys(),
+            Gesture::Shake => Self::made([[0.0, 13.0, -1.0], [2.0, 19.0, 0.0], [7.0, 33.0, 1.0], [13.0, 48.0, 2.0]], [14.0, 14.0, 0.0, 14.0, 12.0], [180.0, 0.0, 118.0]).both(0.92, 0.011, 0.0185, -10.0, 0.0).somebodys(),
             Gesture::Hold => Self::made([[34.0, 40.0, 1.0], [36.0, 42.0, 0.0], [38.0, 42.0, -1.0], [38.0, 40.0, -3.0]], [8.0, 16.0, 4.0, 18.0, 16.0], [-10.0, -6.0, 2.0]),
             Gesture::Count(n) => {
                 let mut fingers = DOWN;

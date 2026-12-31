@@ -732,6 +732,10 @@ pub struct Other {
     pub yaw: f32,
     pub pitch: f32,
     pub turned: bool,
+    /// How far each wrist is bent towards its little finger, in degrees.
+    pub wrist: f32,
+    /// The other's own fingers and thumb, where they do not do the same.
+    pub fingers: Option<[f32; YAW]>,
 }
 
 impl Other {
@@ -898,6 +902,17 @@ pub fn draw(pose: &[f32; N], other: Option<&Other>, across: f32, side: usize, mi
     let mats: Vec<Mat4> = at.iter().zip(&m.skin.inverse_bind).map(|(a, i)| *a * *i).collect();
     let mut mesh = deform(&m.skin, &mats, &[]);
     let one = mesh.positions.len();
+    // What the other hand is made from: this one, or this one gripping in its
+    // own way.
+    let theirs = other.and_then(|o| o.fingers.map(|f| (o, f))).map(|(o, fingers)| {
+        let mut pose = *pose;
+        for (p, f) in pose.iter_mut().zip(fingers) {
+            *p += (f - *p) * o.there;
+        }
+        let at = bend(m, &pose);
+        let mats: Vec<Mat4> = at.iter().zip(&m.skin.inverse_bind).map(|(a, i)| *a * *i).collect();
+        (deform(&m.skin, &mats, &[]), at)
+    });
 
     // Bones as capsules: the palm's four as well as the fingers'. The other
     // hand's are numbered on from this one's.
@@ -917,8 +932,21 @@ pub fn draw(pose: &[f32; N], other: Option<&Other>, across: f32, side: usize, mi
         })
         .collect();
     if let Some(other) = other {
+        // A bent wrist: the arm goes on another way than the hand.
+        let (pivot, axis) = (at[0].get_translation(), at[0].transform_vector(Vec3::new(0.0, -1.0, 0.0)).normalize());
+        let arm = |i: usize, p: Vec3, n: Vec3| {
+            let t = smooth(0.034, 0.066, m.skin.base.positions[i][1]);
+            if t <= 0.0 || other.wrist == 0.0 {
+                return (p, n);
+            }
+            let turn = Mat4::rotation(Quat::from_axis_angle(axis, (other.wrist * other.there * t).to_radians()));
+            (pivot + turn.transform_vector(p - pivot), turn.transform_vector(n))
+        };
         for i in 0..one {
-            let (p, n) = (other.place(v(mesh.positions[i])), other.normals(v(mesh.normals[i])));
+            let here = arm(i, v(mesh.positions[i]), v(mesh.normals[i]));
+            let there = theirs.as_ref().map_or(here, |(t, _)| arm(i, v(t.positions[i]), v(t.normals[i])));
+            let p = [other.place(here.0)[0], other.place(there.0)[1]];
+            let n = [other.normals(here.1)[0], other.normals(there.1)[1]];
             (mesh.positions[i], mesh.normals[i]) = (p[0].to_array(), n[0].to_array());
             mesh.positions.push(p[1].to_array());
             mesh.normals.push(n[1].to_array());
@@ -930,9 +958,10 @@ pub fn draw(pose: &[f32; N], other: Option<&Other>, across: f32, side: usize, mi
             mesh.indices.extend(if other.turned { [a, b, c] } else { [a, c, b] });
         }
         for k in 0..bones.len() {
-            let (a, b, r, bone) = (other.place(bones[k].a), other.place(bones[k].b), bones[k].r, bones[k].bone);
-            (bones[k].a, bones[k].b) = (a[0], b[0]);
-            bones.push(Occluder { a: a[1], b: b[1], r, bone: bone + BONES });
+            let Occluder { a, b, r, bone } = bones[k];
+            let (c, d) = theirs.as_ref().map_or((a, b), |(_, at)| (at[bone].get_translation(), at[bone + 1].get_translation()));
+            (bones[k].a, bones[k].b) = (other.place(a)[0], other.place(b)[0]);
+            bones.push(Occluder { a: other.place(c)[1], b: other.place(d)[1], r, bone: bone + BONES });
         }
     }
     let finger_of = |k: usize| if k == 0 { usize::MAX } else { k / 5 };
