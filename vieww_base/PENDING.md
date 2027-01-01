@@ -742,7 +742,7 @@ Measured 2026-10-15; targets from the audit's Phase 6.
 
 | | Measured | Target |
 |---|---|---|
-| Baseline window peak RSS, laptop | CPU path **35.3 MB** Linux (2026-12-30, met); GPU path 164 MB Linux; 89 MB Windows (October) | under 40 MB |
+| Baseline window peak RSS, laptop | CPU path **35.3 MB** Linux (2026-12-30, met); GPU path 164 MB Linux; 89 MB Windows (October); **macOS, first measured 2027-01-01 on an M1 Pro: CPU path 155 MB, GPU path 89 MB** | under 40 MB |
 | Device suite RSS, phones | 285–388 MB (Galaxy S20, S26 Ultra) | — |
 | Windowed app, stripped release | 13.1 MB Linux (static std) / 7.4 MB Windows | — |
 | Android release APK | 15.6 MB → **2.6 MB** (`dist` profile, 2026-10-16 Device Farm run) | under 6 MB — **met** |
@@ -1189,6 +1189,16 @@ Its missing frames were not work: the median frame waits 15.7 ms in
 53132619271, `7705eca`, on battery) the GPU path held 61.0 fps with the
 same wait, so the 49 was not repeated and its cause is not known; memory
 was 165 MB again and the first frame 508 ms.
+
+**2027-01-01, the first Mac reading** (an M1 Pro on a 120 Hz screen, runs
+53138042629 and 53139738289): every gallery screen is under 6 ms on the CPU
+and the stress p95 is 1.9 ms. In a window the GPU path (Metal) holds 122
+fps and the CPU path 93: the CPU path's frame is 0.2 ms of raster and
+5.8 ms of `present`, at 60% of a core against the GPU path's 33%. On this
+machine the GPU is the better default, the reverse of the laptop. The Mac
+is somebody's working machine: the idle gate needs its screen left alone
+for a minute and has not had it since memory and CPU time began to be read
+there, so macOS has no idle-wakeup or RSS budget row yet.
 The census (offscreen, GeForce 920MX, every frame read back) put the GPU
 at 0.14x the CPU, which is the readback's cost and not a window's.
 
