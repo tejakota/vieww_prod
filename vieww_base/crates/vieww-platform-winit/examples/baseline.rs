@@ -43,7 +43,7 @@
 //! # What the numbers are, and are not
 //!
 //! * **Memory** is the process's own: `VmRSS`/`VmHWM` on Linux, working set and
-//!   peak working set on Windows. On Linux a desktop build links `libstd`
+//!   peak working set on Windows, `task_info` and `getrusage` on macOS. On Linux a desktop build links `libstd`
 //!   dynamically (`.cargo/config.toml`), which RSS counts.
 //! * **CPU time** is the whole process (every thread), user + system.
 //! * **Energy** on Linux is RAPL's *package* counter — the whole CPU package,
@@ -841,7 +841,60 @@ mod os {
         }
     }
 
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(target_os = "macos")]
+    mod imp {
+        use std::time::Duration;
+
+        use super::OsSample;
+
+        fn usage() -> Option<libc::rusage> {
+            // SAFETY: `rusage` is plain integers, for which all-zero is a
+            // value, and `getrusage` fills the one it is given.
+            let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+            // SAFETY: a valid `who` and a writable `rusage`.
+            (unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) } == 0).then_some(usage)
+        }
+
+        pub(super) fn memory(sample: &mut OsSample) {
+            // The peak is in bytes here, where Linux counts kilobytes.
+            sample.peak_rss_bytes = usage().and_then(|u| u64::try_from(u.ru_maxrss).ok());
+
+            // SAFETY: as for `rusage`, all-zero is a value of this struct.
+            let mut info: libc::mach_task_basic_info = unsafe { std::mem::zeroed() };
+            let mut count = libc::MACH_TASK_BASIC_INFO_COUNT;
+            // SAFETY: this task's own port, and a buffer of the `count` words
+            // the kernel is told it may write.
+            #[allow(
+                deprecated,
+                reason = "libc's own port of this task; mach2 is not a dependency"
+            )]
+            let kr = unsafe {
+                libc::task_info(
+                    libc::mach_task_self(),
+                    libc::MACH_TASK_BASIC_INFO,
+                    std::ptr::addr_of_mut!(info).cast(),
+                    &mut count,
+                )
+            };
+            if kr == libc::KERN_SUCCESS {
+                sample.rss_bytes = Some(info.resident_size);
+            }
+        }
+
+        /// User and system time of every thread, from `getrusage`.
+        pub(super) fn cpu() -> Option<Duration> {
+            let u = usage()?;
+            let of = |t: libc::timeval| {
+                Some(
+                    Duration::from_secs(u64::try_from(t.tv_sec).ok()?)
+                        + Duration::from_micros(u64::try_from(t.tv_usec).ok()?),
+                )
+            };
+            Some(of(u.ru_utime)? + of(u.ru_stime)?)
+        }
+    }
+
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     mod imp {
         use std::time::Duration;
 

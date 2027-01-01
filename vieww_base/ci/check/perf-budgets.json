@@ -10,6 +10,7 @@
     }
   },
   "class_aliases": {
+    "macos-*/aarch64/apple-m1-pro*": "m1pro-macos",
     "ubuntu-*/x86-64/intel-r-core-tm-i5-7200u*": "kabylake-linux",
     "windows-*/x86-64/intel-r-core-tm-i5-7200u*": "kabylake-windows"
   },
@@ -24,6 +25,31 @@
     "kabylake-windows": {
       "gallery/00-layers-nested/cpu_p50_ms": 22.2,
       "gallery/23-editor-glass/cpu_p50_ms": 24.2
+    },
+    "m1pro-macos": {
+      "gallery/00-blend-modes/cpu_p50_ms": 1.888,
+      "gallery/00-blurs/cpu_p50_ms": 1.301,
+      "gallery/00-curves/cpu_p50_ms": 3.448,
+      "gallery/00-fills-gradient/cpu_p50_ms": 2.199,
+      "gallery/00-fills-nested-clips/cpu_p50_ms": 1.647,
+      "gallery/00-fills-rounded/cpu_p50_ms": 1.156,
+      "gallery/00-fills-rrect-clip/cpu_p50_ms": 1.763,
+      "gallery/00-fills/cpu_p50_ms": 2.109,
+      "gallery/00-layers-flat/cpu_p50_ms": 1.305,
+      "gallery/00-layers-nested/cpu_p50_ms": 5.33,
+      "gallery/00-shadows/cpu_p50_ms": 3.076,
+      "gallery/00-strokes/cpu_p50_ms": 4.866,
+      "gallery/00-transforms/cpu_p50_ms": 1.002,
+      "gallery/10-icon-grid/cpu_p50_ms": 0.428,
+      "gallery/10-icon-strokes/cpu_p50_ms": 1.009,
+      "gallery/11-code-block/cpu_p50_ms": 0.323,
+      "gallery/11-typography/cpu_p50_ms": 0.424,
+      "gallery/12-avatar-wall/cpu_p50_ms": 3.628,
+      "gallery/12-avatar/cpu_p50_ms": 1.414,
+      "gallery/20-settings/cpu_p50_ms": 0.777,
+      "gallery/21-dashboard/cpu_p50_ms": 1.249,
+      "gallery/22-editor/cpu_p50_ms": 1.302,
+      "gallery/23-editor-glass/cpu_p50_ms": 3.776
     },
     "phone-apple-iphone-13": {
       "auto_frame_time_p50_ms": 7.229,
@@ -82,7 +108,8 @@
   },
   "min_delta_ms": 1.0,
   "notes": {
-    "hardware-linux/peak_rss_mb": "Ratcheted 120 -> 60 (FW-15, 2026-11-04). The audit's 150 MB predates the softbuffer CPU present: re-measured with examples/baseline under Xvfb (CPU path), peak RSS is 32 MB with 132 fonts and 32 MB with all 575 Noto faces installed; heaptrack puts the heap peak at 16.5 MB, the largest single allocation being the 840x600 Premul target (7.68 MB, 16 B/px). 60 leaves headroom for a Mesa Vulkan driver's mappings on the GPU path, which this sandbox cannot load; the next ratchet is toward AIMS' 40 once a self-hosted receipt records the GPU-path figure. A --record that moves this row up is a regression being written down, not a budget change."
+    "hardware-linux/peak_rss_mb": "Ratcheted 120 -> 60 (FW-15, 2026-11-04). The audit's 150 MB predates the softbuffer CPU present: re-measured with examples/baseline under Xvfb (CPU path), peak RSS is 32 MB with 132 fonts and 32 MB with all 575 Noto faces installed; heaptrack puts the heap peak at 16.5 MB, the largest single allocation being the 840x600 Premul target (7.68 MB, 16 B/px). 60 leaves headroom for a Mesa Vulkan driver's mappings on the GPU path, which this sandbox cannot load; the next ratchet is toward AIMS' 40 once a self-hosted receipt records the GPU-path figure. A --record that moves this row up is a regression being written down, not a budget change.",
+    "m1pro-macos": "Recorded 2027-01-01 from the self-hosted Mac's first run (53138042629, a76c75b, macOS 27.3.1, on mains): all 23 gallery screens, CPU p50 of 30 runs. Every screen is under 6 ms."
   },
   "schema": "vieww.perf-budgets/1",
   "tolerance_percent": 10
