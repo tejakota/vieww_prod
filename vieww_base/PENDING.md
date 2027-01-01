@@ -1147,7 +1147,7 @@ breakdown). Android's WSI hands the semaphore to the compositor. The
 
 # 5. Process and infrastructure
 
-## 4.8 The Galaxy S23 Ultra drew on the CPU — fixed in code, not yet seen on the phone
+## 4.8 The Galaxy S23 Ultra drew on the CPU — fixed and seen on the phone; with other apps open, not yet
 
 **What was wrong.** On a high-tier Android phone the automatic choice
 (`App::auto_rasterizer`) went back to the CPU rasteriser after the second
@@ -1178,17 +1178,28 @@ so the 31 December runs had no high-tier phone).
 
 **Open.**
 
-- **Run it on the S23 Ultra.** The phone farm runs from `main` only. After
-  this branch is merged: Devices ▸ Phone farm "App on Firebase Test Lab ·
-  bundle", only "high-end phone" ticked. `auto-1` should read "gpu" for every
-  app and no launch should be drawn on the CPU.
+- ~~Run it on the S23 Ultra.~~ **Done, Firebase run 53169541356
+  (SM-S918B, main `ae73330c`, 2027-01-01).** Every one of the eight apps
+  chose the GPU on its first launch and no launch was drawn on the CPU.
+  Scroll / sheet, frames a second, on what the phone now picks: snapsearch
+  120 / 120 (CPU 65 / 58), upxcale 120 / 121 (114 / 102), soma 122 / 121
+  (117 / 81), three 120 / 120 (83 / 68), twin 120 / 122, vavlt 121 / 121
+  (112 / 101), U 132 / 140 (39 / 20), travelnn 120 / 120. Memory at the end
+  of a launch is lower on the GPU for all eight (vavlt 66 MB against 205).
+  A Pixel 9 (run 53158053471, 60 Hz in the lab) chose the GPU for seven;
+  twin read 16.71 ms against a 16.67 ms budget, was compared, and kept the
+  CPU at the same 60 frames a second.
 - **Other apps open behind.** The same run now ends with one scenario that
   opens the phone's own applications and eight that play each app again
   (path `busy`, `farm::Beyond`); `busy` beside `auto-3` in the scenario table
   is the answer, and the log's "MB of memory available" lines say what the
   others left. The opening relies on Android letting an application start
   others for ten seconds after its own launch; the log says how many were
-  asked for. Never run.
+  asked for. **Run twice and not yet answered:** on both phones the first
+  launch after the others were opened never finished and sat until Test
+  Lab's 45 minutes ran out. A scenario that draws no frame now ends itself,
+  the phone is sent home after the others are opened, and the phones' log
+  lines about them come back (`others.txt`).
 - **One choice for a whole bundle.** A farm run keeps a choice per application
   (`calibration_scope`); a person's launch of the bundle keeps one, measured
   on whatever was on screen first. With the GPU kept wherever it fits this no

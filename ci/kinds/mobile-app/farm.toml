@@ -183,6 +183,11 @@ python3 vieww_base/examples/market-watch/compare_report.py --farm "$OUT/farm" --
   --header "$APP · run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} · ${GITHUB_SHA:0:10} · Firebase Test Lab (free) · phases: scroll, sheet, idle" > /dev/null
 cp "$OUT/report/COMPARE.md" "$OUT/report/compare.json" "$PUBLISH/"
 cat "$OUT/report/COMPARE.md" "$PUBLISH/scenarios.md" >> "$GITHUB_STEP_SUMMARY"
+# What the "other apps open" part did, in the phones' own words: which apps
+# were asked for, which the phone refused to start from behind, how much
+# memory each launch found, and any scenario that had to be ended.
+find "$OUT/results" -type f -name 'logcat*' -print0 | xargs -0 -r grep -ahE 'vieww farm:|Background activity (start|launch)' | cut -c1-400 | head -400 > "$PUBLISH/others.txt" || true
+echo "lines about the other apps: $(wc -l < "$PUBLISH/others.txt")" | tee -a "$GITHUB_STEP_SUMMARY"
 # The pictures of the screen the phones brought back, a folder a phone.
 shots=0
 while IFS= read -r -d '' png; do
