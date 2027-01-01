@@ -1147,6 +1147,85 @@ breakdown). Android's WSI hands the semaphore to the compositor. The
 
 # 5. Process and infrastructure
 
+## 4.8 The Galaxy S23 Ultra drew on the CPU — fixed in code, not yet seen on the phone
+
+**What was wrong.** On a high-tier Android phone the automatic choice
+(`App::auto_rasterizer`) went back to the CPU rasteriser after the second
+launch. Firebase run 52732815512 (SM-S918B, 120 Hz, 2026-12-30) has it for
+six of the bundle's eight applications:
+
+| app | kept | CPU scroll / sheet (fps) | GPU scroll / sheet (fps) |
+|---|---|---|---|
+| U | CPU | 36 / 20 | 115 / 120 |
+| vavlt | CPU | 108 / 69 | 122 / 120 |
+| soma | CPU | 74 / 49 | 79 / 59 |
+| upxcale | CPU | 114 / 87 | 119 / 62 |
+| travelnn, twin | CPU | 118 / 117–120 | 120 / 119–122 |
+| snapsearch, three | GPU | 73 / 58, 39 / 32 | 104 / 112, 58 / 60 |
+
+The GPU's measured time holds the wait for the display and read 8.1–8.3 ms
+against an 8.33 ms budget, so it was never "comfortable"; the CPU settled on
+a launch's calm first frames. The rule that repairs this was written on
+2026-12-30 for phones **below** the high tier only.
+
+**What was done (2027-01-01).** Every Android phone now keeps a GPU that
+draws the frames and fits the budget, on the first launch
+(`rasterizer_choice::prefers_gpu`); answers kept by earlier builds are
+dropped (file header 3). The farm's three automatic launches now follow a new
+install's order — they asked for an order no phone takes, which is why no run
+showed this. The app farm job reads the form's phone boxes (it ignored them,
+so the 31 December runs had no high-tier phone).
+
+**Open.**
+
+- **Run it on the S23 Ultra.** The phone farm runs from `main` only. After
+  this branch is merged: Devices ▸ Phone farm "App on Firebase Test Lab ·
+  bundle", only "high-end phone" ticked. `auto-1` should read "gpu" for every
+  app and no launch should be drawn on the CPU.
+- **Other apps open behind.** The same run now ends with one scenario that
+  opens the phone's own applications and eight that play each app again
+  (path `busy`, `farm::Beyond`); `busy` beside `auto-3` in the scenario table
+  is the answer, and the log's "MB of memory available" lines say what the
+  others left. The opening relies on Android letting an application start
+  others for ten seconds after its own launch; the log says how many were
+  asked for. Never run.
+- **One choice for a whole bundle.** A farm run keeps a choice per application
+  (`calibration_scope`); a person's launch of the bundle keeps one, measured
+  on whatever was on screen first. With the GPU kept wherever it fits this no
+  longer picks the slow path on the phones measured, but an old phone whose
+  GPU suits one application and not another gets one answer for both.
+  Choosing per application inside a running bundle needs the present path to
+  change without a relaunch.
+- upxcale's sheet on the GPU (62 fps, p95 50 ms on 30 December) was worked on
+  after that run and has not been measured on this phone since.
+
+## 4.9 macOS: a CPU window misses 120 Hz and holds 155 MB — measured, default not changed
+
+M1 Pro, 120 Hz, run 53157156293 (2027-01-01), the baseline window, CPU
+rasteriser:
+
+| frames reach the screen by | fps | frame work | CPU | peak RSS | main() to first frame |
+|---|---|---|---|---|---|
+| `softbuffer` (CoreGraphics) — the default | 93 | 5.97 ms (present 5.77) | 61% | 155 MB | 174 ms |
+| a `CAMetalLayer` (`VIEWW_PRESENT=metal`) | 120 | 3.78 ms | 62% | 135 MB | 231 ms |
+| GPU rasteriser on Metal (`--gpu`) | 122 | — | 34% | 89 MB | 220 ms |
+
+The cause is in `softbuffer` 0.4.8's CoreGraphics backend: every frame is a
+new zeroed buffer the size of the window, filled whole (no damage, no buffer
+age), wrapped in a `CGImage` and handed to Core Animation, which keeps
+several alive. Rasterising costs 0.18 ms of the 5.97.
+
+**Open — a decision.** Making the Metal layer the default for a CPU window on
+macOS buys the display's rate and 20 MB for 57 ms of start-up; making the GPU
+rasteriser the default buys half the CPU and 66 MB for 46 ms. Neither was
+switched: it changes every Mac application's default and has been run on one
+screen of one Mac.
+
+The measuring window now asks to stay above other windows
+(`App::always_on_top`): the Mac was in use and macOS does not draw a covered
+window. 12 of 13 launches since then reported; the first launch of a batch
+can still be hidden a few seconds in, cause not found.
+
 ## 5.1 The coverage number is produced, not watched
 
 **What.** Closed as a gate: `ci/check/coverage.sh` fails below the floor
