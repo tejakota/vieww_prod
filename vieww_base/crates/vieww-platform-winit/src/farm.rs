@@ -771,9 +771,15 @@ pub enum Path {
     /// text costs there.
     GpuFull,
     /// Left to the framework (`App::auto_rasterizer`), which measures over
-    /// launches: this is launch 1, 2 or 3 of a fresh measurement — the CPU
-    /// path measured, the GPU path measured, then the answer in use.
+    /// launches: this is launch 1, 2 or 3 after a new install, in the order
+    /// a phone takes them. On Android the first tries the GPU; it is either
+    /// the answer from then on, or the second measures the CPU and the third
+    /// uses whichever won.
     Auto(u8),
+    /// The answer the automatic choice kept, with other applications open
+    /// behind this one ([`Beyond`]): what the phone in somebody's pocket
+    /// draws with, on a phone that is not empty.
+    Busy,
 }
 
 impl Path {
@@ -788,6 +794,7 @@ impl Path {
             4 => Self::Auto(1),
             5 => Self::Auto(2),
             6 => Self::Auto(3),
+            BUSY => Self::Busy,
             _ => return None,
         })
     }
@@ -802,7 +809,44 @@ impl Path {
             Self::Auto(1) => "auto-1",
             Self::Auto(2) => "auto-2",
             Self::Auto(_) => "auto-3",
+            Self::Busy => "busy",
         }
+    }
+}
+
+/// An application's own scenario number for [`Path::Busy`]. Not one of the
+/// [`SCENARIOS`] each plays in turn: it comes after all of them ([`Beyond`]).
+const BUSY: i32 = SCENARIOS as i32 + 1;
+
+/// The scenarios after every application's six, for a phone with other
+/// applications open behind this one.
+///
+/// Test Lab hands over an empty phone, and every number before 2027-01-01
+/// was measured on one. Nobody's phone is: a browser, a map, the camera and
+/// a video application are behind the one in front, holding memory and
+/// waking up. With `apps` applications in a bundle (1 for an application of
+/// its own), scenario `apps * 6 + 1` opens a handful of the phone's own
+/// applications and ends, leaving them open; the `apps` scenarios after it
+/// play each application again, on the rasteriser the automatic choice kept
+/// ([`Path::Busy`]), to set beside its `auto-3` launch on the empty phone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(any(target_os = "android", test))]
+enum Beyond {
+    /// Open the others and end.
+    OpenOthers,
+    /// Play this application, by its index.
+    Busy(usize),
+}
+
+#[cfg(any(target_os = "android", test))]
+fn beyond(scenario: i32, apps: usize) -> Option<Beyond> {
+    let n = usize::try_from(scenario)
+        .ok()?
+        .checked_sub(apps * SCENARIOS + 1)?;
+    match n {
+        0 => Some(Beyond::OpenOthers),
+        n if n <= apps => Some(Beyond::Busy(n - 1)),
+        _ => None,
     }
 }
 
@@ -901,7 +945,15 @@ impl Farm {
     /// `None` for every other launch.
     #[must_use]
     pub fn from_launch(android: &crate::AndroidApp, app: &'static str) -> Option<Self> {
-        let scenario = game_loop::scenario(android)?;
+        let number = game_loop::scenario(android)?;
+        let scenario = match beyond(number, 1) {
+            Some(Beyond::OpenOthers) => {
+                others::open_and_end(android);
+                return None;
+            }
+            Some(Beyond::Busy(_)) => BUSY,
+            None => number,
+        };
         Some(Self {
             android: android.clone(),
             scenario,
@@ -918,7 +970,15 @@ impl Farm {
         android: &crate::AndroidApp,
         apps: &[&'static str],
     ) -> Option<(usize, Self)> {
-        let (index, scenario) = among(game_loop::scenario(android)?, apps.len())?;
+        let number = game_loop::scenario(android)?;
+        let (index, scenario) = match beyond(number, apps.len()) {
+            Some(Beyond::OpenOthers) => {
+                others::open_and_end(android);
+                return None;
+            }
+            Some(Beyond::Busy(index)) => (index, BUSY),
+            None => among(number, apps.len())?,
+        };
         Some((
             index,
             Self {
@@ -980,6 +1040,14 @@ impl Farm {
             path.name(),
             phases.len()
         ));
+        if let Some((available, total)) = memory_mb() {
+            // Beside the `busy` launches: how much the others left.
+            log::info!(
+                "vieww farm: {} {}: {available} MB of {total} MB of memory available",
+                self.app,
+                path.name()
+            );
+        }
         let android = self.android.clone();
         let mut run = FarmRun::new(phases, emit).with_finish(move || game_loop::finish(&android));
         // One picture of each app, from its CPU run: `farm/<app>.png` in the
@@ -1028,11 +1096,190 @@ impl Farm {
                 // automatic launch starts the measurement again, so the
                 // answer reported is this app's.
                 if launch == 1 {
-                    crate::rasterizer_choice::recalibrate_this_launch();
+                    crate::rasterizer_choice::first_launch_again();
                 }
                 app.auto_rasterizer()
             }
+            // What was kept, as any launch after the third uses it.
+            Path::Busy => app.auto_rasterizer(),
         }
+    }
+}
+
+/// `MemAvailable` and `MemTotal`, in megabytes.
+#[cfg(target_os = "android")]
+fn memory_mb() -> Option<(u64, u64)> {
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let field = |name: &str| {
+        text.lines()
+            .find_map(|line| line.strip_prefix(name))
+            .and_then(|rest| rest.split_whitespace().next())
+            .and_then(|kb| kb.parse::<u64>().ok())
+            .map(|kb| kb / 1024)
+    };
+    Some((field("MemAvailable:")?, field("MemTotal:")?))
+}
+
+/// Opening the phone's own applications behind this one ([`Beyond`]).
+#[cfg(target_os = "android")]
+mod others {
+    use jni::objects::{JObject, JValue};
+    use jni::{jni_sig, jni_str};
+
+    /// `Intent.FLAG_ACTIVITY_NEW_TASK`.
+    const NEW_TASK: i32 = 0x1000_0000;
+
+    /// What to open: a name for the log, an action, and a link or a launcher
+    /// category. None names a package, so none needs the phone to have one
+    /// maker's applications, or this one to declare which it can see.
+    const OTHERS: [(&str, &str, Option<&str>, Option<&str>); 8] = [
+        (
+            "a video page",
+            "android.intent.action.VIEW",
+            Some("https://m.youtube.com/"),
+            None,
+        ),
+        (
+            "a map",
+            "android.intent.action.VIEW",
+            Some("geo:12.97,77.59?q=coffee"),
+            None,
+        ),
+        (
+            "the camera",
+            "android.media.action.STILL_IMAGE_CAMERA",
+            None,
+            None,
+        ),
+        (
+            "a web page",
+            "android.intent.action.VIEW",
+            Some("https://en.wikipedia.org/wiki/Main_Page"),
+            None,
+        ),
+        (
+            "the store",
+            "android.intent.action.VIEW",
+            Some("market://search?q=maps"),
+            None,
+        ),
+        (
+            "the gallery",
+            "android.intent.action.MAIN",
+            None,
+            Some("android.intent.category.APP_GALLERY"),
+        ),
+        (
+            "mail",
+            "android.intent.action.MAIN",
+            None,
+            Some("android.intent.category.APP_EMAIL"),
+        ),
+        ("settings", "android.settings.SETTINGS", None, None),
+    ];
+
+    /// Open each of [`OTHERS`] in turn and end this scenario with them open.
+    ///
+    /// The first is started from the front, which any application may do.
+    /// The rest are started from behind it, which Android allows for ten
+    /// seconds after an application's own activity was launched — so they go
+    /// a second apart and all are asked for inside that. One the phone does
+    /// not have, or refuses, is logged and passed over: the `busy` launches'
+    /// memory line says what the phone was left holding.
+    pub(super) fn open_and_end(android: &crate::AndroidApp) {
+        let android = android.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(600));
+            let mut opened = 0;
+            for (name, action, link, category) in OTHERS {
+                match open(&android, action, link, category) {
+                    Ok(()) => {
+                        opened += 1;
+                        log::info!("vieww farm: asked for {name}");
+                    }
+                    Err(error) => log::info!("vieww farm: could not open {name}: {error}"),
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1000));
+            }
+            log::info!(
+                "vieww farm: {opened} of {} other applications asked for",
+                OTHERS.len()
+            );
+            super::game_loop::finish(&android);
+        });
+    }
+
+    fn open(
+        android: &crate::AndroidApp,
+        action: &str,
+        link: Option<&str>,
+        category: Option<&str>,
+    ) -> Result<(), String> {
+        if android.vm_as_ptr().is_null() || android.activity_as_ptr().is_null() {
+            return Err("no activity".to_owned());
+        }
+        // SAFETY: both pointers belong to the running activity, are valid for
+        // its lifetime from any thread, and are not kept past this call.
+        let vm = unsafe { jni::JavaVM::from_raw(android.vm_as_ptr().cast()) };
+        let activity_ptr = android.activity_as_ptr();
+        vm.attach_current_thread(|env| -> Result<(), jni::errors::Error> {
+            let activity = unsafe { JObject::from_raw(env, activity_ptr.cast()) };
+            let started = (|| {
+                let action = env.new_string(action)?;
+                let intent = if let Some(category) = category {
+                    let category = env.new_string(category)?;
+                    env.call_static_method(
+                        jni_str!("android/content/Intent"),
+                        jni_str!("makeMainSelectorActivity"),
+                        jni_sig!("(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;"),
+                        &[JValue::Object(&action), JValue::Object(&category)],
+                    )?
+                    .l()?
+                } else {
+                    env.new_object(
+                        jni_str!("android/content/Intent"),
+                        jni_sig!("(Ljava/lang/String;)V"),
+                        &[JValue::Object(&action)],
+                    )?
+                };
+                if let Some(link) = link {
+                    let link = env.new_string(link)?;
+                    let uri = env
+                        .call_static_method(
+                            jni_str!("android/net/Uri"),
+                            jni_str!("parse"),
+                            jni_sig!("(Ljava/lang/String;)Landroid/net/Uri;"),
+                            &[JValue::Object(&link)],
+                        )?
+                        .l()?;
+                    env.call_method(
+                        &intent,
+                        jni_str!("setData"),
+                        jni_sig!("(Landroid/net/Uri;)Landroid/content/Intent;"),
+                        &[JValue::Object(&uri)],
+                    )?;
+                }
+                env.call_method(
+                    &intent,
+                    jni_str!("addFlags"),
+                    jni_sig!("(I)Landroid/content/Intent;"),
+                    &[JValue::Int(NEW_TASK)],
+                )?;
+                env.call_method(
+                    &activity,
+                    jni_str!("startActivity"),
+                    jni_sig!("(Landroid/content/Intent;)V"),
+                    &[JValue::Object(&intent)],
+                )?;
+                Ok(())
+            })();
+            // Nothing on the phone answers to it: not this scenario's failure.
+            if started.is_err() && env.exception_check() {
+                env.exception_clear();
+            }
+            started
+        })
+        .map_err(|error| error.to_string())
     }
 }
 
@@ -1138,7 +1385,17 @@ mod tests {
             names,
             ["cpu", "gpu", "gpu-full", "auto-1", "auto-2", "auto-3"]
         );
-        assert_eq!(Path::of(7), None);
+        assert_eq!(Path::of(7), Some(Path::Busy));
+        assert_eq!(Path::of(8), None);
+        // After the bundle's eight sixes: open the others, then each again.
+        assert_eq!(beyond(48, 8), None);
+        assert_eq!(beyond(49, 8), Some(Beyond::OpenOthers));
+        assert_eq!(beyond(50, 8), Some(Beyond::Busy(0)));
+        assert_eq!(beyond(57, 8), Some(Beyond::Busy(7)));
+        assert_eq!(beyond(58, 8), None);
+        // An application of its own: 7 opens them, 8 plays it.
+        assert_eq!(beyond(7, 1), Some(Beyond::OpenOthers));
+        assert_eq!(beyond(8, 1), Some(Beyond::Busy(0)));
     }
 
     #[test]

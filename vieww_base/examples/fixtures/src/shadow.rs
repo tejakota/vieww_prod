@@ -99,7 +99,9 @@ impl ShadowLog {
             "shadow   : planned as {}; planner agreed with the executor that ran on {} of {} frames",
             self.profile_name,
             cal.agreeing_frames(),
-            cal.frames()
+            // Every frame seen. `cal.frames()` counts only those the
+            // calibration kept, and read "20 of 0" on a short run.
+            self.lines.len()
         );
         if let Some(r) = cal.cpu_error_ratio() {
             println!(
