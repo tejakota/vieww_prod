@@ -4,7 +4,8 @@
 # scenario — cold start, scroll, open and close a sheet, 10 s idle — six times
 # per phone (farm::Path: 1 the CPU rasteriser, 2 the GPU path, 3 the GPU path
 # at full resolution, 4 to 6 the three launches in which the framework
-# measures both and chooses), narrates it in Market Watch's `__MW__` protocol
+# measures and chooses; then once more with the phone's other apps open
+# behind it, path `busy`), narrates it in Market Watch's `__MW__` protocol
 # and exits. The CPU run also saves a picture of the screen, which comes back
 # with the results. This job turns the phones' logs into the same
 # report Market Watch's Firebase job writes (to_farm.py, compare_report.py) and
@@ -122,11 +123,18 @@ set +e
 # phone: all the apps for one of the day's five device runs.
 inside="$(python3 -c 'import sys, tomllib; print(len(tomllib.load(open(sys.argv[1], "rb")).get("farm", {}).get("apps", [])))' "$WORKDIR/ci.toml")"
 per_app=6
-count=$(( inside > 0 ? inside * per_app : per_app ))
+apps=$(( inside > 0 ? inside : 1 ))
+# After every app's six: one scenario that opens the phone's own apps (a
+# video page, a map, the camera, a web page, the store, the gallery, mail,
+# settings) and leaves them open, then each app once more on the rasteriser
+# the framework chose (farm::Beyond, path `busy`). Test Lab's phones arrive
+# empty and nobody's phone is; `busy` beside `auto-3` in the scenario table
+# is the same app with and without the others behind it.
+count=$(( apps * per_app + 1 + apps ))
 scenarios="$(seq -s, 1 "$count")"
 minutes=$(( 4 + count ))
-# Test Lab's ceiling for a physical phone. Eight apps' forty-eight launches
-# take about half an hour of it.
+# Test Lab's ceiling for a physical phone. Eight apps' fifty-seven launches
+# take about thirty-five minutes of it.
 [ "$minutes" -le 45 ] || minutes=45
 # The app's own external files, where each CPU run leaves `farm/<app>.png`.
 package="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["metadata"]["android"]["package"])' "$WORKDIR/Cargo.toml" 2>/dev/null || true)"

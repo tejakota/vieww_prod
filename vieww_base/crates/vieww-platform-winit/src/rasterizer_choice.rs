@@ -61,6 +61,29 @@
 //! application down on the screen (`deaths_allowed`). iPhones and desktops keep the
 //! order above: the numbers for them do not say the same.
 //!
+//! # And an Android phone stays there unless the CPU is faster
+//!
+//! "Comfortable" is a bar for a time that is work. The GPU's time is not
+//! only work: it ends when the frame is on its way to the screen, so on a
+//! phone that keeps every refresh it reads just under the budget whatever
+//! was drawn. On a Galaxy S23 Ultra (120 Hz, budget 8.33 ms; Firebase run
+//! 52732815512, 2026-12-30) it read 8.12 to 8.26 ms for applications that
+//! scrolled at 119 and 120 frames a second. That is not under 60% of the
+//! budget, so the GPU was never "comfortable"; the CPU was then measured,
+//! settled at 3 to 5 ms on its calm first frames, and was kept — for six of
+//! the bundle's eight applications, among them U (CPU 36 frames a second
+//! scrolling and 20 with a sheet open, GPU 115 and 120) and vavlt (69 with a
+//! sheet open against 120). The phone was "laggy" on every launch after the
+//! second.
+//!
+//! The rule that repairs this was written the same day for phones below the
+//! high tier ([`leans_gpu`], `after_gpu_leaning`): a GPU that draws the
+//! frames and fits the budget is kept, however the CPU's time compares. It
+//! now holds for every Android phone ([`prefers_gpu`]), and it is applied on
+//! the first launch: a GPU that fits the budget is the answer there and
+//! then, since measuring the CPU could not change it and would cost a
+//! launch drawn on the slower path.
+//!
 //! Until 2026-10-23 a settled CPU was the answer and the GPU was never
 //! measured, to keep the GPU driver out of memory. Device Farm (42c6d92)
 //! showed what that cost on the Galaxy S26 Ultra: a CPU path at 5.5–7.7 ms
@@ -324,6 +347,22 @@ pub(crate) fn leans_gpu(
     class == vieww_foundation::DeviceClass::Handheld && tier != crate::device_tier::DeviceTier::High
 }
 
+/// Whether the choice between the two leans to the GPU here: where
+/// [`leans_gpu`] says so, and on every Android phone.
+///
+/// The high tier was left out of [`leans_gpu`] because its CPU path is fast
+/// enough to settle. It settles on a launch's calm first frames; the Galaxy
+/// S23 Ultra then kept it for screens it draws at 20 to 70 frames a second
+/// that the GPU draws at 120 (the module docs have the run). iPhones are not
+/// included: there the CPU path is the faster one at every tier measured.
+pub(crate) fn prefers_gpu(
+    tier: crate::device_tier::DeviceTier,
+    class: vieww_foundation::DeviceClass,
+    android: bool,
+) -> bool {
+    leans_gpu(tier, class) || (android && class == vieww_foundation::DeviceClass::Handheld)
+}
+
 /// [`after_gpu`], for a device that may lean to the GPU ([`leans_gpu`]): a
 /// GPU that draws the frames and **fits the budget** wins, however the CPU's
 /// time compares; one that misses it wins when [`CLEARLY_FASTER`].
@@ -364,8 +403,10 @@ pub(crate) fn after_gpu_leaning(
 /// The file's first line. The number goes up when an earlier build's answers
 /// stop being worth anything: 2 is the GPU path planning large shapes by their
 /// edges (2026-12-28), several times faster on exactly the frames an earlier
-/// measurement would have kept a phone off it for.
-const HEADER: &str = "vieww-rasterizer 2";
+/// measurement would have kept a phone off it for. 3 is an Android phone of
+/// the high tier leaning to the GPU (2027-01-01): the answers kept before it
+/// are the CPU path this was written to take those phones off.
+const HEADER: &str = "vieww-rasterizer 3";
 
 /// The calibration file: where, and under which key.
 #[derive(Debug, Clone)]
@@ -374,6 +415,8 @@ pub(crate) struct Calibration {
     key: String,
     /// What to do with nothing known: see the module docs.
     first: Launch,
+    /// Whether the choice leans to the GPU on this device ([`prefers_gpu`]).
+    lean: bool,
 }
 
 /// What the file said, or would say.
@@ -394,18 +437,30 @@ impl Calibration {
             } else {
                 Launch::MeasureCpu
             },
+            lean: prefers_gpu(
+                crate::device_tier::device_facts().tier,
+                crate::device_tier::device_class(),
+                cfg!(target_os = "android"),
+            ),
         }
+    }
+
+    /// Drop what was kept: this launch is a new install's first.
+    fn forget(&self) -> Launch {
+        let _ = std::fs::remove_file(&self.file);
+        self.first
     }
 
     /// What this launch should do. Never fails: an unreadable or foreign file
     /// is a first launch.
     pub(crate) fn launch(&self) -> Launch {
-        if std::env::var_os("VIEWW_RENDERER_RECALIBRATE").is_some_and(|v| v == "1")
-            || RECALIBRATE.load(std::sync::atomic::Ordering::Relaxed)
-        {
+        if std::env::var_os("VIEWW_RENDERER_RECALIBRATE").is_some_and(|v| v == "1") {
             let _ = std::fs::remove_file(&self.file);
             // Asked to measure, so both are, whatever the first one says.
             return Launch::MeasureCpu;
+        }
+        if FRESH.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            return self.forget();
         }
         std::fs::read_to_string(&self.file)
             .ok()
@@ -580,11 +635,7 @@ impl Measuring {
                 // every frame, as it did before demanding ones were told
                 // apart.
                 if let Launch::MeasureCpuAfterGpu { gpu, .. } = self.launch {
-                    let leans = leans_gpu(
-                        crate::device_tier::device_facts().tier,
-                        crate::device_tier::device_class(),
-                    );
-                    if leans {
+                    if self.calibration.lean {
                         let record = Record {
                             launch: Launch::Use(Rasterizer::Gpu),
                             cpu: None,
@@ -606,10 +657,7 @@ impl Measuring {
             / self.samples.len() as f64;
         #[expect(clippy::cast_precision_loss, reason = "forty samples")]
         let share = self.gpu_drawn as f64 / self.samples.len() as f64;
-        let leans = leans_gpu(
-            crate::device_tier::device_facts().tier,
-            crate::device_tier::device_class(),
-        );
+        let leans = self.calibration.lean;
         let record = match self.launch {
             Launch::MeasureCpu => Record {
                 launch: Launch::MeasureGpu {
@@ -621,7 +669,13 @@ impl Measuring {
                 gpu: None,
             },
             Launch::TryGpu { .. } => Record {
-                launch: if share >= DRAWS_THE_FRAMES && after_cpu(median, over_share, budget) {
+                // Where the choice leans to the GPU, one that fits the
+                // budget is the answer `after_gpu_leaning` would give
+                // whatever the CPU measured: it is given now, and no launch
+                // is drawn on the CPU to find it out.
+                launch: if share >= DRAWS_THE_FRAMES
+                    && (after_cpu(median, over_share, budget) || (leans && median <= budget))
+                {
                     Launch::Use(Rasterizer::Gpu)
                 } else {
                     Launch::MeasureCpuAfterGpu { gpu: median, share }
@@ -840,18 +894,23 @@ fn describe_cached(rasterizer: Rasterizer, record: Record) -> String {
     format!("{} (calibrated earlier: {numbers})", rasterizer.name())
 }
 
-/// Set by [`recalibrate_this_launch`].
-static RECALIBRATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Set by [`first_launch_again`].
+static FRESH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Forget what was measured and start again with this launch, as
-/// `VIEWW_RENDERER_RECALIBRATE=1` does: for a farm run, which has to see the
-/// measurement from its first launch and cannot set a variable.
+/// Forget what was measured, so this launch is the first one of a new
+/// install: for a farm run, which has to see the choice being made.
+///
+/// Until 2027-01-01 the farm asked for `VIEWW_RENDERER_RECALIBRATE`'s order
+/// instead (the CPU measured, then the GPU). No phone takes that order since
+/// Android starts on the GPU, so three launches in the farm showed a choice
+/// nobody's phone made, and the one phones did make was never run: the
+/// Galaxy S23 Ultra's, which went back to the CPU.
 #[cfg_attr(
     not(target_os = "android"),
     allow(dead_code, reason = "the farm's Android half asks")
 )]
-pub(crate) fn recalibrate_this_launch() {
-    RECALIBRATE.store(true, std::sync::atomic::Ordering::Relaxed);
+pub(crate) fn first_launch_again() {
+    FRESH.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// What `App::auto_rasterizer` chose for this process, and why — `None` for an
@@ -1247,6 +1306,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         Calibration {
             first: Launch::TryGpu { tries: 0 },
+            lean: false,
             ..Calibration::new(dir.join("rasterizer-test.txt"), 1080, 2316)
         }
     }
@@ -1270,6 +1330,73 @@ mod tests {
         let calibration = gpu_first("first");
         assert_eq!(play(&calibration, LAUNCH, 2.2), Launch::TryGpu { tries: 0 });
         assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Gpu));
+    }
+
+    /// The Galaxy S23 Ultra, Firebase run 52732815512: the GPU's time reads
+    /// just under a 120 Hz budget because it holds the wait for the display,
+    /// and the CPU's calm first frames read well under it.
+    #[test]
+    fn an_android_phone_keeps_a_gpu_that_fits_the_budget_without_a_cpu_launch() {
+        use crate::device_tier::DeviceTier::High;
+        use vieww_foundation::DeviceClass::{Desktop, Handheld};
+        assert!(prefers_gpu(High, Handheld, true));
+        assert!(
+            !prefers_gpu(High, Handheld, false),
+            "an iPhone keeps its CPU path"
+        );
+        assert!(!prefers_gpu(High, Desktop, true));
+        // twin 8.12 ms, travelnn 8.24, upxcale 8.19, snapsearch 8.26.
+        for gpu in [8.12, 8.24, 8.19, 8.26] {
+            let calibration = Calibration {
+                lean: true,
+                ..gpu_first("s23-ultra")
+            };
+            play(&calibration, LAUNCH, gpu);
+            assert_eq!(
+                calibration.launch(),
+                Launch::Use(Rasterizer::Gpu),
+                "{gpu} ms"
+            );
+        }
+        // What the same phone did before: the CPU measured next, and kept.
+        let calibration = Calibration {
+            lean: false,
+            ..gpu_first("s23-ultra-before")
+        };
+        play(&calibration, LAUNCH, 8.24);
+        play(&calibration, LAUNCH, 5.33);
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        // A GPU over the budget is still compared, and still loses to a
+        // faster CPU (the LG Stylo 5).
+        let calibration = Calibration {
+            lean: true,
+            ..gpu_first("s23-ultra-over")
+        };
+        play(&calibration, LAUNCH, 40.1);
+        assert!(matches!(
+            calibration.launch(),
+            Launch::MeasureCpuAfterGpu { .. }
+        ));
+        play(&calibration, LAUNCH, 36.2);
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+    }
+
+    /// A farm run's first automatic launch is a new install's, once.
+    #[test]
+    fn the_farm_starts_where_a_new_install_does() {
+        let calibration = gpu_first("farm-fresh");
+        calibration.store(Record {
+            launch: Launch::Use(Rasterizer::Cpu),
+            cpu: Some(ms(3.0)),
+            gpu: Some(ms(8.2)),
+        });
+        assert_eq!(calibration.launch(), Launch::Use(Rasterizer::Cpu));
+        assert_eq!(calibration.forget(), Launch::TryGpu { tries: 0 });
+        assert_eq!(
+            calibration.launch(),
+            Launch::TryGpu { tries: 0 },
+            "the old answer is gone"
+        );
     }
 
     #[test]
