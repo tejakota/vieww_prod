@@ -188,6 +188,19 @@ cat "$OUT/report/COMPARE.md" "$PUBLISH/scenarios.md" >> "$GITHUB_STEP_SUMMARY"
 # memory each launch found, and any scenario that had to be ended.
 find "$OUT/results" -type f -name 'logcat*' -print0 | xargs -0 -r grep -ahE 'vieww farm:|Background activity (start|launch)' | cut -c1-400 | head -400 > "$PUBLISH/others.txt" || true
 echo "lines about the other apps: $(wc -l < "$PUBLISH/others.txt")" | tee -a "$GITHUB_STEP_SUMMARY"
+# And enough of each phone's log to say why a run stopped: the app's own
+# lines, its starts, deaths and crashes, and the end of the log whatever it
+# holds. The third run of 2027-01-01 stopped at its sixth launch and the five
+# lines above could not say why.
+n=0
+while IFS= read -r -d '' log; do
+  n=$(( n + 1 ))
+  {
+    echo "== $log: $(wc -l < "$log") lines, $(head -c 400 "$log" | grep -aoE '^[0-9-]+ [0-9:.]+' | head -1) to $(tail -c 400 "$log" | grep -aoE '^[0-9-]+ [0-9:.]+' | tail -1)"
+    grep -aE 'vieww|TEST_LOOP|AndroidRuntime|FATAL|ANR in|Force stopping|has died|Start proc [0-9]+:dev\.|Displayed dev\.|Fully drawn|lowmemorykiller|WIN DEATH|Background activity' "$log" | cut -c1-320 | tail -n 3000
+  } > "$PUBLISH/phone-log-$n.txt" || true
+  tail -n 400 "$log" | cut -c1-320 > "$PUBLISH/phone-log-$n-end.txt" || true
+done < <(find "$OUT/results" -type f -name 'logcat*' -print0)
 # The pictures of the screen the phones brought back, a folder a phone.
 shots=0
 while IFS= read -r -d '' png; do
