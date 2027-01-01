@@ -1,4 +1,4 @@
-# Per-app scorecard — commit `d94d28b0cad5387e0db4cf3177aed44fd32ad3e0`
+# Per-app scorecard — commit `ae73330c0aefe90abb779a9ce5010ad6f3b84ae2`
 
 Frame work is the app's own time per frame; budget is 16.7 ms at 60 Hz. A tier with no run is listed as **no run**.
 
@@ -7,21 +7,21 @@ Frame work is the app's own time per frame; budget is 16.7 ms at 60 Hz. A tier w
 | tier | device | path | cold start ms | scroll p50 / p95 ms | scroll fps | storm or sheet p50 / p95 ms | fps | jank % | PSS MB | idle frames |
 |---|---|---|---|---|---|---|---|---|---|---|
 | low | **no run** | | | | | | | | | |
-| medium | **no run** | | | | | | | | | |
-| high | Pixel 9 · snapsearch | cpu | 391 | 10.70 / 26.92 | 52.9 | 1.64 / 2.59 | 56.4 | 4.4 | 422.0 | 2 |
-| high | Pixel 9 · snapsearch | gpu | 406 | 2.10 / 4.19 | 58.6 | 1.02 / 2.41 | 60.3 | 0.0 | 285.3 | 2 |
-| high | Pixel 9 · soma | cpu | 203 | 0.07 / 12.43 | 58.9 | 0.15 / 46.97 | 45.8 | 20.8 | 128.6 | 2 |
-| high | Pixel 9 · soma | gpu | 208 | 0.06 / 1.99 | 60.4 | 0.14 / 12.99 | 60.9 | 0.4 | 75.5 | 2 |
-| high | Pixel 9 · three | cpu | 326 | 6.45 / 8.83 | 55.8 | 6.50 / 8.51 | 59.8 | 0.0 | 116.9 | 573 |
-| high | Pixel 9 · three | gpu | 290 | 0.84 / 1.30 | 59.8 | 0.88 / 1.17 | 60.0 | 0.0 | 73.2 | 600 |
-| high | Pixel 9 · travelnn | cpu | 150 | 3.44 / 8.38 | 59.4 | 0.13 / 3.23 | 59.3 | 0.8 | 116.8 | 2 |
-| high | Pixel 9 · travelnn | gpu | 174 | 1.22 / 2.83 | 60.0 | 0.16 / 0.36 | 59.9 | 0.0 | 54.0 | 2 |
-| high | Pixel 9 · twin | cpu | 213 | 3.03 / 6.55 | 59.3 | 0.13 / 4.11 | 59.9 | 0.0 | 81.5 | 2 |
-| high | Pixel 9 · twin | gpu | 183 | 0.65 / 1.09 | 60.1 | 0.11 / 0.69 | 60.8 | 0.0 | 49.4 | 2 |
-| high | Pixel 9 · u | cpu | 210 | 23.07 / 65.26 | 28.4 | 63.43 / 86.36 | 15.8 | 98.4 | 130.1 | 170 |
-| high | Pixel 9 · u | gpu | 176 | 0.09 / 8.54 | 80.0 | 0.10 / 3.08 | 83.8 | 0.0 | 48.6 | 859 |
-| high | Pixel 9 · upxcale | cpu | 174 | 8.53 / 14.76 | 59.3 | 0.10 / 67.85 | 46.5 | 5.9 | 232.5 | 2 |
-| high | Pixel 9 · upxcale | gpu | 196 | 1.16 / 2.11 | 60.1 | 0.06 / 18.17 | 58.6 | 2.1 | 55.7 | 2 |
-| high | Pixel 9 · vavlt | cpu | 175 | 0.17 / 0.59 | 57.9 | 0.08 / 34.40 | 52.8 | 9.0 | 118.5 | 2 |
-| high | Pixel 9 · vavlt | gpu | 200 | 0.15 / 0.91 | 59.2 | 0.08 / 2.12 | 61.0 | 0.0 | 49.2 | 2 |
+| medium | SM-S918U1 · snapsearch | cpu | 376 | 12.23 / 38.29 | 64.9 | 2.33 / 23.89 | 58.0 | 99.1 | 444.3 | 2 |
+| medium | SM-S918U1 · snapsearch | gpu | 368 | 8.01 / 8.49 | 118.0 | 2.19 / 8.02 | 120.2 | 0.0 | 313.6 | 2 |
+| medium | SM-S918U1 · soma | cpu | 228 | 0.06 / 0.91 | 116.7 | 9.51 / 32.16 | 81.2 | 18.2 | 185.2 | 44 |
+| medium | SM-S918U1 · soma | gpu | 225 | 0.04 / 0.90 | 121.4 | 0.12 / 7.65 | 120.8 | 0.6 | 162.2 | 2 |
+| medium | SM-S918U1 · three | cpu | 316 | 5.39 / 9.55 | 83.3 | 7.95 / 10.38 | 68.4 | 73.6 | 126.0 | 1138 |
+| medium | SM-S918U1 · three | gpu | 279 | 0.72 / 1.09 | 119.6 | 0.79 / 1.03 | 120.1 | 0.0 | 85.7 | 1200 |
+| medium | SM-S918U1 · travelnn | cpu | 186 | 3.33 / 7.19 | 116.9 | 0.10 / 0.55 | 118.6 | 0.4 | 134.7 | 2 |
+| medium | SM-S918U1 · travelnn | gpu | 192 | 2.23 / 7.20 | 119.8 | 0.05 / 0.09 | 119.5 | 0.4 | 71.8 | 2 |
+| medium | SM-S918U1 · twin | cpu | 181 | 2.78 / 5.52 | 117.6 | 0.05 / 3.57 | 119.8 | 0.0 | 89.6 | 2 |
+| medium | SM-S918U1 · twin | gpu | 231 | 0.94 / 1.36 | 119.7 | 0.04 / 1.01 | 125.0 | 0.0 | 78.5 | 2 |
+| medium | SM-S918U1 · u | cpu | 199 | 17.54 / 56.44 | 39.4 | 51.42 / 71.48 | 19.5 | 98.7 | 131.4 | 221 |
+| medium | SM-S918U1 · u | gpu | 185 | 0.05 / 3.74 | 131.3 | 0.06 / 3.74 | 139.8 | 0.2 | 90.0 | 1411 |
+| medium | SM-S918U1 · upxcale | cpu | 236 | 6.75 / 10.14 | 114.4 | 0.07 / 0.40 | 101.9 | 4.4 | 206.7 | 2 |
+| medium | SM-S918U1 · upxcale | gpu | 215 | 2.15 / 2.82 | 120.1 | 0.04 / 6.60 | 120.6 | 0.4 | 107.3 | 2 |
+| medium | SM-S918U1 · vavlt | cpu | 219 | 0.17 / 0.36 | 112.2 | 0.07 / 23.41 | 100.8 | 6.2 | 204.5 | 2 |
+| medium | SM-S918U1 · vavlt | gpu | 190 | 0.18 / 0.59 | 120.9 | 0.04 / 1.30 | 120.5 | 0.0 | 66.4 | 2 |
+| high | **no run** | | | | | | | | | |
 

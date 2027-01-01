@@ -1,19 +1,19 @@
 # 2 · Devices — SUCCESS
 
-- branch: `main`  sha: `d94d28b0cad5387e0db4cf3177aed44fd32ad3e0`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/53158053471
+- branch: `main`  sha: `ae73330c0aefe90abb779a9ce5010ad6f3b84ae2`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/53169541356
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
 | phase-1 / bundle · farm-apk | PASS |  |
-| phase-1 / matrix.title | skipped |  |
 | phase-1 / approve | skipped |  |
+| phase-1 / matrix.title | skipped |  |
 | phase-2 / bundle · farm | PASS |  |
 | phase-2 / approve | skipped |  |
 | phase-2 / matrix.title | skipped |  |
-| phase-3 | skipped |  |
 | results / publish | running |  |
+| phase-3 | skipped |  |
 
 ## Steps
 
@@ -57,9 +57,9 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / matrix.title — skipped
-
 ### phase-1 / approve — skipped
+
+### phase-1 / matrix.title — skipped
 
 ### phase-2 / bundle · farm — PASS
 - PASS: Set up job
@@ -96,10 +96,14 @@
 
 ### phase-2 / matrix.title — skipped
 
-### phase-3 — skipped
-
 ### results / publish — running
-- running: Set up job
+- PASS: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
+
+### phase-3 — skipped
 
 - artifacts: bundle-farm bundle-farm-apk 
 - scorecard: [SCORECARD.md](SCORECARD.md)
