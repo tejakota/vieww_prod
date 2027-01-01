@@ -700,6 +700,14 @@ glass 15.6 / 15.6 ms in one run; nested 13.1 / **19.4** ms and glass 15.9 /
 the median, on a machine that is not the reference laptop — so this stays
 open, and the reference number should come from a receipt on that laptop.
 
+**2026-12-30, the reference laptop again** (run 52734699279, commit
+09e82b6, AVX2 in, 30 runs — on the `powersave` governor, so the budget
+check refused the numbers and these are a floor, not a receipt):
+`00-layers-nested` best 19.5 / p50 23.3 ms, `23-editor-glass` best 17.4 /
+p50 18.5 ms (was 24.8), the gallery 146.6 ms (was 195). A retained repaint
+of glass is 8.4–9.6 ms. Both are still over 16.7 ms at full repaint; the
+run to repeat is the same one with the governor on `performance`.
+
 **Start.** Measure first, both ways (callgrind counts `rep stosb` per byte,
 so `memset` looks ~20x worse than it is; time anything that moves memory).
 Candidates: an SSE2 blur (the horizontal running sum and the vertical strip
@@ -734,7 +742,7 @@ Measured 2026-10-15; targets from the audit's Phase 6.
 
 | | Measured | Target |
 |---|---|---|
-| Baseline window peak RSS, laptop | 150 MB Linux / 89 MB Windows | under 40 MB |
+| Baseline window peak RSS, laptop | CPU path **35.3 MB** Linux (2026-12-30, met); GPU path 164 MB Linux; 89 MB Windows (October) | under 40 MB |
 | Device suite RSS, phones | 285–388 MB (Galaxy S20, S26 Ultra) | — |
 | Windowed app, stripped release | 13.1 MB Linux (static std) / 7.4 MB Windows | — |
 | Android release APK | 15.6 MB → **2.6 MB** (`dist` profile, 2026-10-16 Device Farm run) | under 6 MB — **met** |
@@ -1171,6 +1179,15 @@ unusually good — a full studio frame in about 49 ms of wall clock, a
 is still possible that for dense, static, text-heavy interfaces on a desktop
 the honest answer is "the CPU path is the product and the GPU path is for
 phones and animation-heavy screens". §1.1 is what would tell us.
+
+**2026-12-30, the first desktop reading** (run 52734699279, the Kaby Lake
+laptop, `powersave`): it leans that way. In a real window the CPU path
+held 59.6 fps with 0.8 ms of work a frame and 35 MB; the GPU path held
+49.0 fps with 1.05 ms of work, 164 MB, and a first frame 150 ms later.
+Its missing frames are not work: the median frame waits 15.7 ms in
+`acquire`. Why a frame in six misses its refresh there is not known.
+The census (offscreen, GeForce 920MX, every frame read back) put the GPU
+at 0.14x the CPU, which is the readback's cost and not a window's.
 
 ## 6.2 What is the story for embedded native views?
 

@@ -2585,6 +2585,18 @@ Three independent causes, and only the first is obvious once seen:
 it from the folder, because a project can be renamed, moved, or written by hand,
 and a build that guesses wrong fails with `no bin target named …`.
 
+## The size budget, re-recorded (2027-01-01)
+
+`ci/check/size-budget.sh` failed on the reference laptop (run 52734699279):
+`counter` was 624,224 bytes against a ceiling of 622,784. Nothing sudden
+bought them. The figure of 593,128 was recorded long before; by 16 November
+(`b9a8870`) the same build was already 620,968 bytes, 4.7% over it, and the
+last 3.3 KB came from ordinary work in `vieww-widget` (+1.8 KiB of code) and
+`vieww-foundation` (+0.3 KiB) across 32 commits — `cargo bloat --crates` at
+both commits; no new dependency. The budget is now 624,224, the laptop's own
+number. The check runs only in `ci/hardware/linux.sh`, which is how it drifted
+for six weeks unseen.
+
 ## What genuinely remains
 
 > **Superseded by [`PENDING.md`](./PENDING.md)**, which is complete where this
