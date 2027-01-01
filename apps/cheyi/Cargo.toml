@@ -1,0 +1,135 @@
+[package]
+name = "cheyi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Its own workspace root, like every app here: a checkout inside another
+# workspace must not make cargo go looking upward (see apps/soma/Cargo.toml).
+[workspace]
+
+[dependencies]
+vieww = { path = "../../vieww_base/crates/vieww" }
+vieww-ui-kit = { path = "../../vieww_base/crates/vieww-ui-kit" }
+# What cheyi knows is sealed under a key made on the phone before it is
+# written, and again before it is sent (`src/vault.rs`, `src/cloud.rs`).
+sealed = { path = "../sealed" }
+# The hand: its model is read by vieww's loader and bent by vieww's skinning;
+# `src/flesh.rs` draws it.
+vieww-3d = { path = "../../vieww_base/crates/vieww-3d" }
+vieww-mesh = { path = "../../vieww_base/crates/vieww-mesh" }
+# Reads the pictures of the welcome (`src/splash.rs`).
+vieww-image = { path = "../../vieww_base/crates/vieww-image" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The person's own clock and calendar, in their own time zone.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# https, for the two services a person may switch on (src/cloud.rs).
+vieww = { path = "../../vieww_base/crates/vieww", features = ["tls"] }
+vieww-platform-winit = { path = "../../vieww_base/crates/vieww-platform-winit" }
+
+# `cdylib` is Android: the activity loads a shared library and calls
+# `android_main` in it. `rlib` is the desktop binary and the tests.
+[lib]
+name = "cheyi"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[features]
+# Leaves out this app's own Android entry point, for a program that opens the
+# app itself (apps/bundle).
+hosted = []
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Pinned to the version vieww-platform-winit resolves, as u's is.
+jni = "0.22"
+
+[package.metadata.android]
+# Only what cargo-apk needs to build the library. What ships is
+# AndroidManifest.xml, which ci/jobs/apk.toml puts in: a plain `cargo apk run`
+# opens the hand without its voice, reminders or floating hand.
+package = "dev.vieww.cheyi"
+apk_name = "cheyi"
+build_targets = ["aarch64-linux-android"]
+# The icon and the launch screen: written by ci/lib/app_icons.py.
+resources = "icon/res"
+
+[package.metadata.android.sdk]
+min_sdk_version = 24
+target_sdk_version = 34
+
+[package.metadata.android.application]
+label = "Cheyi"
+theme = "@style/App"
+icon = "@mipmap/ic_launcher"
+
+[package.metadata.android.application.activity]
+orientation = "portrait"
+config_changes = "orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout|density"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+[[bin]]
+name = "cheyi"
+path = "src/main.rs"
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+vieww-paint = { path = "../../vieww_base/crates/vieww-paint", features = ["native"] }
+vieww-render = { path = "../../vieww_base/crates/vieww-render" }
+
+# As every other app here: the framework is optimised in a debug build too, or
+# a debug APK is unusable on any phone and says nothing about the app.
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = 0
+
+# >>> vieww app dist profile (ci/lib/app_profile.py; do not edit by hand) >>>
+[profile.dist]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = "symbols"
+
+[profile.dist.package."*"]
+opt-level = "s"
+[profile.dist.package.vieww-paint]
+opt-level = 3
+[profile.dist.package.vieww-hal]
+opt-level = 3
+[profile.dist.package.vieww-text]
+opt-level = 3
+[profile.dist.package.vieww-gpu]
+opt-level = 3
+[profile.dist.package.vieww-foundation]
+opt-level = 3
+[profile.dist.package.vieww-runtime]
+opt-level = 3
+[profile.dist.package.vieww-element]
+opt-level = 3
+[profile.dist.package.vieww-render]
+opt-level = 3
+[profile.dist.package.vieww-widget]
+opt-level = 3
+[profile.dist.package.vieww-animation]
+opt-level = 3
+[profile.dist.package.vieww-platform-winit]
+opt-level = 3
+[profile.dist.package.vieww]
+opt-level = 3
+# <<< vieww app dist profile <<<
+
+# The hand is bent here, on every frame it moves.
+[profile.dist.package.vieww-3d]
+opt-level = 3

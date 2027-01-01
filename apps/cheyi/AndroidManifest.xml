@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cheyi's complete manifest. What it asks for, and why:
+
+    INTERNET                 the two services a person may switch on
+                             (src/cloud.rs); nothing uses it until then
+    RECORD_AUDIO             hearing, asked for the first time the hand is
+                             touched; recognised on the phone
+    READ_CONTACTS            only when "Add from my contacts" is pressed
+    POST_NOTIFICATIONS,
+    SCHEDULE_EXACT_ALARM,
+    RECEIVE_BOOT_COMPLETED   reminders, on time and after a restart
+    SYSTEM_ALERT_WINDOW,
+    FOREGROUND_SERVICE(…)    the floating hand, off until switched on
+
+  allowBackup is false: Android's own backup would copy the vault and its key
+  to an account together.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.vieww.cheyi">
+
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+    </queries>
+
+    <application
+        android:label="Cheyi"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/App"
+        android:allowBackup="false"
+        android:hasCode="true">
+        <activity
+            android:name="dev.vieww.cheyi.CheyiActivity"
+            android:label="Cheyi"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout|density">
+            <meta-data android:name="android.app.lib_name" android:value="cheyi" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- What makes it a choice under "Digital assistant app". -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name="dev.vieww.cheyi.FloatingHand"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="A small button over other apps, switched on by the person, that opens the assistant." />
+        </service>
+
+        <service
+            android:name="dev.vieww.cheyi.HandTile"
+            android:label="Cheyi"
+            android:icon="@mipmap/ic_launcher"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name="dev.vieww.cheyi.Reminders" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

@@ -1,0 +1,252 @@
+# Android APK (arm64)
+# U's job, and one step more: cargo-apk builds the library, and the APK is put
+# together again round it with this app's own manifest and its Java half.
+# cargo-apk writes a manifest from Cargo.toml and cannot be given one. Run by ci/lib/run.py;
+# checkout, toolchain actions, caches and artifacts come from ci.toml.
+
+name = "Android APK (arm64)"
+
+[defaults]
+shell = "bash"
+working-directory = "apps/cheyi"
+
+[env]
+CARGO_TERM_COLOR = "always"
+RUST_BACKTRACE = "1"
+CARGO_INCREMENTAL = "0"
+ANDROID_NDK_VERSION = "27.3.13750724"
+ANDROID_PLATFORM = "34"
+ANDROID_BUILD_TOOLS = "34.0.0"
+
+[[step]]
+name = "App icon and launch screen present"
+run = 'python3 "$GITHUB_WORKSPACE/ci/lib/app_icons.py" check .'
+
+[[step]]
+name = "Rust toolchain"
+run = '''
+rustup show active-toolchain || rustup toolchain install
+rustup target add aarch64-linux-android
+rustc --version
+'''
+
+[[step]]
+name = "Configure Android SDK"
+run = '''
+set -e
+export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+# ANDROID_SDK_ROOT is deprecated (cargo-apk warns about it). Unset
+# it so only ANDROID_HOME is used.
+unset ANDROID_SDK_ROOT || true
+
+# The runner may keep sdkmanager under cmdline-tools/latest or
+# cmdline-tools/<version>.
+sdkmanager=""
+for candidate in \
+  "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+  "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" \
+  "$ANDROID_HOME/cmdline-tools/12.0/bin/sdkmanager"; do
+  if [ -x "$candidate" ]; then
+    sdkmanager="$candidate"
+    break
+  fi
+done
+if [ -z "$sdkmanager" ]; then
+  echo "::error::No sdkmanager found under $ANDROID_HOME/cmdline-tools."
+  find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null || true
+  exit 1
+fi
+echo "Using sdkmanager: $sdkmanager"
+
+# Accept licenses non-interactively, then install only what this
+# build needs. Never the legacy `tools` package (see above).
+# android-34 matches the app's target_sdk_version; the platform
+# and build-tools come from the same line.
+yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+"$sdkmanager" \
+  "platform-tools" \
+  "platforms;android-${ANDROID_PLATFORM}" \
+  "build-tools;${ANDROID_BUILD_TOOLS}" \
+  "ndk;${ANDROID_NDK_VERSION}"
+
+{
+  echo "ANDROID_HOME=$ANDROID_HOME"
+} >> "$GITHUB_ENV"
+'''
+
+[[step]]
+name = "Install cargo-apk"
+run = "cargo install cargo-apk --locked"
+
+[[step]]
+name = "Resolve Android environment and signing key"
+env = { ANDROID_KEYSTORE = "${{ secrets.ANDROID_KEYSTORE }}", ANDROID_KEYSTORE_PASSWORD = "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}", ANDROID_KEY_ALIAS = "${{ secrets.ANDROID_KEY_ALIAS }}", ANDROID_KEY_PASSWORD = "${{ secrets.ANDROID_KEY_PASSWORD }}" }
+run = '''
+export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
+export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+
+# cargo-apk refuses to guess a release keystore and dies with an
+# empty-path FileNotFoundException if none is set, so generate the
+# well-known debug one (alias androiddebugkey, password android)
+# with the keytool the JDK provides.
+keystore="$HOME/.android/debug.keystore"
+if [ ! -f "$keystore" ]; then
+  mkdir -p "$(dirname "$keystore")"
+  keytool -genkey -v \
+    -keystore "$keystore" \
+    -storepass android \
+    -alias androiddebugkey \
+    -keypass android \
+    -keyalg RSA \
+    -keysize 2048 \
+    -validity 10000 \
+    -dname "CN=Android Debug,O=Android,C=US"
+else
+  echo "Using existing debug keystore at $keystore"
+fi
+export CARGO_APK_DIST_KEYSTORE="$keystore"
+export CARGO_APK_DIST_KEYSTORE_PASSWORD="android"
+export CARGO_APK_DIST_KEY_ALIAS="androiddebugkey"
+export CARGO_APK_DIST_KEY_PASSWORD="android"
+
+# FW-06, same policy as the shipped apps: when the repository
+# carries a release keystore in secrets, sign with that instead.
+if [ -n "$ANDROID_KEYSTORE" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+  echo "Using the release keystore from repository secrets"
+  umask 077
+  printf '%s' "$ANDROID_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+  export CARGO_APK_DIST_KEYSTORE="$RUNNER_TEMP/release.jks"
+  export CARGO_APK_DIST_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+  export CARGO_APK_DIST_KEY_ALIAS="$ANDROID_KEY_ALIAS"
+  export CARGO_APK_DIST_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+else
+  echo "::notice::No ANDROID_KEYSTORE secrets: the APK is debug-signed (fine for adb install; not for Play)"
+fi
+
+{
+  echo "ANDROID_HOME=$ANDROID_HOME"
+  echo "ANDROID_NDK_ROOT=$ANDROID_NDK_ROOT"
+  echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+  echo "CARGO_APK_DIST_KEYSTORE=$CARGO_APK_DIST_KEYSTORE"
+  echo "CARGO_APK_DIST_KEYSTORE_PASSWORD=$CARGO_APK_DIST_KEYSTORE_PASSWORD"
+  echo "CARGO_APK_DIST_KEY_ALIAS=$CARGO_APK_DIST_KEY_ALIAS"
+  echo "CARGO_APK_DIST_KEY_PASSWORD=$CARGO_APK_DIST_KEY_PASSWORD"
+} >> "$GITHUB_ENV"
+'''
+
+[[step]]
+name = "Build the APK"
+run = "cargo apk build -p cheyi --lib --profile dist"
+
+[[step]]
+name = "Put it together with its own manifest and Java half"
+run = '''
+set -euo pipefail
+bt="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+jar="$ANDROID_HOME/platforms/android-$ANDROID_PLATFORM/android.jar"
+apk="$(find target -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
+[ -n "$apk" ] || { echo "::error::No APK was produced"; exit 1; }
+work="$(mktemp -d)"
+mkdir -p "$work/classes" "$work/dex"
+javac -source 8 -target 8 -nowarn -Xlint:-options -encoding UTF-8 -classpath "$jar" -d "$work/classes" java/dev/vieww/cheyi/*.java
+"$bt/d8" --release --min-api 24 --lib "$jar" --output "$work/dex" $(find "$work/classes" -name '*.class')
+# The classes the manifest and src/phone.rs name have to be the ones here.
+for class in CheyiActivity Bridge FloatingHand HandTile Reminders; do
+  grep -q "Ldev/vieww/cheyi/$class;" "$work/dex/classes.dex" || { echo "::error::no $class in classes.dex"; exit 1; }
+done
+# The manifest and the resources it names are compiled as one, so its ids are
+# theirs; only the native library comes from cargo-apk's archive.
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+"$bt/aapt2" compile --dir icon/res -o "$work/res.zip"
+"$bt/aapt2" link -I "$jar" --manifest AndroidManifest.xml --min-sdk-version 24 --target-sdk-version "$ANDROID_PLATFORM" \
+  --version-code "${GITHUB_RUN_NUMBER:-1}" --version-name "$version" -o "$work/unaligned.apk" "$work/res.zip"
+unzip -q "$apk" 'lib/*' -d "$work/stage"
+cp "$work/dex/classes.dex" "$work/stage/"
+(cd "$work/stage" && zip -q -r "$work/unaligned.apk" lib classes.dex)
+"$bt/zipalign" -f -p 4 "$work/unaligned.apk" "$work/aligned.apk"
+"$bt/apksigner" sign --ks "$CARGO_APK_DIST_KEYSTORE" --ks-pass env:CARGO_APK_DIST_KEYSTORE_PASSWORD \
+  --ks-key-alias "$CARGO_APK_DIST_KEY_ALIAS" --key-pass env:CARGO_APK_DIST_KEY_PASSWORD "$work/aligned.apk"
+mv "$work/aligned.apk" "$apk"
+'''
+
+[[step]]
+name = "Stage, verify and summarise the APK"
+run = '''
+set -e
+
+# cargo-apk's output path depends on how the target is chosen:
+# under target/<triple>/release/apk/ with an explicit --target
+# flag, under target/release/apk/ when it builds for the
+# [package.metadata.android] build_targets as it does here. So
+# search the whole target tree rather than guessing a layout.
+echo "APK files produced:"
+find target -type f -name '*.apk' -print || true
+
+# cargo-apk leaves the unsigned, unaligned archive beside the signed one;
+# which of the two a bare find names first is the filesystem's choice.
+apk="$(find target -type f -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
+if [ -z "$apk" ]; then
+  echo "::error::No APK was produced anywhere under target/"
+  exit 1
+fi
+
+stage="$RUNNER_TEMP/cheyi-android"
+rm -rf "$stage"
+mkdir -p "$stage"
+cp "$apk" "$stage/cheyi.apk"
+(cd "$stage" && sha256sum cheyi.apk > SHA256SUMS)
+# The icon is in what ships, not only in the tree.
+python3 "$GITHUB_WORKSPACE/ci/lib/app_icons.py" apk "$stage/cheyi.apk"
+
+bt="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+"$bt/apksigner" verify --print-certs "$stage/cheyi.apk" | tee "$stage/SIGNER.txt"
+"$bt/aapt2" dump badging "$stage/cheyi.apk" | tee "$stage/BADGING.txt"
+
+# Android's own backup would carry the vault and its key off together.
+if ! "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$stage/cheyi.apk" | grep -q 'allowBackup.*=false'; then
+  echo "::error::allowBackup must be false"
+  exit 1
+fi
+# This app's manifest, and not one made up for it: its own activity opens,
+# and what it hears, reminds and floats with is declared.
+for part in CheyiActivity FloatingHand HandTile Reminders android.permission.RECORD_AUDIO android.intent.action.ASSIST; do
+  "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$stage/cheyi.apk" | grep -c "$part" >/dev/null || {
+    echo "::error::$part is not in the APK's manifest"; exit 1; }
+done
+for file in classes.dex lib/arm64-v8a/libcheyi.so resources.arsc; do
+  unzip -l "$stage/cheyi.apk" | grep -c " $file\$" >/dev/null || { echo "::error::$file is not in the APK"; exit 1; }
+done
+
+size="$(du -h "$stage/cheyi.apk" | cut -f1)"
+sha="$(cut -d' ' -f1 "$stage/SHA256SUMS")"
+{
+  echo "## Cheyi APK"
+  echo ""
+  echo "* **cheyi.apk** — ${size}, arm64-v8a, minSdk 24 / targetSdk 34, package \`dev.vieww.cheyi\`"
+  echo "* sha256 \`${sha}\` — full digest in SHA256SUMS, signer in SIGNER.txt, manifest in BADGING.txt"
+  echo "* Download from this run's **Artifacts** (\`cheyi-android-apk\`, kept 30 days), then \`adb install cheyi.apk\`"
+} >> "$GITHUB_STEP_SUMMARY"
+ls -lah "$stage"
+'''
+
+[[step]]
+name = "mark: upload cheyi-android-apk"
+if = "${{ always() }}"
+shell = "bash"
+working-directory = "."
+run = '''
+echo "CI_UPLOAD_0=yes" >> "$GITHUB_ENV"
+'''
+
+[[step]]
+name = "Clean up build memory"
+if = "always()"
+run = '''
+rm -rf target
+rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper"
+rm -rf "$HOME/.cargo/registry/cache"
+rm -rf "$HOME/.cargo/registry/git/checkouts"
+rm -rf "$HOME/.android/build-cache" 2>/dev/null || true
+sync
+'''

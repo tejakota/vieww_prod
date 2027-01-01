@@ -78,6 +78,10 @@ pub struct ImageAtlas {
     dirty: DirtyRects,
     frame: u64,
     used_texels: u64,
+    /// Places whose image is gone, for the next image of exactly that size: a
+    /// picture redrawn every frame then takes turns in two or three places,
+    /// rather than filling the texture until all of it is sent again.
+    free: Vec<Placement>,
 }
 
 /// One resident image.
@@ -140,6 +144,7 @@ impl ImageAtlas {
             dirty: DirtyRects::new(),
             frame: 1,
             used_texels: 0,
+            free: Vec::new(),
         }
     }
 
@@ -157,7 +162,13 @@ impl ImageAtlas {
         // compaction reclaims the space. Repacking here would re-upload the
         // whole texture on every frame of a scene that makes a new image per
         // frame, which is exactly the scene that produces dead entries.
-        self.entries.retain(|_, e| e.is_alive());
+        let free = &mut self.free;
+        self.entries.retain(|_, e| {
+            if !e.is_alive() {
+                free.push(e.placement);
+            }
+            e.is_alive()
+        });
         let capacity = u64::from(self.side) * u64::from(self.side);
         if self.used_texels * 2 <= capacity {
             return;
@@ -179,6 +190,7 @@ impl ImageAtlas {
         self.shelf_y = 0;
         self.shelf_height = 0;
         self.used_texels = 0;
+        self.free.clear();
         for (key, entry, bytes) in keep {
             if let Some(placement) =
                 self.try_allocate(entry.placement.width, entry.placement.height)
@@ -269,9 +281,14 @@ impl ImageAtlas {
         {
             return None;
         }
-        let placement = self.allocate(w, h)?;
+        let left = self.free.iter().position(|p| p.width == w && p.height == h);
+        let placement = if let Some(at) = left {
+            self.free.swap_remove(at)
+        } else {
+            self.used_texels += u64::from(w) * u64::from(h);
+            self.allocate(w, h)?
+        };
         self.blit(placement, image.pixels());
-        self.used_texels += u64::from(w) * u64::from(h);
         self.entries.insert(
             key,
             Entry {
@@ -550,6 +567,34 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_picture_redrawn_every_frame_takes_turns_in_the_same_places() {
+        let mut atlas = ImageAtlas::new();
+        let kept = Image::from_rgba8(vec![7; 32 * 32 * 4], 32, 32);
+        let mut on_screen = Image::from_rgba8(vec![0; 64 * 64 * 4], 64, 64);
+        let mut held = None;
+        for frame in 0..200_u8 {
+            atlas.begin_frame();
+            atlas.insert(&kept).expect("fits");
+            // The one on screen goes only when the next has been drawn.
+            let next = Image::from_rgba8(vec![frame; 64 * 64 * 4], 64, 64);
+            let slot = atlas.insert(&next).expect("fits");
+            on_screen = next;
+            let (x, y) = (slot.u0 * atlas.side() as f32, slot.v0 * atlas.side() as f32);
+            let at = ((y as u32 * atlas.side() + x as u32) * 4) as usize;
+            assert_eq!(atlas.texels()[at], frame);
+            if frame > 4 {
+                assert!(
+                    !matches!(atlas.changes_since(held), AtlasChanges::Full),
+                    "all of it was sent again at frame {frame}"
+                );
+            }
+            held = Some(atlas.version());
+        }
+        assert_eq!(atlas.side(), ImageAtlas::INITIAL_SIDE);
+        drop(on_screen);
     }
 
     #[test]
