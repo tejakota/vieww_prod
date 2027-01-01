@@ -31,6 +31,7 @@ FIREBASE_APP_DEVICES = "${{ vars.FIREBASE_APP_DEVICES }}"
 FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
 FARM_TIERS = "${{ vars.FARM_TIERS }}"
 FORM_TIERS = "${{ inputs.tiers }}"
+FIREBASE_APP_PREFER = "${{ vars.FIREBASE_APP_PREFER }}"
 APP = "${{ matrix.app }}"
 APK = "dist/${{ matrix.apk_name }}.apk"
 WORKDIR = "${{ matrix.workdir }}"
@@ -122,7 +123,12 @@ case "$FORM_TIERS" in
   *) tiers="$FORM_TIERS"; only="" ;;
 esac
 echo "phone tiers: $tiers${only:+ (phones named: $only)}" | tee -a "$GITHUB_STEP_SUMMARY"
-mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "$tiers" --only "$only" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
+# The high tier's phone is the Galaxy S23 Ultra when the lab has one: it is
+# the phone the apps' owner carries and the one the "laggy" reports are
+# about, and the list's first choice (a Pixel 9, 60 Hz in the lab) answered
+# neither on 2027-01-01. The repository variable FIREBASE_APP_PREFER names
+# another.
+mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "$tiers" --prefer "${FIREBASE_APP_PREFER:-dm3q:34}" --only "$only" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
 [ "${#devices[@]}" -gt 0 ] || { echo "::error::no physical phone found in the Test Lab catalog"; exit 1; }
 printf '%s on phones: %s\n' "$APP" "${devices[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
 args=()
@@ -145,7 +151,16 @@ apps=$(( inside > 0 ? inside : 1 ))
 # empty and nobody's phone is; `busy` beside `auto-3` in the scenario table
 # is the same app with and without the others behind it.
 count=$(( apps * per_app + 1 + apps ))
-scenarios="$(seq -s, 1 "$count")"
+# Asked for in the order that matters if the phone's 45 minutes run out (a
+# Pixel 9 took 55 s a launch and stopped after the forty-ninth, 2027-01-01):
+# every app's CPU, GPU and three automatic launches, then the other apps
+# opened and each app again, and the GPU at full resolution last.
+first=(); last=()
+for n in $(seq 1 $(( apps * per_app ))); do
+  if [ $(( n % per_app )) -eq 3 ]; then last+=("$n"); else first+=("$n"); fi
+done
+busy=($(seq $(( apps * per_app + 1 )) "$count"))
+scenarios="$(IFS=,; echo "${first[*]},${busy[*]},${last[*]}")"
 minutes=$(( 4 + count ))
 # Test Lab's ceiling for a physical phone. Eight apps' fifty-seven launches
 # take about thirty-five minutes of it.
