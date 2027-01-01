@@ -1,19 +1,5 @@
 app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
-bundle,medium,SM-S918U1 · snapsearch,cpu,376,12.23,38.291,64.9,2.331,23.891,58.0,99.1,444.3,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · snapsearch,gpu,368,8.014,8.492,118.0,2.193,8.02,120.2,0.0,313.6,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · soma,cpu,228,0.06,0.906,116.7,9.505,32.165,81.2,18.2,185.2,44,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · soma,gpu,225,0.036,0.903,121.4,0.122,7.654,120.8,0.6,162.2,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · three,cpu,316,5.394,9.555,83.3,7.949,10.38,68.4,73.6,126.0,1138,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · three,gpu,279,0.724,1.094,119.6,0.792,1.031,120.1,0.0,85.7,1200,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · travelnn,cpu,186,3.332,7.189,116.9,0.105,0.55,118.6,0.4,134.7,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · travelnn,gpu,192,2.227,7.199,119.8,0.047,0.089,119.5,0.4,71.8,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · twin,cpu,181,2.781,5.517,117.6,0.047,3.57,119.8,0.0,89.6,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · twin,gpu,231,0.935,1.358,119.7,0.035,1.011,125.0,0.0,78.5,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · u,cpu,199,17.544,56.436,39.4,51.423,71.481,19.5,98.7,131.4,221,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · u,gpu,185,0.047,3.736,131.3,0.058,3.738,139.8,0.2,90.0,1411,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · upxcale,cpu,236,6.746,10.142,114.4,0.075,0.398,101.9,4.4,206.7,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · upxcale,gpu,215,2.15,2.816,120.1,0.042,6.596,120.6,0.4,107.3,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · vavlt,cpu,219,0.165,0.362,112.2,0.069,23.409,100.8,6.2,204.5,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,medium,SM-S918U1 · vavlt,gpu,190,0.177,0.59,120.9,0.045,1.304,120.5,0.0,66.4,2,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,low,no run,-,,,,,,,,,,,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
-bundle,high,no run,-,,,,,,,,,,,ae73330c0aefe90abb779a9ce5010ad6f3b84ae2
+bundle,high,SM-S918B,cpu,396,11.196,34.172,68.8,1.884,25.82,57.1,99.1,461.8,2,7bd966b0835158dface88fb87778aeca6981b019
+bundle,high,SM-S918B,gpu,363,7.457,9.669,117.8,2.399,7.674,118.3,1.5,322.8,2,7bd966b0835158dface88fb87778aeca6981b019
+bundle,low,no run,-,,,,,,,,,,,7bd966b0835158dface88fb87778aeca6981b019
+bundle,medium,no run,-,,,,,,,,,,,7bd966b0835158dface88fb87778aeca6981b019
