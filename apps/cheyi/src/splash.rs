@@ -186,7 +186,7 @@ fn frame(t: f32, size: Size, strip: &Strip, shown: &RefCell<Option<(usize, Pixel
         layers.push(Center::new().child(Opacity::new(arrive(t, 0.0, 0.12)).child(Image::new(image).width(side).height(side))).into());
     }
     let named = arrive(t, 0.34, 0.60);
-    let name = Text::new("cheyi").style(TextStyle::new(40.0).family(FontFamily::Named("Baloo 2".into())).weight(FontWeight::Bold).color(INK));
+    let name = Text::new("cheyi").style(TextStyle::new(40.0).family(FontFamily::Named("Baloo 2")).weight(FontWeight::Bold).color(INK));
     let column = Flex::column().main_axis_size(MainAxisSize::Min).cross_axis_alignment(CrossAxisAlignment::Center).spacing(14.0).children(vec![
         SizedBox::from_size(Size::new(side, side)).child(Stack::new().fit(StackFit::Expand).children(layers)).into(),
         Transformed::translate(Offset::new(0.0, (1.0 - named) * 10.0)).child(Opacity::new(named).child(name)).into(),

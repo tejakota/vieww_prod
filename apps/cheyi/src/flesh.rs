@@ -1086,7 +1086,7 @@ fn fill(m: &Model, marks: &Marks, skin: &Skin, mesh: &Mesh, seen: &[Vertex], fac
             }
         }
     }
-    for (slot, pixel) in depth.iter().zip(rows.chunks_exact_mut(4)) {
+    for (slot, pixel) in depth.iter().zip(rows.as_chunks_mut::<4>().0) {
         let &(near, i, u, w) = slot;
         if i == u32::MAX {
             continue;

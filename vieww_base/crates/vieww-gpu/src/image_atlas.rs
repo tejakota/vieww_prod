@@ -281,10 +281,7 @@ impl ImageAtlas {
         {
             return None;
         }
-        let left = self
-            .free
-            .iter()
-            .position(|p| p.width == w && p.height == h);
+        let left = self.free.iter().position(|p| p.width == w && p.height == h);
         let placement = if let Some(at) = left {
             self.free.swap_remove(at)
         } else {
