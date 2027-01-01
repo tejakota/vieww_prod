@@ -1223,8 +1223,10 @@ screen of one Mac.
 
 The measuring window now asks to stay above other windows
 (`App::always_on_top`): the Mac was in use and macOS does not draw a covered
-window. 12 of 13 launches since then reported; the first launch of a batch
-can still be hidden a few seconds in, cause not found.
+window. It helped and did not cure: 14 of the 20 launches since reported
+(7 of the last 8), against 2 of 11 in the run before. A launch can still be
+told it is hidden a few seconds in (`Occluded(true)` in the trace) while
+somebody is using the Mac; the cause was not found.
 
 ## 5.1 The coverage number is produced, not watched
 
