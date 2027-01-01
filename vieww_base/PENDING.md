@@ -708,6 +708,11 @@ p50 18.5 ms (was 24.8), the gallery 146.6 ms (was 195). A retained repaint
 of glass is 8.4–9.6 ms. Both are still over 16.7 ms at full repaint; the
 run to repeat is the same one with the governor on `performance`.
 
+**2027-01-01, that run** (53137988338, `a76c75b`, `performance`, on
+mains; every check passed): `00-layers-nested` best 16.4 / p50 20.5 ms,
+`23-editor-glass` best 16.9 / p50 17.7 ms. The budgets are re-recorded at
+those p50s. Both still miss 60 Hz at full repaint, by less.
+
 **Start.** Measure first, both ways (callgrind counts `rep stosb` per byte,
 so `memset` looks ~20x worse than it is; time anything that moves memory).
 Candidates: an SSE2 blur (the horizontal running sum and the vertical strip

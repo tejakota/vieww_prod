@@ -19,8 +19,8 @@
       "peak_rss_mb": 60.0
     },
     "kabylake-linux": {
-      "gallery/00-layers-nested/cpu_p50_ms": 23.8,
-      "gallery/23-editor-glass/cpu_p50_ms": 24.8
+      "gallery/00-layers-nested/cpu_p50_ms": 20.461,
+      "gallery/23-editor-glass/cpu_p50_ms": 17.688
     },
     "kabylake-windows": {
       "gallery/00-layers-nested/cpu_p50_ms": 22.2,
@@ -109,6 +109,7 @@
   "min_delta_ms": 1.0,
   "notes": {
     "hardware-linux/peak_rss_mb": "Ratcheted 120 -> 60 (FW-15, 2026-11-04). The audit's 150 MB predates the softbuffer CPU present: re-measured with examples/baseline under Xvfb (CPU path), peak RSS is 32 MB with 132 fonts and 32 MB with all 575 Noto faces installed; heaptrack puts the heap peak at 16.5 MB, the largest single allocation being the 840x600 Premul target (7.68 MB, 16 B/px). 60 leaves headroom for a Mesa Vulkan driver's mappings on the GPU path, which this sandbox cannot load; the next ratchet is toward AIMS' 40 once a self-hosted receipt records the GPU-path figure. A --record that moves this row up is a regression being written down, not a budget change.",
+    "kabylake-linux": "Re-recorded 2027-01-01 from run 53137988338 (a76c75b, governor performance, on mains): 23.8 -> 20.461 and 24.8 -> 17.688. Both still miss 16.7 ms.",
     "m1pro-macos": "Recorded 2027-01-01 from the self-hosted Mac's first run (53138042629, a76c75b, macOS 27.3.1, on mains): all 23 gallery screens, CPU p50 of 30 runs. Every screen is under 6 ms."
   },
   "schema": "vieww.perf-budgets/1",
