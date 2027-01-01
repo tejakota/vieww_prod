@@ -1049,7 +1049,12 @@ impl Farm {
             );
         }
         let android = self.android.clone();
-        let mut run = FarmRun::new(phases, emit).with_finish(move || game_loop::finish(&android));
+        let finished = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let done = std::sync::Arc::clone(&finished);
+        let mut run = FarmRun::new(phases, emit).with_finish(move || {
+            done.store(true, Ordering::Release);
+            game_loop::finish(&android);
+        });
         // One picture of each app, from its CPU run: `farm/<app>.png` in the
         // app's own external files, which Test Lab is asked to bring back.
         if path == Path::Cpu {
@@ -1065,6 +1070,7 @@ impl Farm {
         let run = Rc::new(RefCell::new(run));
 
         let waker = app.waker();
+        let (stuck, name) = (self.android.clone(), self.app);
         std::thread::spawn(move || {
             // Let the first frame and start-up settle before the first phase.
             std::thread::sleep(Duration::from_millis(1500));
@@ -1078,6 +1084,24 @@ impl Farm {
                 clock.store(i + 1, Ordering::Release);
                 waker.wake();
             }
+            // The run ends on a frame. A window that is not in front draws
+            // none, and the scenario then sat until Test Lab's ceiling and
+            // took every scenario after it along: both runs of 2027-01-01
+            // stopped for good at the first launch after the other
+            // applications were opened. Say so and end it instead.
+            for _ in 0..30 {
+                std::thread::sleep(Duration::from_millis(500));
+                if finished.load(Ordering::Acquire) {
+                    return;
+                }
+                waker.wake();
+            }
+            log::info!(
+                "vieww farm: {name} {}: the phases ended and no frame was drawn for 15 s \
+                 to finish them; the window is not in front. Ending the scenario.",
+                path.name()
+            );
+            game_loop::finish(&stuck);
         });
         let (before, after) = (Rc::clone(&run), run);
         let app = app
@@ -1125,6 +1149,10 @@ fn memory_mb() -> Option<(u64, u64)> {
 mod others {
     use jni::objects::{JObject, JValue};
     use jni::{jni_sig, jni_str};
+
+    /// The home screen's category: added to the intent itself, where the
+    /// launcher categories choose an application for it.
+    const HOME: &str = "android.intent.category.HOME";
 
     /// `Intent.FLAG_ACTIVITY_NEW_TASK`.
     const NEW_TASK: i32 = 0x1000_0000;
@@ -1183,7 +1211,7 @@ mod others {
     /// The first is started from the front, which any application may do.
     /// The rest are started from behind it, which Android allows for ten
     /// seconds after an application's own activity was launched — so they go
-    /// a second apart and all are asked for inside that. One the phone does
+    /// under a second apart and all are asked for inside that. One the phone does
     /// not have, or refuses, is logged and passed over: the `busy` launches'
     /// memory line says what the phone was left holding.
     pub(super) fn open_and_end(android: &crate::AndroidApp) {
@@ -1199,8 +1227,14 @@ mod others {
                     }
                     Err(error) => log::info!("vieww farm: could not open {name}: {error}"),
                 }
-                std::thread::sleep(std::time::Duration::from_millis(1000));
+                std::thread::sleep(std::time::Duration::from_millis(900));
             }
+            // The home screen last, so the others are all behind something
+            // that asks for nothing, and a while for what they put up late.
+            if let Err(error) = open(&android, "android.intent.action.MAIN", None, Some(HOME)) {
+                log::info!("vieww farm: could not go home: {error}");
+            }
+            std::thread::sleep(std::time::Duration::from_secs(5));
             log::info!(
                 "vieww farm: {opened} of {} other applications asked for",
                 OTHERS.len()
@@ -1226,7 +1260,21 @@ mod others {
             let activity = unsafe { JObject::from_raw(env, activity_ptr.cast()) };
             let started = (|| {
                 let action = env.new_string(action)?;
-                let intent = if let Some(category) = category {
+                let intent = if category == Some(HOME) {
+                    let intent = env.new_object(
+                        jni_str!("android/content/Intent"),
+                        jni_sig!("(Ljava/lang/String;)V"),
+                        &[JValue::Object(&action)],
+                    )?;
+                    let category = env.new_string(HOME)?;
+                    env.call_method(
+                        &intent,
+                        jni_str!("addCategory"),
+                        jni_sig!("(Ljava/lang/String;)Landroid/content/Intent;"),
+                        &[JValue::Object(&category)],
+                    )?;
+                    intent
+                } else if let Some(category) = category {
                     let category = env.new_string(category)?;
                     env.call_static_method(
                         jni_str!("android/content/Intent"),
