@@ -109,8 +109,11 @@ stage = "devices"
 phase = 2
 needs = ["farm-apk"]
 when = "farm.app.{name}"
+# The form's three phone boxes. All three ticked is the form as it opens, and
+# leaves the choice to the repository variable FARM_TIERS (farm.toml).
+inputs = { tiers = "{farm.tiers}" }
 runs_on = "ubuntu-24.04"
-timeout = 40
+timeout = 50
 main_only = true
 secrets = ["FIREBASE_PROJECT", "FIREBASE_SA_KEY"]
 checkout = { persist-credentials = false, fetch-depth = 1 }

@@ -30,6 +30,7 @@ FIREBASE_SA_KEY = "${{ secrets.FIREBASE_SA_KEY }}"
 FIREBASE_APP_DEVICES = "${{ vars.FIREBASE_APP_DEVICES }}"
 FIREBASE_ALLOW_BLAZE = "${{ vars.FIREBASE_ALLOW_BLAZE }}"
 FARM_TIERS = "${{ vars.FARM_TIERS }}"
+FORM_TIERS = "${{ inputs.tiers }}"
 APP = "${{ matrix.app }}"
 APK = "dist/${{ matrix.apk_name }}.apk"
 WORKDIR = "${{ matrix.workdir }}"
@@ -108,7 +109,20 @@ gcloud firebase test android models list --format=json > "$OUT/models.json"
 # day's five runs, and the two this used to pick were both this year's Pixels.
 # The repository variable FARM_TIERS adds tiers ("low,mid,high");
 # FIREBASE_APP_DEVICES still names the phones outright.
-mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "${FARM_TIERS:-low}" --only "$FIREBASE_APP_DEVICES" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
+#
+# The Run workflow form's phone boxes come first when somebody changed them:
+# until 2027-01-01 this job did not read them, so "high-end phone" ticked
+# alone ran whatever the variable said, and a Galaxy S23 Ultra complaint was
+# answered with runs on two mid-range phones. All three ticked is the form
+# untouched, and means the variable.
+tiers="${FARM_TIERS:-low}"
+only="$FIREBASE_APP_DEVICES"
+case "$FORM_TIERS" in
+  ""|low,mid,high) ;;
+  *) tiers="$FORM_TIERS"; only="" ;;
+esac
+echo "phone tiers: $tiers${only:+ (phones named: $only)}" | tee -a "$GITHUB_STEP_SUMMARY"
+mapfile -t devices < <(python3 "$picker" "$OUT/models.json" --tiers "$tiers" --only "$only" --count 3 --table 2> >(tee "$OUT/catalog.txt" >&2))
 [ "${#devices[@]}" -gt 0 ] || { echo "::error::no physical phone found in the Test Lab catalog"; exit 1; }
 printf '%s on phones: %s\n' "$APP" "${devices[*]}" | tee -a "$GITHUB_STEP_SUMMARY"
 args=()
