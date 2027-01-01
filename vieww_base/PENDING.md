@@ -1184,8 +1184,11 @@ phones and animation-heavy screens". §1.1 is what would tell us.
 laptop, `powersave`): it leans that way. In a real window the CPU path
 held 59.6 fps with 0.8 ms of work a frame and 35 MB; the GPU path held
 49.0 fps with 1.05 ms of work, 164 MB, and a first frame 150 ms later.
-Its missing frames are not work: the median frame waits 15.7 ms in
-`acquire`. Why a frame in six misses its refresh there is not known.
+Its missing frames were not work: the median frame waits 15.7 ms in
+`acquire`, which is the display's own refresh. Two days later (run
+53132619271, `7705eca`, on battery) the GPU path held 61.0 fps with the
+same wait, so the 49 was not repeated and its cause is not known; memory
+was 165 MB again and the first frame 508 ms.
 The census (offscreen, GeForce 920MX, every frame read back) put the GPU
 at 0.14x the CPU, which is the readback's cost and not a window's.
 
