@@ -397,6 +397,8 @@ pub struct App {
     size: Size,
     /// The smallest the window may be made — see [`App::min_size`].
     min_size: Option<Size>,
+    /// Kept above other applications' windows — see [`App::always_on_top`].
+    always_on_top: bool,
     background: Color,
     /// The window's icon, when the application supplies one — see [`App::icon`].
     icon: Option<WindowIcon>,
@@ -497,6 +499,7 @@ impl App {
             title: "vieww".to_owned(),
             size: Size::new(800.0, 600.0),
             min_size: None,
+            always_on_top: false,
             background: Color::WHITE,
             icon: None,
             theme: None,
@@ -605,6 +608,23 @@ impl App {
     #[must_use]
     pub const fn min_size(mut self, size: Size) -> Self {
         self.min_size = Some(size);
+        self
+    }
+
+    /// Keep the application's windows above other applications' — a timer, a
+    /// picture-in-picture player, a colour picker.
+    ///
+    /// It does not take the keyboard: whatever the person was typing into
+    /// keeps it. A window manager may decline (a tiling one, a full-screen
+    /// application in front), and it means nothing on a phone.
+    ///
+    /// A window behind another is not drawn by macOS or by a Wayland
+    /// compositor, so a program that measures its own frames asks for this
+    /// rather than for the machine to be left alone
+    /// (`examples/baseline.rs`).
+    #[must_use]
+    pub const fn always_on_top(mut self, on_top: bool) -> Self {
+        self.always_on_top = on_top;
         self
     }
 
@@ -2758,6 +2778,12 @@ impl<F: FnOnce(&mut FrameDriver)> Runner<F> {
             f64::from(size.width),
             f64::from(size.height),
         ));
+        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        let attributes = if self.shared.config.always_on_top {
+            attributes.with_window_level(winit::window::WindowLevel::AlwaysOnTop)
+        } else {
+            attributes
+        };
         // The application's stated minimum (`App::min_size`), for a window
         // that was not itself asked to be smaller than it.
         #[cfg(not(any(target_os = "ios", target_os = "android")))]

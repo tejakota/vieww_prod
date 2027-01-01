@@ -221,8 +221,9 @@ fn drive_phases(shared: &Shared, waker: &Waker, config: &Config) {
     }
     eprintln!(
         "baseline: the measurement finished but no frame was drawn to report it \
-         for 10 s - the window is probably occluded, minimised or on a locked \
-         screen; keep it visible and rerun"
+         for 10 s - the window asks to stay above other windows, so it is \
+         probably behind a full-screen application, minimised, on another \
+         desktop or on a locked screen; bring it into view and rerun"
     );
     std::process::exit(4);
 }
@@ -322,7 +323,13 @@ fn main() {
     });
     let pulse: Rc<RefCell<Option<Animation<f32>>>> = Rc::new(RefCell::new(None));
 
-    let mut app = App::new().title("vieww — baseline").size(WINDOW);
+    // Above whatever else is open: a window behind another is not drawn on
+    // macOS or Wayland, and a Mac somebody was browsing on gave four runs in
+    // which nothing was measured (2027-01-01). It does not take the keyboard.
+    let mut app = App::new()
+        .title("vieww — baseline")
+        .size(WINDOW)
+        .always_on_top(true);
     if config.gpu {
         app = app.prefer_gpu();
     }
