@@ -322,13 +322,33 @@ pub fn run() {}
 #[no_mangle]
 fn android_main(android: vieww_platform_winit::AndroidApp) {
     android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info));
+    // Two Test Lab runs on a Galaxy S23 Ultra (53185395541 and 53247784814,
+    // 2027-01-01) each had one launch whose process started and then said
+    // nothing at all, not even the farm's first line, until the phone's 45
+    // minutes ran out. These four lines say how far such a launch got, and
+    // one that has not got through them in 20 s ends, so the launches after
+    // it are not lost with it.
+    static THROUGH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        if !THROUGH.load(std::sync::atomic::Ordering::Acquire) {
+            log::error!("vieww bundle: start-up did not finish in 20 s; ending the process");
+            std::process::exit(3);
+        }
+    });
+    log::info!("vieww bundle: start-up 1 of 4, main is running");
     vieww_ui_kit::sense::set_haptics(Rc::new(
         vieww_platform_winit::mobile_services::AndroidServices::new(&android),
     ));
+    log::info!("vieww bundle: start-up 2 of 4, the phone's services answered");
     let (app, slot) = configure();
+    log::info!("vieww bundle: start-up 3 of 4, the apps are set up");
     let waker = Arc::new(app.waker());
     let names = APPS.map(|app| app.id);
-    let (app, first) = match vieww_platform_winit::farm::Farm::from_launch_among(&android, &names) {
+    let launch = vieww_platform_winit::farm::Farm::from_launch_among(&android, &names);
+    THROUGH.store(true, std::sync::atomic::Ordering::Release);
+    log::info!("vieww bundle: start-up 4 of 4, the launch was read");
+    let (app, first) = match launch {
         Some((index, farm)) => {
             let slot = slot.clone();
             let farm = farm.sheet(move |open| {
