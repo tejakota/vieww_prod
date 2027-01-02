@@ -1,7 +1,7 @@
 # 2 · Devices — SUCCESS
 
-- branch: `claude/bundle-start-trace`  sha: `e5c3167ee2d793005907cd5f328407aa1f530075`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/53254935576
+- branch: `claude/bundle-start-trace`  sha: `a621cd21154bbd166c1e14178a4b2aa3717ee8c8`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/53261582769
 
 | job | verdict | failed steps |
 |---|---|---|
@@ -61,6 +61,10 @@
 
 ### results / publish — running
 - running: Set up job
+- running: Collect the run
+- running: Run actions/checkout@v4
+- running: Per-app scorecard
+- running: Write to the ci-results branch
 
 ### phase-2 — skipped
 
