@@ -40,6 +40,20 @@ for k in range(N):
         print(f"launch {k+1} scenario {s}: spoke"+("" if not FULL else ", ended" if ended else ", DID NOT END in 80 s"),flush=True); continue
     print(f"launch {k+1} scenario {s}: SILENT for 25 s after {time.time()-t0:.0f} s of trying. Saving.",flush=True)
     pid=sh(f"pidof {PK}").strip()
+    # A process that is being killed and will not die has no name left for
+    # pidof to find, but Android still lists it as the app's process.
+    import re
+    m=re.search(r"ProcessRecord\{\w+ (\d+):"+re.escape(PK),sh(f"dumpsys activity activities | grep -m3 'ProcessRecord.*{PK}'"))
+    old=m.group(1) if m else ""
+    if old:
+        dying=[f"Android's process for the app: {old} (pidof says '{pid}')",
+               "--- every thread of it (ps -A -T):",sh(f"ps -A -T -o PID,TID,S,PCPU,TIME,NAME,CMD | grep -e ' {old} ' -e PID"),
+               "--- /proc status:",sh(f"cat /proc/{old}/status 2>&1 | head -14"),
+               "--- each thread: name, state, and what in the kernel it waits in:",
+               sh(f"for t in /proc/{old}/task/*; do echo \"$t $(cat $t/comm 2>&1) | $(grep State $t/status 2>&1) | wchan=$(cat $t/wchan 2>&1) | $(cat $t/stat 2>&1 | cut -c1-120)\"; done"),
+               "--- open files of it:",sh(f"ls -l /proc/{old}/fd 2>&1 | head -60"),
+               "--- kernel log, last lines:",sh("dmesg 2>&1 | tail -n 120")]
+        save("dying-process","\n".join(dying))
     info=[f"launch {k+1}, scenario {s}, pid '{pid}'","--- am start said:",started,
           "--- threads (ps -T):",sh(f"ps -T -p {pid} -o TID,S,PCPU,TIME,NAME,CMD") if pid else "no process",
           "--- process state:",sh(f"cat /proc/{pid}/status 2>&1 | head -12") if pid else "",
