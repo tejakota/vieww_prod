@@ -1,31 +1,31 @@
 # Valdi vs Vieww — Market Watch
 
-bundle · run: https://github.com/tejakota/vieww_prod/actions/runs/53185395541 · 7bd966b083 · Firebase Test Lab (free) · phases: scroll, sheet, idle
+bundle · run: https://github.com/tejakota/vieww_prod/actions/runs/53247784814 · 58f328bab7 · Firebase Test Lab (free) · phases: scroll, sheet, idle
 
 Same screen in both frameworks (identical data generator, tick rule and schedule; each app's tests check its data against the same rows). Cells read **Vieww CPU / Vieww GPU / Valdi**; the clearly best of them (by 5% or more) is bold.
 
 ## Phones (Firebase Test Lab)
 
-### SM-S918B · Android 14 · SM8550 · – · 120.0 Hz
+### SM-S918U1 · Android 14 · SM8550 · – · 120.0 Hz
 
 Runs — vieww-cpu: PASS, vieww-gpu: PASS
-- vieww-cpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 25 missed a vsync at 120 Hz; own work p50 6.98 / p95 34.17 ms against the panel's 8.33 ms`
+- vieww-cpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)` · `window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 25 missed a vsync at 120 Hz; own work p50 7.88 / p95 37.63 ms against the panel's 8.33 ms`
 - vieww-gpu frame rate: `window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held` · `performance hint on (target 8.33 ms)` · `window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)`
 
 _Firebase Test Lab (free): Vieww CPU and GPU only. Presented fps and jank come from each app's own frame log, as Test Lab has no compositor counts._
-- vieww-cpu: `blur 8 MiB (tier high), fill off (tier high), raster threads serial (tier high); GPU path at full resolution; text crisp on; startup: before run 231 ms | app setup 0.1 | event loop started 0.0 | resumed 18.0 | window created 0.0 | present ready 0.5 | accessibility and show 0.0 | tree built 26.6 | window ready 3.2 | until first draw 0.0 | app before-frame hooks 14.1 | first build and layout 12.3 | first raster and present 71.0 = 377.2 ms from process start`
+- vieww-cpu: `blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 148 ms | app setup 1.8 | event loop started 0.0 | resumed 44.5 | window created 0.0 | present ready 2.1 | accessibility and show 0.0 | tree built 55.1 | window ready 7.3 | until first draw 0.0 | app before-frame hooks 28.4 | first build and layout 149.7 | first raster and present 88.9 = 526.3 ms from process start`
 
 | | Vieww CPU / Vieww GPU / Valdi |
 |---|---|
-| cold start (ms) | 396 / **363** / – |
-| memory after the run, PSS (MB) | 461.8 / **322.8** / – |
+| cold start (ms) | 535 / **375** / – |
+| memory after the run, PSS (MB) | 449.5 / **313.9** / – |
 | APK (MB) | 161.6 / 161.6 / – |
 
 | phase | presented fps | frame gap p95 (ms) | jank % | app work p95 (ms) | app wait p95 (ms) | CPU % |
 |---|---|---|---|---|---|---|
-| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 1.86 / **1.30** / – | **0.00** / 0.00 / – | **0.1** / 0.3 / – |
-| scroll | 68.8 / **117.8** / – | – / – / – | 41.9 / **0.0** / – | 34.17 / **9.67** / – | **0.44** / 5.94 / – | 165.4 / **90.4** / – |
-| sheet | 57.1 / **118.3** / – | – / – / – | 99.1 / **1.5** / – | 25.82 / **7.67** / – | 0.22 / **0.03** / – | **21.4** / 28.8 / – |
+| idle | 0.2 / 0.2 / – | – / – / – | 50.0 / 50.0 / – | 1.27 / **0.99** / – | **0.00** / 0.00 / – | **0.0** / 0.1 / – |
+| scroll | 62.2 / **117.6** / – | – / – / – | 71.9 / **0.3** / – | 38.11 / **8.62** / – | **0.43** / 6.45 / – | 174.5 / **89.4** / – |
+| sheet | 57.6 / **120.4** / – | – / – / – | 99.1 / **0.0** / – | 24.79 / **8.03** / – | 0.23 / **0.10** / – | **22.9** / 31.0 / – |
 
 
 | event | app time (ms) | app wait (ms) | frames presented | CPU % |

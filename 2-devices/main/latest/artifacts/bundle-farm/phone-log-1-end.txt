@@ -1,0 +1,400 @@
+01-01 21:16:36.450  2778  3340 I InputReader: Reconfiguring input devices, changes=KEYBOARD_LAYOUTS
+01-01 21:16:36.450  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.450  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_VOLUME
+01-01 21:16:36.450  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.450  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_NOTIFICATION_ASSISTANT
+01-01 21:16:36.450  5662  5662 D CarrierSvcBindHelper: onPackageModified: com.google.android.apps.restore
+01-01 21:16:36.450  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.450  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_CLOCK_PROVIDER
+01-01 21:16:36.450  5662  5662 D CarrierSvcBindHelper: No carrier app for: 0
+01-01 21:16:36.450  5662  5662 D CarrierSvcBindHelper: No carrier app for: 1
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW
+01-01 21:16:36.451  5662  6698 D ImsResolver: maybeAddedImsService, packageName: com.google.android.googlequicksearchbox
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_QS_FACTORY
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW
+01-01 21:16:36.451  5746  5746 D RegisteredNfcFServicesCache: Service unchanged, not updating
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_QS
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5662  6698 D ImsResolver: maybeAddedImsService, packageName: com.google.android.apps.restore
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_OVERLAY
+01-01 21:16:36.451  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.451  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.452  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_TOAST
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.452  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_NOTIFICATION_MENU_ROW
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.452  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.samsung.systemui.action.PLUGIN_FACE_WIDGET
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.452  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PEOPLE_HUB_PERSON_EXTRACTOR
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.452  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_GLOBAL_ACTIONS
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.452  5328  5448 D PluginActionManager: queryPkg com.google.android.apps.restore com.android.systemui.action.PLUGIN_SENSOR_MANAGER
+01-01 21:16:36.452  5328  5448 D PluginActionManager: Found 0 plugins
+01-01 21:16:36.454  7412  7412 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.454  7412  7412 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.454  7412  7412 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.454  7412  7412 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.454  7412  7412 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.454  7412  7412 V MediaPlayerList: mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.454  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.454  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.454  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.454  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.454  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.454  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.455 22002 22002 I SearchWidgetFlow: (REDACTED) GsaWidgetProvider:onReceive(%s) started
+01-01 21:16:36.455  7412  7412 D HidDeviceService: handleMessage(): msg.what=8
+01-01 21:16:36.456  2778  3303 I RoleService: Granting default roles...
+01-01 21:16:36.456  5746  5746 D RegisteredNfcFServicesCache: Service unchanged, not updating
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: new destination call exit/enter
+01-01 21:16:36.457  5662  6543 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=UnavailableState,active=true,parent=null
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeExitMethods: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+01-01 21:16:36.457  5662  6543 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeEnterMethods: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: E msg.what=1
+01-01 21:16:36.457  5662  6543 D EuiccConnector: processMsg: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: processMsg: UnavailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: transitionTo: destState=AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: new destination call exit/enter
+01-01 21:16:36.457  5662  6543 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=UnavailableState,active=true,parent=null
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeExitMethods: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+01-01 21:16:36.457  5662  6543 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeEnterMethods: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: E msg.what=103
+01-01 21:16:36.457  5662  6543 D EuiccConnector: processMsg: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: deferMessage: msg=103
+01-01 21:16:36.457  5662  6543 D EuiccConnector: transitionTo: destState=BindingState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: handleMessage: new destination call exit/enter
+01-01 21:16:36.457  5662  6543 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: null
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeExitMethods: AvailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeExitMethods: UnavailableState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: moveTempStackToStateStack: i=0,j=0
+01-01 21:16:36.457  5662  6543 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=0,startingIndex=0,Top=BindingState
+01-01 21:16:36.457  5662  6543 D EuiccConnector: invokeEnterMethods: BindingState
+01-01 21:16:36.459  2778  4197 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 1000; state: DISABLED
+01-01 21:16:36.459  2778  4197 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 1000; state: ENABLED
+01-01 21:16:36.459  5662  6543 D EuiccConnector: transitionTo: destState=DisconnectedState
+01-01 21:16:36.459  5662  6543 D EuiccConnector: moveDeferredMessageAtFrontOfQueue; what=103
+01-01 21:16:36.459  5662  6543 D EuiccConnector: handleMessage: new destination call exit/enter
+01-01 21:16:36.459  5662  6543 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: null
+01-01 21:16:36.459  5662  6543 D EuiccConnector: invokeExitMethods: BindingState
+01-01 21:16:36.459  5662  6543 D EuiccConnector: moveTempStackToStateStack: i=0,j=0
+01-01 21:16:36.459  5662  6543 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=0,startingIndex=0,Top=DisconnectedState
+01-01 21:16:36.459  5662  6543 D EuiccConnector: invokeEnterMethods: DisconnectedState
+01-01 21:16:36.459  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.459  5662  6543 D EuiccConnector: handleMessage: E msg.what=103
+01-01 21:16:36.460  5662  6543 D EuiccConnector: processMsg: DisconnectedState
+01-01 21:16:36.460  5662  6543 D EuiccConnector: deferMessage: msg=103
+01-01 21:16:36.460  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.460  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.460  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.460  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.460  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.460  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.460  9832  9832 I HBD     : c currentConnectionState : false 
+01-01 21:16:36.461  8227  8227 I SLPASVC : EuiccServiceImpl init                                                                               [at com.samsung.euicc.service.EuiccServiceImpl.<init>(EuiccServiceImpl.java:23)]
+01-01 21:16:36.462 22002 22354 I SearchWidgetFlow: GsaWidgetSessionController:handleGenericClientEvent
+01-01 21:16:36.463 22002 22354 I SearchWidgetFlow: (REDACTED) SearchWidgetWorker:handleIntent(%s) started
+01-01 21:16:36.463  2778  5995 D KNOX_MDM_SettingsProvider: isChangeAllowed() : name = euicc_downloading
+01-01 21:16:36.463 22002 22002 I SearchWidgetFlow: (REDACTED) SearchWidget:handleIntent(%s)
+01-01 21:16:36.463 22002 22002 I SearchWidgetFlow: SearchWidget:onUpdate
+01-01 21:16:36.463  8227  8227 I SLPASVC : EuiccServiceImpl.onBind()                                                                           [at com.samsung.euicc.service.EuiccServiceImpl.onBind(EuiccServiceImpl.java:3)]
+01-01 21:16:36.465  5662  6543 D EuiccConnector: handleMessage: E msg.what=4
+01-01 21:16:36.465  5662  6543 D EuiccConnector: processMsg: DisconnectedState
+01-01 21:16:36.465  5662  6543 D EuiccConnector: transitionTo: destState=ConnectedState
+01-01 21:16:36.465  5662  6543 D EuiccConnector: handleMessage: new destination call exit/enter
+01-01 21:16:36.465  5662  6543 D EuiccConnector: setupTempStateStackWithStatesToEnter: X mTempStateStackCount=1,curStateInfo: state=DisconnectedState,active=true,parent=null
+01-01 21:16:36.465  5662  6543 D EuiccConnector: moveTempStackToStateStack: i=0,j=1
+01-01 21:16:36.465  5662  6543 D EuiccConnector: moveTempStackToStateStack: X mStateStackTop=1,startingIndex=1,Top=ConnectedState
+01-01 21:16:36.465  5662  6543 D EuiccConnector: invokeEnterMethods: ConnectedState
+01-01 21:16:36.465  5662  6543 D EuiccConnector: moveDeferredMessageAtFrontOfQueue; what=103
+01-01 21:16:36.465  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.465  5662  6543 D EuiccConnector: handleMessage: E msg.what=103
+01-01 21:16:36.465  5662  6543 D EuiccConnector: processMsg: ConnectedState
+01-01 21:16:36.465 28978 31566 I PermissionControllerServiceImpl: Updating user sensitive for uid 10250
+01-01 21:16:36.465 28978 31566 I PermissionControllerServiceImpl: Updating user sensitive for uid 10244
+01-01 21:16:36.465  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.466  8227 30906 I SLPASVC : +onGetEuiccProfileInfoList(1)                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:20)]
+01-01 21:16:36.467 23405 30101 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
+01-01 21:16:36.467 23405 30101 I FraudProtectUtils: (REDACTED) Latest bank app list size: %d, %s isBankApp: false
+01-01 21:16:36.467 23405 30101 W ComponentChangedIO: No package name in intent data or package is not a bank app [CONTEXT service_id=469 ]
+01-01 21:16:36.469  8227 30906 I System.out: infos: [Landroid.telephony.UiccSlotInfo;@b207145
+01-01 21:16:36.470  8227 30906 I IccUtils: UiccSlotInfo: , false                                                                               [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.470 23405 30101 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
+01-01 21:16:36.470  8227 30906 I IccUtils: UiccSlotInfo: 2654, true                                                                            [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.470 23405 30101 I FraudProtectUtils: (REDACTED) Latest bank app list size: %d, %s isBankApp: false
+01-01 21:16:36.470 23405 30101 W ComponentChangedIO: No package name in intent data or package is not a bank app [CONTEXT service_id=469 ]
+01-01 21:16:36.470  8227 30906 I SLPASVC : need to connect 1                                                                                   [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.470  8227 30906 I SLPASVC : ListEuiccRequest                                                                                    [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.470  8227 30906 I SLPASVC : To Service : ListEuiccRequest                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.471  8227 30906 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:2059 android.content.ContextWrapper.bindService:878 com.samsung.euicc.service.EuiccServiceImpl.r:34 com.samsung.euicc.service.EuiccServiceImpl.p:41 com.samsung.euicc.service
+01-01 21:16:36.473  8227  8227 I SLPASVC : onCreate(): null                                                                                    [at com.samsung.euicc.lpaService.LpaService.onCreate(LpaService.java:17)]
+01-01 21:16:36.473  8227  8227 I SLPASVC : MonitorHandler                                                                                      [at com.samsung.euicc.lpaService.MonitorHandler.<init>(MonitorHandler.java:6)]
+01-01 21:16:36.474  2778  5995 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 1000; state: ENABLED
+01-01 21:16:36.474  2778  5995 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 1000; state: DISABLED
+01-01 21:16:36.475  8227  8227 I SLPASVC : onBind                                                                                              [at com.samsung.euicc.lpaService.LpaService.onBind(LpaService.java:3)]
+01-01 21:16:36.476 22002 22090 I AppWidgetManager: updateAppWidget() appWidgetIds = [3]
+01-01 21:16:36.476  8227  8227 I SLPASVC : Size of client sim state listener before remove: 1                                                  [at com.samsung.euicc.lpaService.SimStateReceiver.onReceive(SimStateReceiver.java:34)]
+01-01 21:16:36.476  8227  8227 I SLPASVC : Size of client sim state listener after remove: 1                                                   [at com.samsung.euicc.lpaService.SimStateReceiver.onReceive(SimStateReceiver.java:75)]
+01-01 21:16:36.476  8227  8227 I SLPASVC : Size of listener: 1                                                                                 [at com.samsung.euicc.lpaService.SimStateReceiver.onReceive(SimStateReceiver.java:100)]
+01-01 21:16:36.476  8227  8227 I SLPASVC : SIM intent: android.intent.action.SIM_STATE_CHANGED                                                 [at com.samsung.euicc.lpaService.SimStateReceiver.onReceive(SimStateReceiver.java:117)]
+01-01 21:16:36.476  8227  8227 I SLPASVC : SIM intent = android.intent.action.SIM_STATE_CHANGED                                                [at com.samsung.euicc.lpaService.SimAbsentListener.onReceive(SimAbsentListener.java:19)]
+01-01 21:16:36.476  8227  8227 I SLPASVC : SIM State = NOT_READY                                                                               [at com.samsung.euicc.lpaService.SimAbsentListener.onReceive(SimAbsentListener.java:52)]
+01-01 21:16:36.477 22002 22090 I SearchWidgetFlow: (REDACTED) SearchWidgetWorker:handleIntent(%s) done
+01-01 21:16:36.478 22002 22089 I SearchWidgetFlow: (REDACTED) GsaWidgetProvider:onReceive(%s) done
+01-01 21:16:36.478  2778  2855 I SearchManagerService: updateSearchables
+01-01 21:16:36.478 22002 22354 W SearchServiceCore: Abort, client detached.
+01-01 21:16:36.479  8227  8227 I SLPASVC : onServiceConnected                                                                                  [at com.samsung.euicc.service.EuiccServiceImpl$LpaServiceConnection.onServiceConnected(EuiccServiceImpl$LpaServiceConnection.java:3)]
+01-01 21:16:36.479  8227  8227 I SLPASVC : From Client: ListEuiccRequest                                                                       [at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:165)]
+01-01 21:16:36.479  8227 30908 I SLPASVC : [+++LPA.DEV+++] SIM_STATE_CHANGED: logicalSlotIndex = 1, physicalSlotIndex = 1, portIndex = 0       [at com.samsung.euicc.lpaService.k.call(k.java:134)]
+01-01 21:16:36.479  8227 30908 I SLPASVC : [+++LPA.DEV+++] isEuicc: 1                                                                          [at com.samsung.euicc.lpaService.k.call(k.java:151)]
+01-01 21:16:36.480  8227 30908 I SLPASVC : launch NotificationJobService                                                                       [at com.samsung.euicc.lpaService.k.call(k.java:159)]
+01-01 21:16:36.480  8227  8227 I System.out: infos: [Landroid.telephony.UiccSlotInfo;@50045c0
+01-01 21:16:36.480  8227  8227 I IccUtils: UiccSlotInfo: , false                                                                               [at com.samsung.euicc.internal.lib.util.IccUtils.getEuiccList(IccUtils.java:99)]
+01-01 21:16:36.480  8227  8227 I IccUtils: UiccSlotInfo: 2654, true                                                                            [at com.samsung.euicc.internal.lib.util.IccUtils.getEuiccList(IccUtils.java:99)]
+01-01 21:16:36.480  8227  8227 I SLPASVC : already check valid eID                                                                             [at com.samsung.euicc.util.EuiccUtils.b(EuiccUtils.java:17)]
+01-01 21:16:36.480  8227  8227 I SLPASVC : To Client: ListEuiccResponse                                                                        [at com.samsung.euicc.lpaService.worker.RxHandler.f(RxHandler.java:45)]
+01-01 21:16:36.480  8227 30908 W SLPASVC : getAllPendingJobs: [(job:2131427369/com.android.settings/.fuelgauge.batterytip.AnomalyConfigJobService), (job:16942831/android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService), (job:3923512/android/com.android.server.display.BrightnessIdleJob), (
+01-01 21:16:36.480  8227  8227 I SLPASVC : From Service : ListEuiccResponse                                                                    [at com.samsung.euicc.service.EuiccServiceImpl.o(EuiccServiceImpl.java:53)]
+01-01 21:16:36.480  8227  8227 I SLPASVC : ListEuiccRequest callback                                                                           [at com.samsung.euicc.service.a.handleMessage(a.java:24)]
+01-01 21:16:36.480  8227 30906 I SLPASVC : ConnectRequest slot: 1                                                                              [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.480  8227 30906 I SLPASVC : To Service : ConnectRequest                                                                         [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.481  8227  8227 I System.out: infos: [Landroid.telephony.UiccSlotInfo;@e6e323e
+01-01 21:16:36.482  8227  8227 I IccUtils: UiccSlotInfo: , false                                                                               [at com.samsung.euicc.internal.lib.util.IccUtils.getEuiccList(IccUtils.java:99)]
+01-01 21:16:36.482  8227 30908 I SLPASVC : [EUICC]SIM_STATE_CHANGED[logicalSlotIndex: 1, physicalSlotIndex: 1, port: 0]: NOT_READY             [at com.samsung.euicc.lpaService.k.call(k.java:220)]
+01-01 21:16:36.482  8227  8227 I IccUtils: UiccSlotInfo: 2654, true                                                                            [at com.samsung.euicc.internal.lib.util.IccUtils.getEuiccList(IccUtils.java:99)]
+01-01 21:16:36.482  8227  8227 I SLPASVC : key: 1000                                                                                           [at s.a.accept(a.java:42)]
+01-01 21:16:36.482  8227  8227 I SLPASVC : key: com.samsung.euicc                                                                              [at s.a.accept(a.java:42)]
+01-01 21:16:36.482  8227  8227 I SLPASVC : key: 1                                                                                              [at s.a.accept(a.java:42)]
+01-01 21:16:36.482  8227  8227 I SLPASVC : key: 201                                                                                            [at s.a.accept(a.java:42)]
+01-01 21:16:36.482  8227  8227 I SLPASVC : From Client: ConnectRequest                                                                         [at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:382)]
+01-01 21:16:36.482  8227  8227 I SLPASVC : WorkerHandler                                                                                       [at com.samsung.euicc.lpaService.worker.WorkerHandler.<init>(WorkerHandler.java:6)]
+01-01 21:16:36.482  8227 30910 I SLPASVC : Es10Factory.create(): 1                                                                             [at com.samsung.euicc.lpaService.gsma.phase2.es10.Es10Factory.create(Es10Factory.java:2)]
+01-01 21:16:36.483  8227 30910 I SLPASVC : create default ES10                                                                                 [at com.samsung.euicc.lpaService.gsma.phase2.es10.Es10Factory.create(Es10Factory.java:4)]
+01-01 21:16:36.483  8227 30910 I SLPASVC : create simSlotIndex: 1                                                                              [at com.samsung.euicc.lpaService.gsma.phase2.state.Idle.<init>(Idle.java:2)]
+01-01 21:16:36.483  8227 30910 I SLPASVC : handleNotification(): 15                                                                            [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.483  8227 30908 I SLPASVC : slotIndex_1: 2027-01-01 21:16:36.483	[EUICC]SIM_STATE_CHANGED[logicalSlotIndex: 1, physicalSlotIndex: 1, port: 0]: NOT_READY[at com.samsung.euicc.util.EuiccSvcLog.sp(EuiccSvcLog.java:21)]
+01-01 21:16:36.483  8227 30910 I SLPASVC : event - 15                                                                                          [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.483  2778  5410 D CompatibilityChangeReporter: Compat change id reported: 271850009; UID 1000; state: ENABLED
+01-01 21:16:36.483  2778  5410 D CompatibilityChangeReporter: Compat change id reported: 271850009; UID 1000; state: DISABLED
+01-01 21:16:36.484  8227 30910 E SLPASVC : DeleteNotification                                                                                  [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.484  2778  5410 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 1000; state: ENABLED
+01-01 21:16:36.484  2778  5410 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 1000; state: DISABLED
+01-01 21:16:36.485 28978 30905 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+01-01 21:16:36.485  8227 30910 I SLPASVC : size of listToRemove table: 0                                                                       [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.485  8227 30910 E SLPASVC : ListToRemove table is null                                                                          [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.485  2778  5410 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 1000; state: ENABLED
+01-01 21:16:36.485  8227 30910 I SLPASVC : create portArray: 1348482573                                                                        [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.485  8227 30910 I SLPASVC : create EuiccCommandInterface(): workerId = 1348482573, portIndex = 0                                [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.485  8227 30910 I SLPASVC : create EuiccPhysicalSlot: 1                                                                         [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.485  2778  2855 D LauncherApps: onPackageChanged 0,com.google.android.googlequicksearchbox
+01-01 21:16:36.485  5328  6413 D LauncherApps: onPackageChanged 0,com.google.android.googlequicksearchbox
+01-01 21:16:36.486  7543  4739 D LauncherApps: onPackageChanged 0,com.google.android.googlequicksearchbox
+01-01 21:16:36.486  5969  5969 I HoneySpace.PackageOperationTracker: onPackageChanged - com.google.android.googlequicksearchbox UserHandle{0}
+01-01 21:16:36.486  8227 30909 I SLPASVC : Job scheduled - jobId : 100                                                                         [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.486  8227 30912 I SLPASVC : [+++LPA.DEV+++] EuiccLogicalChannel::openBySlot():  physicalSlotIndex = 1, portIndex = 0            [at com.samsung.euicc.lpaService.gsma.phase2.es10.uicc.EuiccLogicalChannel.openBySlot(EuiccLogicalChannel.java:23)]
+01-01 21:16:36.486 28978 30905 I Role    : com.google.android.gms not qualified for android.app.role.SYSTEM_CALL_STREAMING due to missing RequiredComponent{mIntentFilterData=IntentFilterData{mAction='android.telecom.CallStreamingService', mCategories='[]', mDataScheme='null', mDataType='null'}, mMinTargetSdkVersion=1, 
+01-01 21:16:36.486 28978 30905 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.SYSTEM_CALL_STREAMING
+01-01 21:16:36.487 28978 30905 W Role    : Default holder doesn't have required signing certificate: com.google.android.apps.work.clouddpc:23962F4B43B9857638EA66F4D419518EAE282491ACDA4B94707BD59003C45E58
+01-01 21:16:36.488  5969 12404 I HoneySpace.PackageSourceImpl: addActivityToList [ADD] : com.google.android.googlequicksearchbox/.SearchActivity#UserHandle{0}
+01-01 21:16:36.488  5969 12404 I HoneySpace.IconCache: remove icon cache & DB : ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity}
+01-01 21:16:36.497  5969 12404 I AppIconSolution: getThemeIconWithBG called with public API, pkg = com.google.android.googlequicksearchbox, mode = 48
+01-01 21:16:36.497  5969 12404 I AppIconSolution: return adaptive icon for com.google.android.googlequicksearchbox, isNight = false
+01-01 21:16:36.497  5969 12404 I LauncherActivityInfo: packageName: com.google.android.googlequicksearchbox, useThemeIcon: false, height: 216, width: 216, density: 480
+01-01 21:16:36.511  5969 29043 I HoneySpace.IconCache: add icon DB: [com.google.android.googlequicksearchbox/.SearchActivity#UserHandle{0}] - IconAndLabel(icon=android.graphics.Bitmap@80537ad, label=Google) | false | false
+01-01 21:16:36.513  5969 12404 I HoneySpace.PackageSourceImpl: addWidgetToList make key:com.google.android.googlequicksearchbox/.#UserHandle{0}  info:AppWidgetProviderInfo(UserHandle{0}/ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchWidgetProvider})
+01-01 21:16:36.513  5969 12404 I HoneySpace.PackageSourceImpl: addWidgetToList add key:com.google.android.googlequicksearchbox/.#UserHandle{0}  info:AppWidgetProviderInfo(UserHandle{0}/ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.staticplugins.smartspace.widget.SmartspaceWidgetProvi
+01-01 21:16:36.513  5969 12404 I HoneySpace.PackageSourceImpl: addWidgetToList add key:com.google.android.googlequicksearchbox/.#UserHandle{0}  info:AppWidgetProviderInfo(UserHandle{0}/ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.apps.search.assistant.verticals.automation.routines.routineblo
+01-01 21:16:36.513  5969 12404 I HoneySpace.PackageSourceImpl: addShortcutToList make key:com.google.android.googlequicksearchbox/.#UserHandle{0}  info:android.content.pm.LauncherActivityInfo@dfd9ae2
+01-01 21:16:36.513  5969 12404 I HoneySpace.PackageSourceImpl: package changed info list size : 1
+01-01 21:16:36.513  5969 31801 I HoneySpace.HoneySpacePackageSourceImpl: Package changed : com.google.android.googlequicksearchbox
+01-01 21:16:36.514  5969 18136 I SearchableManager: invalidate: com.google.android.googlequicksearchbox
+01-01 21:16:36.514  5969 31801 I HoneySpace.HoneySpacePackageSourceImpl: getHiddenItems : 0
+01-01 21:16:36.514  5969 31801 I HoneySpace.HoneySpacePackageSourceImpl: addActiveItem [ADD] : com.google.android.googlequicksearchbox/.SearchActivity#UserHandle{0}
+01-01 21:16:36.515  5969  5969 I HoneySpace.HoneySpaceManagerContainer: packageUpdateEvent - com.honeyspace.sdk.source.entity.PackageOperation$Changed@6f7fe73
+01-01 21:16:36.515  5969  5969 I HoneySpace.HoneySpaceManagerContainer: refreshHoneyPlugin, packageName: com.google.android.googlequicksearchbox
+01-01 21:16:36.516  5969  5969 I HoneySpace.AbsFolderViewModel: updateIcon  [id:5] [title:Google] [color:-857085463] [home:true] [size:4] [state:com.honeyspace.sdk.HomeScreen$Normal@a8fcc33] [container:0]
+01-01 21:16:36.517  5969  5969 I HoneySpace.AbsFolderViewModel: updateIcon  [id:24] [title:Google] [color:-857085463] [home:false] [size:5] [state:com.honeyspace.sdk.AppScreen$Normal@d68b70] [container:1]
+01-01 21:16:36.520  8227 30912 I SLPASVC : 0x00000001 was opened                                                                               [at com.samsung.euicc.lpaService.gsma.phase2.es10.uicc.EuiccLogicalChannel.openBySlot(EuiccLogicalChannel.java:104)]
+01-01 21:16:36.520  8227 30912 I SLPASVC :  cla: 80 ins: E2 Le: 00                                                                             [at com.samsung.euicc.lpaService.gsma.phase2.es10.uicc.EuiccLogicalChannel.iccTransmitApdu(EuiccLogicalChannel.java:7)]
+01-01 21:16:36.520  8227 30912 I SLPASVC : [STORE DATA] blockNumber : 0                                                                        [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.520  8227 30912 I SLPASVC : case 4 command APDU                                                                                 [at com.samsung.euicc.lpaService.gsma.phase2.es10.uicc.EuiccLogicalChannel.getCmdApdu(EuiccLogicalChannel.java:125)]
+01-01 21:16:36.524  2778  2855 D InputMethodManagerService: isImeSwitcherDisabledPackage : false
+01-01 21:16:36.524  2778  2855 D InputMethodManagerService: shouldShowImeSwitcherLocked : checking vis : 3
+01-01 21:16:36.530  2778  2855 I SearchManagerService: updateSearchables
+01-01 21:16:36.531  2778  2855 D LauncherApps: onPackageChanged 0,com.google.android.apps.restore
+01-01 21:16:36.531  5328  6413 D LauncherApps: onPackageChanged 0,com.google.android.apps.restore
+01-01 21:16:36.532  7543  4739 D LauncherApps: onPackageChanged 0,com.google.android.apps.restore
+01-01 21:16:36.532  5969  5969 I HoneySpace.PackageOperationTracker: onPackageChanged - com.google.android.apps.restore UserHandle{0}
+01-01 21:16:36.535  8227 30912 I SLPASVC : APDU StatusWord - 9X XX                                                                             [at com.samsung.euicc.lpaService.gsma.phase2.es10.uicc.EuiccLogicalChannel.handleResponse(EuiccLogicalChannel.java:64)]
+01-01 21:16:36.535  8227 30912 I SLPASVC : EuiccLogicalChannel::close(): 1                                                                     [at com.samsung.euicc.lpaService.gsma.phase2.es10.uicc.EuiccLogicalChannel.close(EuiccLogicalChannel.java:17)]
+01-01 21:16:36.535  5969 30914 I HoneySpace.PackageSourceImpl: package changed info list size : 0
+01-01 21:16:36.535  5969 31904 I HoneySpace.HoneySpacePackageSourceImpl: Package changed : com.google.android.apps.restore
+01-01 21:16:36.535  5969 31904 I HoneySpace.HoneySpacePackageSourceImpl: getHiddenItems : 0
+01-01 21:16:36.535  5969 30916 I SearchableManager: invalidate: com.google.android.apps.restore
+01-01 21:16:36.535  5969  5969 I HoneySpace.HoneySpaceManagerContainer: packageUpdateEvent - com.honeyspace.sdk.source.entity.PackageOperation$Changed@da5905c
+01-01 21:16:36.535  5969  5969 I HoneySpace.HoneySpaceManagerContainer: refreshHoneyPlugin, packageName: com.google.android.apps.restore
+01-01 21:16:36.545  8227 30910 E SLPASVC : Notification List is null!!                                                                         [at com.samsung.euicc.lpaService.worker.WorkerHandler$1.run(WorkerHandler$1.java:89)]
+01-01 21:16:36.546  8227  8227 I SLPASVC : To Client: ConnectResponse                                                                          [at com.samsung.euicc.lpaService.worker.RxHandler.f(RxHandler.java:45)]
+01-01 21:16:36.546  8227  8227 I SLPASVC : force TriggerNotificationJob                                                                        [at com.samsung.euicc.lpaService.LpaServiceHandler.handleMessage(LpaServiceHandler.java:139)]
+01-01 21:16:36.548  8227  8227 W SLPASVC : getAllPendingJobs: [(job:2131427369/com.android.settings/.fuelgauge.batterytip.AnomalyConfigJobService), (job:16942831/android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService), (job:3923512/android/com.android.server.display.BrightnessIdleJob), (
+01-01 21:16:36.549  8227  8227 I SLPASVC : From Service : ConnectResponse                                                                      [at com.samsung.euicc.service.EuiccServiceImpl.o(EuiccServiceImpl.java:53)]
+01-01 21:16:36.550  8227  8227 I SLPASVC : ConnectRequest callback slot: 1                                                                     [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.550  8227  8227 I SLPASVC : Connected successfully token: 1348482573                                                            [at com.samsung.euicc.service.a.handleMessage(a.java:149)]
+01-01 21:16:36.550  8227 30906 I SLPASVC : +blockingSendRequest(): com.samsung.euicc.lib.message.ListProfileRequest@1935b5                     [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.551  8227 30917 I SLPASVC : Job scheduled - jobId : 101                                                                         [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.551  8227 30904 I SLPASVC : EVENT_LIST_PROFILE_REQUEST                                                                          [at com.samsung.euicc.service.LpaResponseHandler.handleMessage(LpaResponseHandler.java:75)]
+01-01 21:16:36.551  8227 30904 I SLPASVC : To Service : ListProfileRequest                                                                     [at com.samsung.euicc.service.LpaResponseHandler.handleMessage(LpaResponseHandler.java:113)]
+01-01 21:16:36.552  8227  8227 I SLPASVC : From Client: ListProfileRequest (1348482573, com.samsung.euicc)                                     [at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:542)]
+01-01 21:16:36.552  8227  8227 I SLPASVC : worker set busy!                                                                                    [at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:1174)]
+01-01 21:16:36.552  8227  8227 I SLPASVC : in progress message list size: 1                                                                    [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.553  8227  8227 I SLPASVC : source key: 1348482573, target workerhandler:(com.samsung.euicc,Handler (com.samsung.euicc.lpaService.worker.WorkerHandler) {f0bffbb})[at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:1236)]
+01-01 21:16:36.553  8227 30910 E SLPASVC : not blocking request: ListProfileRequest                                                            [at com.samsung.euicc.lpaService.gsma.phase2.state.Idle.b(Idle.java:110)]
+01-01 21:16:36.555  8227 30910 I SLPASVC : request done                                                                                        [at com.samsung.euicc.lpaService.worker.TxHandler.f(TxHandler.java:3)]
+01-01 21:16:36.555  8227 30910 I SLPASVC : no pending request                                                                                  [at com.samsung.euicc.lpaService.worker.TxHandler.f(TxHandler.java:3)]
+01-01 21:16:36.555  8227  8227 I SLPASVC : in progress message list size: 2                                                                    [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.555  8227  8227 I SLPASVC : To Client: ListProfileInfo (1348482573, com.samsung.euicc)                                          [at com.samsung.euicc.lpaService.worker.TxHandler.handleMessage(TxHandler.java:98)]
+01-01 21:16:36.556  8227 30904 I SLPASVC : EVENT_LIST_PROFILE_RESPONSE                                                                         [at com.samsung.euicc.service.LpaResponseHandler.a(LpaResponseHandler.java:13)]
+01-01 21:16:36.556  8227  8227 I SLPASVC : in progress remove : ListProfileResponse                                                            [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:85)]
+01-01 21:16:36.556  8227  8227 I SLPASVC : in progress clear                                                                                   [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:103)]
+01-01 21:16:36.556  8227 30904 I SLPASVC : From Service : ListProfileInfo                                                                      [at com.samsung.euicc.service.EuiccServiceImpl.o(EuiccServiceImpl.java:53)]
+01-01 21:16:36.556  8227  8227 I SLPASVC : request done                                                                                        [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:108)]
+01-01 21:16:36.556  8227  8227 I SLPASVC : no pending request                                                                                  [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:108)]
+01-01 21:16:36.557  8227 30904 I SLPASVC : EVENT_LIST_PROFILE_RESPONSE                                                                         [at com.samsung.euicc.service.LpaResponseHandler.a(LpaResponseHandler.java:13)]
+01-01 21:16:36.557  8227  8227 I SLPASVC : To Client: ListProfileResponse (1348482573, com.samsung.euicc)                                      [at com.samsung.euicc.lpaService.worker.TxHandler.handleMessage(TxHandler.java:98)]
+01-01 21:16:36.557  8227 30904 I SLPASVC : From Service : ListProfileResponse                                                                  [at com.samsung.euicc.service.EuiccServiceImpl.o(EuiccServiceImpl.java:53)]
+01-01 21:16:36.557  8227 30904 I SLPASVC : +releaseBlockingSendRequest()                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.n(EuiccServiceImpl.java:5)]
+01-01 21:16:36.558  8227 30904 I SLPASVC : -releaseBlockingSendRequest()                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.n(EuiccServiceImpl.java:24)]
+01-01 21:16:36.558  8227 30906 I SLPASVC : -blockingSendRequest()                                                                              [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.558  8227 30906 I SLPASVC : completed get profile info list !                                                                   [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.558  8227 30906 I SLPASVC : completed get profile info list                                                                     [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:33)]
+01-01 21:16:36.559  5662  6543 D EuiccConnector: handleMessage: E msg.what=6
+01-01 21:16:36.559  5662  6543 D EuiccConnector: processMsg: ConnectedState
+01-01 21:16:36.559  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.561  5662  6543 D EuiccConnector: handleMessage: E msg.what=103
+01-01 21:16:36.561  5662  6543 D EuiccConnector: processMsg: ConnectedState
+01-01 21:16:36.561  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.562  8227 30919 I SLPASVC : +onGetEuiccProfileInfoList(1)                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:20)]
+01-01 21:16:36.563  8227 30919 I System.out: infos: [Landroid.telephony.UiccSlotInfo;@1f47831
+01-01 21:16:36.563  8227 30919 I IccUtils: UiccSlotInfo: , false                                                                               [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.563  8227 30919 I IccUtils: UiccSlotInfo: 2654, true                                                                            [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.563  8227 30919 I SLPASVC : +blockingSendRequest(): com.samsung.euicc.lib.message.ListProfileRequest@89c4b16                    [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.564  8227 30904 I SLPASVC : EVENT_LIST_PROFILE_REQUEST                                                                          [at com.samsung.euicc.service.LpaResponseHandler.handleMessage(LpaResponseHandler.java:75)]
+01-01 21:16:36.564  8227 30904 I SLPASVC : To Service : ListProfileRequest                                                                     [at com.samsung.euicc.service.LpaResponseHandler.handleMessage(LpaResponseHandler.java:113)]
+01-01 21:16:36.565  8227  8227 I SLPASVC : From Client: ListProfileRequest (1348482573, com.samsung.euicc)                                     [at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:542)]
+01-01 21:16:36.565  8227  8227 I SLPASVC : worker set busy!                                                                                    [at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:1174)]
+01-01 21:16:36.565  8227  8227 I SLPASVC : in progress message list size: 1                                                                    [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.565  8227  8227 I SLPASVC : source key: 1348482573, target workerhandler:(com.samsung.euicc,Handler (com.samsung.euicc.lpaService.worker.WorkerHandler) {f0bffbb})[at com.samsung.euicc.lpaService.worker.RxHandler.handleMessage(RxHandler.java:1236)]
+01-01 21:16:36.566  8227 30910 E SLPASVC : not blocking request: ListProfileRequest                                                            [at com.samsung.euicc.lpaService.gsma.phase2.state.Idle.b(Idle.java:110)]
+01-01 21:16:36.567  8227 30910 I SLPASVC : request done                                                                                        [at com.samsung.euicc.lpaService.worker.TxHandler.f(TxHandler.java:3)]
+01-01 21:16:36.567  8227 30910 I SLPASVC : no pending request                                                                                  [at com.samsung.euicc.lpaService.worker.TxHandler.f(TxHandler.java:3)]
+01-01 21:16:36.567  8227  8227 I SLPASVC : in progress message list size: 2                                                                    [at com.samsung.euicc.lpaService.f.a(f.java:13)]
+01-01 21:16:36.567  8227  8227 I SLPASVC : To Client: ListProfileInfo (1348482573, com.samsung.euicc)                                          [at com.samsung.euicc.lpaService.worker.TxHandler.handleMessage(TxHandler.java:98)]
+01-01 21:16:36.567  8227 30904 I SLPASVC : EVENT_LIST_PROFILE_RESPONSE                                                                         [at com.samsung.euicc.service.LpaResponseHandler.a(LpaResponseHandler.java:13)]
+01-01 21:16:36.567  8227 30904 I SLPASVC : From Service : ListProfileInfo                                                                      [at com.samsung.euicc.service.EuiccServiceImpl.o(EuiccServiceImpl.java:53)]
+01-01 21:16:36.567  8227  8227 I SLPASVC : in progress remove : ListProfileResponse                                                            [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:85)]
+01-01 21:16:36.567  8227  8227 I SLPASVC : in progress clear                                                                                   [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:103)]
+01-01 21:16:36.567  8227  8227 I SLPASVC : request done                                                                                        [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:108)]
+01-01 21:16:36.567  8227  8227 I SLPASVC : no pending request                                                                                  [at com.samsung.euicc.lpaService.worker.TxHandler.a(TxHandler.java:108)]
+01-01 21:16:36.568  8227  8227 I SLPASVC : To Client: ListProfileResponse (1348482573, com.samsung.euicc)                                      [at com.samsung.euicc.lpaService.worker.TxHandler.handleMessage(TxHandler.java:98)]
+01-01 21:16:36.568  8227 30904 I SLPASVC : EVENT_LIST_PROFILE_RESPONSE                                                                         [at com.samsung.euicc.service.LpaResponseHandler.a(LpaResponseHandler.java:13)]
+01-01 21:16:36.568  8227 30904 I SLPASVC : From Service : ListProfileResponse                                                                  [at com.samsung.euicc.service.EuiccServiceImpl.o(EuiccServiceImpl.java:53)]
+01-01 21:16:36.568  8227 30904 I SLPASVC : +releaseBlockingSendRequest()                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.n(EuiccServiceImpl.java:5)]
+01-01 21:16:36.568  8227 30904 I SLPASVC : -releaseBlockingSendRequest()                                                                       [at com.samsung.euicc.service.EuiccServiceImpl.n(EuiccServiceImpl.java:24)]
+01-01 21:16:36.568  8227 30919 I SLPASVC : -blockingSendRequest()                                                                              [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.568  8227 30919 I SLPASVC : completed get profile info list !                                                                   [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:25)]
+01-01 21:16:36.568  8227 30919 I SLPASVC : completed get profile info list                                                                     [at com.samsung.euicc.service.EuiccServiceImpl.onGetEuiccProfileInfoList(EuiccServiceImpl.java:33)]
+01-01 21:16:36.569  5662  6543 D EuiccConnector: handleMessage: E msg.what=6
+01-01 21:16:36.569  5662  6543 D EuiccConnector: processMsg: ConnectedState
+01-01 21:16:36.569  5662  6543 D EuiccConnector: handleMessage: X
+01-01 21:16:36.572 30458 30880 I CalendarProvider$ContactsBirthdaySync: [ContactsBirthdayUpdater] Start contact birthday sync
+01-01 21:16:36.573 30458 30880 I CalendarProvider$ContactsBirthdaySync: [ContactsRepositoryImpl] [getDataIdSet] start.
+01-01 21:16:36.584 30458 30880 I CalendarProvider$ContactsBirthdaySync: [ContactsRepositoryImpl] [getDataIdSet] finish : 0
+01-01 21:16:36.589 30458 30880 I CalendarProvider$ContactsBirthdaySync: [ContactsBirthdayUpdater] MapInfo - Contact : 0, Calendar : 0
+01-01 21:16:36.590 30458 30880 I CalendarProvider$ContactsBirthdaySync: [ContactsBirthdayUpdater] birthday sync - d:0, u:0, i:0
+01-01 21:16:36.590 30458 30880 I CalendarProvider$ContactsBirthdaySync: Synced contact items : 0
+01-01 21:16:36.590 30458 30880 I CalendarProvider$ContactsBirthdaySync: [ContactsBirthdayUpdater] finished contact birthday sync
+01-01 21:16:36.590 30458 30880 I CalendarProvider$ContactsBirthdaySync: Birthday sync took 18ms
+01-01 21:16:36.593  5969  5969 I HoneySpace.PackageOperationTracker: onShortcutsChanged com.google.android.googlequicksearchbox - 2 UserHandle{0}
+01-01 21:16:36.595  5969 18137 I HoneySpace.ShortcutDataSourceImpl: shortcut updated. -237407657|ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity}|UserHandle{0}
+01-01 21:16:36.595  5969 18137 I HoneySpace.ShortcutDataSourceImpl: shortcut updated. -1862772590|ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchActivity}|UserHandle{0}
+01-01 21:16:36.595  5969  5969 I HoneySpace.HoneySpaceManagerContainer: packageUpdateEvent - com.honeyspace.sdk.source.entity.PackageOperation$ShortcutChanged@4a2af65
+01-01 21:16:36.616  5969  5969 I HoneySpace.AbsFolderPot: itemChanged refreshData loading: false  [id:5] [title:Google] [color:-857085463] [home:true] [size:4] [state:com.honeyspace.sdk.HomeScreen$Normal@a8fcc33] [container:0]
+01-01 21:16:36.616  5969  5969 I HoneySpace.AbsFolderPot: refreshData  [id:5] [title:Google] [color:-857085463] [home:true] [size:4] [state:com.honeyspace.sdk.HomeScreen$Normal@a8fcc33] [container:0]
+01-01 21:16:36.617  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren:  [id:5] [title:Google] [color:-857085463] [home:true] [size:4] [state:com.honeyspace.sdk.HomeScreen$Normal@a8fcc33] [container:0]
+01-01 21:16:36.617  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:6 label:Google componnet:com.google.android.googlequicksearchbox/.SearchActivity#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.617  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:7 label:Gmail componnet:com.google.android.gm/.ConversationListActivityGmail#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.617  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:8 label:Maps componnet:com.google.android.apps.maps/com.google.android.maps.MapsActivity#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.617  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:9 label:YouTube componnet:com.google.android.youtube/.app.honeycomb.Shell$HomeActivity#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.627  5969  5969 I HoneySpace.AbsFolderPot: updateIcon density: 450 fixed: 163 style: 175  [id:5] [title:Google] [color:-857085463] [home:true] [size:4] [state:com.honeyspace.sdk.HomeScreen$Normal@a8fcc33] [container:0]
+01-01 21:16:36.630 28978 30905 W Role    : Cannot get ApplicationInfo for default holder: com.android.devicelockcontroller
+01-01 21:16:36.649  5969  5969 I HoneySpace.AbsFolderPot: itemChanged refreshData loading: false  [id:24] [title:Google] [color:-857085463] [home:false] [size:5] [state:com.honeyspace.sdk.AppScreen$Normal@d68b70] [container:1]
+01-01 21:16:36.649  5969  5969 I HoneySpace.AbsFolderPot: refreshData  [id:24] [title:Google] [color:-857085463] [home:false] [size:5] [state:com.honeyspace.sdk.AppScreen$Normal@d68b70] [container:1]
+01-01 21:16:36.649  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren:  [id:24] [title:Google] [color:-857085463] [home:false] [size:5] [state:com.honeyspace.sdk.AppScreen$Normal@d68b70] [container:1]
+01-01 21:16:36.649  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:25 label:Google componnet:com.google.android.googlequicksearchbox/.SearchActivity#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.649  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:26 label:Chrome componnet:com.android.chrome/com.google.android.apps.chrome.Main#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.649  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:27 label:Gmail componnet:com.google.android.gm/.ConversationListActivityGmail#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.650  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:28 label:Maps componnet:com.google.android.apps.maps/com.google.android.maps.MapsActivity#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.650  5969  5969 I HoneySpace.AbsFolderPot: resetItemChildren put: id:29 label:YouTube componnet:com.google.android.youtube/.app.honeycomb.Shell$HomeActivity#UserHandle{0} badgeCount:0  drag:false iconState:NONE
+01-01 21:16:36.651  1785  1967 I VSyncReactor: Current= 120, Period= 120, Distance= 1
+01-01 21:16:36.652  5969  5969 I HoneySpace.AbsFolderPot: updateIcon density: 450 fixed: 163 style: 175  [id:24] [title:Google] [color:-857085463] [home:false] [size:5] [state:com.honeyspace.sdk.AppScreen$Normal@d68b70] [container:1]
+01-01 21:16:36.659  1785  1967 I VSyncReactor: Current= 120, Period= 120, Distance= 120
+01-01 21:16:36.713  7926  7974 W d.process.acore: Reducing the number of considered missed Gc histogram windows from 145 to 100
+01-01 21:16:36.781  1579  1613 E netd    : getUidTrafficStats: first key not obtained
+01-01 21:16:36.919 28933 28933 I SCS@AiSearch user 0: (PackageBroadcastReceiver) onReceive android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.919 28933 28933 I SCS@AiSearch user 0: (PackageBroadcastReceiver) packageName: com.google.android.googlequicksearchbox
+01-01 21:16:36.919 28933 28933 I SCS@AiSearch user 0: (PackageBroadcastReceiver) Packages changed: [com.google.android.googlequicksearchbox]
+01-01 21:16:36.920 28933 28933 I SCS@AiSearch user 0: (AppsDataObserver) scheduling worker CMD_UPDATE_LIST
+01-01 21:16:36.923 28933 28933 I SCS@AiSearch user 0: (PackageBroadcastReceiver) onReceive android.intent.action.PACKAGE_CHANGED
+01-01 21:16:36.924 28933 28933 I SCS@AiSearch user 0: (PackageBroadcastReceiver) packageName: com.google.android.apps.restore
+01-01 21:16:36.924 28933 28933 I SCS@AiSearch user 0: (PackageBroadcastReceiver) Packages changed: [com.google.android.apps.restore]
+01-01 21:16:36.924 28933 28933 I SCS@AiSearch user 0: (AppsDataObserver) scheduling worker CMD_UPDATE_LIST
+01-01 21:16:36.930  2778  2796 D PackageManager: setEnabledSetting : userId = 0 packageName = com.samsung.android.scs cmp = androidx.work.impl.background.systemalarm.RescheduleReceiver newState = 1 callingPackage = com.samsung.android.scs
+01-01 21:16:36.931  2778  2796 D ApplicationPolicy: getApplicationStateEnabled : pkg = com.samsung.android.scs userId : 0
+01-01 21:16:36.932  2778  2796 D ApplicationPolicy: getApplicationComponentState : pkg = com.samsung.android.scs userId : 0
+01-01 21:16:36.936  5969 18137 I SearchEngineAppSuggestion: packageUpdateEvent: com.honeyspace.sdk.source.entity.PackageOperation$Changed@da5905c
+01-01 21:16:36.936  5969 18137 I SearchEngineAppSuggestion: package changed: com.google.android.apps.restore
+01-01 21:16:36.937  5969 18137 I SearchEngine: query: reTriggered SUGGESTED_APPS 16
+01-01 21:16:36.937  5969 18137 I HoneySpace.SuggestAppDecor: cellX : 4
+01-01 21:16:36.938  5969 18137 I ResultDataManager: Results: keys=SUGGESTED_APPS, SUGGESTED_TAG, SUGGESTED_TIPCARD, HOT_WORDS, SUGGESTED_DIRECTORY, HISTORY_KEYWORD
+01-01 21:16:36.939  5969 18137 I HoneySpace.ContentsViewModel: observed com.honeyspace.search.ui.honeypot.presentation.content.ContentsViewModel@bcaebe7
+01-01 21:16:36.939  5969 18137 I HoneySpace.ContentsViewModel: result onUpdated: SUGGESTED_APPS
+01-01 21:16:36.939  5969 18137 I HoneySpace.ContentsViewModel: result onRemoved: SUGGESTED_APPS
+01-01 21:16:36.939  5969 18137 I HoneySpace.ContentsViewModel: result onAdded: SUGGESTED_APPS
+01-01 21:16:37.122 16657 16657 I wpa_supplicant: Heartbeat 563
+01-01 21:16:37.128  2778  5194 I UMR     : ReclaimerPolicyManager: update policy 2 -> 1
+01-01 21:16:37.129  2778 21471 I UMR     : KswapdReclaimer: suppress end
+01-01 21:16:37.474  8227  8227 W SLPASVC : try Count : 0                                                                                       [at com.samsung.euicc.lpaService.LpaServiceHandler.handleMessage(LpaServiceHandler.java:204)]
+01-01 21:16:37.479  2778  5152 I SearchManagerService: _updateSearchables
+01-01 21:16:37.479  8227 30921 W SLPASVC : VmCache size : 0                                                                                    [at com.samsung.euicc.message.DisableProvisioningProfile.a(DisableProvisioningProfile.java:101)]
+01-01 21:16:37.480  8227 30921 I SLPASVC : provisioning profile disabled or no exist                                                           [at com.samsung.euicc.message.DisableProvisioningProfile.a(DisableProvisioningProfile.java:177)]
+01-01 21:16:37.505  2778  5152 W SearchableInfo: Invalid searchable metadata for com.samsung.android.messaging/.ui.view.main.picker.contact.ContactPickerActivity: Search label must be a resource reference.
+01-01 21:16:37.543  2778  5152 I SearchManagerService: _updateSearchables completed.
+01-01 21:16:37.788  1579  1613 E netd    : getUidTrafficStats: first key not obtained
+01-01 21:16:37.844  2778 18508 D SemWifiUsabilityStatsMonitor: onWifiUsabilityStats - seqNum 1859, isSameBssidAndFreq true
+01-01 21:16:37.847  2778  5209 I SemWifiLinkQualityMonitor: Unreliable Tx statistics: 3 || QoS: 0.000 ms / 0.000 Mbps / 0 (D)
+01-01 21:16:37.847  2778  3302 D ActivityManager:MARs: com.samsung.android.app.sharelive is core app
+01-01 21:16:37.847  2778  3302 D ActivityManager: freezing 24776 com.samsung.android.rubin.app
+01-01 21:16:37.849  5328  5328 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 21:16:37.850  2778  3302 D ActivityManager: freezing 6078 com.samsung.android.app.contacts
+01-01 21:16:37.860  1785  1967 I VSyncReactor: Current= 120, Period= 120, Distance= 1
+01-01 21:16:37.869  1785  1967 I VSyncReactor: Current= 120, Period= 120, Distance= 120
+01-01 21:16:38.291  1579  1613 E netd    : getUidTrafficStats: first key not obtained
+01-01 21:16:38.330  1077  1077 D io_stats: !@   8,0 r 312296 14300444 w 214609 9263796 d 22244 5281760 f 5562 25067 iot 198848 0 th 0 0 0 pt 0 inp 0 0 5709.868
+01-01 21:16:38.363  2778  6959 D FreecessController: dev.vieww.bundle(10314) is important[12]
+01-01 21:16:38.533 22002 22002 I BgTaskExecutorImpl: (REDACTED) Starting %s background task %s.
+01-01 21:16:38.539 22002 22354 W SearchServiceCore: Abort, client detached.
+01-01 21:16:38.544  2778  2796 W JobScheduler: Job didn't exist in JobStore: 95613c1 #u0a250/-377 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+01-01 21:16:38.616 23405 23405 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }

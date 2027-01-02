@@ -1,5 +1,5 @@
 app,tier,device,path,cold_start_ms,scroll_p50_ms,scroll_p95_ms,scroll_fps,storm_p50_ms,storm_p95_ms,storm_fps,storm_jank_pct,pss_mb,idle_frames,commit
-bundle,high,SM-S918B,cpu,396,11.196,34.172,68.8,1.884,25.82,57.1,99.1,461.8,2,7bd966b0835158dface88fb87778aeca6981b019
-bundle,high,SM-S918B,gpu,363,7.457,9.669,117.8,2.399,7.674,118.3,1.5,322.8,2,7bd966b0835158dface88fb87778aeca6981b019
-bundle,low,no run,-,,,,,,,,,,,7bd966b0835158dface88fb87778aeca6981b019
-bundle,medium,no run,-,,,,,,,,,,,7bd966b0835158dface88fb87778aeca6981b019
+bundle,medium,SM-S918U1,cpu,535,12.528,38.112,62.2,2.086,24.786,57.6,99.1,449.5,2,58f328bab7db8048857bf38f27afb28b823ba3a6
+bundle,medium,SM-S918U1,gpu,375,8.075,8.625,117.6,2.329,8.029,120.4,0.0,313.9,2,58f328bab7db8048857bf38f27afb28b823ba3a6
+bundle,low,no run,-,,,,,,,,,,,58f328bab7db8048857bf38f27afb28b823ba3a6
+bundle,high,no run,-,,,,,,,,,,,58f328bab7db8048857bf38f27afb28b823ba3a6

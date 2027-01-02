@@ -3,30 +3,24 @@
  "flutter_build": {},
  "phones": [
   {
-   "device": "SM-S918B",
+   "device": "SM-S918U1",
    "info": {
-    "device_name": "SM-S918B",
-    "model": "SM-S918B",
+    "device_name": "SM-S918U1",
+    "model": "SM-S918U1",
     "android": "14",
     "soc": "SM8550",
     "mode": "firebase",
     "apk_file_bytes_vieww": "169416281",
     "refresh_hz": "120.0",
-    "vieww-cpu_cold_start_ms": "396",
-    "vieww-cpu_pss_kb": "472925",
+    "vieww-cpu_cold_start_ms": "535",
+    "vieww-cpu_pss_kb": "460267",
     "vieww-cpu_status": "PASS",
-    "vieww-gpu_cold_start_ms": "363",
-    "vieww-gpu_pss_kb": "330587",
+    "vieww-gpu_cold_start_ms": "375",
+    "vieww-gpu_pss_kb": "321430",
     "vieww-gpu_status": "PASS",
-    "vieww-auto1_cold_start_ms": "258",
-    "vieww-auto1_pss_kb": "321777",
+    "vieww-auto1_cold_start_ms": "227",
+    "vieww-auto1_pss_kb": "311891",
     "vieww-auto1_status": "PASS",
-    "vieww-auto2_cold_start_ms": "234",
-    "vieww-auto2_pss_kb": "338560",
-    "vieww-auto2_status": "PASS",
-    "vieww-auto3_cold_start_ms": "262",
-    "vieww-auto3_pss_kb": "335540",
-    "vieww-auto3_status": "PASS",
     "status": "PASS"
    },
    "budget_ms": 8.33,
@@ -34,10 +28,10 @@
     "vieww-cpu": {
      "status": "PASS",
      "cold_start_ms": [
-      396.0
+      535.0
      ],
-     "cold_start_median": 396.0,
-     "pss_kb": "472925",
+     "cold_start_median": 535.0,
+     "pss_kb": "460267",
      "battery_temp_dC": null,
      "phases": {
       "idle": {
@@ -76,10 +70,10 @@
         ],
         "frames": 2,
         "work_ms": [
-         1.858,
-         1.858,
-         1.858,
-         1.858
+         1.275,
+         1.275,
+         1.275,
+         1.275
         ],
         "wait_ms": [
          0.0,
@@ -88,33 +82,33 @@
          0.0
         ],
         "interval_ms": [
-         4999.584,
-         4999.584,
-         4999.584,
-         4999.584
+         5000.048,
+         5000.048,
+         5000.048,
+         5000.048
         ],
         "jank": 1,
         "budget_ms": 8.33,
         "hook_ms": [
-         18.302,
-         18.302,
-         18.302,
-         18.302
+         24.23,
+         24.23,
+         24.23,
+         24.23
         ],
         "gpu_frames": 0,
         "staged_frames": 2,
         "stages_ms": {
          "scale": [
-          0.033,
-          0.033
+          0.025,
+          0.025
          ],
          "plan": [
           0.0,
           0.0
          ],
          "cpu_raster": [
-          0.014,
-          0.014
+          0.01,
+          0.01
          ],
          "gpu_upload": [
           0.0,
@@ -145,11 +139,11 @@
           0.001
          ]
         },
-        "t": 21502.0
+        "t": 21502.2
        },
-       "wall_ms": 10126,
-       "cpu_pct": 0.1,
-       "rss_kb": 568028,
+       "wall_ms": 10145,
+       "cpu_pct": 0.0,
+       "rss_kb": 551548,
        "app_fps": 0.2,
        "app_jank_pct": 50.0
       },
@@ -187,47 +181,47 @@
          1.0,
          0.0
         ],
-        "frames": 513,
+        "frames": 459,
         "work_ms": [
-         11.196,
-         34.172,
-         39.008,
-         56.625
+         12.528,
+         38.112,
+         45.317,
+         214.633
         ],
         "wait_ms": [
-         0.358,
-         0.439,
-         0.783,
-         21.214
+         0.367,
+         0.434,
+         0.608,
+         6.432
         ],
         "interval_ms": [
-         12.044,
-         34.779,
-         40.412,
-         51.969
+         13.231,
+         38.582,
+         45.018,
+         57.036
         ],
-        "jank": 215,
+        "jank": 330,
         "budget_ms": 8.33,
         "hook_ms": [
-         0.02,
-         0.04,
-         0.047,
-         39.421
+         0.022,
+         0.042,
+         0.053,
+         20.489
         ],
         "gpu_frames": 0,
-        "staged_frames": 513,
+        "staged_frames": 459,
         "stages_ms": {
          "scale": [
-          0.019,
-          0.026
+          0.02,
+          0.028
          ],
          "plan": [
           0.0,
           0.0
          ],
          "cpu_raster": [
-          8.953,
-          31.757
+          10.091,
+          35.412
          ],
          "gpu_upload": [
           0.0,
@@ -250,21 +244,21 @@
           0.0
          ],
          "acquire": [
-          0.358,
-          0.439
+          0.367,
+          0.434
          ],
          "present": [
-          1.091,
-          1.423
+          1.137,
+          1.491
          ]
         },
-        "t": 7507.7
+        "t": 7503.6
        },
-       "wall_ms": 7453,
-       "cpu_pct": 165.4,
-       "rss_kb": 551028,
-       "app_fps": 68.8,
-       "app_jank_pct": 41.9
+       "wall_ms": 7376,
+       "cpu_pct": 174.5,
+       "rss_kb": 532152,
+       "app_fps": 62.2,
+       "app_jank_pct": 71.9
       },
       "sheet": {
        "app": {
@@ -300,47 +294,47 @@
          1.0,
          0.0
         ],
-        "frames": 229,
+        "frames": 231,
         "work_ms": [
-         1.884,
-         25.82,
-         30.249,
-         55.495
+         2.086,
+         24.786,
+         29.402,
+         41.736
         ],
         "wait_ms": [
          0.0,
-         0.222,
-         0.23,
-         0.353
+         0.228,
+         0.25,
+         0.345
         ],
         "interval_ms": [
          16.667,
-         26.132,
-         30.592,
-         55.825
+         25.092,
+         29.74,
+         42.071
         ],
-        "jank": 227,
+        "jank": 229,
         "budget_ms": 8.33,
         "hook_ms": [
-         0.009,
-         0.017,
+         0.01,
+         0.02,
          0.023,
-         8.576
+         11.758
         ],
         "gpu_frames": 0,
-        "staged_frames": 229,
+        "staged_frames": 231,
         "stages_ms": {
          "scale": [
-          0.031,
-          0.047
+          0.026,
+          0.063
          ],
          "plan": [
           0.0,
           0.0
          ],
          "cpu_raster": [
-          0.018,
-          24.149
+          0.021,
+          23.017
          ],
          "gpu_upload": [
           0.0,
@@ -364,37 +358,37 @@
          ],
          "acquire": [
           0.0,
-          0.222
+          0.228
          ],
          "present": [
-          0.0,
-          0.881
+          0.001,
+          0.94
          ]
         },
-        "t": 11507.7
+        "t": 11503.7
        },
-       "wall_ms": 4010,
-       "cpu_pct": 21.4,
-       "rss_kb": 568168,
-       "app_fps": 57.1,
+       "wall_ms": 4013,
+       "cpu_pct": 22.9,
+       "rss_kb": 551548,
+       "app_fps": 57.6,
        "app_jank_pct": 99.1
       }
      },
-     "quality": "blur 8 MiB (tier high), fill off (tier high), raster threads serial (tier high); GPU path at full resolution; text crisp on; startup: before run 231 ms | app setup 0.1 | event loop started 0.0 | resumed 18.0 | window created 0.0 | present ready 0.5 | accessibility and show 0.0 | tree built 26.6 | window ready 3.2 | until first draw 0.0 | app before-frame hooks 14.1 | first build and layout 12.3 | first raster and present 71.0 = 377.2 ms from process start",
+     "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 148 ms | app setup 1.8 | event loop started 0.0 | resumed 44.5 | window created 0.0 | present ready 2.1 | accessibility and show 0.0 | tree built 55.1 | window ready 7.3 | until first draw 0.0 | app before-frame hooks 28.4 | first build and layout 149.7 | first raster and present 88.9 = 526.3 ms from process start",
      "rate_log": [
       "window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held",
       "performance hint on (target 8.33 ms)",
       "window#primary asks for 120 Hz at start; asked (ANativeWindow_setFrameRateWithChangeStrategy, seamless only)",
-      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 25 missed a vsync at 120 Hz; own work p50 6.98 / p95 34.17 ms against the panel's 8.33 ms"
+      "window#primary frame rate 120 -> 60 Hz on a 120 Hz panel; paced by the window; last 120 frames: 25 missed a vsync at 120 Hz; own work p50 7.88 / p95 37.63 ms against the panel's 8.33 ms"
      ]
     },
     "vieww-gpu": {
      "status": "PASS",
      "cold_start_ms": [
-      363.0
+      375.0
      ],
-     "cold_start_median": 363.0,
-     "pss_kb": "330587",
+     "cold_start_median": 375.0,
+     "pss_kb": "321430",
      "battery_temp_dC": null,
      "phases": {
       "idle": {
@@ -433,10 +427,10 @@
         ],
         "frames": 2,
         "work_ms": [
-         1.301,
-         1.301,
-         1.301,
-         1.301
+         0.987,
+         0.987,
+         0.987,
+         0.987
         ],
         "wait_ms": [
          0.0,
@@ -445,18 +439,18 @@
          0.0
         ],
         "interval_ms": [
-         5001.358,
-         5001.358,
-         5001.358,
-         5001.358
+         5001.207,
+         5001.207,
+         5001.207,
+         5001.207
         ],
         "jank": 1,
         "budget_ms": 8.33,
         "hook_ms": [
-         8.411,
-         8.411,
-         8.411,
-         8.411
+         14.177,
+         14.177,
+         14.177,
+         14.177
         ],
         "gpu_frames": 2,
         "staged_frames": 0,
@@ -502,11 +496,11 @@
           0.0
          ]
         },
-        "t": 21503.4
+        "t": 21502.6
        },
-       "wall_ms": 10010,
-       "cpu_pct": 0.3,
-       "rss_kb": 444776,
+       "wall_ms": 10004,
+       "cpu_pct": 0.1,
+       "rss_kb": 430660,
        "app_fps": 0.2,
        "app_jank_pct": 50.0
       },
@@ -516,112 +510,112 @@
         "ev": "stats",
         "phase": "scroll",
         "gpu_time_ms": [
-         3.777,
-         5.862,
-         7.913
+         2.513,
+         2.61,
+         2.677
         ],
         "draws": [
-         192,
+         191,
          209,
          224
         ],
         "mask_ms": [
          0.0,
-         1.4,
-         5.2
+         1.6,
+         7.9
         ],
         "image_ms": [
          0.0,
          0.0,
-         0.0
+         0.1
         ],
         "shadow_ms": [
          0.0,
          0.0,
-         5.5
+         6.4
         ],
         "scale": [
          1.0,
          1.0
         ],
-        "frames": 878,
+        "frames": 876,
         "work_ms": [
-         7.457,
-         9.669,
-         10.456,
-         193.808
+         8.075,
+         8.625,
+         9.363,
+         195.283
         ],
         "wait_ms": [
-         0.039,
-         5.943,
-         6.318,
-         8.131
+         0.049,
+         6.451,
+         6.776,
+         8.907
         ],
         "interval_ms": [
-         8.282,
-         9.85,
-         10.625,
-         11.71
+         8.333,
+         8.906,
+         9.634,
+         13.303
         ],
-        "jank": 0,
+        "jank": 3,
         "budget_ms": 8.33,
         "hook_ms": [
          0.018,
-         0.037,
-         0.059,
-         7.485
+         0.039,
+         0.075,
+         5.831
         ],
-        "gpu_frames": 878,
-        "staged_frames": 856,
+        "gpu_frames": 876,
+        "staged_frames": 854,
         "stages_ms": {
          "scale": [
           0.019,
-          0.046
+          0.059
          ],
          "plan": [
-          0.255,
-          1.998
+          0.242,
+          2.162
          ],
          "cpu_raster": [
           0.0,
           0.0
          ],
          "gpu_upload": [
-          0.073,
-          0.262
+          0.055,
+          0.253
          ],
          "gpu_record": [
-          0.366,
-          1.06
+          0.124,
+          0.319
          ],
          "gpu_submit": [
-          0.1,
-          0.234
+          0.073,
+          0.178
          ],
          "gpu_wait": [
-          0.008,
-          0.018
+          0.009,
+          0.027
          ],
          "gpu_readback": [
           0.0,
           0.0
          ],
          "acquire": [
-          0.031,
-          5.982
+          0.041,
+          6.445
          ],
          "present": [
-          5.004,
-          8.157
+          5.793,
+          7.118
          ]
         },
-        "t": 7510.6
+        "t": 7501.8
        },
-       "wall_ms": 7454,
-       "cpu_pct": 90.4,
-       "rss_kb": 444856,
-       "app_fps": 117.8,
-       "app_jank_pct": 0.0
+       "wall_ms": 7446,
+       "cpu_pct": 89.4,
+       "rss_kb": 430660,
+       "app_fps": 117.6,
+       "app_jank_pct": 0.3
       },
       "sheet": {
        "app": {
@@ -629,24 +623,24 @@
         "ev": "stats",
         "phase": "sheet",
         "gpu_time_ms": [
-         6.657,
-         21.48,
-         21.58
+         2.045,
+         2.096,
+         2.504
         ],
         "draws": [
          195,
          206,
-         206
+         219
         ],
         "mask_ms": [
          0.0,
-         0.4,
-         1.1
+         0.0,
+         1.3
         ],
         "image_ms": [
          0.0,
          0.0,
-         0.0
+         0.1
         ],
         "shadow_ms": [
          0.0,
@@ -657,87 +651,87 @@
          1.0,
          1.0
         ],
-        "frames": 472,
+        "frames": 482,
         "work_ms": [
-         2.399,
-         7.674,
-         14.788,
-         22.215
+         2.329,
+         8.029,
+         8.635,
+         10.938
         ],
         "wait_ms": [
          0.0,
-         0.033,
-         0.118,
-         0.233
+         0.099,
+         0.129,
+         0.951
         ],
         "interval_ms": [
          8.335,
-         8.456,
-         14.985,
-         22.4
+         8.501,
+         8.95,
+         11.271
         ],
-        "jank": 7,
+        "jank": 0,
         "budget_ms": 8.33,
         "hook_ms": [
-         0.008,
-         0.012,
-         0.015,
-         12.675
+         0.009,
+         0.014,
+         0.016,
+         16.06
         ],
-        "gpu_frames": 472,
-        "staged_frames": 44,
+        "gpu_frames": 482,
+        "staged_frames": 53,
         "stages_ms": {
          "scale": [
-          0.017,
-          0.046
+          0.06,
+          0.066
          ],
          "plan": [
-          0.23,
-          1.16
+          0.582,
+          0.764
          ],
          "cpu_raster": [
           0.0,
           0.0
          ],
          "gpu_upload": [
-          0.07,
-          0.181
+          0.065,
+          0.148
          ],
          "gpu_record": [
-          0.35,
-          0.978
+          0.308,
+          0.334
          ],
          "gpu_submit": [
-          0.097,
-          0.227
+          0.175,
+          0.311
          ],
          "gpu_wait": [
-          0.007,
-          0.019
+          0.026,
+          0.032
          ],
          "gpu_readback": [
           0.0,
           0.0
          ],
          "acquire": [
-          0.027,
-          0.116
+          0.07,
+          0.275
          ],
          "present": [
-          5.346,
-          17.139
+          3.035,
+          6.383
          ]
         },
-        "t": 11503.4
+        "t": 11506.7
        },
-       "wall_ms": 3989,
-       "cpu_pct": 28.8,
-       "rss_kb": 444896,
-       "app_fps": 118.3,
-       "app_jank_pct": 1.5
+       "wall_ms": 4003,
+       "cpu_pct": 31.0,
+       "rss_kb": 430660,
+       "app_fps": 120.4,
+       "app_jank_pct": 0.0
       }
      },
-     "quality": "blur 8 MiB (tier high), fill off (tier high), raster threads serial (tier high); GPU path at full resolution; text crisp on; startup: before run 93 ms | app setup 0.1 | event loop started 0.0 | resumed 14.1 | window created 0.2 | vulkan prewarmed 16.4 | present ready 10.8 | accessibility and show 0.0 | tree built 17.2 | window ready 0.6 | until first draw 0.0 | app before-frame hooks 8.8 | first build and layout 18.3 | first raster and present 179.5 = 359.1 ms from process start",
+     "quality": "blur off (tier medium), fill off (tier medium), raster threads serial (tier medium); GPU path at full resolution; text crisp on; startup: before run 100 ms | app setup 0.1 | event loop started 0.0 | resumed 19.3 | window created 0.2 | vulkan prewarmed 16.2 | present ready 8.9 | accessibility and show 0.0 | tree built 18.7 | window ready 0.6 | until first draw 0.0 | app before-frame hooks 6.7 | first build and layout 13.0 | first raster and present 187.0 = 370.5 ms from process start",
      "rate_log": [
       "window#primary reports 120.0Hz; frame budget follows it, falling to 60 Hz while it cannot be held",
       "performance hint on (target 8.33 ms)",

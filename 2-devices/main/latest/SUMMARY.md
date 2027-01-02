@@ -1,14 +1,14 @@
 # 2 · Devices — SUCCESS
 
-- branch: `main`  sha: `7bd966b0835158dface88fb87778aeca6981b019`  event: workflow_dispatch
-- run: https://github.com/tejakota/vieww_prod/actions/runs/53185395541
+- branch: `main`  sha: `58f328bab7db8048857bf38f27afb28b823ba3a6`  event: workflow_dispatch
+- run: https://github.com/tejakota/vieww_prod/actions/runs/53247784814
 
 | job | verdict | failed steps |
 |---|---|---|
 | plan / plan | PASS |  |
 | phase-1 / bundle · farm-apk | PASS |  |
-| phase-1 / approve | skipped |  |
 | phase-1 / matrix.title | skipped |  |
+| phase-1 / approve | skipped |  |
 | phase-2 / bundle · farm | PASS |  |
 | phase-2 / approve | skipped |  |
 | phase-2 / matrix.title | skipped |  |
@@ -57,9 +57,9 @@
 - PASS: Post Run actions/checkout@v4
 - PASS: Complete job
 
-### phase-1 / approve — skipped
-
 ### phase-1 / matrix.title — skipped
+
+### phase-1 / approve — skipped
 
 ### phase-2 / bundle · farm — PASS
 - PASS: Set up job
@@ -97,11 +97,7 @@
 ### phase-2 / matrix.title — skipped
 
 ### results / publish — running
-- PASS: Set up job
-- running: Collect the run
-- running: Run actions/checkout@v4
-- running: Per-app scorecard
-- running: Write to the ci-results branch
+- running: Set up job
 
 ### phase-3 — skipped
 
