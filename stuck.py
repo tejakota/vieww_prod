@@ -1,10 +1,13 @@
 # Launch the bundle over and over until one launch says nothing, then save
 # what the phone knows about it. Run:  python3 stuck.py        (up to 200 launches)
 #                                      python3 stuck.py 400 full  (400; each played to its end)
+#                                      python3 stuck.py 150 lab   (as Test Lab does it: each played to
+#                                        its end, the next started a second later with no stop between,
+#                                        while the one before is still closing itself)
 # Writes phone-out/stuck-*.txt. Send those files back.
 import subprocess,time,os,sys
 PK="dev.vieww.bundle"; ACT=f"{PK}/android.app.NativeActivity"
-N=int(sys.argv[1]) if len(sys.argv)>1 else 200; FULL="full" in sys.argv
+N=int(sys.argv[1]) if len(sys.argv)>1 else 200; LAB="lab" in sys.argv; FULL="full" in sys.argv or LAB
 def sh(c,t=60):
     try: return subprocess.run(["adb","shell",c],capture_output=True,text=True,errors="replace",timeout=t).stdout
     except subprocess.TimeoutExpired: return f"<<adb shell timed out after {t}s: {c}>>\n"
@@ -13,12 +16,16 @@ def save(name,text):
     open(f"phone-out/stuck-{name}.txt","w").write(text); print("  saved",f"phone-out/stuck-{name}.txt",len(text.splitlines()),"lines",flush=True)
 def said(): return sh("logcat -d -v raw | grep -c -e __MW__ -e 'start-up 1 of 4'").strip() not in ("","0")
 sh("logcat -G 16M"); sh("svc power stayon usb"); sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard")
-print("phone:",sh("getprop ro.product.model").strip(),"| launches:",N,"| each played to its end" if FULL else "| each stopped once it has started",flush=True)
+print("phone:",sh("getprop ro.product.model").strip(),"| launches:",N,"| as Test Lab: no stop between launches" if LAB else "| each played to its end" if FULL else "| each stopped once it has started",flush=True)
+ended=False  # the launch before this one played to its end and is closing itself
 SCEN=[1,2,4,5,6]  # snapsearch: cpu, gpu, and the three self-choosing launches
 t0=time.time()
 for k in range(N):
     s=SCEN[k%len(SCEN)]
-    sh(f"am force-stop {PK}"); sh("logcat -b all -c"); time.sleep(1); sh("input keyevent KEYCODE_WAKEUP")
+    if LAB and ended:
+        time.sleep(1.2); sh("logcat -b all -c")
+    else:
+        sh(f"am force-stop {PK}"); sh("logcat -b all -c"); time.sleep(1); sh("input keyevent KEYCODE_WAKEUP")
     started=sh(f"am start -W -a com.google.intent.action.TEST_LOOP -t application/javascript --ei scenario {s} -n {ACT}",t=30)
     t=time.time(); ok=False
     while time.time()-t<25 and not ok:
@@ -26,9 +33,11 @@ for k in range(N):
     if ok:
         if FULL:
             t=time.time()
-            while time.time()-t<80 and '"ev":"done"' not in sh("logcat -d -v raw | grep __MW__ | tail -2").replace(" ",""): time.sleep(3)
+            ended=False
+            while time.time()-t<80 and not ended:
+                time.sleep(0.5); ended='"ev":"done"' in sh("logcat -d -v raw | grep __MW__ | tail -2").replace(" ","")
         else: time.sleep(2)
-        print(f"launch {k+1} scenario {s}: spoke",flush=True); continue
+        print(f"launch {k+1} scenario {s}: spoke"+("" if not FULL else ", ended" if ended else ", DID NOT END in 80 s"),flush=True); continue
     print(f"launch {k+1} scenario {s}: SILENT for 25 s after {time.time()-t0:.0f} s of trying. Saving.",flush=True)
     pid=sh(f"pidof {PK}").strip()
     info=[f"launch {k+1}, scenario {s}, pid '{pid}'","--- am start said:",started,
